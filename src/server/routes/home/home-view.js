@@ -17,7 +17,7 @@ import { joinNames } from '#/server/routes/connect/team-model-choices.js'
 import { requestUrl } from '#/server/routes/environments/environment-view.js'
 import { teamUrl } from '#/server/routes/teams/team-view.js'
 import { readUsageSummary } from '#/server/routes/usage/usage-api.js'
-import { homeUsageOf } from '#/server/routes/usage/usage-pages.js'
+import { homeUsageOf } from '#/server/routes/usage/home-usage.js'
 
 const ACTIVE_STATUS = 'active'
 // A personal key this close to running out is called out on the page.
