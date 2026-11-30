@@ -1,17 +1,15 @@
-# 08 Platform admin (Teams, Deployments, Usage and Audit log tabs)
+# 08 Platform admin (Teams, Deployments and Audit log tabs)
 
 The Platform Admin area (B31, design F figures F5 to F7). The Teams tab was built 12 Nov 2026 in the frontend; it runs
 against the backend's `/v1/admin/teams` routes (backend P1). The Audit log tab was built 13 Nov 2026 against the
 backend's `GET /v1/admin/audit` (backend A1, same PR group). The Deployments tab was built 13 Nov 2026 against the
 backend's `/v1/admin/team-deployments` routes (backend B1, same PR group; see [Deployments tab](#deployments-tab)).
-The Usage tab was built in frontend PR #124 on 26 Nov 2026, not yet merged or deployed. Platform Admin stays the
-database role `platform-admin`.
+Platform Admin stays the database role `platform-admin`.
 
 | Feature                                                                       | Built       |
 | ----------------------------------------------------------------------------- | ----------- |
 | Admin link, `/admin`, the Teams list and a team's page                        | 12 Nov 2026 |
 | Add and remove a team's members as a Platform Admin                           | 12 Nov 2026 |
-| Usage tab: every team's usage and the APIs no team owns                       | 26 Nov 2026 |
 | Audit log tab: filters, table, paging, link from a team                       | 13 Nov 2026 |
 | Deployments tab: list, detail, Reconcile, Retry, credentials (non-federated)  | 13 Nov 2026 |
 | Deployments tab: client secrets and federations listed, Revoke one secret     | 17 Nov 2026 |
@@ -48,12 +46,6 @@ and Reconcile by operation, the Enable moment, and what a team sees when its cre
 - Tables sit in a labelled, focusable `app-table-scroll` region so the page reflows at 320 px.
 - Not built: Delete and Restore of a team (deferred). Journey specs for these pages are in
   `ai-platform-journey-tests` (`test/specs/post-signin/admin`). See [remaining.md](../remaining.md).
-
-## Usage tab
-
-Built in frontend PR #124 on 26 Nov 2026. The Usage tab reports requests, tokens and estimated costs for every team and
-gateway APIs that no team owns. These reporting pages are not chargeback; the tariff and period remain to be agreed
-(see [B19 in remaining work](../remaining.md#b19-team-usage-and-chargeback)).
 
 ## Audit log tab
 
@@ -227,3 +219,7 @@ from the team lock above: the environment stays Available and the team is never 
   shows "Credentials are disabled" with a 409 and a link back to the team's environments (`errors.js`,
   `credentialsDisabledPage`). The change-application page and the add-secret page refuse the same way before calling
   the backend.
+
+## Usage tab (B19 in part)
+
+Built on 26 Nov 2026 in an open pull request (frontend #124, with backend #103), not yet merged or deployed. `/admin/usage` lists every team's requests, tokens and estimated cost in one environment over the last 7, 30 or 90 days, busiest first, with the team's service code, and the gateway APIs no team owns (such as the Research tier). Like every Admin page it asks the backend on each request, and the backend decides who may read it. An environment with no usage source says so. Budgets and each team's limits against its usage are not here yet.

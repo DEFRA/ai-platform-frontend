@@ -15,8 +15,6 @@ deployed to Infradev: G3 is not approved.
 | -------------------------------------------------------------------------------------------------------------------- | ----------- |
 | Service navigation: Home, Model catalogue, Personal access, Teams, Environments, Help                                | 16 Nov 2026 |
 | `/environments` opens the team's overview; a team selector that switches on choosing (`?team=`)                      | 16 Nov 2026 |
-| Team usage pages: Overview, Costs (with CSV) and Carbon across environments                                          | 26 Nov 2026 |
-| Environment usage: requests, tokens and estimated cost by day and model                                              | 26 Nov 2026 |
 | Progress runs across the page from tablet width; each operation in its own panel                                     | 16 Nov 2026 |
 | Section and environment cards collapse (native details); state kept across refreshes                                 | 16 Nov 2026 |
 | Federate journey asks environments first (originating one ticked), then the application                              | 16 Nov 2026 |
@@ -108,17 +106,13 @@ limits-unchanged`, `409 environment-not-set-up`, `403 admin-required`, `409 idem
   `Idempotency-Key`), sees it once on `/added`, and views, rotates or revokes through the existing client secret pages; a
   Member sees hint and expiry. "Using a client secret" shows the token request and model call where secrets are allowed.
 
-## Usage pages (B19, partly built)
+## Usage (B19 in part)
 
-Built in frontend PR #124 on 26 Nov 2026, not yet merged or deployed. `/usage/{team}` shows Overview, Costs (with CSV)
-and Carbon across environments; `/environments/{team}/{environment}/usage` shows requests, tokens and estimated cost by
-day and model. The backend reads the gateway log, enforces team isolation and limits CSV export to Admins. These are
-reporting pages, not chargeback: the tariff and period are still being agreed. Platform Admin usage is described in
-[08 Platform admin](08-platform-admin.md#usage-tab).
+Built on 26 Nov 2026 in open pull requests (frontend #124, with backend #103), not yet merged or deployed. The Usage section (`/usage`) shows a member the team's usage across every environment: Overview (tokens, estimated cost, requests, what needs attention, tokens each day, by model and environment), Costs (six months, forecast, by environment and model, CSV) and Carbon (hidden until the backend switches it on). `/environments/{slug}/{environment}/usage` is the per-environment view. Home shows this month's usage for a person's teams and refused calls under "Needs your attention"; Personal access shows each key's last week against the model's default daily allowance; Admin Usage shows figure cards, a tokens-by-team ring and each team's share. The figures come from the gateway log through the backend; the backend's mock source shows an example-data notice. A cost is always labelled an estimate, and a model with no price says "Not available", never 0. Not built: budgets and limits beyond the environment's own (HVE #103), and the figures stay examples or empty until the gateway log has successful model calls (see [remaining](../remaining.md)).
 
 ## Not here
 
-Client secret rules in QA, PREPROD and PROD, the journey tests (P3, P10), the agreed tariff and chargeback, approvals, and the earlier
+Client secret rules in QA, PREPROD and PROD, the journey tests (P3, P10), budgets and chargeback, approvals, and the earlier
 mock-up's pipeline, health and promotion; see [../remaining.md](../remaining.md). Known gap: the backend refuses a
 federation in an environment with no team file yet (`environment-not-set-up`), so the services chosen while setting up a
 new environment are added only once it is set up; until the backend queues them behind the first request, the person is
