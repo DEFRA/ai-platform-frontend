@@ -35,7 +35,7 @@ const DISABLED = 'disabled'
 // Disable team writes the team record only, so nothing at the gateway or in an
 // environment changes (design F).
 const KEEPS_WORKING =
-  'Its models, credentials and environments keep working: the team can still deploy models and create credentials. To stop an environment, disable its credentials on the Deployments tab.'
+  'Its models, credentials and environments keep working: the team can still deploy models and create credentials. To stop an environment, disable its credentials on the Team deployments tab.'
 
 function disableUrl(team) {
   return `${adminTeamUrl(team)}/disable`

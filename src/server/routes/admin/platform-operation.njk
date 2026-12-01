@@ -1,0 +1,119 @@
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/panel/macro.njk" import govukPanel %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/tag/macro.njk" import govukTag %}
+
+{#
+  Follows a platform deployment (designs 06 to 08b and 14 to 15b), as
+  environments/federate-progress.njk follows a federation: a panel when it is
+  deployed; otherwise the heading, a lead and the status in the polite live
+  region, then what to do where it failed. Try again is outside the region: the
+  region's fragment is rendered without the CSRF token a form needs, and the
+  status says "See the result" when it stops, which loads this page.
+#}
+
+{% block content %}
+  {% if errorSummary %}
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-two-thirds">
+        {{ govukErrorSummary({
+          titleText: "There is a problem",
+          errorList: errorSummary
+        }) }}
+      </div>
+    </div>
+  {% endif %}
+
+  {% include "partials/team-notification.njk" %}
+
+  {% if phase == 'done' %}
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-two-thirds">
+        {{ govukPanel({
+          titleText: panelTitle,
+          text: panelText,
+          attributes: { "data-testid": "deployed-panel" }
+        }) }}
+
+        {% set summaryRows = [] %}
+        {% for row in rows %}
+          {% if row.tag %}
+            {% set orderHtml %}{{ govukTag({ text: row.tag.text, classes: row.tag.tagClass }) }}<p class="govuk-body govuk-!-margin-top-1 govuk-!-margin-bottom-0">{{ row.text }}</p>{% endset %}
+            {% set summaryRows = (summaryRows.push({ key: { text: row.key }, value: { html: orderHtml } }), summaryRows) %}
+          {% elif row.runUrl %}
+            {% set runHtml %}<a class="govuk-link" href="{{ row.runUrl }}">View the run<span class="govuk-visually-hidden"> that deployed {{ release }}</span></a>{% endset %}
+            {% set summaryRows = (summaryRows.push({ key: { text: row.key }, value: { html: runHtml } }), summaryRows) %}
+          {% else %}
+            {% set summaryRows = (summaryRows.push({ key: { text: row.key }, value: { text: row.value } }), summaryRows) %}
+          {% endif %}
+        {% endfor %}
+        {{ govukSummaryList({ rows: summaryRows }) }}
+
+        {% if rollbackText %}
+          <h2 class="govuk-heading-m">If something is wrong</h2>
+          <p class="govuk-body" data-testid="roll-back">{{ rollbackText }}</p>
+        {% endif %}
+
+        <ul class="govuk-list">
+          <li><a class="govuk-link" href="{{ chooseUrl }}" data-testid="deploy-again">Deploy to {{ env.name }}</a></li>
+          <li><a class="govuk-link" href="/admin/platform" data-testid="back-to-platform">Back to Platform deployments</a></li>
+        </ul>
+      </div>
+    </div>
+  {% else %}
+    {{ appHeading({
+      text: heading,
+      caption: env.name,
+      captionAbove: true
+    }) }}
+
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-full">
+        <p class="govuk-body-l" data-testid="deploy-lead">{{ lead }}</p>
+
+        {# Who asked and the order do not change while it deploys, so they sit above the region, not in what the script swaps: the status on its own then needs nothing but the operation. #}
+        <p class="govuk-body govuk-!-margin-bottom-1" data-testid="deploy-asked-by">{{ askedBy }}</p>
+        {% if order %}
+          <p class="govuk-body govuk-!-margin-bottom-1" data-testid="order-tag">{{ govukTag({ text: order.tag.text, classes: order.tag.tagClass }) }} {{ order.text }}</p>
+        {% endif %}
+
+        {# Checked again by progress-refresh.js while deploying; without script, "Check progress" does it. #}
+        <div aria-live="polite" data-progress-refresh="{{ statusUrl }}">
+          {% include "admin/platform-operation-status.njk" %}
+        </div>
+
+        {% if phase == 'failed' %}
+          {% if actionText %}
+            <p class="govuk-body" data-testid="deploy-action">{{ actionText }}</p>
+          {% endif %}
+
+          {% if retry %}
+            {# Try again runs a fresh apply (or resumes a timed-out one); another release puts it right. #}
+            <form method="post" action="{{ retry.url }}" novalidate class="govuk-button-group">
+              <input type="hidden" name="crumb" value="{{ crumb }}">
+              {{ govukButton({
+                text: retry.text,
+                classes: "govuk-button--secondary",
+                preventDoubleClick: true,
+                attributes: { id: "try-again", "data-testid": "try-again" }
+              }) }}
+              <a class="govuk-link" id="choose-another-release" href="{{ chooseUrl }}" data-testid="choose-another-release">Choose another release</a>
+            </form>
+          {% else %}
+            {{ govukButton({
+              text: "Choose another release",
+              href: chooseUrl,
+              classes: "govuk-button--secondary",
+              attributes: { id: "choose-another-release", "data-testid": "choose-another-release" }
+            }) }}
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    <p class="govuk-body"><a class="govuk-link" href="/admin/platform" data-testid="back-to-platform">Back to Platform deployments</a></p>
+  {% endif %}
+{% endblock %}

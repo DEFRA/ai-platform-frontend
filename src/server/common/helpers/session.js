@@ -16,6 +16,7 @@ const ENVIRONMENTS_TEAM_KEY = 'environmentsTeam'
 const PENDING_CLIENT_SECRET_KEY = 'pendingClientSecret'
 const PENDING_FEDERATION_KEY = 'pendingFederation'
 const REQUESTED_FEDERATIONS_KEY = 'requestedFederations'
+const PENDING_PLATFORM_DEPLOY_KEY = 'pendingPlatformDeploy'
 const MAX_REQUESTED_FEDERATIONS = 5
 
 // When the person signed in and when they last made a request: the two
@@ -271,6 +272,24 @@ export function addRequestedFederation(request, id, value) {
     REQUESTED_FEDERATIONS_KEY,
     Object.fromEntries([...held, [id, value]])
   )
+}
+
+// The platform release a Platform Admin has chosen for an environment and not
+// yet confirmed, with the key that makes confirming it the same request however
+// many times it is sent (`{ userId, environment, release, key, limit }`, the
+// limit being how many releases the person had asked to see, so Change comes
+// back to a list that still holds the choice). Holds no reason: that is typed
+// on the check page and sent with the confirmation.
+export function getPendingPlatformDeploy(request) {
+  return request.yar.get(PENDING_PLATFORM_DEPLOY_KEY)
+}
+
+export function setPendingPlatformDeploy(request, value) {
+  request.yar.set(PENDING_PLATFORM_DEPLOY_KEY, value)
+}
+
+export function clearPendingPlatformDeploy(request) {
+  request.yar.clear(PENDING_PLATFORM_DEPLOY_KEY)
 }
 
 export function setAccountNotification(request, value) {

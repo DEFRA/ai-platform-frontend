@@ -41,7 +41,7 @@ const FEDERATION_VERBS = {
   remove: { plain: 'Remove', progressive: 'Removing' }
 }
 
-function timeOf(at) {
+export function timeOf(at) {
   return at ? formatDate(at, 'HH:mm') : null
 }
 
@@ -170,11 +170,17 @@ function httpsOnly(url) {
   return typeof url === 'string' && url.startsWith('https://') ? url : null
 }
 
-function askedBy(operation) {
-  // A name that is an address (sign-in fell back to the email) is masked as it
-  // is for colleagues on the Members tab.
-  const who = maskIfAddress(operation.requestedBy?.name)
-  const time = timeOf(operation.createdAt)
+/**
+ * "Asked for by Jo at 11:24": who asked and when, as every page that follows
+ * a change says it. A name that is an address (sign-in fell back to the
+ * email) is masked as it is for colleagues on the Members tab.
+ * @param {string | null | undefined} name
+ * @param {string | null | undefined} createdAt
+ * @returns {string}
+ */
+export function askedByText(name, createdAt) {
+  const who = maskIfAddress(name)
+  const time = timeOf(createdAt)
 
   const byWho = who ? ` by ${who}` : ''
   const atTime = time ? ` at ${time}` : ''
@@ -182,13 +188,19 @@ function askedBy(operation) {
   return `Asked for${byWho}${atTime}`
 }
 
-function stepText(operation) {
-  const steps = operation.steps ?? []
+/**
+ * "Step 3 of 5": where the step in progress is, or null when none is.
+ * @param {Array<{status: string}> | undefined} steps
+ * @returns {string | null}
+ */
+export function stepPosition(steps = []) {
   const current = steps.findIndex(({ status }) => status === 'current')
 
-  return operation.open && current >= 0
-    ? `Step ${current + 1} of ${steps.length}`
-    : null
+  return current >= 0 ? `Step ${current + 1} of ${steps.length}` : null
+}
+
+function stepText(operation) {
+  return operation.open ? stepPosition(operation.steps) : null
 }
 
 /**
@@ -210,7 +222,7 @@ export function buildOperationItem(operation, { modelNames }) {
     environmentName,
     change: change.plain,
     heading: `${change.progressive} in ${environmentName}`,
-    askedBy: askedBy(operation),
+    askedBy: askedByText(operation.requestedBy?.name, operation.createdAt),
     createdAt: operation.createdAt,
     stepText: stepText(operation),
     steps: buildOperationSteps(steps),

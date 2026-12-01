@@ -156,7 +156,8 @@ describe('#admin audit log', () => {
           .get()
       ).toEqual([
         'Teams /admin/teams',
-        'Deployments /admin/deployments',
+        'Team deployments /admin/deployments',
+        'Platform deployments /admin/platform',
         'Usage /admin/usage',
         'Audit log /admin/audit'
       ])

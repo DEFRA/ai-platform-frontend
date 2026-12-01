@@ -24,12 +24,43 @@ describe('#isCallFailure', () => {
 })
 
 describe('#adminTabs', () => {
-  test('Should list Teams, Deployments, Usage and Audit log, in that order', () => {
+  test('Should list Teams, Team deployments, Platform deployments, Usage and Audit log, in that order', () => {
     expect(adminTabs('teams')).toEqual([
       { text: 'Teams', href: '/admin/teams', current: true },
-      { text: 'Deployments', href: '/admin/deployments', current: false },
+      { text: 'Team deployments', href: '/admin/deployments', current: false },
+      { text: 'Platform deployments', href: '/admin/platform', current: false },
       { text: 'Usage', href: '/admin/usage', current: false },
       { text: 'Audit log', href: '/admin/audit', current: false }
+    ])
+  })
+
+  test('Should mark Team deployments as the current one on its pages', () => {
+    expect(adminTabs('deployments').map(({ current }) => current)).toEqual([
+      false,
+      true,
+      false,
+      false,
+      false
+    ])
+  })
+
+  test('Should mark Platform deployments as the current one on its pages', () => {
+    expect(adminTabs('platform').map(({ current }) => current)).toEqual([
+      false,
+      false,
+      true,
+      false,
+      false
+    ])
+  })
+
+  test('Should mark Usage as the current one on its own page', () => {
+    expect(adminTabs('usage').map(({ current }) => current)).toEqual([
+      false,
+      false,
+      false,
+      true,
+      false
     ])
   })
 
@@ -38,25 +69,8 @@ describe('#adminTabs', () => {
       false,
       false,
       false,
+      false,
       true
-    ])
-  })
-
-  test('Should mark Usage as the current one on its own page', () => {
-    expect(adminTabs('usage').map(({ current }) => current)).toEqual([
-      false,
-      false,
-      true,
-      false
-    ])
-  })
-
-  test('Should mark Deployments as the current one on its pages', () => {
-    expect(adminTabs('deployments').map(({ current }) => current)).toEqual([
-      false,
-      true,
-      false,
-      false
     ])
   })
 })

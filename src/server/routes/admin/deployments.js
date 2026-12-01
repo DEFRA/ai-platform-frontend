@@ -143,12 +143,12 @@ function deploymentsView(h, { filters, options, result, errors }) {
   const environmentLabel = environment ? environmentName(environment) : null
 
   return h.view('admin/deployments', {
-    pageTitle: `${errors ? 'Error: ' : ''}Deployments - Admin`,
-    heading: 'Deployments',
+    pageTitle: `${errors ? 'Error: ' : ''}Team deployments - Admin`,
+    heading: 'Team deployments',
     breadcrumbs: [
       { text: 'Home', href: '/' },
       { text: 'Admin', href: ADMIN_TEAMS_URL },
-      { text: 'Deployments' }
+      { text: 'Team deployments' }
     ],
     tabs: adminTabs('deployments'),
     environmentTabs: environmentTabs(options, environment),

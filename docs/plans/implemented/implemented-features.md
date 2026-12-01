@@ -4,7 +4,7 @@ A one-page index of what is built in the AI Platform Portal (`ai-platform-fronte
 for new joiners. It holds no detail: each row links to the category file in this folder
 that does. What is not built is in [remaining.md](../remaining.md).
 
-Last updated: 18 Nov 2026.
+Last updated: 27 Nov 2026.
 
 ## What you can do
 
@@ -26,7 +26,8 @@ Last updated: 18 Nov 2026.
 | Team switcher, Home link, horizontal progress, collapsible cards, environments chosen first                      | Built (16 Nov 2026), review feedback on B18 and B30; on a branch                                                                                          | [07 Environments and deployments](07-environments-and-deployments.md)              |
 | Platform Admin: list every team, open one, add and remove members                                                | Built (12 Nov 2026), Teams tab only (B31 in part)                                                                                                         | [08 Platform admin](08-platform-admin.md)                                          |
 | Platform Admin: Audit log of every event, with filters                                                           | Built (13 Nov 2026); credential events' team pending                                                                                                      | [08 Platform admin](08-platform-admin.md#audit-log-tab)                            |
-| Platform Admin: Deployments tab, Reconcile, Retry, disable and enable credentials, revoke one client secret      | Built (13 and 17 Nov 2026); disable and enable say calls stop within 60 seconds and when Enable is safe (18 Nov); the gateway and Entra effects are mocks | [08 Platform admin](08-platform-admin.md#deployments-tab)                          |
+| Platform Admin: Team deployments tab, Reconcile, Retry, disable and enable credentials, revoke one client secret | Built (13 and 17 Nov 2026); disable and enable say calls stop within 60 seconds and when Enable is safe (18 Nov); the gateway and Entra effects are mocks | [08 Platform admin](08-platform-admin.md#team-deployments-tab)                     |
+| Platform Admin: Platform deployments tab, deploy a release to an environment, roll back, follow it to done       | Built (27 Nov 2026), B24 P7a; on a branch, not yet merged; settings (P7b) not built                                                                       | [08 Platform admin](08-platform-admin.md#platform-deployments-tab)                 |
 | Platform Admin: remove a federated application; retry or reconcile a change by its operation, including limits   | Built (18 Nov 2026), S2; on a branch, not yet merged                                                                                                      | [08 Platform admin](08-platform-admin.md#deployments-tab)                          |
 | A team sees that its credentials are disabled in an environment, and what it can still do                        | Built (18 Nov 2026), S2; on a branch, not yet merged                                                                                                      | [08 Platform admin](08-platform-admin.md#credentials-disabled-as-the-team-sees-it) |
 | Platform Admin: disable and enable a team (view-only in the portal), per-environment lock                        | Built (16 Nov 2026); Delete and Restore deferred                                                                                                          | [08 Platform admin](08-platform-admin.md#disable-and-enable-a-team)                |

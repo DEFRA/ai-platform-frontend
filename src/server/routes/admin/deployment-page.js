@@ -30,7 +30,7 @@ export function deploymentBreadcrumbs(deployment, current) {
   return [
     { text: 'Home', href: '/' },
     { text: 'Admin', href: ADMIN_TEAMS_URL },
-    { text: 'Deployments', href: ADMIN_DEPLOYMENTS_URL },
+    { text: 'Team deployments', href: ADMIN_DEPLOYMENTS_URL },
     {
       text: environmentName(environment),
       href: deploymentsUrl({ environment })

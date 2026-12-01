@@ -353,6 +353,28 @@ describe('#initProgressRefresh', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1)
     })
 
+    test('shows a finished status with a success banner once, keeps the person where they are and stops (never navigates by itself)', async () => {
+      const finished =
+        '<div data-in-progress="false"><div class="govuk-notification-banner govuk-notification-banner--success" role="region" aria-labelledby="deployed-banner-title" data-module="govuk-notification-banner" data-disable-auto-focus="true"><h2 id="deployed-banner-title">Success</h2><p class="govuk-notification-banner__heading">v0.15.0 deployed to Infradev <a class="govuk-link" href="/teams/flood-risk-team" id="check">See the result</a></p></div></div>'
+      const before = window.location.href
+      const swaps = vi.fn()
+
+      new window.MutationObserver(swaps).observe(region(), { childList: true })
+      fetchMock.mockResolvedValue(answer(finished))
+      start()
+      document.getElementById('outside').focus()
+
+      await tick()
+      await tick(60000)
+
+      expect(text()).toContain('v0.15.0 deployed to Infradev See the result')
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expect(window.location.href).toBe(before)
+      expect(document.activeElement).toBe(document.getElementById('outside'))
+      await Promise.resolve()
+      expect(swaps).toHaveBeenCalledTimes(1)
+    })
+
     test('stops when asked to', async () => {
       fetchMock.mockResolvedValue(answer('', { status: 304 }))
       start()()

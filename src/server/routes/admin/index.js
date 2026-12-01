@@ -11,6 +11,9 @@ import {
   adminPeopleSearchController,
   adminRemoveMemberController
 } from './members.js'
+import { adminPlatformDeployController } from './platform-deploy.js'
+import { adminPlatformOperationController } from './platform-operation.js'
+import { adminPlatformController } from './platform.js'
 import { adminTeamLifecycleController } from './team-lifecycle.js'
 import { adminUsageController } from './usage.js'
 
@@ -59,6 +62,30 @@ function lifecycleRoutes() {
     { method: 'POST', path: `${team}/disable`, handler: disablePost.handler },
     { method: 'POST', path: `${team}/enable`, handler: enable.handler }
   ]
+}
+
+// Deploying a release to an environment: which release, then the check.
+function platformDeployRoutes() {
+  const { select, check } = adminPlatformDeployController
+  const pages = [
+    { path: '/admin/platform/{environment}/deploy', page: select },
+    { path: '/admin/platform/{environment}/deploy/check', page: check }
+  ]
+
+  return pages.flatMap(({ path, page }) => [
+    {
+      method: 'GET',
+      path,
+      options: page.get.options,
+      handler: page.get.handler
+    },
+    {
+      method: 'POST',
+      path,
+      options: page.post.options,
+      handler: page.post.handler
+    }
+  ])
 }
 
 const routes = [
@@ -120,6 +147,22 @@ const routes = [
     method: 'POST',
     path: `${deployment}/operations/{operationId}/retry`,
     handler: adminOperationController.retry.handler
+  },
+  {
+    method: 'GET',
+    path: '/admin/platform',
+    handler: adminPlatformController.handler
+  },
+  ...platformDeployRoutes(),
+  {
+    method: 'GET',
+    path: '/admin/platform/operations/{operationId}',
+    handler: adminPlatformOperationController.get.handler
+  },
+  {
+    method: 'POST',
+    path: '/admin/platform/operations/{operationId}/retry',
+    handler: adminPlatformOperationController.retry.handler
   },
   {
     method: 'GET',

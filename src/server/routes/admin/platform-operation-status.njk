@@ -1,0 +1,60 @@
+{#
+  Where a platform deployment has got to: its steps, or why it failed, and the
+  way to check again. Shown by the page and, on its own, by `?fragment=status`;
+  the page wraps it in the polite live region the script swaps it into.
+  `data-in-progress` is read by the script: when it is "false" the script
+  stops. Without script, "Check progress" loads the page again. The page
+  itself, which is the result, has no "See the result" link; the status on its
+  own has one once nothing is in progress (`seeResult`), since the page holds
+  what the steps cannot: the Deployed panel and Try again.
+
+  When the steps finish and it is deployed (the status on its own, `phase` is
+  "done"), a success notification banner says "{release} deployed to
+  {Environment}" with the "See the result" link (design F, option B). It never
+  navigates by itself (WCAG 3.2.5): the link is the only way on. It is
+  announced once: the script swaps the status in once more when it finishes
+  and then stops, so the banner is added to the polite live region once and
+  not again. Its role is "region", not the success type's "alert", so the
+  region does not announce it a second time; it takes no focus (the script
+  that would move focus to a banner has already run when the page loaded, and
+  `disableAutoFocus` is set too). Its title id is its own, since the page may
+  hold a notification banner of its own. A failed or timed out deployment has
+  no banner, only the link.
+#}
+{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
+{% from "step-list/macro.njk" import appStepList %}
+{% from "environments/partials/failure.njk" import failureDetail %}
+
+{% set deployed = seeResult and phase == 'done' %}
+
+<div data-in-progress="{{ 'true' if inProgress else 'false' }}" data-testid="platform-deploy-status">
+  {% if deployed %}
+    {% set bannerHtml %}
+      <p class="govuk-notification-banner__heading">{{ heading }}</p>
+      <p class="govuk-body"><a class="govuk-notification-banner__link" href="{{ pageUrl }}" data-testid="check-progress">See the result</a></p>
+    {% endset %}
+    {{ govukNotificationBanner({
+      type: "success",
+      role: "region",
+      titleId: "deployed-banner-title",
+      disableAutoFocus: true,
+      html: bannerHtml,
+      attributes: { "data-testid": "deployed-banner" }
+    }) }}
+  {% endif %}
+
+  <div class="app-operation">
+    {% if stepText %}
+      <p class="govuk-body govuk-hint" data-testid="deploy-step">{{ stepText }}.</p>
+    {% endif %}
+    {{ appStepList({ items: steps }) }}
+    {{ failureDetail(failure) }}
+    {% if inProgress and runUrl %}
+      <p class="govuk-body"><a class="govuk-link" href="{{ runUrl }}" data-testid="view-run">View the run<span class="govuk-visually-hidden"> that is deploying {{ release }}</span></a></p>
+    {% endif %}
+  </div>
+
+  {% if inProgress or (seeResult and not deployed) %}
+    <p class="govuk-body"><a class="govuk-link" href="{{ pageUrl }}" data-testid="check-progress">{{ 'Check progress' if inProgress else 'See the result' }}</a></p>
+  {% endif %}
+</div>

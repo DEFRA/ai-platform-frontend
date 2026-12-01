@@ -1,0 +1,75 @@
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/select/macro.njk" import govukSelect %}
+
+{% block beforeContent %}
+  {{ super() }}
+  {{ govukBackLink({ text: "Back", href: "/admin/platform" }) }}
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {% if errorSummary %}
+        {{ govukErrorSummary({
+          titleText: "There is a problem",
+          errorList: errorSummary
+        }) }}
+      {% endif %}
+    </div>
+  </div>
+
+  {{ appHeading({
+    text: heading,
+    caption: caption,
+    captionAbove: true
+  }) }}
+
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <p class="govuk-body">{{ intro }}</p>
+
+      <form method="post" action="{{ formAction }}" novalidate>
+        <input type="hidden" name="crumb" value="{{ crumb }}">
+        {# How many releases are listed, so Show more adds 6 to it and an error shows the same list. #}
+        <input type="hidden" name="limit" value="{{ limit }}">
+
+        {{ govukSelect({
+          id: "release",
+          name: "release",
+          label: { text: "Which release?", classes: "govuk-label--m" },
+          hint: { text: hint },
+          errorMessage: fieldError,
+          items: releaseItems
+        }) }}
+
+        {% if showMore %}
+          {# A second submit button of this form, so it works without JavaScript and keeps the answer. #}
+          {{ govukButton({
+            text: "Show more releases",
+            name: "action",
+            value: "more",
+            classes: "govuk-button--secondary",
+            attributes: { "data-testid": "show-more-releases" }
+          }) }}
+        {% endif %}
+
+        <p class="govuk-body"><a class="govuk-link" href="https://github.com/DEFRA/ai-platform-infra/releases" rel="noreferrer noopener" target="_blank">See what changed in each release (opens in new tab)</a></p>
+
+        <div class="govuk-button-group">
+          {{ govukButton({
+            text: "Continue",
+            name: "action",
+            value: "continue",
+            preventDoubleClick: true,
+            attributes: { "data-testid": "release-continue" }
+          }) }}
+          <a class="govuk-link" href="/admin/platform">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

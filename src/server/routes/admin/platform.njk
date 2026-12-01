@@ -1,0 +1,22 @@
+{% extends 'layouts/page.njk' %}
+
+{% from "sub-navigation/macro.njk" import appSubNavigation %}
+
+{% block content %}
+  {{ appSubNavigation({ items: tabs, label: "Admin" }) }}
+
+  {% include "partials/team-notification.njk" %}
+
+  {{ appHeading({
+    text: heading,
+    caption: "Admin",
+    captionAbove: true
+  }) }}
+
+  <p class="govuk-body-l">The platform release each environment runs. Deploy a newer release to upgrade an environment, or an earlier one to roll it back.</p>
+
+  {# Checked again by progress-refresh.js while a deployment is open; without script, "Check progress" does it. #}
+  <div aria-live="polite" data-progress-refresh="{{ statusUrl }}">
+    {% include "admin/platform-status.njk" %}
+  </div>
+{% endblock %}
