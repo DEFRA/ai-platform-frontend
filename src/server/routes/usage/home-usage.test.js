@@ -82,7 +82,7 @@ describe('#homeUsageOf', () => {
     })
     expect(usage.link).toEqual({
       href: '/usage',
-      text: 'See all the detail on the Usage page'
+      text: 'See the rest of your teams and all the detail on the Usage page'
     })
     expect(usage.unavailable).toEqual(['C Team'])
   })
@@ -96,10 +96,10 @@ describe('#homeUsageOf', () => {
 
     expect(usage.cards.map(({ label }) => label)).toEqual(['A', 'B', 'C', 'D'])
     expect(usage.intro).toBe(
-      'A short overview of the four teams that have used the most tokens so far in November 2026.'
+      'A short overview of your top four teams by tokens used so far in November 2026.'
     )
     expect(usage.link.text).toBe(
-      'See every team and all the detail on the Usage page'
+      'See the rest of your teams and all the detail on the Usage page'
     )
   })
 

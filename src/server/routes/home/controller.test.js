@@ -603,7 +603,7 @@ describe('#homeController', () => {
           '1.0m Team 1 Estimated cost $10.00, forecast $328'
         ])
         expect(text($, 'home-usage-intro')).toBe(
-          'A short overview of what your teams have used so far in November 2026. See all the detail on the Usage page'
+          'A short overview of your top four teams by tokens used so far in November 2026. See the rest of your teams and all the detail on the Usage page'
         )
         expect($('[data-testid="home-usage-link"]').attr('href')).toBe('/usage')
         expect($('[data-testid="home-usage-table"]')).toHaveLength(0)
@@ -627,10 +627,10 @@ describe('#homeController', () => {
           '/usage/team-3'
         ])
         expect(text($, 'home-usage-intro')).toContain(
-          'A short overview of the four teams that have used the most tokens so far in November 2026'
+          'A short overview of your top four teams by tokens used so far in November 2026'
         )
         expect(text($, 'home-usage-intro')).toContain(
-          'See every team and all the detail on the Usage page'
+          'See the rest of your teams and all the detail on the Usage page'
         )
       })
 
