@@ -132,17 +132,37 @@ Set these (leave unset or blank any that show a dash):
 | `API_BASE_URL`         | `http://localhost:3001`                | `http://localhost:3001`      | The backend; the default                                                                                                     |
 | `APP_BASE_URL`         | `http://localhost:3000`                | `http://localhost:3000`      | Builds the sign-in redirect; the default                                                                                     |
 
-Optional (the defaults are fine locally, and the same in both modes):
+Optional. These are the other variables a local `.env` can hold; the values shown are the local defaults, so you can
+leave them all out:
 
-| Variable                                           | Default                              | Notes                                                                                                                              |
-| :------------------------------------------------- | :----------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                                             | `3000`                               |                                                                                                                                    |
-| `ALLOWED_EMAIL_DOMAINS`                            | `defra.gov.uk,defra.onmicrosoft.com` | Keep the same as the backend's `DIRECTORY_ALLOWED_DOMAINS`                                                                         |
-| `RESEARCH_ENVIRONMENT`, `TEAM_ENVIRONMENTS`        | `infradev`                           | Must match the backend's; wording only                                                                                             |
-| `GATEWAY_BASE_URLS`                                | built-in JSON of gateway hosts       | Shown in code samples only                                                                                                         |
-| `SESSION_CACHE_ENGINE`                             | `memory`                             | For Redis: `redis`, `REDIS_HOST=127.0.0.1`, `USE_SINGLE_INSTANCE_CACHE=true`, `REDIS_TLS=false`, then `docker compose up redis -d` |
-| `SESSION_COOKIE_SECURE`, `SESSION_COOKIE_PASSWORD` | `false`, a built-in password         | The password must be at least 32 characters                                                                                        |
-| `LOG_LEVEL`, `LOG_FORMAT`, `HTTP_PROXY`            | `info`, `pino-pretty`, unset         |                                                                                                                                    |
+| Variable                    | Local value                                 | Notes                                                                                                                                  |
+| :-------------------------- | :------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                  | `development`                               | Anything but `production`; production turns on Redis, secure cookies and ECS logs                                                      |
+| `HOST`, `PORT`              | `0.0.0.0`, `3000`                           |                                                                                                                                        |
+| `STATIC_CACHE_TIMEOUT`      | `604800000`                                 | One week, in ms                                                                                                                        |
+| `ASSET_PATH`                | `/public`                                   |                                                                                                                                        |
+| `LOG_ENABLED`               | `true`                                      |                                                                                                                                        |
+| `LOG_LEVEL`                 | `info`                                      |                                                                                                                                        |
+| `LOG_FORMAT`                | `pino-pretty`                               | `ecs` in production                                                                                                                    |
+| `HTTP_PROXY`                | blank                                       | Leave blank locally                                                                                                                    |
+| `ENABLE_SECURE_CONTEXT`     | `false`                                     |                                                                                                                                        |
+| `TRACING_HEADER`            | `x-cdp-request-id`                          |                                                                                                                                        |
+| `ALLOWED_EMAIL_DOMAINS`     | `defra.gov.uk,defra.onmicrosoft.com`        | Keep the same as the backend's `DIRECTORY_ALLOWED_DOMAINS`                                                                             |
+| `RESEARCH_ENVIRONMENT`      | `infradev`                                  | Must match the backend's; wording only                                                                                                 |
+| `TEAM_ENVIRONMENTS`         | `infradev`                                  | Must match the backend's; wording only                                                                                                 |
+| `GATEWAY_BASE_URLS`         | JSON of gateway hosts, keyed by environment | `{"infradev":"https://apim-aip-infradev.azure-api.net","sandbox":"https://deploytestdefra.azure-api.net"}`; shown in code samples only |
+| `SESSION_CACHE_ENGINE`      | `memory`                                    | `redis` for Redis (see below)                                                                                                          |
+| `SESSION_CACHE_NAME`        | `session`                                   |                                                                                                                                        |
+| `SESSION_CACHE_TTL`         | `28800000`                                  | 8 hours, in ms                                                                                                                         |
+| `SESSION_COOKIE_TTL`        | `28800000`                                  | 8 hours, in ms                                                                                                                         |
+| `SESSION_COOKIE_PASSWORD`   | a built-in password                         | Must be at least 32 characters                                                                                                         |
+| `SESSION_COOKIE_SECURE`     | `false`                                     | `true` in production                                                                                                                   |
+| `REDIS_HOST`                | `127.0.0.1`                                 | Used only with `SESSION_CACHE_ENGINE=redis`; start Redis with `docker compose up redis -d`                                             |
+| `REDIS_USERNAME`            | blank                                       | Only with `SESSION_CACHE_ENGINE=redis`                                                                                                 |
+| `REDIS_PASSWORD`            | blank                                       | Only with `SESSION_CACHE_ENGINE=redis`                                                                                                 |
+| `REDIS_KEY_PREFIX`          | `ai-platform-frontend:`                     | Only with `SESSION_CACHE_ENGINE=redis`                                                                                                 |
+| `USE_SINGLE_INSTANCE_CACHE` | `true`                                      | One Redis instance, not a cluster                                                                                                      |
+| `REDIS_TLS`                 | `false`                                     | `true` in production                                                                                                                   |
 
 Deployed instances also set `AZURE_FEDERATED_AUDIENCE` (default `api://AzureADTokenExchange`) and `NODE_USE_ENV_PROXY=1`
 (see [Proxy](#proxy)).
