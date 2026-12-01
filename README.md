@@ -11,9 +11,11 @@ Core delivery platform Node.js Frontend Template.
   - [Node.js](#nodejs)
 - [Server-side Caching](#server-side-caching)
 - [Redis](#redis)
+- [How to set up local development](#how-to-set-up-local-development)
+  - [Mock vs live at a glance](#mock-vs-live-at-a-glance)
+  - [.env: mock vs live](#env-mock-vs-live)
 - [Local Development](#local-development)
-  - [Setup](#setup)
-  - [Development](#development)
+  - [Who can sign in](#who-can-sign-in)
   - [Production](#production)
   - [Npm scripts](#npm-scripts)
   - [Update dependencies](#update-dependencies)
@@ -84,15 +86,88 @@ NO_PROXY=...
 
 No additional proxy configuration is required in the service.
 
+## How to set up local development
+
+The same guide, with each repo's own `.env`, is in the
+[frontend](https://github.com/DEFRA/ai-platform-frontend#how-to-set-up-local-development),
+[backend](https://github.com/DEFRA/ai-platform-backend-api#how-to-set-up-local-development) and
+[worker](https://github.com/DEFRA/ai-platform-worker#how-to-set-up-local-development) READMEs. The stack is
+MongoDB `:27017` ← backend `:3001` ← frontend `:3000`, plus the mock sign-in provider `:3100`. The worker `:3002` is
+only needed to test real GitOps. Start them in this order: MongoDB, the mock sign-in provider (mock mode only), backend,
+frontend.
+
+1. **Prerequisites:** Node.js 24 (`nvm use`) and Docker. Run `npm install` (and `npm run git:hooks`, optional).
+2. **MongoDB** is used by the backend only. Start it first (more in the
+   [backend guide](https://github.com/DEFRA/ai-platform-backend-api#1-local-mongodb-in-docker)):
+   `docker run -d --name aip-mongo -p 27017:27017 -v aip-mongo-data:/data/db mongo:7.0.28`
+3. **Create `.env`** in the repo root (gitignored) from the table below. `npm run dev` and `npm run dev:mock-oidc` load it.
+   Restart after any change, and sign out and in again to get a new token.
+
+### Mock vs live at a glance
+
+|                 | All mock (no Azure, GitHub or AWS access)                                                                                                           | Live (real Entra ID)                                                                                                                          |
+| :-------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- |
+| Start, in order | MongoDB, `npm run dev:mock-oidc`, backend ([mock `.env`](https://github.com/DEFRA/ai-platform-backend-api#mock-vs-live-at-a-glance)), `npm run dev` | MongoDB, backend ([live `.env`](https://github.com/DEFRA/ai-platform-backend-api#mock-vs-live-at-a-glance)), `npm run dev` (no mock provider) |
+| You sign in as  | the fixed user `dev.user@defra.gov.uk`                                                                                                              | yourself, against the dev instance's registrations                                                                                            |
+| Needs           | nothing external; the mock issues Entra-shaped tokens signed with keys it serves at `/jwks`, and is refused in production                           | the two Entra app registrations (below), a member (not guest) account on an allowed email domain                                              |
+| IDs must match  | the backend's `PORTAL_AUTH_*` use the same three mock IDs                                                                                           | backend `PORTAL_AUTH_AUDIENCE` is `AZURE_API_CLIENT_ID`; `PORTAL_AUTH_CLIENT_ID` is `AZURE_CLIENT_ID`                                         |
+
+Live also needs the frontend registration to list `http://localhost:3000/auth/callback` as a redirect URI, and the API
+registration to have the access token optional claims `idtyp` (with `include_user_token`), `acct` and `email`; without
+`idtyp` the backend refuses the token and sign-in shows "You cannot sign in with this account" (see
+[Who can sign in](#who-can-sign-in)). Keep the secret out of git.
+
+### .env: mock vs live
+
+Set these (leave unset or blank any that show a dash):
+
+| Variable               | All mock                               | Live                         | Notes                                                                                                                        |
+| :--------------------- | :------------------------------------- | :--------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| `OIDC_MOCK_ISSUER_URL` | `http://localhost:3100`                | -                            | Setting it switches sign-in to the mock; it must be unset for live, and is ignored in production                             |
+| `AZURE_TENANT_ID`      | `22222222-2222-4222-8222-222222222222` | Entra tenant ID              | Required                                                                                                                     |
+| `AZURE_CLIENT_ID`      | `33333333-3333-4333-8333-333333333333` | `app-aip-portal` client ID   | Required; the backend's `PORTAL_AUTH_CLIENT_ID`                                                                              |
+| `AZURE_API_CLIENT_ID`  | `44444444-4444-4444-8444-444444444444` | `api-aip-portal` client ID   | Required; the backend's `PORTAL_AUTH_AUDIENCE`                                                                               |
+| `AZURE_CLIENT_SECRET`  | `mock-secret`                          | frontend registration secret | Required with `client-secret`                                                                                                |
+| `AZURE_AUTH_METHOD`    | `client-secret`                        | `client-secret`              | Default outside production, accepted only with `APP_BASE_URL` on `localhost`. Deployed instances use `federated` (no secret) |
+| `API_BASE_URL`         | `http://localhost:3001`                | `http://localhost:3001`      | The backend; the default                                                                                                     |
+| `APP_BASE_URL`         | `http://localhost:3000`                | `http://localhost:3000`      | Builds the sign-in redirect; the default                                                                                     |
+
+Optional. These are the other variables a local `.env` can hold; the values shown are the local defaults, so you can
+leave them all out:
+
+| Variable                    | Local value                                 | Notes                                                                                                                                  |
+| :-------------------------- | :------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                  | `development`                               | Anything but `production`; production turns on Redis, secure cookies and ECS logs                                                      |
+| `HOST`, `PORT`              | `0.0.0.0`, `3000`                           |                                                                                                                                        |
+| `STATIC_CACHE_TIMEOUT`      | `604800000`                                 | One week, in ms                                                                                                                        |
+| `ASSET_PATH`                | `/public`                                   |                                                                                                                                        |
+| `LOG_ENABLED`               | `true`                                      |                                                                                                                                        |
+| `LOG_LEVEL`                 | `info`                                      |                                                                                                                                        |
+| `LOG_FORMAT`                | `pino-pretty`                               | `ecs` in production                                                                                                                    |
+| `HTTP_PROXY`                | blank                                       | Leave blank locally                                                                                                                    |
+| `ENABLE_SECURE_CONTEXT`     | `false`                                     |                                                                                                                                        |
+| `TRACING_HEADER`            | `x-cdp-request-id`                          |                                                                                                                                        |
+| `ALLOWED_EMAIL_DOMAINS`     | `defra.gov.uk,defra.onmicrosoft.com`        | Keep the same as the backend's `DIRECTORY_ALLOWED_DOMAINS`                                                                             |
+| `RESEARCH_ENVIRONMENT`      | `infradev`                                  | Must match the backend's; wording only                                                                                                 |
+| `TEAM_ENVIRONMENTS`         | `infradev`                                  | Must match the backend's; wording only                                                                                                 |
+| `GATEWAY_BASE_URLS`         | JSON of gateway hosts, keyed by environment | `{"infradev":"https://apim-aip-infradev.azure-api.net","sandbox":"https://deploytestdefra.azure-api.net"}`; shown in code samples only |
+| `SESSION_CACHE_ENGINE`      | `memory`                                    | `redis` for Redis (see below)                                                                                                          |
+| `SESSION_CACHE_NAME`        | `session`                                   |                                                                                                                                        |
+| `SESSION_CACHE_TTL`         | `28800000`                                  | 8 hours, in ms                                                                                                                         |
+| `SESSION_COOKIE_TTL`        | `28800000`                                  | 8 hours, in ms                                                                                                                         |
+| `SESSION_COOKIE_PASSWORD`   | a built-in password                         | Must be at least 32 characters                                                                                                         |
+| `SESSION_COOKIE_SECURE`     | `false`                                     | `true` in production                                                                                                                   |
+| `REDIS_HOST`                | `127.0.0.1`                                 | Used only with `SESSION_CACHE_ENGINE=redis`; start Redis with `docker compose up redis -d`                                             |
+| `REDIS_USERNAME`            | blank                                       | Only with `SESSION_CACHE_ENGINE=redis`                                                                                                 |
+| `REDIS_PASSWORD`            | blank                                       | Only with `SESSION_CACHE_ENGINE=redis`                                                                                                 |
+| `REDIS_KEY_PREFIX`          | `ai-platform-frontend:`                     | Only with `SESSION_CACHE_ENGINE=redis`                                                                                                 |
+| `USE_SINGLE_INSTANCE_CACHE` | `true`                                      | One Redis instance, not a cluster                                                                                                      |
+| `REDIS_TLS`                 | `false`                                     | `true` in production                                                                                                                   |
+
+Deployed instances also set `AZURE_FEDERATED_AUDIENCE` (default `api://AzureADTokenExchange`) and `NODE_USE_ENV_PROXY=1`
+(see [Proxy](#proxy)).
+
 ## Local Development
-
-### Setup
-
-Install application dependencies:
-
-```bash
-npm install
-```
 
 ### Git hooks
 
@@ -102,102 +177,7 @@ Install git hooks (optional)
 npm run git:hooks
 ```
 
-### Development
-
-To run the application in `development` mode run:
-
-```bash
-npm run dev
-```
-
-#### Sign in locally with the mock provider
-
-Run `npm run dev:mock-oidc` alongside `npm run dev`. Signing in always logs in as the fixed mock user
-`dev.user@defra.gov.uk`. In `.env`:
-
-```env
-OIDC_MOCK_ISSUER_URL=http://localhost:3100
-AZURE_TENANT_ID=22222222-2222-4222-8222-222222222222
-AZURE_CLIENT_ID=33333333-3333-4333-8333-333333333333
-AZURE_API_CLIENT_ID=44444444-4444-4444-8444-444444444444
-AZURE_CLIENT_SECRET=mock-secret
-```
-
-The backend needs `PORTAL_AUTH_MOCK_ISSUER_URL=http://localhost:3100` and the same tenant, API and frontend ids.
-
-#### Sign in locally with live Entra ID
-
-You sign in as yourself, against the dev instance's real registrations. Do not run `dev:mock-oidc`. In `.env`:
-
-```env
-# OIDC_MOCK_ISSUER_URL must be unset or commented out
-AZURE_TENANT_ID=<Defra Entra tenant id>
-AZURE_CLIENT_ID=<client id of the app-aip-portal registration (this frontend)>
-AZURE_API_CLIENT_ID=<client id of the api-aip-portal registration>
-AZURE_CLIENT_SECRET=<client secret of the frontend registration>
-APP_BASE_URL=http://localhost:3000
-```
-
-The frontend registration must list `http://localhost:3000/auth/callback` as a redirect URI, and the API registration
-must have the access token optional claims `idtyp` (with the additional property `include_user_token`), `acct` and
-`email`; without `idtyp` for people the backend refuses the token and sign-in shows "You cannot sign in with this
-account". Your account must be a member (not a guest) on an allowed email domain. The backend needs `PORTAL_AUTH_MOCK_ISSUER_URL` unset,
-`PORTAL_AUTH_TENANT_ID` set to the same tenant, `PORTAL_AUTH_AUDIENCE` set to the API client id and
-`PORTAL_AUTH_CLIENT_ID` set to the frontend client id. Keep the secret out of git. Restart both services after changing
-their env, and sign out and in again to get a new token.
-
-To switch back to the mock, restore the mock values above.
-
-#### Local sign-in without a real Entra ID tenant (details)
-
-Entra ID (Azure AD) OIDC sign-in normally needs a real `AZURE_TENANT_ID`,
-`AZURE_CLIENT_ID` (the frontend's registration) and `AZURE_API_CLIENT_ID` (the
-API registration whose `Portal.Access` scope the backend requires). For local
-development without them, run the bundled mock OIDC provider alongside the app:
-
-```bash
-npm run dev:mock-oidc
-```
-
-Then in your local `.env` set:
-
-```env
-OIDC_MOCK_ISSUER_URL=http://localhost:3100
-AZURE_TENANT_ID=22222222-2222-4222-8222-222222222222
-AZURE_CLIENT_ID=33333333-3333-4333-8333-333333333333
-AZURE_API_CLIENT_ID=44444444-4444-4444-8444-444444444444
-AZURE_CLIENT_SECRET=mock-secret
-```
-
-`AZURE_AUTH_METHOD` defaults to `client-secret` outside production, which the
-app accepts only with `APP_BASE_URL` on `localhost`; every deployed instance
-uses `federated` (a CDP Web Identity client assertion, no secret) with
-`AZURE_FEDERATED_AUDIENCE` (default `api://AzureADTokenExchange`).
-
-| Variable                   | Value                                                                                                                                  |
-| :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
-| `AZURE_AUTH_METHOD`        | `federated` (every deployed instance; the default in production) or `client-secret` (localhost only; the app refuses it anywhere else) |
-| `AZURE_FEDERATED_AUDIENCE` | The audience of the CDP Web Identity token used as the client assertion, as set on the federated credential in Entra                   |
-| `AZURE_API_CLIENT_ID`      | The client ID of this instance's `api-aip-portal-{instance}` registration; every token the frontend asks for is for it                 |
-| `AZURE_CLIENT_SECRET`      | Local use only, with `client-secret`                                                                                                   |
-| `NODE_USE_ENV_PROXY`       | `1` in every deployed instance, so the Entra token calls go through the CDP proxy (see [Proxy](#proxy))                                |
-
-The mock issues what Entra issues for the portal: an ID token, and v2 JWT access
-tokens for the API with `idtyp`, `scp`, `acct`, `azp`, `azpacr`, `tid`, `oid`
-and `ver`, signed with keys served at `/jwks`; and a client-credentials token
-(`idtyp` `app`) for the frontend itself. To run the backend against it, set
-`PORTAL_AUTH_MOCK_ISSUER_URL=http://localhost:3100`,
-`PORTAL_AUTH_TENANT_ID`, `PORTAL_AUTH_AUDIENCE` (the API id) and
-`PORTAL_AUTH_CLIENT_ID` (the frontend id) to the values above; the same
-validation runs as for Entra.
-
-`dev:mock-oidc` loads the same `.env` as `npm run dev`, so both use the same
-ids. Signing in always logs in as one fixed mock user
-(`dev.user@defra.gov.uk`, as `preferred_username` and `email`). This path is
-never used in production: it's gated behind `OIDC_MOCK_ISSUER_URL` being set
-**and** the app not running in production.
-
-#### Who can sign in
+### Who can sign in
 
 The frontend decides this in the sign-in callback, from the claims of the ID token, which is the only place they are
 seen, and a refused account is not sent to the backend and nothing about it is logged. The checks, all of which must
