@@ -143,7 +143,7 @@ describe('#usageController', () => {
     )
     expect(text($, '[data-testid="usage-cards"]')).toContain('1,234')
     expect(text($, '[data-testid="usage-cards"]')).toContain('2,300,000')
-    expect(text($, '[data-testid="usage-cards"]')).toContain('US$8.50')
+    expect(text($, '[data-testid="usage-cards"]')).toContain('$8.50')
     expect(text($, '[data-testid="usage-by-model"]')).toContain('gpt-4o')
     expect($('[data-testid="usage-by-day"] tbody tr')).toHaveLength(2)
   })

@@ -25,6 +25,7 @@ export function shortMoney(value, currency) {
     ? new Intl.NumberFormat('en-GB', {
         style: 'currency',
         currency,
+        currencyDisplay: 'narrowSymbol',
         maximumFractionDigits: value >= WHOLE_AMOUNT_FROM ? 0 : 2
       }).format(value)
     : NOT_AVAILABLE

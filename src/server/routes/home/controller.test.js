@@ -599,8 +599,8 @@ describe('#homeController', () => {
         })
 
         expect(boxes($)).toEqual([
-          '3.0m Team 2 Estimated cost US$20.00, forecast US$328',
-          '1.0m Team 1 Estimated cost US$10.00, forecast US$328'
+          '3.0m Team 2 Estimated cost $20.00, forecast $328',
+          '1.0m Team 1 Estimated cost $10.00, forecast $328'
         ])
         expect(text($, 'home-usage-intro')).toBe(
           'What your teams have used so far in November 2026. View usage for all your teams'

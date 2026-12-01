@@ -78,7 +78,7 @@ describe('#homeUsageOf', () => {
       value: '20.0m',
       label: 'B Team',
       href: '/usage/b-team',
-      note: 'Estimated cost US$80.00, forecast US$120'
+      note: 'Estimated cost $80.00, forecast $120'
     })
     expect(usage.link).toEqual({
       href: '/usage',
