@@ -1,5 +1,6 @@
 import { differenceInCalendarDays } from 'date-fns'
 
+import { credentialEnvironmentName } from '#/server/common/helpers/environment-names.js'
 import {
   RESEARCH_CREDENTIAL_DAYS,
   RESEARCH_RENEWAL_CAP
@@ -197,6 +198,45 @@ export function periodsOf(days, anchor) {
 }
 
 /**
+ * The id of a key's panel, which is also the address fragment that selects its
+ * tab, so a link or a redirect can return to one key.
+ * @param {string} credentialId
+ * @returns {string}
+ */
+export function keyPanelId(credentialId) {
+  return `key-${credentialId}`
+}
+
+// Keys for one model can coexist in different environments, and an expired key
+// beside a new one, so a model that appears twice is told apart by where the
+// key was issued and the end of the key.
+function tabLabelsOf(keyRows) {
+  const counts = new Map()
+
+  keyRows.forEach((row) =>
+    counts.set(
+      row.modelDisplayName,
+      (counts.get(row.modelDisplayName) ?? 0) + 1
+    )
+  )
+
+  return keyRows.map((row) => {
+    const shared = counts.get(row.modelDisplayName) > 1
+    const apart = [
+      credentialEnvironmentName(row),
+      row.keyHint ? `ending ${row.keyHint}` : null
+    ]
+      .filter(Boolean)
+      .join(', ')
+    const name = shared
+      ? `${row.modelDisplayName} (${apart})`
+      : row.modelDisplayName
+
+    return row.expired ? `${name} – expired` : name
+  })
+}
+
+/**
  * Personal access's keys, one panel each: the key itself and, for a key that
  * still works, its allowance and use. An expired key keeps its panel so it can
  * be renewed or replaced, and has no use to show.
@@ -206,15 +246,14 @@ export function periodsOf(days, anchor) {
  * @param {number} [days] - The period read, 7, 30 or 90.
  */
 export function keyPanelsOf(keyRows, usages, limits, days = KEY_USAGE_DAYS) {
+  const labels = tabLabelsOf(keyRows)
   const panels = keyRows.map((row, index) => {
-    const id = `key-${row._id}`
+    const id = keyPanelId(row._id)
 
     return {
       id,
       row,
-      label: row.expired
-        ? `${row.modelDisplayName} – expired`
-        : row.modelDisplayName,
+      label: labels[index],
       usage: row.expired
         ? null
         : keyUsageRowOf(row, usages[index], limits[row.modelSlug] ?? {}, days),

@@ -317,6 +317,31 @@ describe('#manageController', () => {
       )
     })
 
+    test('tells keys for the same model apart in their tabs, by environment and the end of the key, and keeps "expired"', async () => {
+      const { $ } = await getManage([
+        ownKey({ _id: 'cred-1', environment: 'infradev', keyHint: 'aaaa' }),
+        ownKey({ _id: 'cred-2', environment: 'sandbox', keyHint: 'bbbb' }),
+        ownKey({
+          _id: 'cred-3',
+          environment: 'sandbox',
+          keyHint: 'cccc',
+          status: 'expired',
+          expiresAt: inDays(-1),
+          renewalsRemaining: 0
+        })
+      ])
+
+      expect(
+        $('.govuk-tabs__tab')
+          .map((_, tab) => $(tab).text().trim())
+          .get()
+      ).toEqual([
+        'GPT-4o (Development, ending aaaa)',
+        'GPT-4o (Sandbox, ending bbbb)',
+        'GPT-4o (Sandbox, ending cccc) – expired'
+      ])
+    })
+
     test('shows no key yet, still with both links, when there is nothing to list', async () => {
       const { $, statusCode } = await getManage([])
 
@@ -429,7 +454,7 @@ describe('#manageController', () => {
     })
 
     expect(postRenew.statusCode).toBe(303)
-    expect(postRenew.headers.location).toBe('/manage')
+    expect(postRenew.headers.location).toBe('/manage#key-cred-1')
 
     const redirectCookies = mergeCookies(cookies, postRenew)
     fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
@@ -442,6 +467,24 @@ describe('#manageController', () => {
     })
 
     expect(result).toEqual(expect.stringContaining('Credential renewed'))
+  })
+
+  test('POST /manage/credentials/{id}/renew returns to the tab of the key that was renewed, not the first', async () => {
+    const cookies = await signIn(server)
+
+    fetchMock.mockResponseOnce(
+      JSON.stringify({ ...sampleCredential, _id: 'cred-2', renewalCount: 1 })
+    )
+
+    const postRenew = await server.inject({
+      method: 'POST',
+      url: '/manage/credentials/cred-2/renew',
+      headers: { cookie: cookieHeader(cookies) },
+      payload: { crumb: cookies.crumb }
+    })
+
+    expect(postRenew.statusCode).toBe(303)
+    expect(postRenew.headers.location).toBe('/manage#key-cred-2')
   })
 
   test('POST /manage/credentials/{id}/renew shows an error banner once the cap is reached', async () => {
@@ -465,6 +508,7 @@ describe('#manageController', () => {
     })
 
     expect(postRenew.statusCode).toBe(303)
+    expect(postRenew.headers.location).toBe('/manage#key-cred-1')
 
     const redirectCookies = mergeCookies(cookies, postRenew)
     fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))

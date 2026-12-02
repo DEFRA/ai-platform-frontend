@@ -26,7 +26,7 @@ import {
 import { readKeyUsage } from '#/server/routes/usage/usage-api.js'
 import { usageDaysOf } from '#/server/common/helpers/usage-format.js'
 import { buildKeyRows, notificationBannerParams } from './access-view.js'
-import { KEY_USAGE_DAYS, keyPanelsOf } from './key-usage-view.js'
+import { KEY_USAGE_DAYS, keyPanelId, keyPanelsOf } from './key-usage-view.js'
 
 const SECRET_NAME = 'key'
 const TEAM_TIER = 'team'
@@ -179,6 +179,8 @@ export const manageController = {
     post: {
       async handler(request, h) {
         const { id } = request.params
+        // Back to the key's own tab; a key that is gone has none to return to.
+        let returnTo = `/manage#${keyPanelId(id)}`
 
         try {
           const credential = await apiClient(request).post(
@@ -194,7 +196,9 @@ export const manageController = {
             throw error
           }
 
-          if (!isNotFound(error)) {
+          if (isNotFound(error)) {
+            returnTo = '/manage'
+          } else {
             setAccountNotification(request, {
               type: 'error',
               message: error.message
@@ -202,7 +206,7 @@ export const manageController = {
           }
         }
 
-        return h.redirect('/manage').code(statusCodes.seeOther)
+        return h.redirect(returnTo).code(statusCodes.seeOther)
       }
     }
   },

@@ -1,4 +1,9 @@
-import { keyPanelsOf, keyUsageRowOf, periodsOf } from './key-usage-view.js'
+import {
+  keyPanelId,
+  keyPanelsOf,
+  keyUsageRowOf,
+  periodsOf
+} from './key-usage-view.js'
 
 const row = {
   _id: 'cred-1',
@@ -246,5 +251,31 @@ describe('#keyPanelsOf', () => {
 
   test('is not mock when no reading is an example', () => {
     expect(keyPanelsOf([row], [usage()], {}).isMock).toBe(false)
+  })
+
+  test('tells keys for the same model apart by environment and key ending, and keeps "expired"', () => {
+    const labels = keyPanelsOf(
+      [
+        { ...row, environment: 'infradev', keyHint: 'aaaa' },
+        { ...row, _id: 'cred-2', environment: 'sandbox', keyHint: 'bbbb' },
+        { ...row, _id: 'cred-3', environment: 'sandbox', expired: true },
+        { ...row, _id: 'cred-4', modelDisplayName: 'GPT-5 mini' }
+      ],
+      [usage(), usage(), null, usage()],
+      {}
+    ).panels.map(({ label }) => label)
+
+    expect(labels).toEqual([
+      'GPT-4o (Development, ending aaaa)',
+      'GPT-4o (Sandbox, ending bbbb)',
+      'GPT-4o (Sandbox) – expired',
+      'GPT-5 mini'
+    ])
+  })
+})
+
+describe('#keyPanelId', () => {
+  test('is the address fragment that selects the key’s tab', () => {
+    expect(keyPanelId('cred-1')).toBe('key-cred-1')
   })
 })
