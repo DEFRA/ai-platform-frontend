@@ -50,6 +50,22 @@ export function teamEnvironmentList() {
 }
 
 /**
+ * The places a release moves through, in order, each with every code that can
+ * fill it (`dev` and `infradev` are one place) and the code the teams use for
+ * it here. For a page that lists what the platform holds, whichever code that
+ * names.
+ * @returns {Array<{codes: string[], environment: string}>}
+ */
+export function environmentPlaces() {
+  const named = teamEnvironmentList()
+
+  return ENVIRONMENT_SLOTS.map((codes, index) => ({
+    codes,
+    environment: named[index].environment
+  }))
+}
+
+/**
  * The environment a new request goes to: the first available one.
  * @returns {string|undefined}
  */

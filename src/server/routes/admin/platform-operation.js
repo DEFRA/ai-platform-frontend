@@ -159,9 +159,21 @@ function isRetryRefusal(error) {
   )
 }
 
+// Whether the operation holds a platform pin. The retry endpoint is shared
+// with a team's operations, and Try again is a platform deployment's.
+async function isPlatformDeployment(request) {
+  const { operation } = await readOperation(request, request.params.operationId)
+
+  return Boolean(operation.platform)
+}
+
 const retry = {
   async handler(request, h) {
     try {
+      if (!(await isPlatformDeployment(request))) {
+        return platformNotFoundView(h, NOT_FOUND)
+      }
+
       await retryOperation(request, request.params.operationId)
     } catch (error) {
       try {

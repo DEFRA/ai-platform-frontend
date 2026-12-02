@@ -163,12 +163,14 @@ describe('#admin Platform deploy journey', () => {
     return mergeCookies(cookies, response)
   }
 
-  // What the check page's form posts: its key, as a browser would send it.
+  // What the check page's form posts: its key and what it showed, as a
+  // browser would send them.
   async function confirm(url, payload, jar) {
     const { $ } = await get(url, jar)
     const key = $('input[name="key"]').attr('value')
+    const shown = $('input[name="shown"]').attr('value')
 
-    return post(url, { key, ...payload }, jar)
+    return post(url, { key, shown, ...payload }, jar)
   }
 
   // Records what the backend was asked to deploy.
@@ -1061,9 +1063,129 @@ describe('#admin Platform deploy journey', () => {
       const jar = await choose('v0.15.0')
       const { $ } = await get(CHECK_URL, jar)
 
-      await post(CHECK_URL, { key: $('input[name="key"]').attr('value') }, jar)
+      await post(
+        CHECK_URL,
+        {
+          key: $('input[name="key"]').attr('value'),
+          shown: $('input[name="shown"]').attr('value')
+        },
+        jar
+      )
 
       expect(calls[0].key).toBe($('input[name="key"]').attr('value'))
+    })
+
+    describe('when what the check page showed has changed by the time it is confirmed (PRRT_kwDOUdSeX86-NTbZ)', () => {
+      // Another deployment moved the pin after the check page was shown.
+      function pinMovedTo(release, releases) {
+        return releasesRead({
+          runs: { release, deployedAt: '2026-11-20T10:00:00.000Z' },
+          pinned: { release, schemaVersion: 1 },
+          releases
+        })
+      }
+
+      // v0.15.0 now replaces v0.14.5, and is still an upgrade.
+      const movedToV0145 = pinMovedTo('v0.14.5', [
+        platformRelease('v0.15.0'),
+        platformRelease('v0.14.5', { current: true }),
+        platformRelease('v0.14.0', { order: 'rollback' })
+      ])
+
+      // v0.15.0 is now earlier than the release that is current.
+      const movedToV0160 = pinMovedTo('v0.16.0', [
+        platformRelease('v0.16.0', { current: true }),
+        platformRelease('v0.15.0', { order: 'rollback' }),
+        platformRelease('v0.14.0', { order: 'rollback' })
+      ])
+
+      async function movedBetweenShownAndConfirmed(after) {
+        let current = releasesRead()
+        const { calls, route } = deployRecorder()
+        backend({
+          [`POST ${DEPLOY_API}`]: route,
+          [`GET ${RELEASES_API}`]: () => current
+        })
+        const jar = await choose('v0.15.0')
+        const shown = await get(CHECK_URL, jar)
+
+        current = after
+
+        return {
+          calls,
+          jar,
+          shown,
+          sent: await post(
+            CHECK_URL,
+            {
+              key: shown.$('input[name="key"]').attr('value'),
+              shown: shown.$('input[name="shown"]').attr('value')
+            },
+            jar
+          )
+        }
+      }
+
+      test('shows the check page again with the release it now replaces, and deploys nothing, when the pin moved', async () => {
+        const { calls, sent } =
+          await movedBetweenShownAndConfirmed(movedToV0145)
+
+        expect(sent.response.statusCode).toBe(statusCodes.conflict)
+        expect(text(sent.$, '.govuk-error-summary')).toContain(
+          'The release details changed since you checked. Check the answers shown now, then deploy.'
+        )
+        expect(text(sent.$, '.govuk-summary-list')).toContain(
+          'v0.15.0, replacing v0.14.5 (current)'
+        )
+        expect(calls).toHaveLength(0)
+      })
+
+      test('asks for the reason, and deploys nothing, when the pin moved so that the release is now a rollback', async () => {
+        const { calls, sent } =
+          await movedBetweenShownAndConfirmed(movedToV0160)
+
+        expect(sent.response.statusCode).toBe(statusCodes.conflict)
+        expect(text(sent.$, '[data-testid="deploy-warning"]')).toContain(
+          'v0.15.0 is earlier than v0.16.0'
+        )
+        expect(sent.$('textarea')).toHaveLength(1)
+        expect(calls).toHaveLength(0)
+      })
+
+      test('deploys on the next confirmation of what is shown now, with the same key', async () => {
+        const { calls, jar, sent } =
+          await movedBetweenShownAndConfirmed(movedToV0145)
+        mergeCookies(jar, sent.response)
+
+        const confirmed = await post(
+          CHECK_URL,
+          {
+            key: sent.$('input[name="key"]').attr('value'),
+            shown: sent.$('input[name="shown"]').attr('value')
+          },
+          jar
+        )
+
+        expect(confirmed.response.statusCode).toBe(statusCodes.seeOther)
+        expect(calls).toHaveLength(1)
+        expect(calls[0].body).toEqual({ release: 'v0.15.0' })
+      })
+
+      test('refuses a confirmation that carries nothing of what was shown, with no backend call', async () => {
+        const { calls, route } = deployRecorder()
+        backend({ [`POST ${DEPLOY_API}`]: route })
+        const jar = await choose('v0.15.0')
+        const { $ } = await get(CHECK_URL, jar)
+
+        const { response } = await post(
+          CHECK_URL,
+          { key: $('input[name="key"]').attr('value') },
+          jar
+        )
+
+        expect(response.statusCode).toBe(statusCodes.conflict)
+        expect(calls).toHaveLength(0)
+      })
     })
 
     test('sends the reason, trimmed, for a rollback, and follows the operation (AC2)', async () => {
@@ -1359,14 +1481,42 @@ describe('#admin Platform deploy journey', () => {
       }
     )
 
-    test('says nothing was changed and offers to try again, with the same key, when the backend cannot be reached', async () => {
+    test('says it is not known whether the deployment started, and to check Platform deployments before trying again, when the backend cannot be reached (PRRT_kwDOUdSeX86-NTaV)', async () => {
       const { response, $ } = await refused(BAD_GATEWAY)
 
       expect(response.statusCode).toBe(statusCodes.badGateway)
       expect(text($, '.govuk-error-summary')).toContain(
-        'We could not start the deployment just now. Nothing was changed. Check your answers and try again.'
+        'We could not tell whether the deployment started. Check Platform deployments before you try again.'
+      )
+      expect(text($, '.govuk-error-summary')).not.toContain(
+        'Nothing was changed'
       )
       expect($('input[name="key"]').attr('value')).toMatch(UUID)
+    })
+
+    test('keeps the key when the backend accepted the deployment but the answer was lost, so trying again is the same request and does not deploy twice (PRRT_kwDOUdSeX86-NTaV)', async () => {
+      const keys = []
+      backend({
+        [`POST ${DEPLOY_API}`]: async (request) => {
+          keys.push(request.headers.get('idempotency-key'))
+
+          // The first request is accepted and its answer lost; the repeat of
+          // the same key is answered with the same operation.
+          return keys.length === 1 ? BAD_GATEWAY : reply(202, ACCEPTED)
+        }
+      })
+      const jar = await choose('v0.15.0')
+
+      const lost = await confirm(CHECK_URL, {}, jar)
+      mergeCookies(jar, lost.response)
+      const again = await confirm(CHECK_URL, {}, jar)
+
+      expect(lost.response.statusCode).toBe(statusCodes.badGateway)
+      expect(lost.$('input[name="key"]').attr('value')).toBe(keys[0])
+      expect(again.response.statusCode).toBe(statusCodes.seeOther)
+      expect(again.response.headers.location).toBe(OPERATION_URL)
+      expect(keys).toHaveLength(2)
+      expect(keys[1]).toBe(keys[0])
     })
 
     test('shows the 403 page to a person who is not a Platform Admin', async () => {

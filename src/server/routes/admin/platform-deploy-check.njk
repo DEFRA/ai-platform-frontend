@@ -57,6 +57,8 @@
         <input type="hidden" name="crumb" value="{{ crumb }}">
         {# The key of this check, so a second window cannot change what this confirms. #}
         <input type="hidden" name="key" value="{{ key }}">
+        {# What this page shows, so a confirmation after the pin or the warnings changed is checked again. #}
+        <input type="hidden" name="shown" value="{{ shown }}">
 
         {% if reasonLabel %}
           {{ govukTextarea({

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 import {
   environmentName,
   environmentRegistryName
@@ -29,7 +31,9 @@ export const WORDS = {
   answersUnreadable:
     'We could not read your answers. Check the answers shown, then deploy.',
   notStarted:
-    'We could not start the deployment just now. Nothing was changed. Check your answers and try again.',
+    'We could not tell whether the deployment started. Check Platform deployments before you try again.',
+  checkChanged:
+    'The release details changed since you checked. Check the answers shown now, then deploy.',
   keyReusedHeading: 'Check your answers again',
   keyReusedMessage:
     'Something changed since you checked this deployment. Check your answers again.',
@@ -245,6 +249,22 @@ function warningsFor(env, entry, releases) {
 }
 
 /**
+ * What the check page showed, as one short value the form posts back: the
+ * release and the one it replaces, the warnings and the reason's label. The
+ * confirmation is compared with what is shown at that moment, so a pin that
+ * moved, or a release that is now a rollback, is checked again.
+ * @param {string} release
+ * @param {string[]} warnings
+ * @param {string} [reasonLabel]
+ * @returns {string}
+ */
+function shownDigest(release, warnings, reasonLabel) {
+  return createHash('sha256')
+    .update(JSON.stringify([release, warnings, reasonLabel ?? null]))
+    .digest('hex')
+}
+
+/**
  * The context of the page that checks the choice before it is deployed.
  * @param {object} page
  * @param {{code: string, name: string, displayName: string}} page.env
@@ -270,19 +290,23 @@ export function checkContext({
     ? { text: reasonError, href: '#reason' }
     : { text: errorMessage, href: '#change-release' }
   const current = currentRelease(releases)
+  const release = current
+    ? `${entry.tag}, replacing ${current} (current)`
+    : entry.tag
+  const { warnings, reasonLabel } = warningsFor(env, entry, releases)
 
   return {
     pageTitle: `${failed ? 'Error: ' : ''}Check before you deploy - Admin`,
     heading: 'Check before you deploy',
     breadcrumbs: platformBreadcrumbs(`Deploy to ${env.name}`),
     env,
-    release: current
-      ? `${entry.tag}, replacing ${current} (current)`
-      : entry.tag,
+    release,
     key,
+    shown: shownDigest(release, warnings, reasonLabel),
     changeUrl: platformDeployUrl(env.code),
     formAction: platformCheckUrl(env.code),
-    ...warningsFor(env, entry, releases),
+    warnings,
+    reasonLabel,
     reasonValue: reason,
     reasonError: reasonError ? { text: reasonError } : null,
     errorSummary: failed ? [summary] : null

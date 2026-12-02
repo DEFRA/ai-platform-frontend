@@ -63,7 +63,7 @@ function unknownEnvironment(h) {
 const getOptions = {
   validate: {
     params: environmentParams,
-    failAction: (request, h) => unknownEnvironment(h)
+    failAction: (_request, h) => unknownEnvironment(h)
   }
 }
 
@@ -101,6 +101,7 @@ const selectSchema = Joi.object({
 // after the compare).
 const checkSchema = Joi.object({
   key: Joi.string().allow('').default(''),
+  shown: Joi.string().allow('').default(''),
   reason: Joi.string().allow('').default('')
 })
 
@@ -168,6 +169,11 @@ function checkView(h, context) {
   return h.view('admin/platform-deploy-check', checkContext(context))
 }
 
+// What the check page shows for this choice now, as the form posts it back.
+function shownOf({ env, releases, entry, pending }) {
+  return checkContext({ env, releases, entry, key: pending.key }).shown
+}
+
 function redirect(h, url) {
   return h.redirect(url).code(statusCodes.seeOther)
 }
@@ -186,6 +192,20 @@ async function loadCheck(request) {
   const entry = releases.releases.find(({ tag }) => tag === pending?.release)
 
   return { env, releases, pending, entry }
+}
+
+// Show more releases: 6 more, and the answer as it was; never more than the
+// backend will list.
+async function showMore(request, h, { release, limit }) {
+  const more = Math.min(limit + RELEASES_STEP, MAX_RELEASES)
+  const { env, releases } = await loadReleases(request, more)
+
+  return selectView(request, h, {
+    env,
+    releases,
+    limit: more,
+    selected: release || undefined
+  })
 }
 
 const select = {
@@ -226,18 +246,9 @@ const select = {
       return guarded(request, h, async () => {
         const { release, action, limit } = request.payload
 
-        // Show more releases: 6 more, and the answer as it was; never more
-        // than the backend will list.
+        // Show more releases keeps the answer.
         if (action === 'more') {
-          const more = Math.min(limit + RELEASES_STEP, MAX_RELEASES)
-          const { env, releases } = await loadReleases(request, more)
-
-          return selectView(request, h, {
-            env,
-            releases,
-            limit: more,
-            selected: release || undefined
-          })
+          return showMore(request, h, { release, limit })
         }
 
         const { env, releases } = await loadReleases(request, limit)
@@ -455,6 +466,20 @@ const check = {
             entry,
             key: pending.key,
             errorMessage: WORDS.answersChanged
+          }).code(statusCodes.conflict)
+        }
+
+        // The pin, the warnings and the reason asked for are read again now,
+        // so what was shown is what is confirmed: if another deployment moved
+        // the pin, or the release's order changed, the page is shown again.
+        if (request.payload.shown !== shownOf(context)) {
+          return checkView(h, {
+            env,
+            releases,
+            entry,
+            key: pending.key,
+            reason: request.payload.reason.trim(),
+            errorMessage: WORDS.checkChanged
           }).code(statusCodes.conflict)
         }
 

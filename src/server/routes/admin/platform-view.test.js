@@ -118,6 +118,62 @@ describe('buildCards', () => {
     expect(card.rows).toEqual([{ key: 'Release', value: 'Not known yet' }])
   })
 
+  test('has a card with Deploy for a platform environment the teams do not use: a platform `dev` while teams use infradev (PRRT_kwDOUdSeX86-NTdV)', () => {
+    const cards = buildCards(
+      [
+        platformEnvironment({ name: 'dev' }),
+        platformEnvironment({ name: 'qa' })
+      ],
+      { now: NOW }
+    )
+
+    expect(
+      cards.map(({ code, available, deployUrl }) => [
+        code,
+        available,
+        deployUrl ?? null
+      ])
+    ).toEqual([
+      ['dev', true, '/admin/platform/dev/deploy'],
+      ['qa', true, '/admin/platform/qa/deploy'],
+      ['preprod', false, null],
+      ['prod', false, null]
+    ])
+  })
+
+  test('has a card for each of dev and infradev when the backend lists both, in the development place', () => {
+    const cards = buildCards(
+      [
+        platformEnvironment({ name: 'infradev' }),
+        platformEnvironment({ name: 'dev' })
+      ],
+      { now: NOW }
+    )
+
+    expect(cards.map(({ code, available }) => [code, available])).toEqual([
+      ['infradev', true],
+      ['dev', true],
+      ['qa', false],
+      ['preprod', false],
+      ['prod', false]
+    ])
+  })
+
+  test('keeps the place of an environment the backend does not list, as the teams name it, when only the other development code is listed', () => {
+    config.set('teamEnvironments', ['dev', 'qa'])
+
+    const cards = buildCards([platformEnvironment({ name: 'infradev' })], {
+      now: NOW
+    })
+
+    expect(cards.map(({ code, available }) => [code, available])).toEqual([
+      ['infradev', true],
+      ['qa', false],
+      ['preprod', false],
+      ['prod', false]
+    ])
+  })
+
   test('says today, with the time, for a release deployed today', () => {
     const [card] = buildCards(
       [

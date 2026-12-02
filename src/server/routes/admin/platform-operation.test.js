@@ -1052,7 +1052,29 @@ describe('#admin Platform deployment page', () => {
 
       expect(response.statusCode).toBe(statusCodes.seeOther)
       expect(response.headers.location).toBe(OPERATION_URL)
-      expect(backendCalls()).toEqual([`POST ${RETRY_API}`])
+      expect(backendCalls()).toEqual([
+        `GET ${OPERATION_API}`,
+        `POST ${RETRY_API}`
+      ])
+    })
+
+    test('does not retry a team operation: it is not a platform deployment, so it says the deployment does not exist and sends no retry (PRRT_kwDOUdSeX86-NTcC)', async () => {
+      backend(
+        platformOperation({
+          type: 'team.write',
+          platform: null,
+          state: 'deploy-failed',
+          retryable: true
+        }),
+        { [`POST ${RETRY_API}`]: reply(202, ACCEPTED) }
+      )
+      fetchMock.mockClear()
+
+      const { response, $ } = await post()
+
+      expect(response.statusCode).toBe(statusCodes.notFound)
+      expect(text($, 'h1')).toBe('Deployment not found')
+      expect(backendCalls()).toEqual([`GET ${OPERATION_API}`])
     })
 
     test('says a deployment that cannot be tried again in its state cannot, with the error summary, and shows the page as it is now (AC7a)', async () => {
@@ -1116,29 +1138,35 @@ describe('#admin Platform deployment page', () => {
       expect(text($, 'h1')).toBe('Deployment not found')
     })
 
-    test('says the deployment does not exist when a refused retry is of an operation that is not a platform deployment', async () => {
-      backend(platformOperation({ type: 'team.write', platform: null }), {
-        [`POST ${RETRY_API}`]: reply(409, {
-          statusCode: 409,
-          code: 'operation-not-retryable',
-          message: 'Conflict'
-        })
-      })
+    test('says the deployment cannot be read, not that it failed to retry, when the backend is down before the retry is asked for', async () => {
+      backend(BAD_GATEWAY, { [`POST ${RETRY_API}`]: reply(202, ACCEPTED) })
+      fetchMock.mockClear()
 
       const { response, $ } = await post()
 
-      expect(response.statusCode).toBe(statusCodes.notFound)
-      expect(text($, 'h1')).toBe('Deployment not found')
+      expect(response.statusCode).toBe(statusCodes.badGateway)
+      expect(text($, 'h1')).not.toBe('')
+      expect(backendCalls()).not.toContain(`POST ${RETRY_API}`)
     })
 
     test('shows what the backend then refuses, not the page as it was, when it refuses the page after a refused retry', async () => {
-      backend(FORBIDDEN, {
-        [`POST ${RETRY_API}`]: reply(409, {
-          statusCode: 409,
-          code: 'operation-not-retryable',
-          message: 'Conflict'
-        })
-      })
+      let reads = 0
+      backend(
+        () => {
+          reads += 1
+
+          return reads === 1
+            ? failedPlatformOperation('deploy-failed')
+            : FORBIDDEN
+        },
+        {
+          [`POST ${RETRY_API}`]: reply(409, {
+            statusCode: 409,
+            code: 'operation-not-retryable',
+            message: 'Conflict'
+          })
+        }
+      )
 
       const { response, $ } = await post()
 

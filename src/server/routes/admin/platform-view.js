@@ -1,6 +1,7 @@
 import {
-  environmentRegistryName,
-  teamEnvironmentList
+  environmentName,
+  environmentPlaces,
+  environmentRegistryName
 } from '#/server/common/helpers/environment-names.js'
 import { formatWhen } from '#/server/routes/environments/environment-view.js'
 import {
@@ -57,6 +58,14 @@ export function startedInPortal(change) {
   return !SOURCE_NOTES[change.source]
 }
 
+function cardBase(code) {
+  return {
+    code,
+    name: environmentRegistryName(code),
+    displayName: environmentName(code)
+  }
+}
+
 function unavailableCard(base) {
   return {
     ...base,
@@ -98,24 +107,21 @@ function availableCard(base, entry, now) {
 
 /**
  * A card for each environment a release moves through, in order. An
- * environment the backend lists can be deployed to; the others keep their
- * place and say they are not available yet.
+ * environment the backend lists can be deployed to, whichever code the teams
+ * use for its place (`dev` and `infradev` are one place: a backend that lists
+ * both has a card for each); a place it lists nothing for keeps its card and
+ * says it is not available yet.
  * @param {Array<{name: string, runs: object | null, openOperation: object | null}>} environments
  * @param {{now?: Date}} [context]
  * @returns {object[]}
  */
 export function buildCards(environments, { now = new Date() } = {}) {
-  const listed = new Map(environments.map((entry) => [entry.name, entry]))
+  return environmentPlaces().flatMap((place) => {
+    const listed = environments.filter(({ name }) => place.codes.includes(name))
 
-  return teamEnvironmentList().map(({ environment, name }) => {
-    const base = {
-      code: environment,
-      name: environmentRegistryName(environment),
-      displayName: name
-    }
-    const entry = listed.get(environment)
-
-    return entry ? availableCard(base, entry, now) : unavailableCard(base)
+    return listed.length > 0
+      ? listed.map((entry) => availableCard(cardBase(entry.name), entry, now))
+      : [unavailableCard(cardBase(place.environment))]
   })
 }
 
