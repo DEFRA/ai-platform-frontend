@@ -2,7 +2,7 @@
 
 {% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
 {% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
-{% from "credential-actions/macro.njk" import appCredentialActions %}
+{% from "govuk/components/tabs/macro.njk" import govukTabs %}
 
 {% block content %}
   {% if notificationBanner %}
@@ -21,47 +21,26 @@
 
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
-      {% if keyRows.length == 0 %}
+      {% if keyPanels.panels.length == 0 %}
         <p class="govuk-body" data-testid="keys-empty">You do not have a key yet.</p>
       {% else %}
-        <table class="govuk-table app-credentials-table" data-testid="keys-table">
-          <caption class="govuk-table__caption govuk-visually-hidden">Your keys</caption>
-          <thead class="govuk-table__head">
-            <tr class="govuk-table__row">
-              <th class="govuk-table__header" scope="col">Model</th>
-              <th class="govuk-table__header" scope="col">Expires</th>
-              <th class="govuk-table__header govuk-table__header--numeric" scope="col"><span class="govuk-visually-hidden">Actions</span></th>
-            </tr>
-          </thead>
-          <tbody class="govuk-table__body">
-            {% for row in keyRows %}
-              <tr class="govuk-table__row" data-testid="keys-table-row">
-                <td class="govuk-table__cell">{{ row.modelDisplayName }}</td>
-                <td class="govuk-table__cell">
-                  {{ row.expiresText }}
-                  {% if row.renewedHint %}
-                    <p class="govuk-hint app-table-hint govuk-!-margin-bottom-0" data-testid="key-renewed-hint">{{ row.renewedHint }}</p>
-                  {% endif %}
-                </td>
-                <td class="govuk-table__cell govuk-table__cell--numeric">
-                  {% if row.getNewKeyUrl %}
-                    <a class="govuk-link" href="{{ row.getNewKeyUrl }}" data-testid="key-get-new">Get a new key<span class="govuk-visually-hidden"> for {{ row.modelDisplayName }}</span></a>
-                  {% else %}
-                    {{ appCredentialActions({
-                      credential: row,
-                      crumb: crumb,
-                      showRenewRevoke: true
-                    }) }}
-                  {% endif %}
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      {% endif %}
+        <p class="govuk-body">Choose a key to see its allowance and usage.</p>
 
-      {% if keyUsage %}
-        {% include "manage/partials/key-usage.njk" %}
+        {% if keyPanels.isMock %}
+          <p class="govuk-inset-text" data-testid="key-usage-example">These figures are examples, not real use.</p>
+        {% endif %}
+
+        {% set tabItems = [] %}
+        {% for panel in keyPanels.panels %}
+          {% set panelHtml %}{% include "manage/partials/key-panel.njk" %}{% endset %}
+          {% set tabItems = (tabItems.push({ label: panel.label, id: panel.id, panel: { html: panelHtml } }), tabItems) %}
+        {% endfor %}
+
+        {{ govukTabs({
+          title: "Your keys",
+          items: tabItems,
+          attributes: { "data-testid": "keys-tabs" }
+        }) }}
       {% endif %}
 
       <p class="govuk-body">

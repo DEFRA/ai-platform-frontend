@@ -13,7 +13,8 @@ import {
   formatDay,
   formatDayLong,
   formatPercent,
-  formatTokens
+  formatTokens,
+  USAGE_DAYS
 } from '#/server/common/helpers/usage-format.js'
 
 /** How many days of a key's use Personal access shows to start with. */
@@ -149,7 +150,8 @@ function chartOf(usage, allowance, days) {
     reachedText: reached
       ? `Your key used all of its allowance on ${formatDayLong(reached.day)}.`
       : null,
-    totalText: `Used in the last ${days} days: ${formatTokens(usage.totals.totalTokens)} tokens in ${formatCount(usage.totals.requests)} requests.`
+    tokensTotal: formatTokens(usage.totals.totalTokens),
+    requestsTotal: formatCount(usage.totals.requests)
   }
 }
 
@@ -179,38 +181,50 @@ export function keyUsageRowOf(row, usage, limits, days) {
 }
 
 /**
- * Personal access's "Your allowance and usage" section, for the keys that are
- * still working. With none, `rows` is empty and `empty` says why and where to
- * get one, so the section is always on the page.
+ * The 7, 30 and 90 day choices of one key's panel, as links back to that key,
+ * so choosing one reloads the page with the key still selected.
+ * @param {number} days - The period shown now.
+ * @param {string} anchor - The id of the key's panel.
+ * @returns {Array<{days: number, text: string, href: string, current: boolean}>}
+ */
+export function periodsOf(days, anchor) {
+  return USAGE_DAYS.map((option) => ({
+    days: option,
+    text: `${option} days`,
+    href: `/manage?days=${option}#${anchor}`,
+    current: option === days
+  }))
+}
+
+/**
+ * Personal access's keys, one panel each: the key itself and, for a key that
+ * still works, its allowance and use. An expired key keeps its panel so it can
+ * be renewed or replaced, and has no use to show.
  * @param {object[]} keyRows - from `buildKeyRows`.
  * @param {Array<object | null>} usages - one reading per key row, or null.
  * @param {Record<string, {tokensPerDay?: number, requestsPerMinute?: number}>} limits - the default limits by model slug.
  * @param {number} [days] - The period read, 7, 30 or 90.
  */
-export function keyUsageOf(keyRows, usages, limits, days = KEY_USAGE_DAYS) {
-  const rows = keyRows
-    .map((row, index) => ({ row, usage: usages[index] }))
-    .filter(({ row }) => !row.expired)
-    .map(({ row, usage }) =>
-      keyUsageRowOf(row, usage, limits[row.modelSlug] ?? {}, days)
-    )
+export function keyPanelsOf(keyRows, usages, limits, days = KEY_USAGE_DAYS) {
+  const panels = keyRows.map((row, index) => {
+    const id = `key-${row._id}`
+
+    return {
+      id,
+      row,
+      label: row.expired
+        ? `${row.modelDisplayName} – expired`
+        : row.modelDisplayName,
+      usage: row.expired
+        ? null
+        : keyUsageRowOf(row, usages[index], limits[row.modelSlug] ?? {}, days),
+      periods: periodsOf(days, id)
+    }
+  })
 
   return {
     days,
-    isMock: rows.some((row) => row.isMock),
-    many: rows.length > 1,
-    rows,
-    empty: rows.length > 0 ? null : emptyOf(keyRows)
-  }
-}
-
-function emptyOf(keyRows) {
-  return {
-    text:
-      keyRows.length === 0
-        ? 'You do not have a key yet. Once you have one, its allowance and usage show here.'
-        : 'Your key has expired. Once you have a new one, its allowance and usage show here.',
-    linkText: 'Try a model on your own',
-    href: '/connect/shared/start'
+    isMock: panels.some(({ usage }) => usage?.isMock),
+    panels
   }
 }

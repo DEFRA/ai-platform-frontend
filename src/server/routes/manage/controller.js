@@ -24,13 +24,9 @@ import {
   RESEARCH_RENEWAL_CAP
 } from '#/server/common/constants/research-access.js'
 import { readKeyUsage } from '#/server/routes/usage/usage-api.js'
-import {
-  filterBarOf,
-  periodSelectOf
-} from '#/server/common/helpers/filter-bar.js'
 import { usageDaysOf } from '#/server/common/helpers/usage-format.js'
 import { buildKeyRows, notificationBannerParams } from './access-view.js'
-import { KEY_USAGE_DAYS, keyUsageOf } from './key-usage-view.js'
+import { KEY_USAGE_DAYS, keyPanelsOf } from './key-usage-view.js'
 
 const SECRET_NAME = 'key'
 const TEAM_TIER = 'team'
@@ -130,13 +126,7 @@ export const manageController = {
           heading: 'Personal access',
           researchDays: RESEARCH_CREDENTIAL_DAYS,
           renewalCap: RESEARCH_RENEWAL_CAP,
-          keyRows,
-          keyUsage: keyUsageOf(keyRows, usages, models.allowances, days),
-          filterBar: filterBarOf({
-            action: '/manage#your-usage',
-            selects: [periodSelectOf(days)],
-            hint: 'Choosing a period updates the usage. With a keyboard, press Enter after choosing.'
-          }),
+          keyPanels: keyPanelsOf(keyRows, usages, models.allowances, days),
           notificationBanner: notificationBannerParams(
             takeAccountNotification(request)
           )

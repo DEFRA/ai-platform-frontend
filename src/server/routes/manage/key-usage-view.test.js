@@ -1,4 +1,4 @@
-import { keyUsageOf, keyUsageRowOf } from './key-usage-view.js'
+import { keyPanelsOf, keyUsageRowOf, periodsOf } from './key-usage-view.js'
 
 const row = {
   _id: 'cred-1',
@@ -110,15 +110,14 @@ describe('#keyUsageRowOf', () => {
     ])
   })
 
-  test('says the day the allowance was used up, and that the period used what', () => {
+  test('says the day the allowance was used up, and what the period used', () => {
     const view = keyUsageRowOf(row, usage(), limits, 7)
 
     expect(view.reachedText).toBe(
       'Your key used all of its allowance on 21 October.'
     )
-    expect(view.totalText).toBe(
-      'Used in the last 7 days: 211k tokens in 3 requests.'
-    )
+    expect(view.tokensTotal).toBe('211k')
+    expect(view.requestsTotal).toBe('3')
   })
 
   test('says nothing of reaching the allowance when no day did', () => {
@@ -172,20 +171,38 @@ describe('#keyUsageRowOf', () => {
   })
 })
 
-describe('#keyUsageOf', () => {
-  test('has no rows, and says why, when there is no working key', () => {
-    expect(keyUsageOf([], [], {})).toMatchObject({
-      rows: [],
-      empty: { text: expect.stringContaining('do not have a key yet') }
-    })
-    expect(keyUsageOf([{ ...row, expired: true }], [null], {})).toMatchObject({
-      rows: [],
-      empty: { text: expect.stringContaining('has expired') }
-    })
+describe('#periodsOf', () => {
+  test('links each period back to the same key, and marks the one shown', () => {
+    expect(periodsOf(30, 'key-cred-1')).toEqual([
+      {
+        days: 7,
+        text: '7 days',
+        href: '/manage?days=7#key-cred-1',
+        current: false
+      },
+      {
+        days: 30,
+        text: '30 days',
+        href: '/manage?days=30#key-cred-1',
+        current: true
+      },
+      {
+        days: 90,
+        text: '90 days',
+        href: '/manage?days=90#key-cred-1',
+        current: false
+      }
+    ])
+  })
+})
+
+describe('#keyPanelsOf', () => {
+  test('has no panels when there is no key', () => {
+    expect(keyPanelsOf([], [], {})).toMatchObject({ panels: [], isMock: false })
   })
 
-  test('is a row for each working key, in order, with the limits of its model', () => {
-    const result = keyUsageOf(
+  test('is a panel for each key, expired ones included, in order, with the limits of its model', () => {
+    const result = keyPanelsOf(
       [
         row,
         { ...row, _id: 'cred-2', expired: true },
@@ -197,12 +214,37 @@ describe('#keyUsageOf', () => {
 
     expect(result.days).toBe(7)
     expect(result.isMock).toBe(true)
-    expect(result.many).toBe(true)
-    expect(result.rows.map(({ id }) => id)).toEqual(['cred-1', 'cred-3'])
-    expect(result.rows[1].tokensRow).toBeNull()
+    expect(result.panels.map(({ id }) => id)).toEqual([
+      'key-cred-1',
+      'key-cred-2',
+      'key-cred-3'
+    ])
+    expect(result.panels[0].usage.tokensRow.figure).toBe('100,000')
+    expect(result.panels[2].usage.tokensRow).toBeNull()
   })
 
-  test('is not many for a single key', () => {
-    expect(keyUsageOf([row], [usage()], { 'gpt-4o': limits }).many).toBe(false)
+  test('has no usage for an expired key, and says so in its tab', () => {
+    const [panel] = keyPanelsOf([{ ...row, expired: true }], [null], {}).panels
+
+    expect(panel.usage).toBeNull()
+    expect(panel.label).toBe('GPT-4o – expired')
+    expect(panel.row.modelDisplayName).toBe('GPT-4o')
+  })
+
+  test('labels a working key with its model, and offers the periods for that key', () => {
+    const [panel] = keyPanelsOf(
+      [row],
+      [usage()],
+      { 'gpt-4o': limits },
+      30
+    ).panels
+
+    expect(panel.label).toBe('GPT-4o')
+    expect(panel.periods.find(({ current }) => current).days).toBe(30)
+    expect(panel.periods[0].href).toBe('/manage?days=7#key-cred-1')
+  })
+
+  test('is not mock when no reading is an example', () => {
+    expect(keyPanelsOf([row], [usage()], {}).isMock).toBe(false)
   })
 })
