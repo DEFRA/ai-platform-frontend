@@ -137,13 +137,46 @@ function pendingFor(request, env) {
 }
 
 // The releases as long as the list was when the choice was made, so the choice
-// is in them.
+// is in them. A release published since can push the choice past that length
+// though it is still published: the list is then asked for again, twice as long
+// each time (a multiple of 6, never more than the backend lists), until the
+// choice is in it, and the choice keeps its key and takes the new length. A
+// choice the backend lists nowhere is left as it was for the caller to drop.
+async function readReleasesHolding(request, env, pending) {
+  const first = await readReleases(request, env.code, pending.limit)
+  const listed = (releases) =>
+    releases.releases.some(({ tag }) => tag === pending.release)
+  let releases = first
+  let limit = pending.limit
+
+  while (!listed(releases) && releases.hasMore && limit < MAX_RELEASES) {
+    limit = Math.min(limit * 2, MAX_RELEASES)
+    releases = await readReleases(request, env.code, limit)
+  }
+
+  if (!listed(releases)) {
+    return { pending, releases: first }
+  }
+
+  const held = { ...pending, limit }
+
+  if (limit !== pending.limit) {
+    setPendingPlatformDeploy(request, held)
+  }
+
+  return { pending: held, releases }
+}
+
 async function loadPending(request) {
   const env = environmentOf(request.params.environment)
   const pending = pendingFor(request, env)
-  const releases = await readReleases(request, env.code, pending?.limit)
 
-  return { env, pending, releases }
+  return {
+    env,
+    ...(pending
+      ? await readReleasesHolding(request, env, pending)
+      : { pending, releases: await readReleases(request, env.code) })
+  }
 }
 
 // A page for what the backend refuses or cannot do that is not for the form to

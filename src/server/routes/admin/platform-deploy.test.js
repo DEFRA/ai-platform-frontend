@@ -1040,6 +1040,131 @@ describe('#admin Platform deploy journey', () => {
 
       expect(response.statusCode).toBe(statusCodes.forbidden)
     })
+
+    describe('a release published between the choice and the check', () => {
+      // v0.13.2 is the 6th newest when it is chosen. A release published since
+      // pushes it to the 7th, outside the 6 saved with the choice, though it is
+      // still published; Infradev runs v0.14.0.
+      const WINDOWS = [6, 12, 24, 48, 96, 192, 384, 600]
+      const CHOSEN = 'v0.13.2'
+      const CHOSEN_LIST = [
+        'v0.18.0',
+        'v0.17.0',
+        'v0.16.0',
+        'v0.15.0',
+        'v0.14.0',
+        CHOSEN,
+        'v0.13.1'
+      ]
+      const AFTER_PUBLISHING = ['v0.19.0', ...CHOSEN_LIST]
+
+      // The backend's answer for each window: the newest `limit` tags, and
+      // whether there are more (`alwaysMore` for a backend that says so
+      // whatever it lists).
+      function published(tags, { alwaysMore = false } = {}) {
+        return Object.fromEntries(
+          WINDOWS.map((limit) => [
+            `GET ${RELEASES_API}${limit === 6 ? '' : `&limit=${limit}`}`,
+            releasesRead({
+              releases: tags.slice(0, limit).map((tag) =>
+                platformRelease(tag, {
+                  current: tag === 'v0.14.0',
+                  order: tag < 'v0.14.0' ? 'rollback' : 'in-order'
+                })
+              ),
+              hasMore: alwaysMore || tags.length > limit
+            })
+          ])
+        )
+      }
+
+      async function chosenBeforePublishing() {
+        backend(published(CHOSEN_LIST))
+        const jar = await choose(CHOSEN)
+        const { $ } = await get(CHECK_URL, jar)
+
+        return { jar, key: $('input[name="key"]').attr('value') }
+      }
+
+      const askedLimits = () =>
+        fetchMock.mock.calls
+          .map(([url]) => new URL(String(url)).searchParams.get('limit'))
+          .filter(Boolean)
+          .map(Number)
+
+      test('finds the choice outside the list it was made from and keeps its key', async () => {
+        const { jar, key } = await chosenBeforePublishing()
+        backend(published(AFTER_PUBLISHING))
+
+        const { response, $ } = await get(CHECK_URL, jar)
+
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect(text($, '.govuk-summary-list__value')).toContain(CHOSEN)
+        expect($('input[name="key"]').attr('value')).toBe(key)
+      })
+
+      test('deploys it with the key it was chosen with', async () => {
+        const { jar, key } = await chosenBeforePublishing()
+        const { calls, route } = deployRecorder()
+        backend({
+          ...published(AFTER_PUBLISHING),
+          [`POST ${DEPLOY_API}`]: route
+        })
+
+        const { response } = await confirm(
+          CHECK_URL,
+          { reason: 'Back to the last good release' },
+          jar
+        )
+
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(response.headers.location).toBe(OPERATION_URL)
+        expect(calls).toHaveLength(1)
+        expect(calls[0].key).toBe(key)
+        expect(calls[0].body.release).toBe(CHOSEN)
+      })
+
+      test('lists it, chosen, when the question is asked again', async () => {
+        const { jar } = await chosenBeforePublishing()
+        backend(published(AFTER_PUBLISHING))
+
+        const { $ } = await get(DEPLOY_URL, jar)
+
+        expect($('#release option[selected]').attr('value')).toBe(CHOSEN)
+        expect($('input[name="limit"]').attr('value')).toBe('12')
+      })
+
+      test('goes back to the question, and clears the choice, when it is no longer published', async () => {
+        const { jar } = await chosenBeforePublishing()
+        backend(published(AFTER_PUBLISHING.filter((tag) => tag !== CHOSEN)))
+
+        const { response } = await get(CHECK_URL, jar)
+
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(response.headers.location).toBe(DEPLOY_URL)
+        expect(askedLimits()).toEqual([12])
+
+        const { $ } = await get(DEPLOY_URL, mergeCookies(jar, response))
+
+        expect($('input[name="limit"]').attr('value')).toBe('6')
+      })
+
+      test('stops widening at the most the backend lists', async () => {
+        const { jar } = await chosenBeforePublishing()
+        fetchMock.mockClear()
+        backend(
+          published(
+            AFTER_PUBLISHING.filter((tag) => tag !== CHOSEN),
+            { alwaysMore: true }
+          )
+        )
+
+        const { response } = await get(CHECK_URL, jar)
+
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(askedLimits()).toEqual([12, 24, 48, 96, 192, 384, 600])
+      })
+    })
   })
 
   describe('deploying (AC1, AC2, AC10)', () => {
