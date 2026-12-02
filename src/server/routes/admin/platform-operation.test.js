@@ -356,14 +356,14 @@ describe('#admin Platform deployment page', () => {
       ).toBe('https://github.com/DEFRA/ai-platform-deployments/actions/runs/7')
     })
 
-    test('says how to roll back, with a link to deploy again and one back to the tab', async () => {
+    test('has a link to deploy again and one back to the tab, and no advice to deploy the release it replaced to roll back (PRRT_kwDOUdSeX86-NTcy)', async () => {
       backend(deployedOperation())
 
       const { $ } = await get()
 
-      expect(text($, '[data-testid="roll-back"]')).toBe(
-        'Deploy v0.14.0 to Infradev to roll it back.'
-      )
+      expect($('[data-testid="roll-back"]')).toHaveLength(0)
+      expect(text($, 'main')).not.toContain('roll it back')
+      expect(text($, 'main')).not.toContain('If something is wrong')
       expect($('[data-testid="deploy-again"]').attr('href')).toBe(
         '/admin/platform/infradev/deploy'
       )
@@ -372,6 +372,24 @@ describe('#admin Platform deployment page', () => {
         '/admin/platform'
       )
       expect($('[data-progress-refresh]')).toHaveLength(0)
+    })
+
+    test('does not name the failed release as the one to roll back to, after a failed upgrade and a recovery to the release that was running', async () => {
+      backend(
+        deployedOperation({
+          platform: {
+            release: 'v0.14.0',
+            previousRelease: 'v0.15.0',
+            order: 'in-order',
+            reason: null
+          }
+        })
+      )
+
+      const { $ } = await get()
+
+      expect(text($, 'main')).not.toContain('Deploy v0.15.0')
+      expect($('[data-testid="roll-back"]')).toHaveLength(0)
     })
 
     test('shows the orange Out of order tag, and the reason (AC3)', async () => {

@@ -162,9 +162,9 @@ describe('buildOperationPage: deployed (07, 15, 15b)', () => {
       heading: 'v0.15.0 deployed to Infradev',
       pageTitle: 'v0.15.0 deployed to Infradev - Admin',
       panelTitle: 'v0.15.0 deployed',
-      panelText: 'to Infradev',
-      rollbackText: 'Deploy v0.14.0 to Infradev to roll it back.'
+      panelText: 'to Infradev'
     })
+    expect(page).not.toHaveProperty('rollbackText')
     expect(page.rows).toEqual([
       { key: 'Release', value: 'v0.15.0' },
       { key: 'Previous release', value: 'v0.14.0' },
@@ -178,7 +178,7 @@ describe('buildOperationPage: deployed (07, 15, 15b)', () => {
     ])
   })
 
-  test('leaves out the previous release, the roll back words and the run when there is none', () => {
+  test('leaves out the previous release and the run when there is none', () => {
     const page = build(
       deployedOperation({
         runUrl: null,
@@ -196,7 +196,6 @@ describe('buildOperationPage: deployed (07, 15, 15b)', () => {
       'Asked for',
       'Finished'
     ])
-    expect(page.rollbackText).toBeNull()
   })
 
   test('shows the Order tag and the reason of an out of order deployment (15)', () => {

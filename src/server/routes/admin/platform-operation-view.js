@@ -224,10 +224,7 @@ function donePage(operation, base, now) {
     ...headingOf(`${platform.release} deployed to ${base.env.name}`),
     panelTitle: `${platform.release} deployed`,
     panelText: `to ${base.env.name}`,
-    rows: doneRows(operation, base.order, now),
-    rollbackText: platform.previousRelease
-      ? `Deploy ${platform.previousRelease} to ${base.env.name} to roll it back.`
-      : null
+    rows: doneRows(operation, base.order, now)
   }
 }
 

@@ -52,11 +52,6 @@
         {% endfor %}
         {{ govukSummaryList({ rows: summaryRows }) }}
 
-        {% if rollbackText %}
-          <h2 class="govuk-heading-m">If something is wrong</h2>
-          <p class="govuk-body" data-testid="roll-back">{{ rollbackText }}</p>
-        {% endif %}
-
         <ul class="govuk-list">
           <li><a class="govuk-link" href="{{ chooseUrl }}" data-testid="deploy-again">Deploy to {{ env.name }}</a></li>
           <li><a class="govuk-link" href="/admin/platform" data-testid="back-to-platform">Back to Platform deployments</a></li>
