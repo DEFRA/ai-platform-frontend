@@ -14,8 +14,7 @@ import {
   formatDay,
   formatDayLong,
   formatPercent,
-  formatTokens,
-  USAGE_DAYS
+  formatTokens
 } from '#/server/common/helpers/usage-format.js'
 
 /** How many days of a key's use Personal access shows to start with. */
@@ -182,88 +181,109 @@ export function keyUsageRowOf(row, usage, limits, days) {
 }
 
 /**
- * The 7, 30 and 90 day choices of one key's panel, as links back to that key,
- * so choosing one reloads the page with the key still selected.
- * @param {number} days - The period shown now.
- * @param {string} anchor - The id of the key's panel.
- * @returns {Array<{days: number, text: string, href: string, current: boolean}>}
+ * The keys whose use can be shown: those that still work. An expired key has
+ * no use to show, and a revoked one is not listed at all.
+ * @param {object[]} keyRows - from `buildKeyRows`.
+ * @returns {object[]}
  */
-export function periodsOf(days, anchor) {
-  return USAGE_DAYS.map((option) => ({
-    days: option,
-    text: `${option} days`,
-    href: `/manage?days=${option}#${anchor}`,
-    current: option === days
-  }))
+export function workingKeysOf(keyRows) {
+  return keyRows.filter((row) => !row.expired)
 }
 
 /**
- * The id of a key's panel, which is also the address fragment that selects its
- * tab, so a link or a redirect can return to one key.
- * @param {string} credentialId
- * @returns {string}
+ * The key whose use is shown: the one asked for if it still works, else the
+ * first that does, so a key that has since expired or been revoked is quietly
+ * replaced rather than refused.
+ * @param {object[]} working - from `workingKeysOf`.
+ * @param {string | undefined} requestedId - The key asked for.
+ * @returns {object | null}
  */
-export function keyPanelId(credentialId) {
-  return `key-${credentialId}`
+export function selectedKeyOf(working, requestedId) {
+  return working.find((row) => row._id === requestedId) ?? working[0] ?? null
 }
 
-// Keys for one model can coexist in different environments, and an expired key
-// beside a new one, so a model that appears twice is told apart by where the
-// key was issued and the end of the key.
-function tabLabelsOf(keyRows) {
+// Keys for one model can coexist in different environments, so a model that
+// appears more than once is told apart by where the key was issued and the end
+// of the key.
+function optionLabelsOf(working) {
   const counts = new Map()
 
-  keyRows.forEach((row) =>
+  working.forEach((row) =>
     counts.set(
       row.modelDisplayName,
       (counts.get(row.modelDisplayName) ?? 0) + 1
     )
   )
 
-  return keyRows.map((row) => {
-    const shared = counts.get(row.modelDisplayName) > 1
+  return working.map((row) => {
+    if (counts.get(row.modelDisplayName) === 1) {
+      return row.modelDisplayName
+    }
+
     const apart = [
       credentialEnvironmentName(row),
       row.keyHint ? `ending ${row.keyHint}` : null
     ]
       .filter(Boolean)
       .join(', ')
-    const name = shared
-      ? `${row.modelDisplayName} (${apart})`
-      : row.modelDisplayName
 
-    return row.expired ? `${name} – expired` : name
+    return `${row.modelDisplayName} (${apart})`
   })
 }
 
 /**
- * Personal access's keys, one panel each: the key itself and, for a key that
- * still works, its allowance and use. An expired key keeps its panel so it can
- * be renewed or replaced, and has no use to show.
- * @param {object[]} keyRows - from `buildKeyRows`.
- * @param {Array<object | null>} usages - one reading per key row, or null.
- * @param {Record<string, {tokensPerDay?: number, requestsPerMinute?: number}>} limits - the default limits by model slug.
- * @param {number} [days] - The period read, 7, 30 or 90.
+ * The "Key" drop-down of the usage section, listing the keys that still work.
+ * @param {object[]} working - from `workingKeysOf`.
+ * @param {string} selectedId - The key shown now.
+ * @returns {{id: string, name: string, label: string, items: object[]}}
  */
-export function keyPanelsOf(keyRows, usages, limits, days = KEY_USAGE_DAYS) {
-  const labels = tabLabelsOf(keyRows)
-  const panels = keyRows.map((row, index) => {
-    const id = keyPanelId(row._id)
+export function keySelectOf(working, selectedId) {
+  const labels = optionLabelsOf(working)
 
-    return {
-      id,
-      row,
-      label: labels[index],
-      usage: row.expired
-        ? null
-        : keyUsageRowOf(row, usages[index], limits[row.modelSlug] ?? {}, days),
-      periods: periodsOf(days, id)
-    }
-  })
+  return {
+    id: 'key',
+    name: 'key',
+    label: 'Key',
+    items: working.map((row, index) => ({
+      value: row._id,
+      text: labels[index],
+      selected: row._id === selectedId
+    }))
+  }
+}
+
+/**
+ * Personal access's "Your allowance and usage" section: the use of the key
+ * chosen. With no key that still works, `row` is null and `empty` says why and
+ * where to get one, so the section is always on the page.
+ * @param {{keyRows: object[], selected: object | null, usage: object | null, limits: Record<string, {tokensPerDay?: number, requestsPerMinute?: number}>, days?: number}} options - `selected` is the key shown, `usage` its reading or null, `limits` the default limits by model slug.
+ */
+export function keyUsageOf({
+  keyRows,
+  selected,
+  usage,
+  limits,
+  days = KEY_USAGE_DAYS
+}) {
+  const row = selected
+    ? keyUsageRowOf(selected, usage, limits[selected.modelSlug] ?? {}, days)
+    : null
 
   return {
     days,
-    isMock: panels.some(({ usage }) => usage?.isMock),
-    panels
+    isMock: Boolean(row?.isMock),
+    row,
+    empty: row ? null : emptyOf(keyRows)
+  }
+}
+
+function emptyOf(keyRows) {
+  return {
+    text:
+      keyRows.length === 0
+        ? 'You do not have a key yet. Once you have one, its allowance and usage show here.'
+        : 'Your key has expired. Once you have a new one, its allowance and usage show here.',
+    linkText: 'Try a model on your own',
+    href: '/connect/shared/start'
   }
 }

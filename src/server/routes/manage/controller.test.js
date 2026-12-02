@@ -119,7 +119,7 @@ describe('#manageController', () => {
       }
     }
 
-    async function getManage(items, models = [sampleModel]) {
+    async function getManage(items, models = [sampleModel], url = '/manage') {
       const cookies = await signIn(server)
 
       fetchMock.resetMocks()
@@ -128,7 +128,7 @@ describe('#manageController', () => {
 
       const response = await server.inject({
         method: 'GET',
-        url: '/manage',
+        url,
         headers: { cookie: cookieHeader(cookies) }
       })
 
@@ -155,35 +155,28 @@ describe('#manageController', () => {
       )
     })
 
-    test('for a person with only their own key: a tab and panel with the model, the date and days left, and View, Renew and Revoke, with no tag', async () => {
+    test('for a person with only their own key: the model, the date and days left, and View, Renew and Revoke, with no tag', async () => {
       const expiresAt = inDays(5)
       const { $ } = await getManage([ownKey({ expiresAt })])
-      const panel = $('[data-testid="key-panel"]')
+      const rows = $('[data-testid="keys-table-row"]')
 
-      expect(
-        $('.govuk-tabs__tab')
-          .map((_, tab) => $(tab).text().trim())
-          .get()
-      ).toEqual(['GPT-4o'])
-      expect($('.govuk-tabs__tab').attr('href')).toBe('#key-cred-1')
-      expect(panel).toHaveLength(1)
-      expect(panel.find('h2').text().trim()).toBe('GPT-4o')
-      expect(panel.find('[data-testid="key-hint"]').text()).toBe(
-        'Key ending ab12'
-      )
-      expect(panel.find('[data-testid="key-expiry"]').text()).toBe(
+      expect($('th[scope="col"]').first().text()).toBe('Model')
+      expect($('th[scope="col"]').eq(1).text()).toBe('Expires')
+      expect(rows).toHaveLength(1)
+      expect(rows.find('td').eq(0).text().trim()).toBe('GPT-4o')
+      expect(rows.find('td').eq(1).text().trim()).toBe(
         `${longDate(expiresAt)}, in 5 days`
       )
-      expect(panel.find('[data-testid="key-renewed-hint"]')).toHaveLength(0)
-      expect(panel.find('.govuk-tag')).toHaveLength(0)
+      expect(rows.find('[data-testid="key-renewed-hint"]')).toHaveLength(0)
+      expect(rows.find('.govuk-tag')).toHaveLength(0)
       expect(
-        panel.find('[data-testid="credential-action-view"]').attr('href')
+        rows.find('[data-testid="credential-action-view"]').attr('href')
       ).toBe('/manage/credentials/cred-1')
+      expect(rows.find('[data-testid="credential-action-renew"]')).toHaveLength(
+        1
+      )
       expect(
-        panel.find('[data-testid="credential-action-renew"]')
-      ).toHaveLength(1)
-      expect(
-        panel.find('[data-testid="credential-action-revoke"]')
+        rows.find('[data-testid="credential-action-revoke"]')
       ).toHaveLength(1)
     })
 
@@ -195,11 +188,11 @@ describe('#manageController', () => {
           expiresAt: new Date(NOW.getTime() + HOUR_MS).toISOString()
         })
       ])
-      const expiries = $('[data-testid="key-expiry"]')
+      const cells = $('[data-testid="keys-table-row"]').find('td:nth-child(2)')
 
-      expect(expiries.eq(0).text()).toContain(', in 1 day')
-      expect(expiries.eq(0).text()).not.toContain('days')
-      expect(expiries.eq(1).text()).toContain(', today')
+      expect(cells.eq(0).text()).toContain(', in 1 day')
+      expect(cells.eq(0).text()).not.toContain('days')
+      expect(cells.eq(1).text()).toContain(', today')
     })
 
     test('hints "Renewed once" and "Renewed {n} times" when a key has been renewed', async () => {
@@ -223,23 +216,20 @@ describe('#manageController', () => {
           renewalsRemaining: 2
         })
       ])
-      const panel = $('[data-testid="key-panel"]')
+      const row = $('[data-testid="keys-table-row"]')
 
-      expect($('.govuk-tabs__tab').text().trim()).toBe('GPT-4o – expired')
-      expect(panel.find('[data-testid="key-expiry"]').text()).toBe(
+      expect(row.find('td').eq(1).text()).toContain(
         `Expired on ${longDate(expiresAt)}`
       )
-      expect(panel.find('[data-testid="key-expired"]').text()).toBe(
-        'This key has expired, so there is no use to show.'
-      )
-      expect(panel.find('[data-testid="key-renewed-hint"]').text()).toBe(
+      expect(row.find('td').eq(1).text()).not.toContain(' in ')
+      expect(row.find('[data-testid="key-renewed-hint"]').text()).toBe(
         'Renewed once'
       )
-      expect(
-        panel.find('[data-testid="credential-action-renew"]')
-      ).toHaveLength(1)
-      expect(panel.find('[data-testid="key-get-new"]')).toHaveLength(0)
-      expect(panel.find('.govuk-tag')).toHaveLength(0)
+      expect(row.find('[data-testid="credential-action-renew"]')).toHaveLength(
+        1
+      )
+      expect(row.find('[data-testid="key-get-new"]')).toHaveLength(0)
+      expect(row.find('.govuk-tag')).toHaveLength(0)
     })
 
     test('an expired key renewed as often as allowed says so, and offers "Get a new key" instead of any other action', async () => {
@@ -251,30 +241,36 @@ describe('#manageController', () => {
           renewalsRemaining: 0
         })
       ])
-      const panel = $('[data-testid="key-panel"]')
+      const row = $('[data-testid="keys-table-row"]')
 
-      expect(panel.find('[data-testid="key-renewed-hint"]').text()).toBe(
+      expect(row.find('[data-testid="key-renewed-hint"]').text()).toBe(
         'Renewed 3 times, so it cannot be renewed again'
       )
-      expect(panel.find('[data-testid="key-get-new"]').attr('href')).toBe(
+      expect(row.find('[data-testid="key-get-new"]').attr('href')).toBe(
         '/connect/shared/start?modelSlug=gpt-4o'
       )
-      expect(panel.find('[data-testid="credential-actions"]')).toHaveLength(0)
+      expect(row.find('[data-testid="credential-actions"]')).toHaveLength(0)
+      expect(row.find('td').last().hasClass('govuk-table__cell--numeric')).toBe(
+        true
+      )
+      expect(
+        row.find('[data-testid="key-renewed-hint"]').hasClass('app-table-hint')
+      ).toBe(true)
     })
 
     test('an active key with no renewals left shows no Renew, and no “cannot be renewed again” hint', async () => {
       const { $ } = await getManage([
         ownKey({ renewalCount: 3, renewalsRemaining: 0 })
       ])
-      const panel = $('[data-testid="key-panel"]')
+      const row = $('[data-testid="keys-table-row"]')
 
-      expect(
-        panel.find('[data-testid="credential-action-renew"]')
-      ).toHaveLength(0)
-      expect(
-        panel.find('[data-testid="credential-action-revoke"]')
-      ).toHaveLength(1)
-      expect(panel.find('[data-testid="key-renewed-hint"]').text()).toBe(
+      expect(row.find('[data-testid="credential-action-renew"]')).toHaveLength(
+        0
+      )
+      expect(row.find('[data-testid="credential-action-revoke"]')).toHaveLength(
+        1
+      )
+      expect(row.find('[data-testid="key-renewed-hint"]').text()).toBe(
         'Renewed 3 times'
       )
     })
@@ -297,51 +293,6 @@ describe('#manageController', () => {
       expect($('[data-testid="access-go-to-teams"]').text()).toBe('Go to Teams')
     })
 
-    test('has a tab for each key, with its own panel, in the order the API gives them', async () => {
-      const { $ } = await getManage(
-        [
-          ownKey({ _id: 'cred-1' }),
-          ownKey({ _id: 'cred-2', modelSlug: 'gpt-5-mini' })
-        ],
-        [sampleModel, { slug: 'gpt-5-mini', displayName: 'GPT-5 mini' }]
-      )
-
-      expect($('.govuk-tabs__title').text().trim()).toBe('Your keys')
-      expect(
-        $('.govuk-tabs__tab')
-          .map((_, tab) => `${$(tab).text().trim()} ${$(tab).attr('href')}`)
-          .get()
-      ).toEqual(['GPT-4o #key-cred-1', 'GPT-5 mini #key-cred-2'])
-      expect($('.govuk-tabs__panel#key-cred-2 h2').text().trim()).toBe(
-        'GPT-5 mini'
-      )
-    })
-
-    test('tells keys for the same model apart in their tabs, by environment and the end of the key, and keeps "expired"', async () => {
-      const { $ } = await getManage([
-        ownKey({ _id: 'cred-1', environment: 'infradev', keyHint: 'aaaa' }),
-        ownKey({ _id: 'cred-2', environment: 'sandbox', keyHint: 'bbbb' }),
-        ownKey({
-          _id: 'cred-3',
-          environment: 'sandbox',
-          keyHint: 'cccc',
-          status: 'expired',
-          expiresAt: inDays(-1),
-          renewalsRemaining: 0
-        })
-      ])
-
-      expect(
-        $('.govuk-tabs__tab')
-          .map((_, tab) => $(tab).text().trim())
-          .get()
-      ).toEqual([
-        'GPT-4o (Development, ending aaaa)',
-        'GPT-4o (Sandbox, ending bbbb)',
-        'GPT-4o (Sandbox, ending cccc) – expired'
-      ])
-    })
-
     test('shows no key yet, still with both links, when there is nothing to list', async () => {
       const { $, statusCode } = await getManage([])
 
@@ -349,9 +300,53 @@ describe('#manageController', () => {
       expect($('[data-testid="keys-empty"]').text()).toBe(
         'You do not have a key yet.'
       )
-      expect($('[data-testid="keys-tabs"]')).toHaveLength(0)
+      expect($('[data-testid="keys-table"]')).toHaveLength(0)
       expect($('[data-testid="access-try-another"]')).toHaveLength(1)
       expect($('[data-testid="access-go-to-teams"]')).toHaveLength(1)
+    })
+
+    test('lists the keys 10 to a page, with the pagination keeping the key chosen', async () => {
+      const { $ } = await getManage(
+        Array.from({ length: 12 }, (_, index) =>
+          ownKey({ _id: `cred-${index + 1}` })
+        )
+      )
+
+      expect($('[data-testid="keys-table-row"]')).toHaveLength(10)
+      expect($('[data-testid="table-pagination-summary"]').text()).toBe(
+        'Showing 1 to 10 of 12 keys'
+      )
+      expect($('.govuk-pagination__next a').attr('href')).toBe(
+        '/manage?key=cred-1&page=2'
+      )
+    })
+
+    test('shows the rest of the keys on the second page, still with the usage of the key chosen', async () => {
+      const { $ } = await getManage(
+        Array.from({ length: 12 }, (_, index) =>
+          ownKey({ _id: `cred-${index + 1}` })
+        ),
+        [sampleModel],
+        '/manage?page=2&days=30'
+      )
+
+      expect($('[data-testid="keys-table-row"]')).toHaveLength(2)
+      expect($('[data-testid="table-pagination-summary"]').text()).toBe(
+        'Showing 11 to 12 of 12 keys'
+      )
+      expect($('.govuk-pagination__prev a').attr('href')).toBe(
+        '/manage?key=cred-1&days=30&page=1'
+      )
+      expect($('[data-testid="filter-bar"] input[name="page"]').val()).toBe('2')
+      expect($('[data-testid="key-usage-period"]').text()).toContain(
+        'the last 30 days'
+      )
+    })
+
+    test('shows no pagination when every key fits on one page', async () => {
+      const { $ } = await getManage([ownKey()])
+
+      expect($('[data-testid="table-pagination-summary"]')).toHaveLength(0)
     })
 
     test('hides failed, pending and revoked keys, which were never or are no longer usable', async () => {
@@ -362,7 +357,7 @@ describe('#manageController', () => {
         ownKey({ _id: 'cred-revoked', status: 'revoked' })
       ])
 
-      expect($('[data-testid="key-panel"]')).toHaveLength(0)
+      expect($('[data-testid="keys-table-row"]')).toHaveLength(0)
       expect($('[data-testid="keys-empty"]')).toHaveLength(1)
     })
 
@@ -385,7 +380,7 @@ describe('#manageController', () => {
           }
         ])
 
-        expect($('[data-testid="key-panel"]')).toHaveLength(1)
+        expect($('[data-testid="keys-table-row"]')).toHaveLength(1)
         expect(result).not.toContain(`cred-team-${role}`)
         expect(result).not.toContain('/rotate')
         expect(result).not.toContain('Your models')
@@ -412,7 +407,7 @@ describe('#manageController', () => {
       ])
 
       expect($('[data-testid="keys-empty"]')).toHaveLength(1)
-      expect($('[data-testid="key-panel"]')).toHaveLength(0)
+      expect($('[data-testid="keys-table-row"]')).toHaveLength(0)
     })
 
     test('keeps a research key personal even when its stamped teamId no longer matches any current team', async () => {
@@ -420,7 +415,7 @@ describe('#manageController', () => {
         ownKey({ _id: 'cred-stale-team', teamId: 'team-old' })
       ])
 
-      expect($('[data-testid="key-panel"]')).toHaveLength(1)
+      expect($('[data-testid="keys-table-row"]')).toHaveLength(1)
       expect($('[data-testid="keys-empty"]')).toHaveLength(0)
     })
 
@@ -428,14 +423,17 @@ describe('#manageController', () => {
       const { $, statusCode } = await getManage([ownKey({ expiresAt: null })])
 
       expect(statusCode).toBe(statusCodes.ok)
-      expect($('[data-testid="key-expiry"]')).toHaveLength(0)
+      expect($('[data-testid="keys-table-row"] td').eq(1).text().trim()).toBe(
+        ''
+      )
     })
 
     test('falls back to the model slug when the catalogue does not list the model', async () => {
       const { $ } = await getManage([ownKey()], [])
 
-      expect($('.govuk-tabs__tab').text().trim()).toBe('gpt-4o')
-      expect($('[data-testid="key-panel"] h2').text().trim()).toBe('gpt-4o')
+      expect($('[data-testid="keys-table-row"] td').first().text().trim()).toBe(
+        'gpt-4o'
+      )
     })
   })
 
@@ -454,7 +452,7 @@ describe('#manageController', () => {
     })
 
     expect(postRenew.statusCode).toBe(303)
-    expect(postRenew.headers.location).toBe('/manage#key-cred-1')
+    expect(postRenew.headers.location).toBe('/manage')
 
     const redirectCookies = mergeCookies(cookies, postRenew)
     fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
@@ -467,24 +465,6 @@ describe('#manageController', () => {
     })
 
     expect(result).toEqual(expect.stringContaining('Credential renewed'))
-  })
-
-  test('POST /manage/credentials/{id}/renew returns to the tab of the key that was renewed, not the first', async () => {
-    const cookies = await signIn(server)
-
-    fetchMock.mockResponseOnce(
-      JSON.stringify({ ...sampleCredential, _id: 'cred-2', renewalCount: 1 })
-    )
-
-    const postRenew = await server.inject({
-      method: 'POST',
-      url: '/manage/credentials/cred-2/renew',
-      headers: { cookie: cookieHeader(cookies) },
-      payload: { crumb: cookies.crumb }
-    })
-
-    expect(postRenew.statusCode).toBe(303)
-    expect(postRenew.headers.location).toBe('/manage#key-cred-2')
   })
 
   test('POST /manage/credentials/{id}/renew shows an error banner once the cap is reached', async () => {
@@ -508,7 +488,6 @@ describe('#manageController', () => {
     })
 
     expect(postRenew.statusCode).toBe(303)
-    expect(postRenew.headers.location).toBe('/manage#key-cred-1')
 
     const redirectCookies = mergeCookies(cookies, postRenew)
     fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
@@ -906,11 +885,14 @@ describe('#manageController', () => {
       const $ = await getManage({
         'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
       })
-      const today = '[data-testid="key-tile-today"]'
+      const today = '[data-testid="key-card-today"]'
 
-      expect(text($, `${today} h3`)).toBe('Used today')
-      expect(text($, `${today} .app-key-tile__figure`)).toBe('80,000')
-      expect(text($, today)).toContain('80% of 100,000 tokens')
+      expect($('[data-testid="key-usage-heading"]').text()).toBe(
+        'Your allowance and usage'
+      )
+      expect(text($, `${today} .app-stat-card__value`)).toBe('80,000')
+      expect(text($, `${today} .app-stat-card__label`)).toBe('Used today')
+      expect(text($, today)).toContain('80% of 100,000 tokens a day')
       expect(text($, `${today} .govuk-tag`)).toBe('Near the limit')
       expect($(`${today} svg.app-bar`)).toHaveLength(1)
       expect(text($, '[data-testid="key-allowance-lead"]')).toContain(
@@ -926,19 +908,16 @@ describe('#manageController', () => {
         'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
       })
 
-      expect(text($, '[data-testid="key-tile-period"]')).toBe(
-        'Last 7 days 250k tokens'
+      expect(text($, '[data-testid="key-card-period"]')).toBe(
+        '250k Tokens, last 7 days'
       )
-      expect(text($, '[data-testid="key-tile-requests"]')).toContain(
-        'Requests, last 7 days 42'
+      expect(text($, '[data-testid="key-card-requests"]')).toContain(
+        '42 Requests, last 7 days Limit: 60 a minute'
       )
-      expect(text($, '[data-testid="key-tile-requests"]')).toContain(
-        'Limit: 60 a minute'
+      expect(text($, '[data-testid="key-card-key"]')).toMatch(
+        /\d days left Your key/
       )
-      expect(text($, '[data-testid="key-tile-key"]')).toMatch(
-        /Key \d days left/
-      )
-      expect(text($, '[data-testid="key-tile-key"]')).toContain(
+      expect(text($, '[data-testid="key-card-key"]')).toContain(
         'A key works for 7 days. Renewed 0 of 3 times.'
       )
     })
@@ -948,9 +927,7 @@ describe('#manageController', () => {
         'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
       })
 
-      expect($('[data-testid="key-panel"] h3').last().text()).toBe(
-        'Tokens each day'
-      )
+      expect($('.govuk-summary-card__title').text()).toBe('Tokens each day')
       expect($('[data-testid="key-usage-chart"] svg[role="img"]')).toHaveLength(
         1
       )
@@ -982,8 +959,8 @@ describe('#manageController', () => {
         'GET /v1/credentials/cred-1/usage?days=7': keyUsage({ source: 'mock' })
       })
 
-      expect($('[data-testid="key-usage-example"]').text()).toBe(
-        'These figures are examples, not real use.'
+      expect(text($, '[data-testid="key-usage-example"]')).toBe(
+        'These figures are examples. They are made up for testing and are not what your key used.'
       )
     })
 
@@ -997,42 +974,177 @@ describe('#manageController', () => {
       )
     })
 
-    test('has a panel with its own figures for each key, named after its model', async () => {
-      const $ = await getManage({
-        'GET /v1/credentials': {
-          items: [key, { ...key, _id: 'cred-2', modelSlug: 'gpt-4o' }]
-        },
-        'GET /v1/credentials/cred-1/usage?days=7': keyUsage(),
-        'GET /v1/credentials/cred-2/usage?days=7': keyUsage({
-          totals: { requests: 7, totalTokens: 9000 }
+    describe('with more than one key', () => {
+      const second = {
+        ...key,
+        _id: 'cred-2',
+        modelSlug: 'gpt-5-mini'
+      }
+      const models = {
+        'GET /v1/models': {
+          items: [
+            model,
+            {
+              slug: 'gpt-5-mini',
+              displayName: 'GPT-5 mini',
+              limitsDefault: { tokensPerDay: 50000, requestsPerMinute: 30 }
+            }
+          ]
+        }
+      }
+
+      test('has a Key drop-down of the keys, the first shown to start with, and reads only that key’s usage', async () => {
+        const $ = await getManage({
+          ...models,
+          'GET /v1/credentials': { items: [key, second] },
+          'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
         })
+        const form = $('[data-testid="filter-bar"]')
+
+        expect(form.find('label[for="key"]').text().trim()).toBe('Key')
+        expect(
+          form
+            .find('#key option')
+            .map(
+              (_, option) =>
+                `${$(option).text()}:${$(option).attr('selected') ?? ''}`
+            )
+            .get()
+        ).toEqual(['GPT-4o:selected', 'GPT-5 mini:'])
+        expect(form.find('label[for="days"]').text().trim()).toBe('Period')
+        expect(text($, '[data-testid="key-usage-period"]')).toContain('GPT-4o')
+        expect(
+          fetchMock.mock.calls
+            .map(([url]) => String(url))
+            .filter((url) => url.includes('/usage'))
+        ).toEqual([
+          expect.stringContaining('/v1/credentials/cred-1/usage?days=7')
+        ])
       })
 
-      expect($('[data-testid="key-panel"]')).toHaveLength(2)
-      expect(
-        $('[data-testid="key-panel"] [data-testid="key-tile-period"]')
-          .map((_, tile) => text($, $(tile)))
-          .get()
-      ).toEqual(['Last 7 days 250k tokens', 'Last 7 days 9.0k tokens'])
+      test('shows the key asked for, with its own allowance', async () => {
+        const $ = await getManage(
+          {
+            ...models,
+            'GET /v1/credentials': { items: [key, second] },
+            'GET /v1/credentials/cred-2/usage?days=7': keyUsage({
+              totals: { requests: 7, totalTokens: 9000 },
+              byDay: [{ day: '2026-10-21', totalTokens: 10000 }]
+            })
+          },
+          '/manage?key=cred-2'
+        )
+
+        expect($('#key option[selected]').text()).toBe('GPT-5 mini')
+        expect(text($, '[data-testid="key-usage-period"]')).toContain(
+          'GPT-5 mini'
+        )
+        expect(text($, '[data-testid="key-card-today"]')).toContain(
+          '20% of 50,000 tokens a day'
+        )
+        expect(text($, '[data-testid="key-card-period"]')).toContain('9.0k')
+      })
+
+      test('keeps the key and the period chosen together', async () => {
+        const $ = await getManage(
+          {
+            ...models,
+            'GET /v1/credentials': { items: [key, second] },
+            'GET /v1/credentials/cred-2/usage?days=30': keyUsage()
+          },
+          '/manage?key=cred-2&days=30'
+        )
+
+        expect($('#key option[selected]').text()).toBe('GPT-5 mini')
+        expect($('#days option[selected]').text()).toBe('Last 30 days')
+      })
+
+      test('lists only the keys that still work: an expired or revoked one drops out', async () => {
+        const $ = await getManage({
+          ...models,
+          'GET /v1/credentials': {
+            items: [
+              key,
+              {
+                ...second,
+                _id: 'cred-expired',
+                status: 'expired',
+                expiresAt: '2026-01-01T00:00:00.000Z'
+              },
+              { ...second, _id: 'cred-revoked', status: 'revoked' },
+              { ...second, _id: 'cred-4' }
+            ]
+          },
+          'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
+        })
+
+        expect(
+          $('#key option')
+            .map((_, option) => $(option).attr('value'))
+            .get()
+        ).toEqual(['cred-1', 'cred-4'])
+        expect($('[data-testid="keys-table-row"]')).toHaveLength(3)
+      })
+
+      test('shows the first working key when the one asked for has been revoked or has expired, and no Key drop-down for one key', async () => {
+        const $ = await getManage(
+          {
+            ...models,
+            'GET /v1/credentials': {
+              items: [
+                key,
+                {
+                  ...second,
+                  status: 'expired',
+                  expiresAt: '2026-01-01T00:00:00.000Z'
+                }
+              ]
+            },
+            'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
+          },
+          '/manage?key=cred-2'
+        )
+
+        expect(text($, '[data-testid="key-usage-period"]')).toContain('GPT-4o')
+        expect($('#key')).toHaveLength(0)
+        expect($('#days')).toHaveLength(1)
+      })
+
+      test('tells two keys for the same model apart in the drop-down', async () => {
+        const $ = await getManage({
+          'GET /v1/credentials': {
+            items: [
+              { ...key, environment: 'infradev', keyHint: 'aaaa' },
+              { ...key, _id: 'cred-2', environment: 'sandbox', keyHint: 'bbbb' }
+            ]
+          },
+          'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
+        })
+
+        expect(
+          $('#key option')
+            .map((_, option) => $(option).text())
+            .get()
+        ).toEqual([
+          'GPT-4o (Development, ending aaaa)',
+          'GPT-4o (Sandbox, ending bbbb)'
+        ])
+      })
     })
 
-    test('offers 7, 30 and 90 days as links back to the same key, 7 days to start with', async () => {
+    test('has a Period drop-down but no Key drop-down for a single key, 7 days to start with', async () => {
       const $ = await getManage({
         'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
       })
-      const links = $('[data-testid="key-periods"] a')
+      const form = $('[data-testid="filter-bar"]')
 
-      expect($('[data-testid="key-periods"]').attr('aria-label')).toBe(
-        'Period for GPT-4o'
+      expect(form.attr('action')).toBe('/manage#your-usage')
+      expect(form.find('label[for="key"]')).toHaveLength(0)
+      expect(form.find('label[for="days"]').text().trim()).toBe('Period')
+      expect(form.find('option[selected]').text()).toBe('Last 7 days')
+      expect(text($, '[data-testid="key-usage-period"]')).toContain(
+        'the last 7 days'
       )
-      expect(links.map((_, link) => $(link).attr('href')).get()).toEqual([
-        '/manage?days=7#key-cred-1',
-        '/manage?days=30#key-cred-1',
-        '/manage?days=90#key-cred-1'
-      ])
-      expect(
-        $('[data-testid="key-periods"] [aria-current="true"]').text()
-      ).toBe('7 days')
     })
 
     test('reads the period chosen, and says so', async () => {
@@ -1041,19 +1153,24 @@ describe('#manageController', () => {
         '/manage?days=90'
       )
 
-      expect(
-        $('[data-testid="key-periods"] [aria-current="true"]').text()
-      ).toBe('90 days')
-      expect(text($, '[data-testid="key-tile-period"] h3')).toBe('Last 90 days')
+      expect($('[data-testid="filter-bar"] option[selected]').text()).toBe(
+        'Last 90 days'
+      )
+      expect(text($, '[data-testid="key-usage-period"]')).toContain(
+        'the last 90 days'
+      )
+      expect(text($, '[data-testid="key-card-period"]')).toContain(
+        'Tokens, last 90 days'
+      )
     })
 
-    test('shows no used-today tile, marker or legend when the model has no default allowance', async () => {
+    test('shows no used-today card, marker or legend when the model has no default allowance', async () => {
       const $ = await getManage({
         'GET /v1/models': { items: [sampleModel] },
         'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
       })
 
-      expect($('[data-testid="key-tile-today"]')).toHaveLength(0)
+      expect($('[data-testid="key-card-today"]')).toHaveLength(0)
       expect($('[data-testid="key-usage-legend"]')).toHaveLength(0)
       expect(
         $('[data-testid="key-usage-chart"] .app-chart__marker')
@@ -1064,31 +1181,37 @@ describe('#manageController', () => {
       const $ = await getManage({})
 
       expect($('h1').text().trim()).toBe('Personal access')
-      expect($('[data-testid="key-panel"]')).toHaveLength(1)
+      expect($('[data-testid="keys-table-row"]')).toHaveLength(1)
       expect($('[data-testid="key-usage-unavailable"]').text()).toBe(
         'We could not check usage for this key just now.'
       )
-      expect(text($, '[data-testid="key-tile-today"]')).toContain(
-        'Not available Allowance: 100,000 tokens a day.'
+      expect(text($, '[data-testid="key-card-today"]')).toContain(
+        'Not available Used today Allowance: 100,000 tokens a day'
       )
-      expect(text($, '[data-testid="key-tile-requests"]')).toContain(
-        'Requests a minute 60'
+      expect(text($, '[data-testid="key-card-requests"]')).toContain(
+        '60 Requests a minute'
       )
-      expect($('[data-testid="key-tile-key"]')).toHaveLength(1)
-      expect($('[data-testid="key-periods"]')).toHaveLength(0)
+      expect($('[data-testid="key-card-key"]')).toHaveLength(1)
+      expect($('[data-testid="key-usage-chart"]')).toHaveLength(0)
     })
 
-    test('shows no tabs or period choice when the person has no key', async () => {
+    test('says what it will show, and where to get a key, when the person has none', async () => {
       const $ = await getManage({ 'GET /v1/credentials': { items: [] } })
 
-      expect(text($, '[data-testid="keys-empty"]')).toBe(
-        'You do not have a key yet.'
+      expect($('[data-testid="key-usage-heading"]').text()).toBe(
+        'Your allowance and usage'
       )
-      expect($('[data-testid="keys-tabs"]')).toHaveLength(0)
-      expect($('[data-testid="key-periods"]')).toHaveLength(0)
+      expect(text($, '[data-testid="key-usage-empty"]')).toContain(
+        'You do not have a key yet'
+      )
+      expect($('[data-testid="key-usage-empty"] a').attr('href')).toBe(
+        '/connect/shared/start'
+      )
+      expect($('[data-testid="key-usage-cards"]')).toHaveLength(0)
+      expect($('[data-testid="filter-bar"]')).toHaveLength(0)
     })
 
-    test('says the key has expired, and shows no use for it', async () => {
+    test('says the key has expired, and shows no allowance, drop-down or usage for it', async () => {
       const $ = await getManage({
         'GET /v1/credentials': {
           items: [
@@ -1097,11 +1220,12 @@ describe('#manageController', () => {
         }
       })
 
-      expect(text($, '[data-testid="key-expired"]')).toContain(
-        'This key has expired'
+      expect(text($, '[data-testid="key-usage-empty"]')).toContain(
+        'Your key has expired'
       )
-      expect($('[data-testid="key-tile-today"]')).toHaveLength(0)
-      expect($('[data-testid="key-periods"]')).toHaveLength(0)
+      expect($('[data-testid="key-usage-cards"]')).toHaveLength(0)
+      expect($('[data-testid="filter-bar"]')).toHaveLength(0)
+      expect($('[data-testid="keys-table-row"]')).toHaveLength(1)
     })
   })
 

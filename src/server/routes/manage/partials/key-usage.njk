@@ -1,0 +1,120 @@
+{#
+  Personal access: "Your allowance and usage", laid out like a team's Usage
+  page. A Key drop-down (when more than one key works) and a Period drop-down,
+  then for the key chosen a row of figures (used today against the allowance,
+  the period's tokens and requests, time left) and the tokens used each day.
+  Context: keyUsage, filterBar.
+#}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+
+<h2 class="govuk-heading-m" id="your-usage" data-testid="key-usage-heading">Your allowance and usage</h2>
+{% if keyUsage.empty %}
+  <p class="govuk-body" data-testid="key-usage-empty">{{ keyUsage.empty.text }} <a class="govuk-link" href="{{ keyUsage.empty.href }}">{{ keyUsage.empty.linkText }}</a></p>
+{% else %}
+  {% set row = keyUsage.row %}
+
+  {% include "partials/filter-bar.njk" %}
+
+  {% if keyUsage.isMock %}
+    {{ govukInsetText({
+      html: "<strong>These figures are examples.</strong> They are made up for testing and are not what your key used.",
+      attributes: { "data-testid": "key-usage-example" }
+    }) }}
+  {% endif %}
+
+  <p class="govuk-body" data-testid="key-usage-period">{{ row.modelDisplayName }}, the last {{ keyUsage.days }} days. Days are counted in UTC.</p>
+
+  <div class="app-stat-cards" data-testid="key-usage-cards">
+    {% if row.tokensRow %}
+      <div class="app-stat-card" data-testid="key-card-today">
+        {% if row.tokensRow.bar %}
+          <p class="app-stat-card__value">{{ row.tokensRow.usedToday }}</p>
+          <p class="app-stat-card__label">Used today</p>
+          <p class="app-stat-card__note">{{ row.tokensRow.usedShare }} of {{ row.tokensRow.figure }} tokens a day</p>
+          {{ row.tokensRow.bar | safe }}
+          <p class="app-stat-card__note"><strong class="govuk-tag govuk-tag--{{ row.tokensRow.status.colour }}">{{ row.tokensRow.status.text }}</strong></p>
+        {% else %}
+          <p class="app-stat-card__value">Not available</p>
+          <p class="app-stat-card__label">Used today</p>
+          <p class="app-stat-card__note">Allowance: {{ row.tokensRow.figure }} tokens a day</p>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% if row.available %}
+      <div class="app-stat-card" data-testid="key-card-period">
+        <p class="app-stat-card__value">{{ row.tokensTotal }}</p>
+        <p class="app-stat-card__label">Tokens, last {{ keyUsage.days }} days</p>
+      </div>
+      <div class="app-stat-card" data-testid="key-card-requests">
+        <p class="app-stat-card__value">{{ row.requestsTotal }}</p>
+        <p class="app-stat-card__label">Requests, last {{ keyUsage.days }} days</p>
+        {% if row.requestsRow %}<p class="app-stat-card__note">Limit: {{ row.requestsRow.figure }} a minute. We do not measure calls a minute here yet.</p>{% endif %}
+      </div>
+    {% elif row.requestsRow %}
+      <div class="app-stat-card" data-testid="key-card-requests">
+        <p class="app-stat-card__value">{{ row.requestsRow.figure }}</p>
+        <p class="app-stat-card__label">Requests a minute</p>
+        <p class="app-stat-card__note">The most calls a minute your key can make.</p>
+      </div>
+    {% endif %}
+
+    {% if row.keyRow %}
+      <div class="app-stat-card" data-testid="key-card-key">
+        <p class="app-stat-card__value">{{ row.keyRow.figure }}</p>
+        <p class="app-stat-card__label">Your key</p>
+        {{ row.keyRow.bar | safe }}
+        <p class="app-stat-card__note">{{ row.keyRow.note }}</p>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if row.available %}
+    <div class="govuk-summary-card">
+      <div class="govuk-summary-card__title-wrapper"><h3 class="govuk-summary-card__title">Tokens each day</h3></div>
+      <div class="govuk-summary-card__content">
+        <div data-testid="key-usage-chart">{{ row.chart | safe }}</div>
+        {% if row.legend.length %}
+          <ul class="app-chart-legend govuk-list" data-testid="key-usage-legend">
+            {% for item in row.legend %}
+              <li><span class="app-chart-legend__swatch app-chart__s{{ item.series }}"></span> {{ item.text }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+        {% if row.reachedText %}
+          <p class="govuk-body" data-testid="key-usage-reached">{{ row.reachedText }}</p>
+        {% endif %}
+        <details class="govuk-details">
+          <summary class="govuk-details__summary"><span class="govuk-details__summary-text">Tokens each day as a table</span></summary>
+          <div class="govuk-details__text">
+            <div class="app-table-scroll" role="region" tabindex="0" aria-label="Tokens each day">
+              <table class="govuk-table" data-testid="key-usage-table">
+                <caption class="govuk-table__caption govuk-visually-hidden">Tokens used each day by your {{ row.modelDisplayName }} key</caption>
+                <thead class="govuk-table__head">
+                  <tr class="govuk-table__row">
+                    <th scope="col" class="govuk-table__header">Day</th>
+                    <th scope="col" class="govuk-table__header govuk-table__header--numeric">Tokens</th>
+                    {% if row.table[0].share !== null %}<th scope="col" class="govuk-table__header govuk-table__header--numeric">Share of allowance</th>{% endif %}
+                  </tr>
+                </thead>
+                <tbody class="govuk-table__body">
+                  {% for day in row.table %}
+                    <tr class="govuk-table__row">
+                      <th scope="row" class="govuk-table__header">{{ day.label }}</th>
+                      <td class="govuk-table__cell govuk-table__cell--numeric">{{ day.tokens }}</td>
+                      {% if day.share !== null %}<td class="govuk-table__cell govuk-table__cell--numeric">{{ day.share }}</td>{% endif %}
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+  {% else %}
+    <p class="govuk-body" data-testid="key-usage-unavailable">We could not check usage for this key just now.</p>
+  {% endif %}
+
+  <p class="govuk-body" data-testid="key-allowance-lead">What your {{ row.modelDisplayName }} key can use. Everyone with a personal key gets the same default, and it cannot be changed. For more, <a class="govuk-link" href="/connect/team/start">add the model to a team</a>.</p>
+{% endif %}
