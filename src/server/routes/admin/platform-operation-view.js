@@ -19,6 +19,7 @@ import {
 
 const FAILED_TITLE = 'was not deployed to'
 const UNFINISHED_TITLE = 'did not finish deploying to'
+const REPLACED_TITLE = 'was replaced before it was deployed'
 
 const TAG_OUT_OF_ORDER = { text: 'Out of order', tagClass: 'govuk-tag--orange' }
 const TAG_ROLLBACK = { text: 'Rollback', tagClass: 'govuk-tag--blue' }
@@ -116,6 +117,24 @@ function askedByValue(name, createdAt) {
     .trim()
 
   return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+// What the backend read at the commit the platform applied (`applied`) says of
+// a deployed operation (Replaced before it is applied): the pin it asked for
+// ("deployed"), a later pin ("replaced") or nothing it can claim
+// ("unchecked": the pin could not be read, or `replaced` names no release). A
+// backend that gives neither field (an operation from before the check) is
+// taken at its word, as "deployed".
+function resultOf({ applied, replaced }) {
+  if (applied === undefined && replaced === undefined) {
+    return 'deployed'
+  }
+
+  if (!applied?.release) {
+    return 'unchecked'
+  }
+
+  return replaced === true ? 'replaced' : 'deployed'
 }
 
 function doneRows(operation, order, now) {
@@ -218,13 +237,36 @@ function failedPage(operation, base, runsNow) {
 
 function donePage(operation, base, now) {
   const { platform } = operation
+  const rows = doneRows(operation, base.order, now)
+  const result = resultOf(platform)
+
+  if (result === 'replaced') {
+    return {
+      ...base,
+      ...headingOf(`${platform.release} ${REPLACED_TITLE}`),
+      result,
+      lead: `A later change to ${base.env.name}’s pin was applied instead, so ${base.env.name} runs ${platform.applied.release} now. Choose a release to deploy ${platform.release} again.`,
+      rows
+    }
+  }
+
+  if (result === 'unchecked') {
+    return {
+      ...base,
+      ...headingOf(`Deployment of ${platform.release} to ${base.env.name}`),
+      result,
+      lead: `We could not check which release ${base.env.name} applied. Its card on the Platform deployments tab shows the release it runs.`,
+      rows
+    }
+  }
 
   return {
     ...base,
     ...headingOf(`${platform.release} deployed to ${base.env.name}`),
+    result,
     panelTitle: `${platform.release} deployed`,
     panelText: `to ${base.env.name}`,
-    rows: doneRows(operation, base.order, now)
+    rows
   }
 }
 
@@ -271,6 +313,7 @@ export function buildOperationPage(
   const phase = phaseOf(operation)
   const base = {
     phase,
+    result: null,
     env,
     release: platform.release,
     previousRelease: platform.previousRelease ?? null,

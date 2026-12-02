@@ -19,13 +19,16 @@
   that would move focus to a banner has already run when the page loaded, and
   `disableAutoFocus` is set too). Its title id is its own, since the page may
   hold a notification banner of its own. A failed or timed out deployment has
-  no banner, only the link.
+  no banner, only the link; nor has one that a later pin replaced or whose
+  applied pin could not be read (`result` is not "deployed", design F, Replaced
+  before it is applied): the link says "See the result" and the page says what
+  is known.
 #}
 {% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
 {% from "step-list/macro.njk" import appStepList %}
 {% from "environments/partials/failure.njk" import failureDetail %}
 
-{% set deployed = seeResult and phase == 'done' %}
+{% set deployed = seeResult and phase == 'done' and result == 'deployed' %}
 
 <div data-in-progress="{{ 'true' if inProgress else 'false' }}" data-testid="platform-deploy-status">
   {% if deployed %}

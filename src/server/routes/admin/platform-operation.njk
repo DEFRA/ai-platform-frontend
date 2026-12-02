@@ -32,12 +32,21 @@
   {% if phase == 'done' %}
     <div class="govuk-grid-row">
       <div class="govuk-grid-column-two-thirds">
-        {{ govukPanel({
-          titleText: panelTitle,
-          text: panelText,
-          attributes: { "data-testid": "deployed-panel" }
-        }) }}
-
+        {% if result == 'deployed' %}
+          {{ govukPanel({
+            titleText: panelTitle,
+            text: panelText,
+            attributes: { "data-testid": "deployed-panel" }
+          }) }}
+        {% else %}
+          {# Replaced by a later pin, or which pin was applied could not be read: no panel and no success words, only what is known. #}
+          {{ appHeading({
+            text: heading,
+            caption: env.name,
+            captionAbove: true
+          }) }}
+          <p class="govuk-body-l" data-testid="deploy-lead">{{ lead }}</p>
+        {% endif %}
         {% set summaryRows = [] %}
         {% for row in rows %}
           {% if row.tag %}
@@ -52,10 +61,20 @@
         {% endfor %}
         {{ govukSummaryList({ rows: summaryRows }) }}
 
-        <ul class="govuk-list">
-          <li><a class="govuk-link" href="{{ chooseUrl }}" data-testid="deploy-again">Deploy to {{ env.name }}</a></li>
-          <li><a class="govuk-link" href="/admin/platform" data-testid="back-to-platform">Back to Platform deployments</a></li>
-        </ul>
+        {% if result == 'replaced' %}
+          {{ govukButton({
+            text: "Choose a release",
+            href: chooseUrl,
+            classes: "govuk-button--secondary",
+            attributes: { id: "choose-a-release", "data-testid": "choose-a-release" }
+          }) }}
+          <p class="govuk-body"><a class="govuk-link" href="/admin/platform" data-testid="back-to-platform">Back to Platform deployments</a></p>
+        {% else %}
+          <ul class="govuk-list">
+            <li><a class="govuk-link" href="{{ chooseUrl }}" data-testid="deploy-again">Deploy to {{ env.name }}</a></li>
+            <li><a class="govuk-link" href="/admin/platform" data-testid="back-to-platform">Back to Platform deployments</a></li>
+          </ul>
+        {% endif %}
       </div>
     </div>
   {% else %}

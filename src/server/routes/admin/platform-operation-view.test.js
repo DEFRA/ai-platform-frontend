@@ -158,6 +158,7 @@ describe('buildOperationPage: deployed (07, 15, 15b)', () => {
 
     expect(page).toMatchObject({
       phase: 'done',
+      result: 'deployed',
       inProgress: false,
       heading: 'v0.15.0 deployed to Infradev',
       pageTitle: 'v0.15.0 deployed to Infradev - Admin',
@@ -261,6 +262,131 @@ describe('buildOperationPage: deployed (07, 15, 15b)', () => {
     const page = build(deployedOperation({ finishedAt: null }))
 
     expect(page.rows.map(({ key }) => key)).not.toContain('Finished')
+  })
+})
+
+// The pin of a deployed operation, with what the backend read at the commit
+// the platform applied (`applied`) and whether it differs from the request
+// (`replaced`), as `GET /v1/admin/operations/{id}` gives them from B1.
+function deployedWith(extra, overrides = {}) {
+  return deployedOperation({
+    platform: {
+      release: 'v0.15.0',
+      previousRelease: 'v0.14.0',
+      order: 'in-order',
+      reason: null,
+      ...extra
+    },
+    ...overrides
+  })
+}
+
+const REPLACED = {
+  applied: { release: 'v0.16.0', settings: 'a'.repeat(40) },
+  replaced: true
+}
+
+describe('buildOperationPage: deployed, but replaced before it was applied (Replaced before it is applied, AC18)', () => {
+  test('says the deployment was replaced and names what the environment runs now, with no panel', () => {
+    const page = build(deployedWith(REPLACED))
+
+    expect(page).toMatchObject({
+      phase: 'done',
+      result: 'replaced',
+      inProgress: false,
+      heading: 'v0.15.0 was replaced before it was deployed',
+      pageTitle: 'v0.15.0 was replaced before it was deployed - Admin',
+      lead: 'A later change to Infradev’s pin was applied instead, so Infradev runs v0.16.0 now. Choose a release to deploy v0.15.0 again.'
+    })
+    expect(page).not.toHaveProperty('panelTitle')
+    expect(page).not.toHaveProperty('panelText')
+  })
+
+  test('keeps the summary list of a deployed page', () => {
+    const page = build(deployedWith(REPLACED))
+
+    expect(page.rows.map(({ key }) => key)).toEqual([
+      'Release',
+      'Previous release',
+      'Asked for',
+      'Finished',
+      'Run report'
+    ])
+  })
+
+  test('uses the environment’s name', () => {
+    const page = build(deployedWith(REPLACED, { environment: 'qa' }))
+
+    expect(page.lead).toBe(
+      'A later change to QA’s pin was applied instead, so QA runs v0.16.0 now. Choose a release to deploy v0.15.0 again.'
+    )
+  })
+
+  test('is not claimed when the pin at the applied commit names the release asked for', () => {
+    const page = build(
+      deployedWith({
+        applied: { release: 'v0.15.0', settings: 'a'.repeat(40) },
+        replaced: false
+      })
+    )
+
+    expect(page.result).toBe('deployed')
+    expect(page.panelTitle).toBe('v0.15.0 deployed')
+  })
+
+  test('claims neither when `replaced` is true but the release applied is not given', () => {
+    const page = build(
+      deployedWith({ applied: { release: '', settings: null }, replaced: true })
+    )
+
+    expect(page.result).toBe('unchecked')
+  })
+
+  test('is not about a deployment that failed or is still deploying', () => {
+    const failedPage = build(
+      failed('deploy-failed', {
+        platform: { ...REPLACED, release: 'v0.15.0', order: 'in-order' }
+      })
+    )
+    const progress = build(
+      platformOperation({
+        platform: { ...REPLACED, release: 'v0.15.0', order: 'in-order' }
+      })
+    )
+
+    expect(failedPage.result).toBeNull()
+    expect(failedPage.phase).toBe('failed')
+    expect(progress.result).toBeNull()
+    expect(progress.phase).toBe('progress')
+  })
+})
+
+describe('buildOperationPage: deployed, but the pin at the applied commit could not be read (Replaced before it is applied, AC18)', () => {
+  test('claims neither: no panel, and says it could not check which release was applied', () => {
+    const page = build(deployedWith({ applied: null, replaced: false }))
+
+    expect(page).toMatchObject({
+      phase: 'done',
+      result: 'unchecked',
+      heading: 'Deployment of v0.15.0 to Infradev',
+      lead: 'We could not check which release Infradev applied. Its card on the Platform deployments tab shows the release it runs.'
+    })
+    expect(page).not.toHaveProperty('panelTitle')
+    expect(page.rows.map(({ key }) => key)).toContain('Release')
+  })
+
+  test('is the same when `replaced` is not given either', () => {
+    const page = build(deployedWith({ applied: null }))
+
+    expect(page.result).toBe('unchecked')
+  })
+
+  test('is a deployed page when the backend gives neither field (an operation from before the check)', () => {
+    const page = build(deployedWith({}))
+
+    expect(page.result).toBe('deployed')
+    expect(page.panelTitle).toBe('v0.15.0 deployed')
+    expect(page).not.toHaveProperty('lead')
   })
 })
 

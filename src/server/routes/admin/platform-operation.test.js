@@ -441,6 +441,186 @@ describe('#admin Platform deployment page', () => {
     })
   })
 
+  describe('when it is deployed but a later pin was applied instead, or which was applied cannot be read (Replaced before it is applied, AC18)', () => {
+    const PLATFORM = {
+      release: 'v0.15.0',
+      previousRelease: 'v0.14.0',
+      order: 'in-order',
+      reason: null
+    }
+    const replacedOperation = () =>
+      deployedOperation({
+        platform: {
+          ...PLATFORM,
+          applied: { release: 'v0.16.0', settings: 'a'.repeat(40) },
+          replaced: true
+        }
+      })
+    const uncheckedOperation = () =>
+      deployedOperation({
+        platform: { ...PLATFORM, applied: null, replaced: false }
+      })
+    const rowsOf = ($) =>
+      $('.govuk-summary-list__row')
+        .map((_, el) => text($, el))
+        .get()
+
+    test('says the deployment was replaced and what runs now, with no panel and no success words', async () => {
+      backend(replacedOperation())
+
+      const { response, $ } = await get()
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect($('title').text()).toContain(
+        'v0.15.0 was replaced before it was deployed - Admin'
+      )
+      expect(text($, 'h1')).toBe('v0.15.0 was replaced before it was deployed')
+      expect(text($, '[data-testid="deploy-lead"]')).toBe(
+        'A later change to Infradev’s pin was applied instead, so Infradev runs v0.16.0 now. Choose a release to deploy v0.15.0 again.'
+      )
+      expect($('[data-testid="deployed-panel"]')).toHaveLength(0)
+      expect($('.govuk-panel')).toHaveLength(0)
+      expect($('.govuk-notification-banner')).toHaveLength(0)
+      expect(text($, 'main')).not.toMatch(/deployed to Infradev/)
+    })
+
+    test('keeps the summary list of a deployed page, and offers Choose a release and the way back', async () => {
+      backend(replacedOperation())
+
+      const { $ } = await get()
+
+      expect(rowsOf($)).toEqual([
+        'Release v0.15.0',
+        'Previous release v0.14.0',
+        'Asked for By Jo Bloggs at 11:24',
+        expect.stringMatching(/^Finished (Today at 11:58|26 November)$/),
+        'Run report View the run that deployed v0.15.0'
+      ])
+      expect(text($, '[data-testid="choose-a-release"]')).toBe(
+        'Choose a release'
+      )
+      expect($('[data-testid="choose-a-release"]').attr('href')).toBe(
+        '/admin/platform/infradev/deploy'
+      )
+      expect($('[data-testid="back-to-platform"]').attr('href')).toBe(
+        '/admin/platform'
+      )
+      expect($('[data-testid="deploy-again"]')).toHaveLength(0)
+    })
+
+    test('is read from the operation alone, so it asks the backend for nothing else', async () => {
+      backend(replacedOperation())
+      fetchMock.mockClear()
+
+      await get()
+
+      expect(backendCalls()).toEqual([`GET ${OPERATION_API}`])
+    })
+
+    test('claims neither when it could not be checked: the summary list, no panel, and where to see what runs', async () => {
+      backend(uncheckedOperation())
+
+      const { response, $ } = await get()
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect(text($, 'h1')).toBe('Deployment of v0.15.0 to Infradev')
+      expect(text($, '[data-testid="deploy-lead"]')).toBe(
+        'We could not check which release Infradev applied. Its card on the Platform deployments tab shows the release it runs.'
+      )
+      expect($('.govuk-panel')).toHaveLength(0)
+      expect($('.govuk-notification-banner')).toHaveLength(0)
+      expect(rowsOf($)).toContain('Release v0.15.0')
+      expect($('[data-testid="back-to-platform"]').attr('href')).toBe(
+        '/admin/platform'
+      )
+    })
+
+    test('is still the Deployed panel when the pin at the applied commit is what was asked for', async () => {
+      backend(
+        deployedOperation({
+          platform: {
+            ...PLATFORM,
+            applied: { release: 'v0.15.0', settings: 'a'.repeat(40) },
+            replaced: false
+          }
+        })
+      )
+
+      const { $ } = await get()
+
+      expect(text($, '[data-testid="deployed-panel"]')).toBe(
+        'v0.15.0 deployed to Infradev'
+      )
+      expect($('[data-testid="choose-a-release"]')).toHaveLength(0)
+    })
+
+    test('shows the release the backend names as text, never as markup', async () => {
+      backend(
+        deployedOperation({
+          platform: {
+            ...PLATFORM,
+            applied: { release: '<b>v9</b>', settings: null },
+            replaced: true
+          }
+        })
+      )
+
+      const { $ } = await get()
+
+      expect($('[data-testid="deploy-lead"] b')).toHaveLength(0)
+      expect(text($, '[data-testid="deploy-lead"]')).toContain('<b>v9</b>')
+    })
+
+    describe('the status on its own', () => {
+      test('shows no Deployed banner for a replaced deployment, and links to the result, so the script stops', async () => {
+        backend(replacedOperation())
+
+        const { response, $ } = await get(FRAGMENT_URL)
+
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect($('[data-testid="deployed-banner"]')).toHaveLength(0)
+        expect($('.govuk-notification-banner')).toHaveLength(0)
+        expect($('[data-in-progress]').attr('data-in-progress')).toBe('false')
+        expect(text($, '[data-testid="check-progress"]')).toBe('See the result')
+        expect($('[data-testid="check-progress"]').attr('href')).toBe(
+          OPERATION_URL
+        )
+        expect($('a')).toHaveLength(1)
+      })
+
+      test('shows no Deployed banner when which pin was applied could not be read, and links to the result', async () => {
+        backend(uncheckedOperation())
+
+        const { $ } = await get(FRAGMENT_URL)
+
+        expect($('.govuk-notification-banner')).toHaveLength(0)
+        expect(text($, '[data-testid="check-progress"]')).toBe('See the result')
+        expect($('a')).toHaveLength(1)
+      })
+
+      test('still shows the Deployed banner when the pin applied is the one asked for', async () => {
+        backend(
+          deployedOperation({
+            platform: {
+              ...PLATFORM,
+              applied: { release: 'v0.15.0', settings: 'a'.repeat(40) },
+              replaced: false
+            }
+          })
+        )
+
+        const { $ } = await get(FRAGMENT_URL)
+
+        expect(
+          text(
+            $,
+            '[data-testid="deployed-banner"] .govuk-notification-banner__heading'
+          )
+        ).toBe('v0.15.0 deployed to Infradev')
+      })
+    })
+  })
+
   describe('when it fails', () => {
     test('a refused check says nothing changed, shows why and offers Choose another release, with no Try again (08, AC7a)', async () => {
       backend(failedPlatformOperation('checks-failed'))
