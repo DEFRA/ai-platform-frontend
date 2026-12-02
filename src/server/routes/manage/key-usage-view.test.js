@@ -1,4 +1,10 @@
-import { keyUsageOf, keyUsageRowOf } from './key-usage-view.js'
+import {
+  keySelectOf,
+  keyUsageOf,
+  keyUsageRowOf,
+  selectedKeyOf,
+  workingKeysOf
+} from './key-usage-view.js'
 
 const row = {
   _id: 'cred-1',
@@ -110,15 +116,14 @@ describe('#keyUsageRowOf', () => {
     ])
   })
 
-  test('says the day the allowance was used up, and that the period used what', () => {
+  test('says the day the allowance was used up, and what the period used', () => {
     const view = keyUsageRowOf(row, usage(), limits, 7)
 
     expect(view.reachedText).toBe(
       'Your key used all of its allowance on 21 October.'
     )
-    expect(view.totalText).toBe(
-      'Used in the last 7 days: 211k tokens in 3 requests.'
-    )
+    expect(view.tokensTotal).toBe('211k')
+    expect(view.requestsTotal).toBe('3')
   })
 
   test('says nothing of reaching the allowance when no day did', () => {
@@ -172,37 +177,122 @@ describe('#keyUsageRowOf', () => {
   })
 })
 
+describe('#workingKeysOf', () => {
+  test('keeps the keys that still work, in order, and drops expired ones', () => {
+    const keys = [
+      row,
+      { ...row, _id: 'cred-2', expired: true },
+      { ...row, _id: 'cred-3' }
+    ]
+
+    expect(workingKeysOf(keys).map(({ _id }) => _id)).toEqual([
+      'cred-1',
+      'cred-3'
+    ])
+  })
+})
+
+describe('#selectedKeyOf', () => {
+  const working = [row, { ...row, _id: 'cred-3' }]
+
+  test('is the key asked for when it still works', () => {
+    expect(selectedKeyOf(working, 'cred-3')._id).toBe('cred-3')
+  })
+
+  test('is the first key when none, or one that no longer works, is asked for', () => {
+    expect(selectedKeyOf(working, undefined)._id).toBe('cred-1')
+    expect(selectedKeyOf(working, 'cred-revoked')._id).toBe('cred-1')
+  })
+
+  test('is nothing when no key works', () => {
+    expect(selectedKeyOf([], 'cred-1')).toBeNull()
+  })
+})
+
+describe('#keySelectOf', () => {
+  test('lists the keys by model, with the one shown selected', () => {
+    const select = keySelectOf(
+      [row, { ...row, _id: 'cred-3', modelDisplayName: 'GPT-5 mini' }],
+      'cred-3'
+    )
+
+    expect(select).toMatchObject({ id: 'key', name: 'key', label: 'Key' })
+    expect(select.items).toEqual([
+      { value: 'cred-1', text: 'GPT-4o', selected: false },
+      { value: 'cred-3', text: 'GPT-5 mini', selected: true }
+    ])
+  })
+
+  test('tells keys for the same model apart by environment and key ending', () => {
+    const select = keySelectOf(
+      [
+        { ...row, environment: 'infradev', keyHint: 'aaaa' },
+        { ...row, _id: 'cred-2', environment: 'sandbox', keyHint: 'bbbb' },
+        { ...row, _id: 'cred-3', environment: 'sandbox' },
+        { ...row, _id: 'cred-4', modelDisplayName: 'GPT-5 mini' }
+      ],
+      'cred-1'
+    )
+
+    expect(select.items.map(({ text }) => text)).toEqual([
+      'GPT-4o (Development, ending aaaa)',
+      'GPT-4o (Sandbox, ending bbbb)',
+      'GPT-4o (Sandbox)',
+      'GPT-5 mini'
+    ])
+  })
+})
+
 describe('#keyUsageOf', () => {
-  test('has no rows, and says why, when there is no working key', () => {
-    expect(keyUsageOf([], [], {})).toMatchObject({
-      rows: [],
+  test('has no row, and says why, when there is no working key', () => {
+    expect(
+      keyUsageOf({ keyRows: [], selected: null, usage: null, limits: {} })
+    ).toMatchObject({
+      row: null,
       empty: { text: expect.stringContaining('do not have a key yet') }
     })
-    expect(keyUsageOf([{ ...row, expired: true }], [null], {})).toMatchObject({
-      rows: [],
+    expect(
+      keyUsageOf({
+        keyRows: [{ ...row, expired: true }],
+        selected: null,
+        usage: null,
+        limits: {}
+      })
+    ).toMatchObject({
+      row: null,
       empty: { text: expect.stringContaining('has expired') }
     })
   })
 
-  test('is a row for each working key, in order, with the limits of its model', () => {
-    const result = keyUsageOf(
-      [
-        row,
-        { ...row, _id: 'cred-2', expired: true },
-        { ...row, _id: 'cred-3', modelSlug: 'other' }
-      ],
-      [usage({ source: 'mock' }), null, usage()],
-      { 'gpt-4o': limits }
-    )
+  test('is the use of the key shown, with the limits of its model', () => {
+    const result = keyUsageOf({
+      keyRows: [row],
+      selected: row,
+      usage: usage({ source: 'mock' }),
+      limits: { 'gpt-4o': limits },
+      days: 30
+    })
 
-    expect(result.days).toBe(7)
-    expect(result.isMock).toBe(true)
-    expect(result.many).toBe(true)
-    expect(result.rows.map(({ id }) => id)).toEqual(['cred-1', 'cred-3'])
-    expect(result.rows[1].tokensRow).toBeNull()
+    expect(result).toMatchObject({ days: 30, isMock: true, empty: null })
+    expect(result.row.id).toBe('cred-1')
+    expect(result.row.tokensRow.figure).toBe('100,000')
   })
 
-  test('is not many for a single key', () => {
-    expect(keyUsageOf([row], [usage()], { 'gpt-4o': limits }).many).toBe(false)
+  test('is not an example when the reading is real, and still a row when it could not be read', () => {
+    const real = keyUsageOf({
+      keyRows: [row],
+      selected: row,
+      usage: usage(),
+      limits: {}
+    })
+    const unread = keyUsageOf({
+      keyRows: [row],
+      selected: row,
+      usage: null,
+      limits: {}
+    })
+
+    expect(real.isMock).toBe(false)
+    expect(unread.row.available).toBe(false)
   })
 })

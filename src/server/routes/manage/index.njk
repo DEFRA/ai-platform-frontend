@@ -21,7 +21,7 @@
 
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
-      {% if keyRows.length == 0 %}
+      {% if keysPage.total == 0 %}
         <p class="govuk-body" data-testid="keys-empty">You do not have a key yet.</p>
       {% else %}
         <table class="govuk-table app-credentials-table" data-testid="keys-table">
@@ -34,7 +34,7 @@
             </tr>
           </thead>
           <tbody class="govuk-table__body">
-            {% for row in keyRows %}
+            {% for row in keysPage.rows %}
               <tr class="govuk-table__row" data-testid="keys-table-row">
                 <td class="govuk-table__cell">{{ row.modelDisplayName }}</td>
                 <td class="govuk-table__cell">
@@ -58,6 +58,9 @@
             {% endfor %}
           </tbody>
         </table>
+        {% set tablePage = keysPage %}
+        {% set tableNoun = "keys" %}
+        {% include "partials/table-pagination.njk" %}
       {% endif %}
 
       {% if keyUsage %}

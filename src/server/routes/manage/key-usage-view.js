@@ -1,5 +1,6 @@
 import { differenceInCalendarDays } from 'date-fns'
 
+import { credentialEnvironmentName } from '#/server/common/helpers/environment-names.js'
 import {
   RESEARCH_CREDENTIAL_DAYS,
   RESEARCH_RENEWAL_CAP
@@ -149,7 +150,8 @@ function chartOf(usage, allowance, days) {
     reachedText: reached
       ? `Your key used all of its allowance on ${formatDayLong(reached.day)}.`
       : null,
-    totalText: `Used in the last ${days} days: ${formatTokens(usage.totals.totalTokens)} tokens in ${formatCount(usage.totals.requests)} requests.`
+    tokensTotal: formatTokens(usage.totals.totalTokens),
+    requestsTotal: formatCount(usage.totals.requests)
   }
 }
 
@@ -179,28 +181,99 @@ export function keyUsageRowOf(row, usage, limits, days) {
 }
 
 /**
- * Personal access's "Your allowance and usage" section, for the keys that are
- * still working. With none, `rows` is empty and `empty` says why and where to
- * get one, so the section is always on the page.
+ * The keys whose use can be shown: those that still work. An expired key has
+ * no use to show, and a revoked one is not listed at all.
  * @param {object[]} keyRows - from `buildKeyRows`.
- * @param {Array<object | null>} usages - one reading per key row, or null.
- * @param {Record<string, {tokensPerDay?: number, requestsPerMinute?: number}>} limits - the default limits by model slug.
- * @param {number} [days] - The period read, 7, 30 or 90.
+ * @returns {object[]}
  */
-export function keyUsageOf(keyRows, usages, limits, days = KEY_USAGE_DAYS) {
-  const rows = keyRows
-    .map((row, index) => ({ row, usage: usages[index] }))
-    .filter(({ row }) => !row.expired)
-    .map(({ row, usage }) =>
-      keyUsageRowOf(row, usage, limits[row.modelSlug] ?? {}, days)
+export function workingKeysOf(keyRows) {
+  return keyRows.filter((row) => !row.expired)
+}
+
+/**
+ * The key whose use is shown: the one asked for if it still works, else the
+ * first that does, so a key that has since expired or been revoked is quietly
+ * replaced rather than refused.
+ * @param {object[]} working - from `workingKeysOf`.
+ * @param {string | undefined} requestedId - The key asked for.
+ * @returns {object | null}
+ */
+export function selectedKeyOf(working, requestedId) {
+  return working.find((row) => row._id === requestedId) ?? working[0] ?? null
+}
+
+// Keys for one model can coexist in different environments, so a model that
+// appears more than once is told apart by where the key was issued and the end
+// of the key.
+function optionLabelsOf(working) {
+  const counts = new Map()
+
+  working.forEach((row) =>
+    counts.set(
+      row.modelDisplayName,
+      (counts.get(row.modelDisplayName) ?? 0) + 1
     )
+  )
+
+  return working.map((row) => {
+    if (counts.get(row.modelDisplayName) === 1) {
+      return row.modelDisplayName
+    }
+
+    const apart = [
+      credentialEnvironmentName(row),
+      row.keyHint ? `ending ${row.keyHint}` : null
+    ]
+      .filter(Boolean)
+      .join(', ')
+
+    return `${row.modelDisplayName} (${apart})`
+  })
+}
+
+/**
+ * The "Key" drop-down of the usage section, listing the keys that still work.
+ * @param {object[]} working - from `workingKeysOf`.
+ * @param {string} selectedId - The key shown now.
+ * @returns {{id: string, name: string, label: string, items: object[]}}
+ */
+export function keySelectOf(working, selectedId) {
+  const labels = optionLabelsOf(working)
+
+  return {
+    id: 'key',
+    name: 'key',
+    label: 'Key',
+    items: working.map((row, index) => ({
+      value: row._id,
+      text: labels[index],
+      selected: row._id === selectedId
+    }))
+  }
+}
+
+/**
+ * Personal access's "Your allowance and usage" section: the use of the key
+ * chosen. With no key that still works, `row` is null and `empty` says why and
+ * where to get one, so the section is always on the page.
+ * @param {{keyRows: object[], selected: object | null, usage: object | null, limits: Record<string, {tokensPerDay?: number, requestsPerMinute?: number}>, days?: number}} options - `selected` is the key shown, `usage` its reading or null, `limits` the default limits by model slug.
+ */
+export function keyUsageOf({
+  keyRows,
+  selected,
+  usage,
+  limits,
+  days = KEY_USAGE_DAYS
+}) {
+  const row = selected
+    ? keyUsageRowOf(selected, usage, limits[selected.modelSlug] ?? {}, days)
+    : null
 
   return {
     days,
-    isMock: rows.some((row) => row.isMock),
-    many: rows.length > 1,
-    rows,
-    empty: rows.length > 0 ? null : emptyOf(keyRows)
+    isMock: Boolean(row?.isMock),
+    row,
+    empty: row ? null : emptyOf(keyRows)
   }
 }
 
