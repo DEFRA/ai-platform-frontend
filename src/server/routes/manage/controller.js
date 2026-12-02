@@ -241,6 +241,9 @@ export const manageController = {
     post: {
       async handler(request, h) {
         const { id } = request.params
+        // Back to the key renewed, so the usage below shows it, with its new
+        // time left; a key that is gone has none to show.
+        let returnTo = `/manage?key=${encodeURIComponent(id)}`
 
         try {
           const credential = await apiClient(request).post(
@@ -256,7 +259,9 @@ export const manageController = {
             throw error
           }
 
-          if (!isNotFound(error)) {
+          if (isNotFound(error)) {
+            returnTo = '/manage'
+          } else {
             setAccountNotification(request, {
               type: 'error',
               message: error.message
@@ -264,7 +269,7 @@ export const manageController = {
           }
         }
 
-        return h.redirect('/manage').code(statusCodes.seeOther)
+        return h.redirect(returnTo).code(statusCodes.seeOther)
       }
     }
   },

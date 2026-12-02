@@ -452,7 +452,7 @@ describe('#manageController', () => {
     })
 
     expect(postRenew.statusCode).toBe(303)
-    expect(postRenew.headers.location).toBe('/manage')
+    expect(postRenew.headers.location).toBe('/manage?key=cred-1')
 
     const redirectCookies = mergeCookies(cookies, postRenew)
     fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
@@ -465,6 +465,68 @@ describe('#manageController', () => {
     })
 
     expect(result).toEqual(expect.stringContaining('Credential renewed'))
+  })
+
+  test('POST /manage/credentials/{id}/renew returns to the key renewed, so its usage and new time left are shown', async () => {
+    const cookies = await signIn(server)
+    const renewedAt = new Date(
+      Date.now() + 7 * 24 * 60 * 60 * 1000
+    ).toISOString()
+    const first = {
+      ...sampleCredential,
+      tier: 'research',
+      expiresAt: renewedAt
+    }
+    const second = {
+      ...first,
+      _id: 'cred-2',
+      modelSlug: 'gpt-5-mini',
+      renewalCount: 1,
+      renewalsRemaining: 2
+    }
+
+    mockApi(fetchMock, { 'POST /v1/credentials/cred-2/renew': second })
+
+    const postRenew = await server.inject({
+      method: 'POST',
+      url: '/manage/credentials/cred-2/renew',
+      headers: { cookie: cookieHeader(cookies) },
+      payload: { crumb: cookies.crumb }
+    })
+
+    expect(postRenew.headers.location).toBe('/manage?key=cred-2')
+
+    mockApi(fetchMock, {
+      'GET /v1/credentials': { items: [first, second] },
+      'GET /v1/models': {
+        items: [sampleModel, { slug: 'gpt-5-mini', displayName: 'GPT-5 mini' }]
+      },
+      'GET /v1/credentials/cred-2/usage?days=7': {
+        source: 'log-analytics',
+        totals: { requests: 1, totalTokens: 10 },
+        byDay: [{ day: '2026-10-22', totalTokens: 10 }],
+        key: {
+          expiresAt: renewedAt,
+          renewalsUsed: 1,
+          renewalCap: 3,
+          validDays: 7
+        }
+      }
+    })
+
+    const response = await server.inject({
+      method: 'GET',
+      url: postRenew.headers.location,
+      headers: { cookie: cookieHeader(mergeCookies(cookies, postRenew)) }
+    })
+    const $ = load(response.result)
+
+    expect($('#key option[selected]').text()).toBe('GPT-5 mini')
+    expect($('[data-testid="key-card-key"]').text()).toMatch(/\d days left/)
+    expect($('[data-testid="key-card-key"]').text()).toContain(
+      'Renewed 1 of 3 times'
+    )
+    expect(response.result).toContain('Credential renewed')
   })
 
   test('POST /manage/credentials/{id}/renew shows an error banner once the cap is reached', async () => {
@@ -488,6 +550,7 @@ describe('#manageController', () => {
     })
 
     expect(postRenew.statusCode).toBe(303)
+    expect(postRenew.headers.location).toBe('/manage?key=cred-1')
 
     const redirectCookies = mergeCookies(cookies, postRenew)
     fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
