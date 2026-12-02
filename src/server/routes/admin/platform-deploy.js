@@ -144,14 +144,15 @@ function pendingFor(request, env) {
 // choice the backend lists nowhere is left as it was for the caller to drop.
 async function readReleasesHolding(request, env, pending) {
   const first = await readReleases(request, env.code, pending.limit)
-  const listed = (releases) =>
-    releases.releases.some(({ tag }) => tag === pending.release)
+  const listed = (list) =>
+    list.releases.some(({ tag }) => tag === pending.release)
   let releases = first
   let limit = pending.limit
 
   while (!listed(releases) && releases.hasMore && limit < MAX_RELEASES) {
     limit = Math.min(limit * 2, MAX_RELEASES)
-    releases = await readReleases(request, env.code, limit)
+    // One read after another: whether to widen again depends on the last answer.
+    releases = await readReleases(request, env.code, limit) // NOSONAR
   }
 
   if (!listed(releases)) {
@@ -300,7 +301,8 @@ const select = {
         }
 
         // The same release chosen again is the same request, so it keeps its
-        // key (a confirmation that timed out may already have been made).
+        // key (a confirmation that timed out may already have been made) and,
+        // with it, the body that was asked.
         const known = pendingFor(request, env)
 
         setPendingPlatformDeploy(request, {
@@ -308,7 +310,12 @@ const select = {
           environment: env.code,
           release,
           limit,
-          key: known?.release === release ? known.key : randomUUID()
+          ...(known?.release === release
+            ? {
+                key: known.key,
+                ...(known.attempt && { attempt: known.attempt })
+              }
+            : { key: randomUUID() })
         })
 
         return redirect(h, platformCheckUrl(env.code))
@@ -325,6 +332,10 @@ function releaseProblem(releases, release) {
   }
 
   return release === currentRelease(releases) ? WORDS.chooseDifferent : null
+}
+
+function withoutAttempt({ attempt: _attempt, ...pending }) {
+  return pending
 }
 
 // What the backend refused when asked for the deployment, as the page to show.
@@ -378,6 +389,10 @@ function refusedPage(request, h, error, context) {
         .code(statusCodes.conflict)
     case 'reason-required':
     case 'reason-too-long':
+      // The body asked was not taken, so there is nothing to ask again as it
+      // was: what is confirmed next is built afresh.
+      setPendingPlatformDeploy(request, withoutAttempt(pending))
+
       return checkView(h, {
         ...context,
         key: pending.key,
@@ -395,9 +410,16 @@ async function deploy(request, h, context) {
   const { env, entry, pending } = context
   const reason = request.payload.reason.trim()
   const needsReason = reasonNeeded(entry)
-  const problem = needsReason
-    ? reasonProblem(env, entry, context.releases, reason)
-    : null
+  // While the outcome of an earlier request is not known (its answer was
+  // lost), the body is the one that was asked, whatever has been typed or
+  // changed since: the backend takes the same key with another body as reused,
+  // and it answers the same body with the operation it already made. If it
+  // never had that request and now refuses it, the next one is built afresh.
+  const attempt = pending.attempt
+  const problem =
+    !attempt && needsReason
+      ? reasonProblem(env, entry, context.releases, reason)
+      : null
 
   if (problem) {
     return checkView(h, {
@@ -408,11 +430,16 @@ async function deploy(request, h, context) {
     }).code(statusCodes.badRequest)
   }
 
+  const body = attempt ?? {
+    release: pending.release,
+    ...(needsReason && { reason })
+  }
+
   try {
     const { operation } = await postDeployment(
       request,
       env.code,
-      { release: pending.release, ...(needsReason && { reason }) },
+      body,
       pending.key
     )
 
@@ -430,7 +457,7 @@ async function deploy(request, h, context) {
 
     if (isBackendFailure(error)) {
       request.logger.warn({ err: error }, 'Could not start a deployment')
-
+      setPendingPlatformDeploy(request, { ...pending, attempt: body })
       return checkView(h, {
         ...context,
         key: pending.key,

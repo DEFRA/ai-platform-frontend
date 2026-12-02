@@ -278,8 +278,10 @@ export function addRequestedFederation(request, id, value) {
 // yet confirmed, with the key that makes confirming it the same request however
 // many times it is sent (`{ userId, environment, release, key, limit }`, the
 // limit being how many releases the person had asked to see, so Change comes
-// back to a list that still holds the choice). Holds no reason: that is typed
-// on the check page and sent with the confirmation.
+// back to a list that still holds the choice). Holds no reason until a request
+// is made whose answer is lost: then `attempt` is the exact body asked under
+// the key, asked again unchanged until the outcome is known. Otherwise the
+// reason is typed on the check page and sent with the confirmation.
 export function getPendingPlatformDeploy(request) {
   return request.yar.get(PENDING_PLATFORM_DEPLOY_KEY)
 }

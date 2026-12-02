@@ -1114,6 +1114,23 @@ describe('#admin Platform deployment page', () => {
       expect(text($, 'h1')).toBe('v0.15.0 was not deployed to Infradev')
     })
 
+    test('refreshes the steps from the deployment’s own status address, not the retry address, when a refused retry finds it already going (PRRT_kwDOUdSeX86-mQ4L)', async () => {
+      backend(platformOperation(), {
+        [`POST ${RETRY_API}`]: reply(409, {
+          statusCode: 409,
+          code: 'operation-not-retryable',
+          message: 'Conflict'
+        })
+      })
+
+      const { response, $ } = await post()
+
+      expect(response.statusCode).toBe(statusCodes.conflict)
+      expect($('[data-progress-refresh]').attr('data-progress-refresh')).toBe(
+        FRAGMENT_URL
+      )
+    })
+
     test('says another deployment holds the environment when one does', async () => {
       backend(failedPlatformOperation('deploy-failed'), {
         [`POST ${RETRY_API}`]: reply(409, {

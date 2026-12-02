@@ -80,11 +80,15 @@ async function load(request, { full }) {
   })
 }
 
+// The status is the deployment's own, whichever of its addresses the page is
+// answering (a refused retry renders it at /retry, which has no status).
 function viewOf(h, page, request, extra = {}) {
+  const pageUrl = platformOperationUrl(request.params.operationId)
+
   return h.view('admin/platform-operation', {
     ...page,
-    statusUrl: statusFragmentUrl(request.path),
-    pageUrl: platformOperationUrl(request.params.operationId),
+    statusUrl: statusFragmentUrl(pageUrl),
+    pageUrl,
     ...extra
   })
 }
@@ -184,8 +188,8 @@ const retry = {
         return isPlatformNotFound(error)
           ? platformNotFoundView(h, error.code)
           : platformRefusalView(request, h, error)
-      } catch (followUp) {
-        return platformRefusalView(request, h, followUp)
+      } catch (error_) {
+        return platformRefusalView(request, h, error_)
       }
     }
 

@@ -1644,6 +1644,109 @@ describe('#admin Platform deploy journey', () => {
       expect(keys[1]).toBe(keys[0])
     })
 
+    describe('after an answer is lost, the same body is asked again under the key (PRRT_kwDOUdSeX86-mQ3P)', () => {
+      // A backend that accepted the first request and lost its answer: it
+      // answers the same key and body with the operation, and the same key with
+      // another body as reused.
+      function acceptsFirstAndLosesAnswer() {
+        const seen = []
+        const route = async (request) => {
+          const call = {
+            key: request.headers.get('idempotency-key'),
+            body: await request.json()
+          }
+          seen.push(call)
+
+          if (seen.length === 1) {
+            return BAD_GATEWAY
+          }
+
+          return call.key === seen[0].key &&
+            JSON.stringify(call.body) === JSON.stringify(seen[0].body)
+            ? reply(202, ACCEPTED)
+            : refusal(409, 'idempotency-key-reused')
+        }
+
+        return { seen, route }
+      }
+
+      test('sends the first reason again, not an edited one', async () => {
+        const { seen, route } = acceptsFirstAndLosesAnswer()
+        backend({ [`POST ${DEPLOY_API}`]: route })
+        const jar = await choose('v0.13.2')
+
+        const lost = await confirm(CHECK_URL, { reason: 'First words.' }, jar)
+        mergeCookies(jar, lost.response)
+        const again = await confirm(CHECK_URL, { reason: 'Edited words.' }, jar)
+
+        expect(lost.response.statusCode).toBe(statusCodes.badGateway)
+        expect(again.response.statusCode).toBe(statusCodes.seeOther)
+        expect(again.response.headers.location).toBe(OPERATION_URL)
+        expect(seen).toHaveLength(2)
+        expect(seen[1]).toEqual(seen[0])
+        expect(seen[1].body.reason).toBe('First words.')
+      })
+
+      test('sends the first body again when the release has become a rollback since, with no reason asked for', async () => {
+        const { seen, route } = acceptsFirstAndLosesAnswer()
+        backend({ [`POST ${DEPLOY_API}`]: route })
+        const jar = await choose('v0.15.0')
+        const lost = await confirm(CHECK_URL, {}, jar)
+        mergeCookies(jar, lost.response)
+        backend({
+          [`POST ${DEPLOY_API}`]: route,
+          [`GET ${RELEASES_API}`]: releasesRead({
+            releases: [
+              platformRelease('v0.15.0', { order: 'rollback' }),
+              platformRelease('v0.14.0', { current: true })
+            ]
+          })
+        })
+
+        const again = await confirm(CHECK_URL, {}, jar)
+
+        expect(again.response.statusCode).toBe(statusCodes.seeOther)
+        expect(again.response.headers.location).toBe(OPERATION_URL)
+        expect(seen[1]).toEqual(seen[0])
+        expect(seen[1].body).toEqual({ release: 'v0.15.0' })
+      })
+
+      test('asks for the reason, and sends it, when the backend never had the first request and now needs one', async () => {
+        const calls = []
+        const refuseThenAccept = async (request) => {
+          calls.push(await request.json())
+
+          if (calls.length === 1) {
+            return BAD_GATEWAY
+          }
+
+          return calls.length === 2
+            ? refusal(400, 'reason-required')
+            : reply(202, ACCEPTED)
+        }
+        backend({ [`POST ${DEPLOY_API}`]: refuseThenAccept })
+        const jar = await choose('v0.15.0')
+        mergeCookies(jar, (await confirm(CHECK_URL, {}, jar)).response)
+        backend({
+          [`POST ${DEPLOY_API}`]: refuseThenAccept,
+          [`GET ${RELEASES_API}`]: releasesRead({
+            releases: [
+              platformRelease('v0.15.0', { order: 'rollback' }),
+              platformRelease('v0.14.0', { current: true })
+            ]
+          })
+        })
+
+        const asked = await confirm(CHECK_URL, {}, jar)
+        mergeCookies(jar, asked.response)
+        const given = await confirm(CHECK_URL, { reason: 'Needed.' }, jar)
+
+        expect(asked.response.statusCode).toBe(statusCodes.badRequest)
+        expect(given.response.statusCode).toBe(statusCodes.seeOther)
+        expect(calls[2]).toEqual({ release: 'v0.15.0', reason: 'Needed.' })
+      })
+    })
+
     test('shows the 403 page to a person who is not a Platform Admin', async () => {
       const { response, $ } = await refused(FORBIDDEN)
 
