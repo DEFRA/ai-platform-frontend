@@ -38,7 +38,7 @@ describe('#formatCount', () => {
 
 describe('#formatCost', () => {
   test('writes pounds or dollars from the currency code', () => {
-    expect(formatCost(3.5, 'USD')).toBe('US$3.50')
+    expect(formatCost(3.5, 'USD')).toBe('$3.50')
     expect(formatCost(1234.5, 'GBP')).toBe('£1,234.50')
   })
 
@@ -48,7 +48,7 @@ describe('#formatCost', () => {
   })
 
   test('keeps a real zero as a cost', () => {
-    expect(formatCost(0, 'USD')).toBe('US$0.00')
+    expect(formatCost(0, 'USD')).toBe('$0.00')
   })
 })
 

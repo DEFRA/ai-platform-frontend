@@ -67,15 +67,10 @@ function homeSingleTeamCardsOf(item, monthName) {
 
 function homeIntroOf(ready, monthName) {
   if (ready.length === 1) {
-    return `What ${ready[0].name} has used so far in ${monthName}.`
+    return `A short overview of what ${ready[0].name} has used so far in ${monthName}.`
   }
 
-  const teams =
-    ready.length > HOME_TEAMS
-      ? 'The four teams that have used the most'
-      : 'What your teams have used'
-
-  return `${teams} so far in ${monthName ?? 'this month'}.`
+  return `A short overview of your top four teams by tokens used so far in ${monthName ?? 'this month'}.`
 }
 
 /**
@@ -106,11 +101,11 @@ export function homeUsageOf(summary) {
     link: single
       ? {
           href: `/usage/${encodeURIComponent(first.slug)}`,
-          text: `View usage for ${first.name}`
+          text: `See everything on the Usage page for ${first.name}`
         }
       : {
           href: '/usage',
-          text: 'View usage for all your teams'
+          text: 'See the rest of your teams and all the detail on the Usage page'
         },
     intro: homeIntroOf(ready, monthName),
     isMock: ready.some((item) => item.source === 'mock'),
