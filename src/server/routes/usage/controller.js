@@ -22,7 +22,6 @@ import {
 } from './usage-pages.js'
 
 const USAGE_NOT_AVAILABLE = 'usage-not-available'
-const BACK_TO_USAGE = { href: '/usage', text: 'Go to Usage' }
 // The tab a team switch stays on, and the address of each.
 const TAB_PATHS = { overview: '', costs: '/costs', carbon: '/carbon' }
 
@@ -36,7 +35,12 @@ function refusalPage(request, h, error, address) {
           status: statusCodes.notFound,
           heading: 'Usage is not available yet',
           message: 'We cannot show usage for this team yet.',
-          back: BACK_TO_USAGE
+          // Not /usage: it opens this same team's page, so the button would
+          // only reload the page it is on.
+          back: {
+            href: `/teams/${encodeURIComponent(request.params.slug)}`,
+            text: 'Go to the team page'
+          }
         })
       : teamNotFound(h)
   }

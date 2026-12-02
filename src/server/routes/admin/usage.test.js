@@ -150,7 +150,7 @@ describe('#admin usage', () => {
     expect(text($, rows.first())).toContain('Flood Risk Team')
     expect(text($, rows.first())).toContain('ABC')
     expect(text($, rows.first())).toContain('1,500')
-    expect(text($, rows.first())).toContain('US$12.25')
+    expect(text($, rows.first())).toContain('$12.25')
     expect(text($, rows.eq(1))).toContain('Not set')
     expect($(rows.first()).find('a').attr('href')).toBe('/admin/teams/team-1')
     expect(text($, '[data-testid="usage-other-apis"]')).toContain('research')
@@ -169,7 +169,7 @@ describe('#admin usage', () => {
 
     expect(cards).toEqual([
       '1.5m Tokens used by teams',
-      'US$12.25 Estimated cost of teams',
+      '$12.25 Estimated cost of teams',
       '1,500 Requests by teams',
       '1 of 2 Teams with use',
       '900 Personal access tokens 9 requests, met by the Research cost centre'

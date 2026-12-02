@@ -31,7 +31,7 @@ describe('#homeUsageOf', () => {
     ])
     expect(usage.link).toEqual({
       href: '/usage/flood-risk-team',
-      text: 'View usage for Flood Risk Team'
+      text: 'See everything on the Usage page for Flood Risk Team'
     })
   })
 
@@ -78,11 +78,11 @@ describe('#homeUsageOf', () => {
       value: '20.0m',
       label: 'B Team',
       href: '/usage/b-team',
-      note: 'Estimated cost US$80.00, forecast US$120'
+      note: 'Estimated cost $80.00, forecast $120'
     })
     expect(usage.link).toEqual({
       href: '/usage',
-      text: 'View usage for all your teams'
+      text: 'See the rest of your teams and all the detail on the Usage page'
     })
     expect(usage.unavailable).toEqual(['C Team'])
   })
@@ -95,7 +95,12 @@ describe('#homeUsageOf', () => {
     const usage = homeUsageOf({ items })
 
     expect(usage.cards.map(({ label }) => label)).toEqual(['A', 'B', 'C', 'D'])
-    expect(usage.intro).toContain('The four teams that have used the most')
+    expect(usage.intro).toBe(
+      'A short overview of your top four teams by tokens used so far in November 2026.'
+    )
+    expect(usage.link.text).toBe(
+      'See the rest of your teams and all the detail on the Usage page'
+    )
   })
 
   test('says the cost is not available, and gives no forecast, for a team with no price', () => {

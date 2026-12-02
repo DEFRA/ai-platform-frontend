@@ -29,8 +29,15 @@ import {
   periodSelectOf
 } from '#/server/common/helpers/filter-bar.js'
 import { usageDaysOf } from '#/server/common/helpers/usage-format.js'
+import { pageOfRows } from '#/server/common/helpers/pagination.js'
 import { buildKeyRows, notificationBannerParams } from './access-view.js'
-import { KEY_USAGE_DAYS, keyUsageOf } from './key-usage-view.js'
+import {
+  KEY_USAGE_DAYS,
+  keySelectOf,
+  keyUsageOf,
+  selectedKeyOf,
+  workingKeysOf
+} from './key-usage-view.js'
 
 const SECRET_NAME = 'key'
 const TEAM_TIER = 'team'
@@ -93,20 +100,40 @@ async function readModels(request) {
 
 // Each working key's use over the last `days` days. One that cannot be read is
 // null, so the page says so for that key and still shows the rest.
-async function readKeyUsages(request, keyRows, days) {
-  const reads = await Promise.allSettled(
-    keyRows.map((row) =>
-      row.expired ? null : readKeyUsage(request, row._id, days)
-    )
-  )
+// The use of the key shown, over the last `days` days. One that cannot be read
+// is null, so the page says so and still shows the key's limits and time.
+async function readSelectedKeyUsage(request, row, days) {
+  if (!row) {
+    return null
+  }
 
-  reads.forEach((read) => {
-    if (read.status === 'rejected') {
-      request.logger.warn({ err: read.reason }, 'Could not read a key’s usage')
+  try {
+    return await readKeyUsage(request, row._id, days)
+  } catch (error) {
+    request.logger.warn({ err: error }, 'Could not read a key’s usage')
+
+    return null
+  }
+}
+
+// The address of a page of the keys table, keeping the key and period chosen
+// for the usage below it.
+function keysPageHref({ selected, days }) {
+  return (page) => {
+    const query = new URLSearchParams()
+
+    if (selected) {
+      query.set('key', selected._id)
     }
-  })
 
-  return reads.map((read) => read.value ?? null)
+    if (days !== KEY_USAGE_DAYS) {
+      query.set('days', String(days))
+    }
+
+    query.set('page', String(page))
+
+    return `/manage?${query}`
+  }
 }
 
 function isNotFound(error) {
@@ -123,20 +150,45 @@ export const manageController = {
         ])
         const keyRows = buildKeyRows(items, models.names)
         const days = usageDaysOf(request.query.days, KEY_USAGE_DAYS)
-        const usages = await readKeyUsages(request, keyRows, days)
+        // Only a key that still works has use to show, so only those are in
+        // the key drop-down; a revoked or expired one drops out of it.
+        const working = workingKeysOf(keyRows)
+        const selected = selectedKeyOf(working, request.query.key)
+        const usage = await readSelectedKeyUsage(request, selected, days)
+        const keysPage = pageOfRows(keyRows, {
+          page: request.query.page,
+          href: keysPageHref({ selected, days })
+        })
 
         return h.view('manage/index', {
           pageTitle: 'Personal access',
           heading: 'Personal access',
           researchDays: RESEARCH_CREDENTIAL_DAYS,
           renewalCap: RESEARCH_RENEWAL_CAP,
-          keyRows,
-          keyUsage: keyUsageOf(keyRows, usages, models.allowances, days),
-          filterBar: filterBarOf({
-            action: '/manage#your-usage',
-            selects: [periodSelectOf(days)],
-            hint: 'Choosing a period updates the usage. With a keyboard, press Enter after choosing.'
+          keysPage,
+          keyUsage: keyUsageOf({
+            keyRows,
+            selected,
+            usage,
+            limits: models.allowances,
+            days
           }),
+          filterBar: selected
+            ? filterBarOf({
+                action: '/manage#your-usage',
+                hidden:
+                  keysPage.page > 1
+                    ? [{ name: 'page', value: String(keysPage.page) }]
+                    : [],
+                selects: [
+                  ...(working.length > 1
+                    ? [keySelectOf(working, selected._id)]
+                    : []),
+                  periodSelectOf(days)
+                ],
+                hint: 'Choosing a key or a period updates the usage. With a keyboard, press Enter after choosing.'
+              })
+            : null,
           notificationBanner: notificationBannerParams(
             takeAccountNotification(request)
           )
@@ -189,6 +241,9 @@ export const manageController = {
     post: {
       async handler(request, h) {
         const { id } = request.params
+        // Back to the key renewed, so the usage below shows it, with its new
+        // time left; a key that is gone has none to show.
+        let returnTo = `/manage?key=${encodeURIComponent(id)}`
 
         try {
           const credential = await apiClient(request).post(
@@ -204,7 +259,9 @@ export const manageController = {
             throw error
           }
 
-          if (!isNotFound(error)) {
+          if (isNotFound(error)) {
+            returnTo = '/manage'
+          } else {
             setAccountNotification(request, {
               type: 'error',
               message: error.message
@@ -212,7 +269,7 @@ export const manageController = {
           }
         }
 
-        return h.redirect('/manage').code(statusCodes.seeOther)
+        return h.redirect(returnTo).code(statusCodes.seeOther)
       }
     }
   },

@@ -331,9 +331,9 @@ describe('#usage section', () => {
         '1 to 23 November 2026. Costs are estimates.'
       )
       expect(text($, '[data-testid="usage-cards"]')).toContain('439m')
-      expect(text($, '[data-testid="usage-cards"]')).toContain('US$250')
+      expect(text($, '[data-testid="usage-cards"]')).toContain('$250')
       expect(text($, '[data-testid="usage-cards"]')).toContain(
-        'Forecast US$328 for November'
+        'Forecast $328 for November'
       )
       expect(
         $('[aria-label="Usage"] a')
@@ -543,7 +543,7 @@ describe('#usage section', () => {
         expect(text($, '[data-testid="usage-unpriced"]')).toBe(
           'Estimated costs are unavailable only for periods that include usage from mystery without a price.'
         )
-        expect(text($, '[data-testid="usage-cards"]')).toContain('US$250')
+        expect(text($, '[data-testid="usage-cards"]')).toContain('$250')
       }
     )
   })
@@ -555,9 +555,9 @@ describe('#usage section', () => {
       const $ = load((await get(`/usage/${SLUG}/costs`)).result)
 
       expect($('h1').text().trim()).toBe('Costs')
-      expect(text($, '[data-testid="usage-cards"]')).toContain('US$250')
-      expect(text($, '[data-testid="usage-cards"]')).toContain('US$328')
-      expect(text($, '[data-testid="usage-cards"]')).toContain('US$0.57')
+      expect(text($, '[data-testid="usage-cards"]')).toContain('$250')
+      expect(text($, '[data-testid="usage-cards"]')).toContain('$328')
+      expect(text($, '[data-testid="usage-cards"]')).toContain('$0.57')
       expect($('[data-testid="costs-month-table"] tbody tr')).toHaveLength(6)
       expect(text($, '[data-testid="usage-period"]')).toContain(
         'Every cost is an estimate.'
@@ -588,7 +588,7 @@ describe('#usage section', () => {
       expect(
         text($, '[data-testid="costs-month-chart-unavailable"]')
       ).toContain('not available for one or more months')
-      expect(monthlyCosts.slice(0, 2)).toEqual(['Not available', 'US$0.00'])
+      expect(monthlyCosts.slice(0, 2)).toEqual(['Not available', '$0.00'])
     })
 
     test('splits the cost by environment and by model, with the example prices', async () => {
@@ -599,7 +599,7 @@ describe('#usage section', () => {
       expect($('[data-testid="costs-by-environment"] tbody tr')).toHaveLength(2)
       expect($('[data-testid="costs-environment-donut"] svg')).toHaveLength(1)
       expect(text($, '[data-testid="costs-by-model"]')).toContain(
-        'US$2.50 and US$10.00'
+        '$2.50 and $10.00'
       )
       expect(text($, '[data-testid="costs-by-model"]')).toContain(
         'No price yet'
@@ -861,6 +861,9 @@ describe('#usage section', () => {
       expect(response.statusCode).toBe(statusCodes.notFound)
       expect(load(response.result)('h1').text()).toContain(
         'Usage is not available yet'
+      )
+      expect(load(response.result)('a.govuk-button').attr('href')).toBe(
+        `/teams/${SLUG}`
       )
     })
 

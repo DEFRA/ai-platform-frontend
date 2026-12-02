@@ -40,9 +40,11 @@ export function formatCount(value) {
  */
 export function formatCost(cost, currency) {
   return typeof cost === 'number'
-    ? new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(
-        cost
-      )
+    ? new Intl.NumberFormat('en-GB', {
+        style: 'currency',
+        currency,
+        currencyDisplay: 'narrowSymbol'
+      }).format(cost)
     : NOT_AVAILABLE
 }
 

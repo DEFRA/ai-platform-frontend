@@ -110,7 +110,7 @@ describe('#costsViewOf', () => {
     const view = costsViewOf(overview())
 
     expect(view.byEnvironment[0].share).toBe('100%')
-    expect(view.byModel[0].price).toBe('US$2.50 and US$10.00')
+    expect(view.byModel[0].price).toBe('$2.50 and $10.00')
     expect(view.hasUsage).toBe(true)
   })
 })
