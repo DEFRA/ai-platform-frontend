@@ -12,8 +12,11 @@ import {
 } from '#/test-helpers/oidc-session-helpers.js'
 import {
   CHECK_URL,
+  CURRENT_SETTINGS,
   DEPLOY_API,
   DEPLOY_URL,
+  EARLIER_SETTINGS,
+  NEWER_SETTINGS,
   OPERATION_ID,
   OPERATION_URL,
   PLATFORM_API,
@@ -22,12 +25,18 @@ import {
   QA_DEPLOY_API,
   QA_DEPLOY_URL,
   QA_RELEASES_API,
+  QA_SETTINGS_API,
   RELEASES_API,
+  SETTINGS_API,
   platformEnvironment,
   platformRead,
   platformRelease,
+  platformSettings,
   qaReleasesRead,
-  releasesRead
+  qaSettingsRead,
+  releasesRead,
+  settingsRead,
+  settingsSha
 } from '#/test-helpers/platform-helpers.js'
 
 vi.mock('#/server/common/helpers/oidc-client.js', () => ({
@@ -129,6 +138,8 @@ describe('#admin Platform deploy journey', () => {
       }),
       [`GET ${RELEASES_API}`]: releasesRead(),
       [`GET ${QA_RELEASES_API}`]: qaReleasesRead(),
+      [`GET ${SETTINGS_API}`]: settingsRead(),
+      [`GET ${QA_SETTINGS_API}`]: qaSettingsRead(),
       ...routes
     })
   }
@@ -143,20 +154,27 @@ describe('#admin Platform deploy journey', () => {
     return { response, $: load(response.result ?? '') }
   }
 
+  // The question is answered with both selects: unless a test says otherwise,
+  // the settings are the ones the pin names, so the answers are about the
+  // release alone.
   async function post(url, payload = {}, jar = cookies) {
+    const answers = url.endsWith('/deploy')
+      ? { settings: CURRENT_SETTINGS, ...payload }
+      : payload
     const response = await server.inject({
       method: 'POST',
       url,
       headers: { cookie: cookieHeader(jar) },
-      payload: { crumb: jar.crumb, ...payload }
+      payload: { crumb: jar.crumb, ...answers }
     })
 
     return { response, $: load(response.result ?? ''), jar }
   }
 
-  // A release chosen: the jar holds it, ready for the check page.
-  async function choose(release, { url = DEPLOY_URL } = {}) {
-    const { response } = await post(url, { release })
+  // A release (and settings) chosen: the jar holds them, ready for the check
+  // page.
+  async function choose(release, { url = DEPLOY_URL, ...answers } = {}) {
+    const { response } = await post(url, { release, ...answers })
 
     expect(response.statusCode).toBe(statusCodes.seeOther)
 
@@ -395,14 +413,25 @@ describe('#admin Platform deploy journey', () => {
       expect($('input[name="limit"]').attr('value')).toBe('12')
     })
 
-    test('says what Infradev runs, and how to move it either way', async () => {
+    test('says what Infradev runs, with its settings, and that either can be chosen (AC12)', async () => {
       backend()
 
       const { $ } = await get(DEPLOY_URL)
 
       expect(text($, 'main .govuk-body')).toContain(
-        'Infradev runs v0.14.0. Choose a newer release to upgrade it, or an earlier one to roll it back.'
+        'Infradev runs v0.14.0 with settings 3f2a9c1. Choose a release, settings or both.'
       )
+    })
+
+    test('leaves out the settings the environment runs when they cannot be read', async () => {
+      backend({ [`GET ${SETTINGS_API}`]: settingsRead({ runs: null }) })
+
+      const { $ } = await get(DEPLOY_URL)
+
+      expect(text($, 'main .govuk-body')).toContain(
+        'Infradev runs v0.14.0. Choose a release, settings or both.'
+      )
+      expect(text($, 'main .govuk-body')).not.toContain('with settings')
     })
 
     test('says QA usually follows Infradev, and what Infradev runs (AC3)', async () => {
@@ -413,6 +442,23 @@ describe('#admin Platform deploy journey', () => {
       expect(text($, 'h1')).toBe('Deploy to QA')
       expect(text($, 'main .govuk-body')).toContain(
         'QA runs v0.13.2. Releases usually reach QA after Infradev has run them; Infradev runs v0.14.0.'
+      )
+    })
+
+    test('names the settings QA runs before the sentence about the environment before it (11)', async () => {
+      backend({
+        [`GET ${QA_SETTINGS_API}`]: qaSettingsRead({
+          runs: { settings: CURRENT_SETTINGS }
+        })
+      })
+
+      const { $ } = await get(QA_DEPLOY_URL)
+
+      expect(text($, 'main .govuk-body')).toContain(
+        'QA runs v0.13.2 with settings 3f2a9c1. Releases usually reach QA after Infradev has run them; Infradev runs v0.14.0.'
+      )
+      expect(text($, 'main .govuk-body')).not.toContain(
+        'Choose a release, settings or both'
       )
     })
 
@@ -573,11 +619,12 @@ describe('#admin Platform deploy journey', () => {
       expect(text($, 'h1')).toBe('We could not load this page')
     })
 
-    test('asks to choose a different release when the current one is sent unchanged, in the summary and on the field, keeping it selected, and goes nowhere (03, 11b)', async () => {
+    test('asks to choose a different release or different settings when both are sent unchanged, in the summary and on the release, keeping both selected, and goes nowhere (03, 11b, 25)', async () => {
       backend({ [`GET ${RELEASES_API}`]: releasesRead({ hasMore: true }) })
 
       const { response, $ } = await post(DEPLOY_URL, {
         release: 'v0.14.0',
+        settings: CURRENT_SETTINGS,
         action: 'continue',
         limit: '6'
       })
@@ -585,13 +632,17 @@ describe('#admin Platform deploy journey', () => {
       expect(response.statusCode).toBe(statusCodes.badRequest)
       expect($('title').text()).toContain('Error: Deploy to Infradev')
       expect(text($, '.govuk-error-summary')).toContain(
-        'Choose a different release'
+        'Choose a different release or different settings'
       )
       expect($('.govuk-error-summary a').attr('href')).toBe('#release')
       expect(text($, '#release-error')).toBe(
-        'Error: Choose a different release'
+        'Error: Choose a different release or different settings'
       )
       expect($('#release option[selected]').attr('value')).toBe('v0.14.0')
+      expect($('#settings option[selected]').attr('value')).toBe(
+        CURRENT_SETTINGS
+      )
+      expect($('#settings-error').length).toBe(0)
       expect($('[data-testid="show-more-releases"]').length).toBe(1)
       expect(response.headers.location).toBeUndefined()
     })
@@ -633,7 +684,19 @@ describe('#admin Platform deploy journey', () => {
         { release: 'v0.15.0', limit: '7' }
       ],
       ['a limit that is not a number', { release: 'v0.15.0', limit: 'many' }],
-      ['a limit that is too large', { release: 'v0.15.0', limit: '6000' }]
+      ['a limit that is too large', { release: 'v0.15.0', limit: '6000' }],
+      [
+        'a settings limit that is not a multiple of 6',
+        { release: 'v0.15.0', settingsLimit: '7' }
+      ],
+      [
+        'a settings limit that is too large',
+        { release: 'v0.15.0', settingsLimit: '6000' }
+      ],
+      [
+        'settings that are not one text field',
+        { release: 'v0.15.0', settings: [CURRENT_SETTINGS, NEWER_SETTINGS] }
+      ]
     ])(
       'asks again, with the select, when the answers are %s',
       async (_name, payload) => {
@@ -680,6 +743,406 @@ describe('#admin Platform deploy journey', () => {
     })
   })
 
+  describe('choosing the settings (17, 17b, 25, 25b; AC12, AC13, D14)', () => {
+    const settingsAsked = () =>
+      fetchMock.mock.calls
+        .map(([url]) => new URL(String(url)))
+        .filter(({ pathname }) => pathname === SETTINGS_API)
+        .map(({ search }) => search)
+
+    const optionsOf = ($, selector) =>
+      $(`${selector} option`)
+        .map((_, option) => [[$(option).attr('value'), $(option).text()]])
+        .get()
+
+    // A backend that lists the newest two settings, and, as the real one
+    // does, any other commit on `main` it is asked to `include`.
+    function listing(offGroup = [], { hasMore = true } = {}) {
+      return (request) => {
+        const include = new URL(request.url).searchParams.get('include')
+        const asked = offGroup.find((sha) => sha === include)
+
+        return settingsRead({
+          settings: [
+            platformSettings(NEWER_SETTINGS),
+            platformSettings(CURRENT_SETTINGS, { current: true, runs: true }),
+            ...(asked ? [platformSettings(asked)] : [])
+          ],
+          hasMore
+        })
+      }
+    }
+
+    test('asks which settings in a second select after the release, newest first, each with its date, short ID and title, never who made it, the pin’s marked "(current)" and chosen already (AC12)', async () => {
+      backend()
+
+      const { response, $ } = await get(DEPLOY_URL)
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect(text($, 'label[for="settings"]')).toBe('Which settings?')
+      expect(text($, '#settings-hint')).toBe(
+        'Changes to Infradev’s settings in ai-platform-environments, newest first, 6 at a time. Only changes merged to main are listed.'
+      )
+      expect(optionsOf($, '#settings')).toEqual([
+        [
+          NEWER_SETTINGS,
+          '2 December 2026, 8b1e4d2: Raise Infradev’s token quota for the gateway'
+        ],
+        [
+          CURRENT_SETTINGS,
+          '26 November 2026, 3f2a9c1: Add a model deployment to Infradev (current)'
+        ],
+        [
+          settingsSha('6d0b7a5'),
+          '24 November 2026, 6d0b7a5: Rename the shared log workspace'
+        ],
+        [
+          EARLIER_SETTINGS,
+          '20 November 2026, a41c7e0: Set Infradev’s log retention to 30 days'
+        ]
+      ])
+      expect($('#settings option[selected]').attr('value')).toBe(
+        CURRENT_SETTINGS
+      )
+      const html = $('main').html()
+
+      expect(html.indexOf('id="release"')).toBeLessThan(
+        html.indexOf('id="settings"')
+      )
+    })
+
+    test('asks for the settings once, with nothing but the environment, when no choice has been made', async () => {
+      backend()
+      fetchMock.mockClear()
+
+      await get(DEPLOY_URL)
+
+      expect(settingsAsked()).toEqual([''])
+    })
+
+    test('starts on "Choose settings" when the pin names none (25b)', async () => {
+      backend()
+
+      const { $ } = await get(QA_DEPLOY_URL)
+
+      expect($('#settings option').first().text()).toBe('Choose settings')
+      expect($('#settings option[selected]').attr('value')).toBe('')
+    })
+
+    test('asks to choose settings when none is chosen, in the summary and on the field, and goes nowhere (25b)', async () => {
+      backend()
+
+      const { response, $ } = await post(QA_DEPLOY_URL, {
+        release: 'v0.14.0',
+        settings: ''
+      })
+
+      expect(response.statusCode).toBe(statusCodes.badRequest)
+      expect($('title').text()).toContain('Error: Deploy to QA')
+      expect(text($, '.govuk-error-summary')).toContain(
+        'Choose settings to deploy'
+      )
+      expect($('.govuk-error-summary a').attr('href')).toBe('#settings')
+      expect(text($, '#settings-error')).toBe(
+        'Error: Choose settings to deploy'
+      )
+      expect($('#release-error').length).toBe(0)
+      expect(response.headers.location).toBeUndefined()
+    })
+
+    test('names both problems in the summary, each linked to its field, when neither a release nor settings is chosen', async () => {
+      backend()
+
+      const { response, $ } = await post(QA_DEPLOY_URL, {
+        release: '',
+        settings: ''
+      })
+
+      expect(response.statusCode).toBe(statusCodes.badRequest)
+      expect(
+        $('.govuk-error-summary a')
+          .map((_, a) => [[$(a).attr('href'), $(a).text()]])
+          .get()
+      ).toEqual([
+        ['#release', 'Choose a release to deploy'],
+        ['#settings', 'Choose settings to deploy']
+      ])
+    })
+
+    test.each([
+      [
+        'not on main, or not a change the backend lists',
+        settingsSha('deadbee')
+      ],
+      ['not a commit ID', 'not-a-commit']
+    ])(
+      'asks for settings from the list when those chosen are %s, and goes nowhere',
+      async (_name, settings) => {
+        backend()
+
+        const { response, $ } = await post(DEPLOY_URL, {
+          release: 'v0.15.0',
+          settings
+        })
+
+        expect(response.statusCode).toBe(statusCodes.badRequest)
+        expect(text($, '#settings-error')).toBe(
+          'Error: Choose settings from the list'
+        )
+        expect($('.govuk-error-summary a').attr('href')).toBe('#settings')
+        expect(response.headers.location).toBeUndefined()
+      }
+    )
+
+    test('sends a commit ID to the backend to be listed, and never anything else (D14, D15)', async () => {
+      backend()
+      fetchMock.mockClear()
+
+      await post(DEPLOY_URL, {
+        release: 'v0.15.0',
+        settings: settingsSha('deadbee')
+      })
+      await post(DEPLOY_URL, {
+        release: 'v0.15.0',
+        settings: 'NOT-A-COMMIT/../'
+      })
+
+      expect(settingsAsked()).toEqual([
+        `?include=${settingsSha('deadbee')}`,
+        ''
+      ])
+    })
+
+    test('goes to the check page when only the settings change, and when only the release does', async () => {
+      backend()
+
+      const settingsOnly = await post(DEPLOY_URL, {
+        release: 'v0.14.0',
+        settings: NEWER_SETTINGS
+      })
+      const releaseOnly = await post(DEPLOY_URL, {
+        release: 'v0.15.0',
+        settings: CURRENT_SETTINGS
+      })
+
+      expect(settingsOnly.response.statusCode).toBe(statusCodes.seeOther)
+      expect(settingsOnly.response.headers.location).toBe(CHECK_URL)
+      expect(releaseOnly.response.statusCode).toBe(statusCodes.seeOther)
+    })
+
+    test('offers Show more settings as a second submit button of the same form when there are more, and no JavaScript is needed (AC12)', async () => {
+      backend({ [`GET ${SETTINGS_API}`]: settingsRead({ hasMore: true }) })
+
+      const { $ } = await get(DEPLOY_URL)
+      const more = $('button[data-testid="show-more-settings"]')
+
+      expect(more.text().trim()).toBe('Show more settings')
+      expect(more.attr('type')).toBe('submit')
+      expect(more.attr('name')).toBe('action')
+      expect(more.attr('value')).toBe('more-settings')
+      expect(more.attr('formaction')).toBeUndefined()
+      expect(more.hasClass('govuk-button--secondary')).toBe(true)
+      expect(more.closest('form').attr('action')).toBe(DEPLOY_URL)
+      expect($('input[name="settingsLimit"]').attr('value')).toBe('6')
+      expect($('input[name="limit"]').attr('value')).toBe('6')
+    })
+
+    test('has no Show more settings when there are no more', async () => {
+      backend()
+
+      const { $ } = await get(DEPLOY_URL)
+
+      expect($('[data-testid="show-more-settings"]').length).toBe(0)
+    })
+
+    test('asks the backend for 6 more settings, keeps both answers, and leaves the releases as they were when Show more settings is pressed', async () => {
+      backend({
+        [`GET ${SETTINGS_API}?limit=12&include=${EARLIER_SETTINGS}`]:
+          settingsRead({
+            settings: [
+              platformSettings(NEWER_SETTINGS),
+              platformSettings(CURRENT_SETTINGS, { current: true }),
+              platformSettings(settingsSha('6d0b7a5')),
+              platformSettings(EARLIER_SETTINGS),
+              platformSettings(settingsSha('2c9e4f1')),
+              platformSettings(settingsSha('7f3a1b8')),
+              platformSettings(settingsSha('9e6c2d4'))
+            ]
+          })
+      })
+      fetchMock.mockClear()
+
+      const { response, $ } = await post(DEPLOY_URL, {
+        release: 'v0.13.2',
+        settings: EARLIER_SETTINGS,
+        action: 'more-settings',
+        limit: '6',
+        settingsLimit: '6'
+      })
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect($('#settings option').length).toBe(7)
+      expect($('#settings option[selected]').attr('value')).toBe(
+        EARLIER_SETTINGS
+      )
+      expect($('#release option[selected]').attr('value')).toBe('v0.13.2')
+      expect($('input[name="settingsLimit"]').attr('value')).toBe('12')
+      expect($('input[name="limit"]').attr('value')).toBe('6')
+      expect($('[data-testid="show-more-settings"]').length).toBe(0)
+      expect($('.govuk-error-summary').length).toBe(0)
+      expect(response.headers.location).toBeUndefined()
+      expect(settingsAsked()).toEqual([`?limit=12&include=${EARLIER_SETTINGS}`])
+    })
+
+    test('keeps the settings chosen when Show more releases is pressed, and asks for the settings as long as they were', async () => {
+      backend({
+        [`GET ${RELEASES_API}&limit=12`]: releasesRead({ hasMore: true }),
+        [`GET ${SETTINGS_API}?limit=12&include=${EARLIER_SETTINGS}`]:
+          settingsRead({ hasMore: true })
+      })
+
+      const { response, $ } = await post(DEPLOY_URL, {
+        release: 'v0.13.2',
+        settings: EARLIER_SETTINGS,
+        action: 'more',
+        limit: '6',
+        settingsLimit: '12'
+      })
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect($('#settings option[selected]').attr('value')).toBe(
+        EARLIER_SETTINGS
+      )
+      expect($('input[name="settingsLimit"]').attr('value')).toBe('12')
+      expect($('input[name="limit"]').attr('value')).toBe('12')
+    })
+
+    describe('at the most the backend lists (600)', () => {
+      test('asks for 600, not 606, when Show more settings is posted at 600, and offers no more', async () => {
+        backend({
+          [`GET ${SETTINGS_API}?limit=600`]: settingsRead({ hasMore: true }),
+          [`GET ${SETTINGS_API}?limit=606`]: refusal(400, 'invalid-request')
+        })
+        fetchMock.mockClear()
+
+        const { response, $ } = await post(DEPLOY_URL, {
+          release: 'v0.15.0',
+          settings: '',
+          action: 'more-settings',
+          settingsLimit: '600'
+        })
+
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect(settingsAsked()).toEqual(['?limit=600'])
+        expect($('input[name="settingsLimit"]').attr('value')).toBe('600')
+        expect($('[data-testid="show-more-settings"]').length).toBe(0)
+      })
+
+      test('still offers Show more settings one step below it', async () => {
+        backend({
+          [`GET ${SETTINGS_API}?limit=594`]: settingsRead({ hasMore: true })
+        })
+
+        const { $ } = await post(DEPLOY_URL, {
+          release: 'v0.15.0',
+          settings: '',
+          action: 'more-settings',
+          settingsLimit: '588'
+        })
+
+        expect($('[data-testid="show-more-settings"]').length).toBe(1)
+      })
+    })
+
+    describe('a chosen settings commit that newer commits push past the list (AC12, D14)', () => {
+      const OLD = settingsSha('2c9e4f1')
+
+      test('stays listed and chosen: it is sent as include on every read after the choice', async () => {
+        backend({ [`GET ${SETTINGS_API}`]: listing([OLD]) })
+        const jar = await choose('v0.14.0', { settings: OLD })
+        fetchMock.mockClear()
+
+        const check = await get(CHECK_URL, jar)
+        const question = await get(DEPLOY_URL, jar)
+
+        expect(check.response.statusCode).toBe(statusCodes.ok)
+        expect(question.$('#settings option[selected]').attr('value')).toBe(OLD)
+        expect(settingsAsked()).toEqual([`?include=${OLD}`, `?include=${OLD}`])
+      })
+
+      test('is deployed with the settings chosen', async () => {
+        const { calls, route } = deployRecorder()
+        backend({
+          [`GET ${SETTINGS_API}`]: listing([OLD]),
+          [`POST ${DEPLOY_API}`]: route
+        })
+        const jar = await choose('v0.14.0', { settings: OLD })
+
+        const { response } = await confirm(CHECK_URL, {}, jar)
+
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(calls[0].body).toEqual({ release: 'v0.14.0', settings: OLD })
+      })
+
+      test('is cleared, with its key, only when the list leaves it out', async () => {
+        backend({ [`GET ${SETTINGS_API}`]: listing([OLD]) })
+        const jar = await choose('v0.14.0', { settings: OLD })
+        const shown = await get(CHECK_URL, jar)
+        const key = shown.$('input[name="key"]').attr('value')
+        backend({ [`GET ${SETTINGS_API}`]: listing([]) })
+
+        const gone = await get(CHECK_URL, jar)
+        mergeCookies(jar, gone.response)
+        const question = await get(DEPLOY_URL, jar)
+        const again = await choose('v0.14.0', { settings: NEWER_SETTINGS })
+        const next = await get(CHECK_URL, again)
+
+        expect(gone.response.statusCode).toBe(statusCodes.seeOther)
+        expect(gone.response.headers.location).toBe(DEPLOY_URL)
+        expect(question.$('#settings option[selected]').attr('value')).toBe(
+          CURRENT_SETTINGS
+        )
+        expect(next.$('input[name="key"]').attr('value')).not.toBe(key)
+      })
+    })
+
+    test('comes back with both lists as long as they were when the choice is changed from the check page, the choice selected', async () => {
+      backend({
+        [`GET ${SETTINGS_API}?limit=12&include=${EARLIER_SETTINGS}`]:
+          settingsRead({ hasMore: true })
+      })
+      const jar = await choose('v0.15.0', {
+        settings: EARLIER_SETTINGS,
+        settingsLimit: '12'
+      })
+
+      const { $ } = await get(DEPLOY_URL, jar)
+
+      expect($('#settings option[selected]').attr('value')).toBe(
+        EARLIER_SETTINGS
+      )
+      expect($('input[name="settingsLimit"]').attr('value')).toBe('12')
+      expect($('input[name="limit"]').attr('value')).toBe('6')
+    })
+
+    test('shows the 403 page when the settings are refused to a person who is not a Platform Admin (AC9)', async () => {
+      backend({ [`GET ${SETTINGS_API}`]: FORBIDDEN })
+
+      const { response } = await get(DEPLOY_URL)
+
+      expect(response.statusCode).toBe(statusCodes.forbidden)
+    })
+
+    test('says it could not load the page when the backend cannot list the settings', async () => {
+      backend({ [`GET ${SETTINGS_API}`]: BAD_GATEWAY })
+
+      const { response, $ } = await get(DEPLOY_URL)
+
+      expect(response.statusCode).toBe(statusCodes.badGateway)
+      expect(text($, 'h1')).toBe('We could not load this page')
+    })
+  })
+
   describe('checking before deploying (04, 05, 12, 12b, 13)', () => {
     test('goes back to the question when nothing has been chosen', async () => {
       backend()
@@ -711,7 +1174,8 @@ describe('#admin Platform deploy journey', () => {
 
       expect(rows).toEqual([
         ['Environment', 'Infradev (Development)'],
-        ['Release', 'v0.15.0, replacing v0.14.0 (current)']
+        ['Release', 'v0.15.0, replacing v0.14.0 (current)'],
+        ['Settings', '3f2a9c1 (current), not changing']
       ])
       expect($('.govuk-summary-list__actions a').attr('href')).toBe(DEPLOY_URL)
       expect(text($, '.govuk-summary-list__actions a')).toContain('Change')
@@ -1167,6 +1631,282 @@ describe('#admin Platform deploy journey', () => {
     })
   })
 
+  describe('the settings on the check page (18, 21, 22, 23; AC13, AC14, Q2, Q6)', () => {
+    const COMPARE = 'https://github.com/DEFRA/ai-platform-environments/compare'
+    const NEWER_ROW =
+      '2 December 2026, 8b1e4d2: Raise Infradev’s token quota for the gateway, replacing 3f2a9c1 (current)'
+    const SETTINGS_NOTE =
+      'This changes the settings Infradev’s platform runs with. Checks and a plan run first, and nothing changes in Infradev if they fail. The teams in Infradev are then applied again at the same release and settings. You can leave the page while it happens.'
+    const BOTH_NOTE =
+      'This changes the release and settings Infradev’s platform runs. Checks and a plan run first, and nothing changes in Infradev if they fail. The teams in Infradev are then applied again at the same release and settings. You can leave the page while it happens.'
+
+    const rowsOf = ($) =>
+      $('.govuk-summary-list__row')
+        .map((_, row) => [
+          [
+            text($(row), '.govuk-summary-list__key'),
+            text($(row), '.govuk-summary-list__value')
+          ]
+        ])
+        .get()
+
+    async function checkFor(release, settings, { url = DEPLOY_URL } = {}) {
+      const jar = await choose(release, { url, settings })
+
+      return get(url === DEPLOY_URL ? CHECK_URL : QA_CHECK_URL, jar)
+    }
+
+    test('shows newer settings replacing the current ones, says deploying them applies the changes between them, and links to GitHub’s comparison from the older commit to the newer, asking for no reason (18)', async () => {
+      backend()
+
+      const { response, $ } = await checkFor('v0.14.0', NEWER_SETTINGS)
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect(rowsOf($)).toEqual([
+        ['Environment', 'Infradev (Development)'],
+        ['Release', 'v0.14.0 (current), not changing'],
+        ['Settings', NEWER_ROW]
+      ])
+      expect(text($, '[data-testid="settings-direction"]')).toBe(
+        '8b1e4d2 is newer than 3f2a9c1, Infradev’s current settings, so deploying it applies the changes between them.'
+      )
+      const link = $(`a[href^="${COMPARE}/"]`)
+
+      expect(link.attr('href')).toBe(
+        `${COMPARE}/${CURRENT_SETTINGS}...${NEWER_SETTINGS}`
+      )
+      expect(link.attr('rel')).toBe('noreferrer noopener')
+      expect(link.text()).toBe(
+        'View the changes in GitHub between 3f2a9c1 and 8b1e4d2'
+      )
+      expect(text($, 'h2')).toContain('Now deploy the settings')
+      expect(text($, '[data-testid="deploy-note"]')).toBe(SETTINGS_NOTE)
+      expect($('[data-testid="deploy-warning"]').length).toBe(0)
+      expect($('textarea').length).toBe(0)
+    })
+
+    test('says deploying earlier settings undoes the changes between them, and links from the earlier commit to the current one (21)', async () => {
+      backend()
+
+      const { $ } = await checkFor('v0.14.0', EARLIER_SETTINGS)
+
+      expect(rowsOf($)[2]).toEqual([
+        'Settings',
+        '20 November 2026, a41c7e0: Set Infradev’s log retention to 30 days, replacing 3f2a9c1 (current)'
+      ])
+      expect(text($, '[data-testid="settings-direction"]')).toBe(
+        'a41c7e0 is earlier than 3f2a9c1, Infradev’s current settings, so deploying it undoes the changes between them.'
+      )
+      expect($(`a[href^="${COMPARE}/"]`).attr('href')).toBe(
+        `${COMPARE}/${EARLIER_SETTINGS}...${CURRENT_SETTINGS}`
+      )
+      expect(text($, 'h2')).toContain('Now deploy the settings')
+      expect($('textarea').length).toBe(0)
+      expect($('[data-testid="deploy-warning"]').length).toBe(0)
+    })
+
+    test('keeps one reason box, for the release, when an earlier release comes with newer settings (22)', async () => {
+      backend()
+
+      const { $ } = await checkFor('v0.13.2', NEWER_SETTINGS)
+
+      expect(rowsOf($)[1]).toEqual([
+        'Release',
+        'v0.13.2, replacing v0.14.0 (current)'
+      ])
+      expect(text($, '[data-testid="deploy-warning"]')).toContain(
+        'v0.13.2 is earlier than v0.14.0, the release Infradev runs now. Deploying it rolls Infradev back.'
+      )
+      expect($('textarea').length).toBe(1)
+      expect(text($, 'label[for="reason"]')).toBe(
+        'Why are you rolling Infradev back?'
+      )
+      expect(text($, 'h2')).toContain('Now deploy the release and settings')
+      expect(text($, '[data-testid="deploy-note"]')).toBe(BOTH_NOTE)
+      expect(text($, '[data-testid="settings-direction"]')).toContain(
+        'so deploying it applies the changes between them.'
+      )
+    })
+
+    test('says nothing of changes, and links to none, when the settings are the current ones', async () => {
+      backend()
+
+      const { $ } = await checkFor('v0.15.0', CURRENT_SETTINGS)
+
+      expect(rowsOf($)[2]).toEqual([
+        'Settings',
+        '3f2a9c1 (current), not changing'
+      ])
+      expect($('[data-testid="settings-direction"]').length).toBe(0)
+      expect($(`a[href^="${COMPARE}/"]`).length).toBe(0)
+      expect(text($, 'h2')).toContain('Now deploy the release')
+      expect(text($, 'h2')).not.toContain('settings')
+    })
+
+    test('names the settings without a comparison when the pin names none yet (25b)', async () => {
+      backend()
+
+      const { $ } = await checkFor('v0.14.0', NEWER_SETTINGS, {
+        url: QA_DEPLOY_URL
+      })
+
+      expect(rowsOf($)[2]).toEqual([
+        'Settings',
+        '2 December 2026, 8b1e4d2: Raise Infradev’s token quota for the gateway'
+      ])
+      expect($('[data-testid="settings-direction"]').length).toBe(0)
+      expect($(`a[href^="${COMPARE}/"]`).length).toBe(0)
+      expect(text($, 'h2')).toContain('Now deploy the release and settings')
+    })
+
+    test('never asks for a reason for settings, even when the backend marks the unchanged release out of order', async () => {
+      backend({
+        [`GET ${QA_RELEASES_API}`]: qaReleasesRead({
+          releases: [
+            platformRelease('v0.13.2', {
+              current: true,
+              order: 'out-of-order',
+              outOfOrder: true
+            })
+          ]
+        })
+      })
+
+      const { $ } = await checkFor('v0.13.2', NEWER_SETTINGS, {
+        url: QA_DEPLOY_URL
+      })
+
+      expect($('[data-testid="deploy-warning"]').length).toBe(0)
+      expect($('textarea').length).toBe(0)
+      expect(rowsOf($)[1]).toEqual([
+        'Release',
+        'v0.13.2 (current), not changing'
+      ])
+    })
+
+    test('has a Change link on each of the release and the settings, back to the question, each saying what it changes', async () => {
+      backend()
+
+      const { $ } = await checkFor('v0.15.0', NEWER_SETTINGS)
+      const changes = $('.govuk-summary-list__actions a')
+        .map((_, a) => [[$(a).attr('href'), $(a).text().trim()]])
+        .get()
+
+      expect(changes).toEqual([
+        [DEPLOY_URL, 'Change the release'],
+        [DEPLOY_URL, 'Change the settings']
+      ])
+    })
+
+    describe('when the settings change between the check page and Deploy (23, R1-3, Q6)', () => {
+      const MERGED = settingsSha('c0e5d13')
+
+      // A settings merge pinned c0e5d13 after the check page was shown.
+      const afterMerge = settingsRead({
+        pinned: { settings: MERGED },
+        runs: { settings: MERGED },
+        settings: [
+          platformSettings(MERGED, {
+            committedAt: '2026-12-03T09:00:00.000Z',
+            title: 'Allow a second model region in Infradev',
+            current: true,
+            runs: true
+          }),
+          platformSettings(NEWER_SETTINGS),
+          platformSettings(CURRENT_SETTINGS)
+        ]
+      })
+
+      async function mergedBetweenShownAndConfirmed(after = afterMerge) {
+        let current = settingsRead()
+        const { calls, route } = deployRecorder()
+        backend({
+          [`POST ${DEPLOY_API}`]: route,
+          [`GET ${SETTINGS_API}`]: () => current
+        })
+        const jar = await choose('v0.14.0', { settings: NEWER_SETTINGS })
+        const shown = await get(CHECK_URL, jar)
+
+        current = after
+
+        return {
+          calls,
+          jar,
+          shown,
+          sent: await post(
+            CHECK_URL,
+            {
+              key: shown.$('input[name="key"]').attr('value'),
+              shown: shown.$('input[name="shown"]').attr('value')
+            },
+            jar
+          )
+        }
+      }
+
+      test('shows the check page again, with the words that now apply, one sentence for every change, and deploys nothing', async () => {
+        const { calls, sent } = await mergedBetweenShownAndConfirmed()
+
+        expect(sent.response.statusCode).toBe(statusCodes.conflict)
+        expect(text(sent.$, '.govuk-error-summary')).toContain(
+          'The deployment details changed since you checked. Check the answers shown now, then deploy.'
+        )
+        expect(text(sent.$, '[data-testid="settings-direction"]')).toBe(
+          '8b1e4d2 is earlier than c0e5d13, Infradev’s current settings, so deploying it undoes the changes between them.'
+        )
+        expect(text(sent.$, '.govuk-summary-list')).toContain(
+          'replacing c0e5d13 (current)'
+        )
+        expect(calls).toHaveLength(0)
+      })
+
+      test('deploys on the next confirmation of what is shown now, with the same key and the settings chosen', async () => {
+        const { calls, jar, sent } = await mergedBetweenShownAndConfirmed()
+        mergeCookies(jar, sent.response)
+
+        const confirmed = await post(
+          CHECK_URL,
+          {
+            key: sent.$('input[name="key"]').attr('value'),
+            shown: sent.$('input[name="shown"]').attr('value')
+          },
+          jar
+        )
+
+        expect(confirmed.response.statusCode).toBe(statusCodes.seeOther)
+        expect(calls).toHaveLength(1)
+        expect(calls[0].body).toEqual({
+          release: 'v0.14.0',
+          settings: NEWER_SETTINGS
+        })
+      })
+
+      test('shows it again when the pin’s settings moved to others that the choice is still newer than', async () => {
+        const { calls, sent } = await mergedBetweenShownAndConfirmed(
+          settingsRead({
+            pinned: { settings: settingsSha('1b8d5f3') },
+            settings: [
+              platformSettings(NEWER_SETTINGS),
+              platformSettings(CURRENT_SETTINGS),
+              platformSettings(settingsSha('1b8d5f3'), { current: true })
+            ]
+          })
+        )
+
+        expect(sent.response.statusCode).toBe(statusCodes.conflict)
+        expect(calls).toHaveLength(0)
+      })
+
+      test('does not show it again when nothing it showed has changed', async () => {
+        const { calls, sent } =
+          await mergedBetweenShownAndConfirmed(settingsRead())
+
+        expect(sent.response.statusCode).toBe(statusCodes.seeOther)
+        expect(calls).toHaveLength(1)
+      })
+    })
+  })
+
   describe('deploying (AC1, AC2, AC10)', () => {
     test('asks the backend for the upgrade with a UUID key, no reason, and follows the operation (AC1)', async () => {
       const { calls, route } = deployRecorder()
@@ -1179,7 +1919,10 @@ describe('#admin Platform deploy journey', () => {
       expect(response.headers.location).toBe(OPERATION_URL)
       expect(calls).toHaveLength(1)
       expect(calls[0].key).toMatch(UUID)
-      expect(calls[0].body).toEqual({ release: 'v0.15.0' })
+      expect(calls[0].body).toEqual({
+        release: 'v0.15.0',
+        settings: CURRENT_SETTINGS
+      })
     })
 
     test('sends the key the check page showed', async () => {
@@ -1257,7 +2000,10 @@ describe('#admin Platform deploy journey', () => {
 
         expect(sent.response.statusCode).toBe(statusCodes.conflict)
         expect(text(sent.$, '.govuk-error-summary')).toContain(
-          'The release details changed since you checked. Check the answers shown now, then deploy.'
+          'The deployment details changed since you checked. Check the answers shown now, then deploy.'
+        )
+        expect(text(sent.$, '.govuk-error-summary')).not.toContain(
+          'release details'
         )
         expect(text(sent.$, '.govuk-summary-list')).toContain(
           'v0.15.0, replacing v0.14.5 (current)'
@@ -1293,7 +2039,10 @@ describe('#admin Platform deploy journey', () => {
 
         expect(confirmed.response.statusCode).toBe(statusCodes.seeOther)
         expect(calls).toHaveLength(1)
-        expect(calls[0].body).toEqual({ release: 'v0.15.0' })
+        expect(calls[0].body).toEqual({
+          release: 'v0.15.0',
+          settings: CURRENT_SETTINGS
+        })
       })
 
       test('refuses a confirmation that carries nothing of what was shown, with no backend call', async () => {
@@ -1327,6 +2076,7 @@ describe('#admin Platform deploy journey', () => {
       expect(response.statusCode).toBe(statusCodes.seeOther)
       expect(calls[0].body).toEqual({
         release: 'v0.13.2',
+        settings: CURRENT_SETTINGS,
         reason: 'Teams saw errors after the upgrade.'
       })
     })
@@ -1414,7 +2164,10 @@ describe('#admin Platform deploy journey', () => {
 
       await confirm(CHECK_URL, { reason: 'unasked' }, jar)
 
-      expect(calls[0].body).toEqual({ release: 'v0.15.0' })
+      expect(calls[0].body).toEqual({
+        release: 'v0.15.0',
+        settings: CURRENT_SETTINGS
+      })
     })
 
     test('uses the same key when the check is sent again after a failure, and when the same release is chosen again', async () => {
@@ -1440,6 +2193,47 @@ describe('#admin Platform deploy journey', () => {
       await confirm(CHECK_URL, { reason: 'Rolling back.' }, jar)
 
       expect(calls[1].key).not.toBe(calls[0].key)
+    })
+
+    test('uses a new key for the same release with different settings (R1-4)', async () => {
+      const { calls, route } = deployRecorder(BAD_GATEWAY)
+      backend({ [`POST ${DEPLOY_API}`]: route })
+      let jar = await choose('v0.15.0')
+
+      await confirm(CHECK_URL, {}, jar)
+      jar = await choose('v0.15.0', { settings: NEWER_SETTINGS })
+      await confirm(CHECK_URL, {}, jar)
+
+      expect(calls[1].key).not.toBe(calls[0].key)
+    })
+
+    test('sends the settings chosen, and no reason, for settings alone, with the release the pin names (AC15)', async () => {
+      const { calls, route } = deployRecorder()
+      backend({ [`POST ${DEPLOY_API}`]: route })
+      const jar = await choose('v0.14.0', { settings: NEWER_SETTINGS })
+
+      const { response } = await confirm(CHECK_URL, { reason: 'unasked' }, jar)
+
+      expect(response.statusCode).toBe(statusCodes.seeOther)
+      expect(response.headers.location).toBe(OPERATION_URL)
+      expect(calls[0].body).toEqual({
+        release: 'v0.14.0',
+        settings: NEWER_SETTINGS
+      })
+    })
+
+    test('sends the reason with both, for an earlier release with newer settings', async () => {
+      const { calls, route } = deployRecorder()
+      backend({ [`POST ${DEPLOY_API}`]: route })
+      const jar = await choose('v0.13.2', { settings: NEWER_SETTINGS })
+
+      await confirm(CHECK_URL, { reason: 'Rolling back, with the quota.' }, jar)
+
+      expect(calls[0].body).toEqual({
+        release: 'v0.13.2',
+        settings: NEWER_SETTINGS,
+        reason: 'Rolling back, with the quota.'
+      })
     })
 
     test('goes back to the question when the choice has gone from the session', async () => {
@@ -1508,10 +2302,13 @@ describe('#admin Platform deploy journey', () => {
   })
 
   describe('what the backend refuses', () => {
-    async function refused(answer, { release = 'v0.15.0', reason } = {}) {
+    async function refused(
+      answer,
+      { release = 'v0.15.0', settings = CURRENT_SETTINGS, reason } = {}
+    ) {
       const { route } = deployRecorder(answer)
       backend({ [`POST ${DEPLOY_API}`]: route })
-      const jar = await choose(release)
+      const jar = await choose(release, { settings })
 
       return confirm(CHECK_URL, reason ? { reason } : {}, jar)
     }
@@ -1533,16 +2330,48 @@ describe('#admin Platform deploy journey', () => {
       )
     })
 
-    test('asks for a different release when that release is already the pin', async () => {
-      const { response, $ } = await refused(
-        refusal(409, 'release-already-pinned')
-      )
+    test('asks for a different release or different settings when nothing would change (pin-unchanged), on the release, clearing the choice', async () => {
+      const { response, $, jar } = await refused(refusal(409, 'pin-unchanged'))
 
       expect(response.statusCode).toBe(statusCodes.conflict)
       expect(text($, '#release-error')).toBe(
-        'Error: Choose a different release'
+        'Error: Choose a different release or different settings'
       )
+      expect($('.govuk-error-summary a').attr('href')).toBe('#release')
       expect($('#release').length).toBe(1)
+      expect($('#settings').length).toBe(1)
+
+      mergeCookies(jar, response)
+      const next = await get(CHECK_URL, jar)
+
+      expect(next.response.headers.location).toBe(DEPLOY_URL)
+    })
+
+    test('asks for settings from the list when the backend finds they are not a change on main (settings-not-found), on the settings, clearing the choice', async () => {
+      const { response, $, jar } = await refused(
+        refusal(404, 'settings-not-found'),
+        { settings: NEWER_SETTINGS }
+      )
+
+      expect(response.statusCode).toBe(statusCodes.badRequest)
+      expect(text($, '.govuk-error-summary')).toContain(
+        '8b1e4d2 is not a change on main of ai-platform-environments. Choose settings from the list'
+      )
+      expect($('.govuk-error-summary a').attr('href')).toBe('#settings')
+      expect(text($, '#settings-error')).toBe(
+        'Error: 8b1e4d2 is not a change on main of ai-platform-environments. Choose settings from the list'
+      )
+
+      mergeCookies(jar, response)
+      const next = await get(CHECK_URL, jar)
+
+      expect(next.response.headers.location).toBe(DEPLOY_URL)
+    })
+
+    test('does not know release-already-pinned any more: pin-unchanged replaced it', async () => {
+      const { response } = await refused(refusal(409, 'release-already-pinned'))
+
+      expect(response.statusCode).toBe(statusCodes.internalServerError)
     })
 
     test('says a release before the settings pin cannot be deployed, and asks for a newer one, clearing the choice (D14, AC17)', async () => {
@@ -1687,6 +2516,48 @@ describe('#admin Platform deploy journey', () => {
         expect(seen[1].body.reason).toBe('First words.')
       })
 
+      test('sends the first settings again when the same release and settings are chosen again, under the same key', async () => {
+        const { seen, route } = acceptsFirstAndLosesAnswer()
+        backend({ [`POST ${DEPLOY_API}`]: route })
+        let jar = await choose('v0.15.0', { settings: NEWER_SETTINGS })
+        mergeCookies(jar, (await confirm(CHECK_URL, {}, jar)).response)
+        jar = await choose('v0.15.0', { settings: NEWER_SETTINGS })
+
+        const again = await confirm(CHECK_URL, {}, jar)
+
+        expect(again.response.statusCode).toBe(statusCodes.seeOther)
+        expect(seen).toHaveLength(2)
+        expect(seen[1]).toEqual(seen[0])
+        expect(seen[1].body.settings).toBe(NEWER_SETTINGS)
+      })
+
+      test('does not send the old settings under an old key when the same release is chosen again with other settings (R1-4)', async () => {
+        const seen = []
+        const route = async (request) => {
+          seen.push({
+            key: request.headers.get('idempotency-key'),
+            body: await request.json()
+          })
+
+          // The first request's answer is lost; any other is accepted.
+          return seen.length === 1 ? BAD_GATEWAY : reply(202, ACCEPTED)
+        }
+        backend({ [`POST ${DEPLOY_API}`]: route })
+        let jar = await choose('v0.15.0', { settings: NEWER_SETTINGS })
+        mergeCookies(jar, (await confirm(CHECK_URL, {}, jar)).response)
+        jar = await choose('v0.15.0', { settings: EARLIER_SETTINGS })
+
+        const again = await confirm(CHECK_URL, {}, jar)
+
+        expect(again.response.statusCode).toBe(statusCodes.seeOther)
+        expect(seen).toHaveLength(2)
+        expect(seen[1].key).not.toBe(seen[0].key)
+        expect(seen[1].body).toEqual({
+          release: 'v0.15.0',
+          settings: EARLIER_SETTINGS
+        })
+      })
+
       test('sends the first body again when the release has become a rollback since, with no reason asked for', async () => {
         const { seen, route } = acceptsFirstAndLosesAnswer()
         backend({ [`POST ${DEPLOY_API}`]: route })
@@ -1708,7 +2579,10 @@ describe('#admin Platform deploy journey', () => {
         expect(again.response.statusCode).toBe(statusCodes.seeOther)
         expect(again.response.headers.location).toBe(OPERATION_URL)
         expect(seen[1]).toEqual(seen[0])
-        expect(seen[1].body).toEqual({ release: 'v0.15.0' })
+        expect(seen[1].body).toEqual({
+          release: 'v0.15.0',
+          settings: CURRENT_SETTINGS
+        })
       })
 
       test('asks for the reason, and sends it, when the backend never had the first request and now needs one', async () => {
@@ -1743,7 +2617,11 @@ describe('#admin Platform deploy journey', () => {
 
         expect(asked.response.statusCode).toBe(statusCodes.badRequest)
         expect(given.response.statusCode).toBe(statusCodes.seeOther)
-        expect(calls[2]).toEqual({ release: 'v0.15.0', reason: 'Needed.' })
+        expect(calls[2]).toEqual({
+          release: 'v0.15.0',
+          settings: CURRENT_SETTINGS,
+          reason: 'Needed.'
+        })
       })
     })
 

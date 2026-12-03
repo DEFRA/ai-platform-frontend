@@ -14,6 +14,7 @@ import { ADMIN_PLATFORM_URL } from './admin-page.js'
 import {
   checkContext,
   currentRelease,
+  currentSettings,
   environmentOf,
   MAX_RELEASES,
   reasonNeeded,
@@ -21,6 +22,7 @@ import {
   reasonRequiredText,
   releaseTooOldText,
   selectContext,
+  settingsNotOnMainText,
   WORDS
 } from './platform-deploy-view.js'
 import {
@@ -35,15 +37,19 @@ import {
   postDeployment,
   readPlatform,
   readReleases,
+  readSettings,
   RELEASES_STEP
 } from './platform-page.js'
+import { SHA_PATTERN } from './platform-settings-view.js'
 
-// The two pages of a platform deploy (designs 02 to 05b and 11 to 13b): which
-// release, then a check of the choice, with a reason when it is a rollback or
-// out of order. The backend decides what each release is (its order), who may
-// deploy and whether it can be done; this checks the answers only to say in
-// words what is wrong, and the backend checks them again. The choice and its
-// idempotency key are kept in the session until the deployment is asked for.
+// The two pages of a platform deploy (designs 02 to 05b, 11 to 13b and, from
+// P7b, 17 to 25b): which release and which settings, then a check of the
+// choice, with a reason when the release is a rollback or out of order. The
+// backend decides what each release and settings commit is (its order, whether
+// it is on `main`), who may deploy and whether it can be done; this checks the
+// answers only to say in words what is wrong, and the backend checks them
+// again. The choice and its idempotency key are kept in the session until the
+// deployment is asked for.
 
 // An address whose environment cannot be one (the backend would answer 400) is
 // the Environment not found page, before anything is asked of the backend.
@@ -83,18 +89,25 @@ function postOptions(payload, onPayloadFailure) {
   }
 }
 
-// `limit` is how many releases the list shows (the newest, in steps of 6, with
-// the current one always); Show more releases is the same form posted with
-// `action` `more`, which adds a step and keeps the answer.
+// `limit` and `settingsLimit` are how many releases and settings the lists show
+// (the newest, in steps of 6, with the current one always); Show more releases
+// and Show more settings are the same form posted with `action` `more` or
+// `more-settings`, which adds a step to that list and keeps both answers.
+const listLimit = Joi.number()
+  .integer()
+  .min(RELEASES_STEP)
+  .max(MAX_RELEASES)
+  .multiple(RELEASES_STEP)
+  .default(RELEASES_STEP)
+
 const selectSchema = Joi.object({
   release: Joi.string().allow('').default(''),
-  action: Joi.string().valid('continue', 'more').default('continue'),
-  limit: Joi.number()
-    .integer()
-    .min(RELEASES_STEP)
-    .max(MAX_RELEASES)
-    .multiple(RELEASES_STEP)
-    .default(RELEASES_STEP)
+  settings: Joi.string().allow('').default(''),
+  action: Joi.string()
+    .valid('continue', 'more', 'more-settings')
+    .default('continue'),
+  limit: listLimit,
+  settingsLimit: listLimit
 })
 
 // Text, which may be empty or wrong (that is a changed or stale check, refused
@@ -105,10 +118,30 @@ const checkSchema = Joi.object({
   reason: Joi.string().allow('').default('')
 })
 
-async function loadReleases(request, limit) {
-  const env = environmentOf(request.params.environment)
+// The settings commit to have the backend list with the page: the one chosen,
+// when it can be a commit. Anything else would be refused by the backend as a
+// malformed `include` (D15) and is not a commit, so it is not sent.
+function includeOf(settings) {
+  return SHA_PATTERN.test(settings ?? '') ? settings : undefined
+}
 
-  return { env, releases: await readReleases(request, env.code, limit) }
+function loadSettings(request, env, { limit, settings } = {}) {
+  return readSettings(request, env.code, {
+    limit,
+    include: includeOf(settings)
+  })
+}
+
+// Both lists as long as the answers posted say, with the settings chosen
+// listed whatever its age (D14).
+async function loadLists(request, { limit, settingsLimit, settings } = {}) {
+  const env = environmentOf(request.params.environment)
+  const [releases, settingsList] = await Promise.all([
+    readReleases(request, env.code, limit),
+    loadSettings(request, env, { limit: settingsLimit, settings })
+  ])
+
+  return { env, releases, settingsList }
 }
 
 async function promotedRelease(request, releases) {
@@ -168,16 +201,31 @@ async function readReleasesHolding(request, env, pending) {
   return { pending: held, releases }
 }
 
+// The lists for the choice held in the session, if any. The settings are held
+// the other way: the choice is sent as `include`, so the backend lists it
+// whatever its age, and it is dropped only when the list leaves it out (D14).
 async function loadPending(request) {
   const env = environmentOf(request.params.environment)
   const pending = pendingFor(request, env)
 
-  return {
-    env,
-    ...(pending
-      ? await readReleasesHolding(request, env, pending)
-      : { pending, releases: await readReleases(request, env.code) })
+  if (!pending) {
+    const [releases, settingsList] = await Promise.all([
+      readReleases(request, env.code),
+      loadSettings(request, env)
+    ])
+
+    return { env, pending, releases, settingsList }
   }
+
+  const [held, settingsList] = await Promise.all([
+    readReleasesHolding(request, env, pending),
+    loadSettings(request, env, {
+      limit: pending.settingsLimit,
+      settings: pending.settings
+    })
+  ])
+
+  return { env, settingsList, ...held }
 }
 
 // A page for what the backend refuses or cannot do that is not for the form to
@@ -190,22 +238,29 @@ async function guarded(request, h, run) {
   }
 }
 
-async function selectView(request, h, { env, releases, ...rest }) {
+async function selectView(request, h, { releases, ...rest }) {
   const promotesRunning = await promotedRelease(request, releases)
 
   return h.view(
     'admin/platform-deploy',
-    selectContext({ env, releases, promotesRunning, ...rest })
+    selectContext({ releases, promotesRunning, ...rest })
   )
 }
 
-function checkView(h, context) {
-  return h.view('admin/platform-deploy-check', checkContext(context))
+function checkView(h, { settingsList, ...context }) {
+  return h.view(
+    'admin/platform-deploy-check',
+    checkContext({ ...context, settings: settingsList })
+  )
 }
 
 // What the check page shows for this choice now, as the form posts it back.
-function shownOf({ env, releases, entry, pending }) {
-  return checkContext({ env, releases, entry, key: pending.key }).shown
+function shownOf({ settingsList, pending, ...context }) {
+  return checkContext({
+    ...context,
+    settings: settingsList,
+    key: pending.key
+  }).shown
 }
 
 function redirect(h, url) {
@@ -221,24 +276,43 @@ function backToSelect(request, h, env, pending) {
   return redirect(h, platformDeployUrl(env.code))
 }
 
+// What is chosen and still offered: the release and the settings in the lists
+// as they are now. Either missing (no longer published, or no longer listed
+// for the settings) is nothing to check.
 async function loadCheck(request) {
-  const { env, pending, releases } = await loadPending(request)
+  const { env, pending, releases, settingsList } = await loadPending(request)
   const entry = releases.releases.find(({ tag }) => tag === pending?.release)
+  const settingsEntry = settingsList.settings.find(
+    ({ sha }) => sha === pending?.settings
+  )
 
-  return { env, releases, pending, entry }
+  return { env, releases, settingsList, pending, entry, settingsEntry }
 }
 
-// Show more releases: 6 more, and the answer as it was; never more than the
-// backend will list.
-async function showMore(request, h, { release, limit }) {
-  const more = Math.min(limit + RELEASES_STEP, MAX_RELEASES)
-  const { env, releases } = await loadReleases(request, more)
+// Show more releases or Show more settings: 6 more of that list, and both
+// answers as they were; never more than the backend will list.
+async function showMore(request, h, payload) {
+  const { action, release, settings, limit, settingsLimit } = payload
+  const more = (current) => Math.min(current + RELEASES_STEP, MAX_RELEASES)
+  const limits = {
+    releases: action === 'more' ? more(limit) : limit,
+    settings: action === 'more-settings' ? more(settingsLimit) : settingsLimit
+  }
+  const { env, releases, settingsList } = await loadLists(request, {
+    limit: limits.releases,
+    settingsLimit: limits.settings,
+    settings
+  })
 
   return selectView(request, h, {
     env,
     releases,
-    limit: more,
-    selected: release || undefined
+    settings: settingsList,
+    limits,
+    selected: {
+      release: release || undefined,
+      settings: settings || undefined
+    }
   })
 }
 
@@ -247,13 +321,18 @@ const select = {
     options: getOptions,
     handler(request, h) {
       return guarded(request, h, async () => {
-        const { env, pending, releases } = await loadPending(request)
+        const { env, pending, releases, settingsList } =
+          await loadPending(request)
 
         return selectView(request, h, {
           env,
           releases,
-          limit: pending?.limit,
-          selected: pending?.release
+          settings: settingsList,
+          limits: {
+            releases: pending?.limit,
+            settings: pending?.settingsLimit
+          },
+          selected: { release: pending?.release, settings: pending?.settings }
         })
       })
     }
@@ -263,13 +342,14 @@ const select = {
     // question again, not a blank page.
     options: postOptions(selectSchema, async (request, h) => {
       const page = await guarded(request, h, async () => {
-        const { env, releases } = await loadReleases(request)
+        const { env, releases, settingsList } = await loadLists(request)
 
         return (
           await selectView(request, h, {
             env,
             releases,
-            problem: WORDS.chooseRelease
+            settings: settingsList,
+            problems: { release: WORDS.chooseRelease }
           })
         ).code(statusCodes.badRequest)
       })
@@ -278,39 +358,56 @@ const select = {
     }),
     handler(request, h) {
       return guarded(request, h, async () => {
-        const { release, action, limit } = request.payload
+        const { release, settings, action, limit, settingsLimit } =
+          request.payload
 
-        // Show more releases keeps the answer.
-        if (action === 'more') {
-          return showMore(request, h, { release, limit })
+        // Show more releases or Show more settings keeps both answers.
+        if (action !== 'continue') {
+          return showMore(request, h, request.payload)
         }
 
-        const { env, releases } = await loadReleases(request, limit)
-        const problem = releaseProblem(releases, release)
+        const { env, releases, settingsList } = await loadLists(request, {
+          limit,
+          settingsLimit,
+          settings
+        })
+        const problems = choiceProblems(releases, settingsList, {
+          release,
+          settings
+        })
 
-        if (problem) {
+        if (problems) {
           const view = await selectView(request, h, {
             env,
             releases,
-            limit,
-            selected: release === '' ? undefined : release,
-            problem
+            settings: settingsList,
+            limits: { releases: limit, settings: settingsLimit },
+            selected: {
+              release: release || undefined,
+              settings: settings || undefined
+            },
+            problems
           })
 
           return view.code(statusCodes.badRequest)
         }
 
-        // The same release chosen again is the same request, so it keeps its
-        // key (a confirmation that timed out may already have been made) and,
-        // with it, the body that was asked.
+        // The same release and settings chosen again are the same request, so
+        // they keep their key (a confirmation that timed out may already have
+        // been made) and, with it, the body that was asked. Other settings
+        // with the same release are another request, so a new key: the old
+        // body is never sent under it (R1-4).
         const known = pendingFor(request, env)
+        const same = known?.release === release && known?.settings === settings
 
         setPendingPlatformDeploy(request, {
           userId: getSessionUser(request).id,
           environment: env.code,
           release,
+          settings,
           limit,
-          ...(known?.release === release
+          settingsLimit,
+          ...(same
             ? {
                 key: known.key,
                 ...(known.attempt && { attempt: known.attempt })
@@ -324,14 +421,37 @@ const select = {
   }
 }
 
-// What is wrong with the choice, or null: none, one the backend does not list,
-// or the release the environment is on already.
 function releaseProblem(releases, release) {
-  if (!releases.releases.some(({ tag }) => tag === release)) {
-    return release === '' ? WORDS.chooseRelease : WORDS.releaseNotListed
+  if (releases.releases.some(({ tag }) => tag === release)) {
+    return null
   }
 
-  return release === currentRelease(releases) ? WORDS.chooseDifferent : null
+  return release === '' ? WORDS.chooseRelease : WORDS.releaseNotListed
+}
+
+function settingsProblem(settingsList, settings) {
+  if (settingsList.settings.some(({ sha }) => sha === settings)) {
+    return null
+  }
+
+  return settings === '' ? WORDS.chooseSettings : WORDS.settingsNotListed
+}
+
+// What is wrong with the choice, or null: a release or settings that is none
+// or that the backend does not list (a commit not on `main` is not listed), or
+// both the release and the settings the environment is on already.
+function choiceProblems(releases, settingsList, choice) {
+  const release = releaseProblem(releases, choice.release)
+  const settings = settingsProblem(settingsList, choice.settings)
+
+  if (release || settings) {
+    return { release, settings }
+  }
+
+  return choice.release === currentRelease(releases) &&
+    choice.settings === currentSettings(settingsList)
+    ? { release: WORDS.chooseDifferent }
+    : null
 }
 
 function withoutAttempt({ attempt: _attempt, ...pending }) {
@@ -339,19 +459,20 @@ function withoutAttempt({ attempt: _attempt, ...pending }) {
 }
 
 // What the backend refused when asked for the deployment, as the page to show.
-// A key it has refused as reused is spent, and so is a release it will not
-// take, so the choice goes with them.
+// A key it has refused as reused is spent, and so is a release or settings it
+// will not take, so the choice goes with them.
 function refusedPage(request, h, error, context) {
-  const { env, releases, pending } = context
+  const { env, releases, settingsList, pending } = context
   const release = pending.release
-  const reselect = async (problem, status) => {
+  const reselect = async (problems, status) => {
     clearPendingPlatformDeploy(request)
 
     const view = await selectView(request, h, {
       env,
       releases,
-      limit: pending.limit,
-      problem
+      settings: settingsList,
+      limits: { releases: pending.limit, settings: pending.settingsLimit },
+      problems
     })
 
     return view.code(status)
@@ -366,13 +487,23 @@ function refusedPage(request, h, error, context) {
       })
 
       return redirect(h, ADMIN_PLATFORM_URL)
-    case 'release-already-pinned':
-      return reselect(WORDS.chooseDifferent, statusCodes.conflict)
+    case 'pin-unchanged':
+      return reselect({ release: WORDS.chooseDifferent }, statusCodes.conflict)
     case 'release-before-settings-pin':
-      return reselect(releaseTooOldText(env, release), statusCodes.conflict)
+      return reselect(
+        { release: releaseTooOldText(env, release) },
+        statusCodes.conflict
+      )
     case 'release-not-found':
       return reselect(
-        `${release} is not a published release. Choose a release from the list`,
+        {
+          release: `${release} is not a published release. Choose a release from the list`
+        },
+        statusCodes.badRequest
+      )
+    case 'settings-not-found':
+      return reselect(
+        { settings: settingsNotOnMainText(pending.settings) },
         statusCodes.badRequest
       )
     case 'idempotency-key-reused':
@@ -409,12 +540,15 @@ function refusedPage(request, h, error, context) {
 async function deploy(request, h, context) {
   const { env, entry, pending } = context
   const reason = request.payload.reason.trim()
-  const needsReason = reasonNeeded(entry)
+  const needsReason = reasonNeeded(entry, context.releases)
   // While the outcome of an earlier request is not known (its answer was
   // lost), the body is the one that was asked, whatever has been typed or
   // changed since: the backend takes the same key with another body as reused,
   // and it answers the same body with the operation it already made. If it
   // never had that request and now refuses it, the next one is built afresh.
+  // The release and the settings of the pin are the ones that were asked
+  // under this key: other settings, even with the same release, were given a
+  // new key and no attempt when they were chosen (R1-4).
   const attempt = pending.attempt
   const problem =
     !attempt && needsReason
@@ -432,6 +566,7 @@ async function deploy(request, h, context) {
 
   const body = attempt ?? {
     release: pending.release,
+    settings: pending.settings,
     ...(needsReason && { reason })
   }
 
@@ -481,10 +616,11 @@ const check = {
     options: getOptions,
     handler(request, h) {
       return guarded(request, h, async () => {
-        const { env, releases, pending, entry } = await loadCheck(request)
+        const context = await loadCheck(request)
+        const { env, pending, entry, settingsEntry } = context
 
-        return entry
-          ? checkView(h, { env, releases, entry, key: pending.key })
+        return entry && settingsEntry
+          ? checkView(h, { ...context, key: pending.key })
           : backToSelect(request, h, env, pending)
       })
     }
@@ -497,7 +633,7 @@ const check = {
       const page = await guarded(request, h, async () => {
         const context = await loadCheck(request)
 
-        return context.entry
+        return context.entry && context.settingsEntry
           ? checkView(h, {
               ...context,
               key: context.pending.key,
@@ -511,9 +647,9 @@ const check = {
     handler(request, h) {
       return guarded(request, h, async () => {
         const context = await loadCheck(request)
-        const { env, releases, pending, entry } = context
+        const { env, pending, entry, settingsEntry } = context
 
-        if (!entry) {
+        if (!entry || !settingsEntry) {
           return backToSelect(request, h, env, pending)
         }
 
@@ -521,22 +657,20 @@ const check = {
         // confirmed is what this page showed, not whatever was chosen last.
         if (request.payload.key !== pending.key) {
           return checkView(h, {
-            env,
-            releases,
-            entry,
+            ...context,
             key: pending.key,
             errorMessage: WORDS.answersChanged
           }).code(statusCodes.conflict)
         }
 
-        // The pin, the warnings and the reason asked for are read again now,
-        // so what was shown is what is confirmed: if another deployment moved
-        // the pin, or the release's order changed, the page is shown again.
+        // The pin, its settings, the words saying whether the settings apply
+        // or undo changes, the warnings and the reason asked for are read again
+        // now, so what was shown is what is confirmed: if another deployment or
+        // a settings merge moved the pin, or the release's order changed, the
+        // page is shown again, whatever moved (Q6).
         if (request.payload.shown !== shownOf(context)) {
           return checkView(h, {
-            env,
-            releases,
-            entry,
+            ...context,
             key: pending.key,
             reason: request.payload.reason.trim(),
             errorMessage: WORDS.checkChanged
@@ -550,7 +684,7 @@ const check = {
 }
 
 /**
- * The pages of a platform deploy: choosing the release, and the check before
- * it is deployed.
+ * The pages of a platform deploy: choosing the release and settings, and the
+ * check before they are deployed.
  */
 export const adminPlatformDeployController = { select, check }

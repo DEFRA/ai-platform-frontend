@@ -34,8 +34,9 @@
 
       <form method="post" action="{{ formAction }}" novalidate>
         <input type="hidden" name="crumb" value="{{ crumb }}">
-        {# How many releases are listed, so Show more adds 6 to it and an error shows the same list. #}
+        {# How many releases and settings are listed, so Show more adds 6 to them and an error shows the same lists. #}
         <input type="hidden" name="limit" value="{{ limit }}">
+        <input type="hidden" name="settingsLimit" value="{{ settingsLimit }}">
 
         {{ govukSelect({
           id: "release",
@@ -58,6 +59,26 @@
         {% endif %}
 
         <p class="govuk-body"><a class="govuk-link" href="https://github.com/DEFRA/ai-platform-infra/releases" rel="noreferrer noopener" target="_blank">See what changed in each release (opens in new tab)</a></p>
+
+        {{ govukSelect({
+          id: "settings",
+          name: "settings",
+          label: { text: "Which settings?", classes: "govuk-label--m" },
+          hint: { text: settingsHint },
+          errorMessage: settingsError,
+          items: settingsItems
+        }) }}
+
+        {% if showMoreSettings %}
+          {# The same for the settings: a second submit button, so it works without JavaScript and keeps both answers. #}
+          {{ govukButton({
+            text: "Show more settings",
+            name: "action",
+            value: "more-settings",
+            classes: "govuk-button--secondary",
+            attributes: { "data-testid": "show-more-settings" }
+          }) }}
+        {% endif %}
 
         <div class="govuk-button-group">
           {{ govukButton({
