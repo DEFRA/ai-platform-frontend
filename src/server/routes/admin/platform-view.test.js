@@ -1,6 +1,8 @@
 import { config } from '#/config/config.js'
 import { steps } from '#/test-helpers/environments-helpers.js'
 import {
+  CURRENT_SETTINGS,
+  NEWER_SETTINGS,
   platformChange,
   platformEnvironment
 } from '#/test-helpers/platform-helpers.js'
@@ -47,8 +49,50 @@ describe('buildCards', () => {
       note: null
     })
     expect(card.rows).toEqual([
-      { key: 'Release', value: 'v0.14.0', deployed: 'Deployed 19 November' }
+      { key: 'Release', value: 'v0.14.0', deployed: 'Deployed 19 November' },
+      { key: 'Settings', value: 'Not known yet' }
     ])
+  })
+
+  test('adds a row for the settings pin beside the release: the short ID of the settings it last applied and the date of that apply (AC16)', () => {
+    const [card] = buildCards(
+      [
+        platformEnvironment({
+          runs: {
+            release: 'v0.14.0',
+            settings: {
+              sha: CURRENT_SETTINGS,
+              title: 'Add a model deployment to Infradev',
+              committedAt: '2026-11-26T09:00:00.000Z'
+            },
+            deployedAt: '2026-11-19T10:00:00.000Z'
+          }
+        })
+      ],
+      { now: NOW }
+    )
+
+    expect(card.rows).toEqual([
+      { key: 'Release', value: 'v0.14.0', deployed: 'Deployed 19 November' },
+      { key: 'Settings', value: '3f2a9c1', deployed: 'Deployed 19 November' }
+    ])
+  })
+
+  test('says the settings are not known, with no date, when the backend gives none, and keeps the release', () => {
+    const [card] = buildCards(
+      [
+        platformEnvironment({
+          runs: {
+            release: 'v0.14.0',
+            settings: null,
+            deployedAt: '2026-11-19T10:00:00.000Z'
+          }
+        })
+      ],
+      { now: NOW }
+    )
+
+    expect(card.rows[1]).toEqual({ key: 'Settings', value: 'Not known yet' })
   })
 
   test('says Not available yet, with no action, for an environment the backend does not list', () => {
@@ -105,17 +149,55 @@ describe('buildCards', () => {
       'v0.15.0 is deploying. You can deploy again when it finishes.'
     )
     expect(card.rows).toEqual([
-      { key: 'Release', value: 'v0.14.0', deployed: 'Deployed 19 November' }
+      { key: 'Release', value: 'v0.14.0', deployed: 'Deployed 19 November' },
+      { key: 'Settings', value: 'Not known yet' }
     ])
     expect(qa.deployLocked).toBe(false)
   })
+
+  test.each([
+    [
+      'settings alone',
+      { release: 'v0.14.0', previousRelease: 'v0.14.0' },
+      'Deploying settings 8b1e4d2. You can deploy again when it finishes.'
+    ],
+    [
+      'the release and settings',
+      { release: 'v0.15.0', previousRelease: 'v0.14.0' },
+      'Deploying v0.15.0 and settings 8b1e4d2. You can deploy again when it finishes.'
+    ]
+  ])(
+    'names %s when a deployment that changes the settings is open',
+    (_name, release, note) => {
+      const [card] = buildCards(
+        [
+          platformEnvironment({
+            openOperation: {
+              id: 'op-1',
+              ...release,
+              settings: NEWER_SETTINGS,
+              previousSettings: CURRENT_SETTINGS,
+              order: 'in-order',
+              state: 'deploying'
+            }
+          })
+        ],
+        { now: NOW }
+      )
+
+      expect(card.note).toBe(note)
+    }
+  )
 
   test('says so, and gives no date, when the release the environment runs is not known', () => {
     const [card] = buildCards([platformEnvironment({ runs: null })], {
       now: NOW
     })
 
-    expect(card.rows).toEqual([{ key: 'Release', value: 'Not known yet' }])
+    expect(card.rows).toEqual([
+      { key: 'Release', value: 'Not known yet' },
+      { key: 'Settings', value: 'Not known yet' }
+    ])
   })
 
   test('has a card with Deploy for a platform environment the teams do not use: a platform `dev` while teams use infradev (PRRT_kwDOUdSeX86-NTdV)', () => {
@@ -189,7 +271,8 @@ describe('buildCards', () => {
         key: 'Release',
         value: 'v0.14.0',
         deployed: 'Deployed today at 09:30'
-      }
+      },
+      { key: 'Settings', value: 'Not known yet' }
     ])
   })
 })
@@ -247,6 +330,59 @@ describe('buildChangesInProgress', () => {
       expect(change.heading).toBe('Deploying v0.15.0 in Infradev')
     }
   )
+
+  test('names what is deploying in the words of the design when the settings change: Deploying {what} in {Environment} (design F Words)', () => {
+    const headings = buildChangesInProgress(
+      [
+        platformChange({
+          release: 'v0.14.0',
+          previousRelease: 'v0.14.0',
+          settings: NEWER_SETTINGS,
+          previousSettings: CURRENT_SETTINGS
+        }),
+        platformChange({
+          release: 'v0.15.0',
+          previousRelease: 'v0.14.0',
+          settings: NEWER_SETTINGS,
+          previousSettings: CURRENT_SETTINGS
+        }),
+        platformChange({
+          release: 'v0.15.0',
+          previousRelease: 'v0.14.0',
+          settings: CURRENT_SETTINGS,
+          previousSettings: CURRENT_SETTINGS
+        })
+      ],
+      new Map()
+    ).map(({ heading }) => heading)
+
+    expect(headings).toEqual([
+      'Deploying settings 8b1e4d2 in Infradev',
+      'Deploying v0.15.0 and settings 8b1e4d2 in Infradev',
+      'Deploying v0.15.0 in Infradev'
+    ])
+  })
+
+  test('names a pin a settings merge wrote as pinned by a settings change, not by a release', () => {
+    const [change] = buildChangesInProgress(
+      [
+        platformChange({
+          source: 'release',
+          requestedByName: null,
+          release: 'v0.14.0',
+          previousRelease: 'v0.14.0',
+          settings: NEWER_SETTINGS,
+          previousSettings: CURRENT_SETTINGS,
+          state: 'deploying',
+          finishedAt: null
+        })
+      ],
+      new Map()
+    )
+
+    expect(change.askedBy).toBe('Pinned by a settings change at 10:00')
+    expect(change.href).toBeNull()
+  })
 
   test('says the source without a time when the change has none', () => {
     const [change] = buildChangesInProgress(
@@ -364,6 +500,53 @@ describe('buildRecentRows', () => {
       'Deploy v0.15.0 (out of order)',
       'Deploy v0.15.0 (pinned by a release)',
       'Deploy v0.15.0 (rollback, break-glass)'
+    ])
+  })
+
+  test('says "Deploy {what}" for a change of settings, alone or with a release, and notes a settings merge’s pin (design F Words)', () => {
+    const settings = {
+      settings: NEWER_SETTINGS,
+      previousSettings: CURRENT_SETTINGS
+    }
+    const changes = [
+      platformChange({
+        release: 'v0.14.0',
+        previousRelease: 'v0.14.0',
+        ...settings
+      }),
+      platformChange({
+        release: 'v0.15.0',
+        previousRelease: 'v0.14.0',
+        ...settings
+      }),
+      platformChange({
+        release: 'v0.15.0',
+        previousRelease: 'v0.14.0',
+        settings: CURRENT_SETTINGS,
+        previousSettings: CURRENT_SETTINGS
+      }),
+      platformChange({
+        source: 'release',
+        release: 'v0.14.0',
+        previousRelease: 'v0.14.0',
+        ...settings
+      }),
+      platformChange({
+        source: 'release',
+        release: 'v0.15.0',
+        previousRelease: 'v0.14.0',
+        ...settings
+      })
+    ]
+
+    expect(
+      buildRecentRows(changes, { now: NOW }).map(({ change }) => change)
+    ).toEqual([
+      'Deploy settings 8b1e4d2',
+      'Deploy v0.15.0 and settings 8b1e4d2',
+      'Deploy v0.15.0',
+      'Deploy settings 8b1e4d2 (pinned by a settings change)',
+      'Deploy v0.15.0 and settings 8b1e4d2 (pinned by a release)'
     ])
   })
 

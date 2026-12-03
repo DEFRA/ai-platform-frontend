@@ -23,6 +23,7 @@ import {
   readAuditQuery
 } from './audit-query.js'
 import { pastEnd } from './past-end.js'
+import { shortId } from './platform-settings-view.js'
 import { selectItems } from './select-items.js'
 
 const AUDIT_API = '/v1/admin/audit'
@@ -84,6 +85,42 @@ function dateItems(values, markedParts = []) {
   }))
 }
 
+const ORDER_WORDS = { rollback: 'rollback', 'out-of-order': 'out of order' }
+
+/**
+ * What a platform deployment's event says of the release and the settings,
+ * below the action as the reason is (design F Words, Audit log): "Release
+ * {release}, previously {previous release}. Settings {settings}, previously
+ * {previous settings}.", with "none" for what the replaced pin did not name,
+ * and the order where it is not in order. Only the parts the event carries:
+ * an event from before settings were pinned names a release alone.
+ * @param {{release?: string, previousRelease?: string | null, settings?: string | null, previousSettings?: string | null, order?: string} | null | undefined} platform
+ * @returns {string | null}
+ */
+export function platformText(platform) {
+  if (!platform) {
+    return null
+  }
+
+  const release = platform.release
+    ? [
+        `Release ${platform.release}, previously ${platform.previousRelease ?? 'none'}.`
+      ]
+    : []
+  const settings =
+    platform.settings || platform.previousSettings
+      ? [
+          `Settings ${shortId(platform.settings) ?? 'none'}, previously ${shortId(platform.previousSettings) ?? 'none'}.`
+        ]
+      : []
+  const order = ORDER_WORDS[platform.order]
+    ? [`Order: ${ORDER_WORDS[platform.order]}.`]
+    : []
+  const sentences = [...release, ...settings, ...order]
+
+  return sentences.length > 0 ? sentences.join(' ') : null
+}
+
 /**
  * One event as a row of the table. What the page cannot name is said so, and
  * only the fields the backend gives for display are used.
@@ -104,6 +141,7 @@ export function buildAuditRow(event) {
     action: actionLabel(event),
     subject: subject ? (subject.displayName ?? 'Unknown person') : null,
     reason: event.reason ?? null,
+    platform: platformText(event.platform),
     team: team ? (team.name ?? 'Team no longer exists') : 'None',
     environment: event.environment
       ? environmentName(event.environment)

@@ -53,7 +53,7 @@
     {{ appStepList({ items: steps }) }}
     {{ failureDetail(failure) }}
     {% if inProgress and runUrl %}
-      <p class="govuk-body"><a class="govuk-link" href="{{ runUrl }}" data-testid="view-run">View the run<span class="govuk-visually-hidden"> that is deploying {{ release }}</span></a></p>
+      <p class="govuk-body"><a class="govuk-link" href="{{ runUrl }}" data-testid="view-run">View the run<span class="govuk-visually-hidden"> that is deploying {{ what }}</span></a></p>
     {% endif %}
   </div>
 

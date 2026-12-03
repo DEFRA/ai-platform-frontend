@@ -402,6 +402,142 @@ describe('#admin audit log', () => {
       ).not.toContain('Revoked a team’s credentials')
     })
 
+    test('shows the release and the settings, before and after, below a platform deployment’s action as its reason is, with "previously none" for what the replaced pin named none of (AC17, design F Words)', async () => {
+      mockApi(fetchMock, {
+        [`GET ${AUDIT}`]: listing([
+          event({
+            action: 'admin.platform.deploy',
+            subject: null,
+            team: null,
+            environment: 'infradev',
+            reason: 'v0.14.0 slowed the gateway.',
+            platform: {
+              release: 'v0.13.2',
+              previousRelease: 'v0.14.0',
+              settings: '8b1e4d2'.padEnd(40, '0'),
+              previousSettings: null,
+              order: 'rollback'
+            }
+          }),
+          event({
+            id: 'e2',
+            action: 'admin.platform.deploy',
+            subject: null,
+            team: null,
+            environment: 'infradev',
+            platform: {
+              release: 'v0.15.0',
+              previousRelease: 'v0.15.0',
+              settings: '8b1e4d2'.padEnd(40, '0'),
+              previousSettings: '3f2a9c1'.padEnd(40, '0'),
+              order: 'in-order'
+            }
+          })
+        ])
+      })
+
+      const $ = load((await get('/admin/audit')).result)
+      const cell = (row) =>
+        $('[data-testid="audit-row"]')
+          .eq(row)
+          .find('td')
+          .eq(2)
+          .text()
+          .replace(/\s+/g, ' ')
+          .trim()
+
+      expect(cell(0)).toBe(
+        'Deployed a platform release Reason: v0.14.0 slowed the gateway. Release v0.13.2, previously v0.14.0. Settings 8b1e4d2, previously none. Order: rollback.'
+      )
+      expect(cell(1)).toBe(
+        'Deployed a platform release Release v0.15.0, previously v0.15.0. Settings 8b1e4d2, previously 3f2a9c1.'
+      )
+    })
+
+    test.each([
+      ['an out of order deployment', 'out-of-order', 'Order: out of order.'],
+      ['one in order', 'in-order', null],
+      ['one with no order', undefined, null]
+    ])('says the order only for %s', async (_name, order, sentence) => {
+      mockApi(fetchMock, {
+        [`GET ${AUDIT}`]: listing([
+          event({
+            action: 'admin.platform.deploy',
+            environment: 'infradev',
+            platform: {
+              release: 'v0.15.0',
+              previousRelease: 'v0.14.0',
+              settings: '8b1e4d2'.padEnd(40, '0'),
+              previousSettings: '8b1e4d2'.padEnd(40, '0'),
+              order
+            }
+          })
+        ])
+      })
+
+      const $ = load((await get('/admin/audit')).result)
+      const text = $('[data-testid="audit-row"] td').eq(2).text()
+
+      if (sentence) {
+        expect(text).toContain(sentence)
+      } else {
+        expect(text).not.toContain('Order:')
+      }
+    })
+
+    test('shows a refusal’s release and settings too, and only the parts it has', async () => {
+      mockApi(fetchMock, {
+        [`GET ${AUDIT}`]: listing([
+          event({
+            action: 'admin.platform.deploy',
+            outcome: 'refused',
+            code: 'settings-not-found',
+            environment: 'infradev',
+            platform: {
+              release: 'v0.15.0',
+              settings: '8b1e4d2'.padEnd(40, '0')
+            }
+          }),
+          event({
+            id: 'e2',
+            action: 'admin.platform.deploy',
+            environment: 'infradev',
+            platform: { release: 'v0.15.0', previousRelease: 'v0.14.0' }
+          })
+        ])
+      })
+
+      const $ = load((await get('/admin/audit')).result)
+      const cell = (row) =>
+        $('[data-testid="audit-row"]')
+          .eq(row)
+          .find('td')
+          .eq(2)
+          .text()
+          .replace(/\s+/g, ' ')
+          .trim()
+
+      expect(cell(0)).toContain(
+        'Release v0.15.0, previously none. Settings 8b1e4d2, previously none.'
+      )
+      expect(cell(1)).toContain('Release v0.15.0, previously v0.14.0.')
+      expect(cell(1)).not.toContain('Settings')
+    })
+
+    test('shows nothing of a platform deployment when the event carries none (an event from before settings were pinned)', async () => {
+      mockApi(fetchMock, {
+        [`GET ${AUDIT}`]: listing([
+          event({ action: 'admin.platform.deploy', environment: 'infradev' })
+        ])
+      })
+
+      const $ = load((await get('/admin/audit')).result)
+
+      expect($('[data-testid="audit-row"] td').eq(2).text()).not.toContain(
+        'Release'
+      )
+    })
+
     test('shows nothing from an event beyond the fields it is given: no email, object ID or user ID', async () => {
       mockApi(fetchMock, {
         [`GET ${AUDIT}`]: listing([

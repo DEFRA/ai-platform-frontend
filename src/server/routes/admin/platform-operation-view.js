@@ -10,6 +10,13 @@ import {
   platformDeployUrl,
   platformRetryUrl
 } from './platform-page.js'
+import {
+  settingsLabel,
+  settingsShaOf,
+  shortId,
+  startingSentence,
+  whatChanged
+} from './platform-settings-view.js'
 
 // What the page that follows a platform deployment shows and says (designs 06
 // to 08b and 14 to 15b), built from `GET /v1/admin/operations/{id}` for an
@@ -140,11 +147,20 @@ function resultOf({ applied, replaced }) {
 function doneRows(operation, order, now) {
   const { platform } = operation
   const runUrl = httpsOnly(operation.runUrl)
+  const settings = settingsLabel(platform.settings)
+  const previousSettings = settingsLabel(platform.previousSettings)
 
   return [
     { key: 'Release', value: platform.release },
     ...(platform.previousRelease
       ? [{ key: 'Previous release', value: platform.previousRelease }]
+      : []),
+    // The settings of the pin this deployment replaced, as Previous release is
+    // its release: the page gives no advice to deploy them (design F Words, 07
+    // and 15; P7a decision 1a). Left out when that pin named none.
+    ...(settings ? [{ key: 'Settings', value: settings }] : []),
+    ...(previousSettings
+      ? [{ key: 'Previous settings', value: previousSettings }]
       : []),
     ...(order ? [{ key: 'Order', ...order }] : []),
     ...(order && platform.reason
@@ -210,23 +226,24 @@ function actionTextOf(kind, canRetry, runsNow) {
   return null
 }
 
-function titleOf(kind, release, env) {
+function titleOf(kind, what, env) {
+  const start = startingSentence(what)
+
   return kind === 'apply' || kind === 'checks' || kind === 'stale'
-    ? `${release} ${FAILED_TITLE} ${env}`
-    : `${release} ${UNFINISHED_TITLE} ${env}`
+    ? `${start} ${FAILED_TITLE} ${env}`
+    : `${start} ${UNFINISHED_TITLE} ${env}`
 }
 
 function failedPage(operation, base, runsNow) {
-  const { platform } = operation
   const kind = kindOf(operation)
   const canRetry =
     operation.retryable && (kind === 'apply' || kind === 'timed-out')
 
   return {
     ...base,
-    ...headingOf(titleOf(kind, platform.release, base.env.name)),
+    ...headingOf(titleOf(kind, base.what, base.env.name)),
     kind,
-    lead: failedLead(kind, base.env.name, platform.release, runsNow),
+    lead: failedLead(kind, base.env.name, base.what, runsNow),
     failure: failureOf(operation, kind),
     actionText: actionTextOf(kind, canRetry, runsNow),
     retry: canRetry
@@ -235,17 +252,48 @@ function failedPage(operation, base, runsNow) {
   }
 }
 
+// From P7b the pages name the release and the settings together (design F
+// Words, "From P7b"); an operation recorded before settings were pinned names
+// no settings and keeps P7a's words.
+function replacedWords(base, applied) {
+  const env = base.env.name
+
+  if (!base.withSettings) {
+    return {
+      lead: `A later change to ${env}’s pin was applied instead, so ${env} runs ${applied.release} now. Choose a release to deploy ${base.what} again.`,
+      chooseText: 'Choose a release'
+    }
+  }
+
+  const settings = shortId(applied.settings)
+  const runs = settings
+    ? `${applied.release} with settings ${settings}`
+    : applied.release
+
+  return {
+    lead: `A later change to ${env}’s pin was applied instead, so ${env} runs ${runs} now. Choose a release and settings to deploy ${base.what} again.`,
+    chooseText: 'Choose a release and settings'
+  }
+}
+
+function uncheckedLead(base) {
+  const words = base.withSettings ? 'release and settings' : 'release'
+
+  return `We could not check which ${words} ${base.env.name} applied. Its card on the Platform deployments tab shows the ${words} it runs.`
+}
+
 function donePage(operation, base, now) {
   const { platform } = operation
   const rows = doneRows(operation, base.order, now)
   const result = resultOf(platform)
+  const start = startingSentence(base.what)
 
   if (result === 'replaced') {
     return {
       ...base,
-      ...headingOf(`${platform.release} ${REPLACED_TITLE}`),
+      ...headingOf(`${start} ${REPLACED_TITLE}`),
       result,
-      lead: `A later change to ${base.env.name}’s pin was applied instead, so ${base.env.name} runs ${platform.applied.release} now. Choose a release to deploy ${platform.release} again.`,
+      ...replacedWords(base, platform.applied),
       rows
     }
   }
@@ -253,18 +301,18 @@ function donePage(operation, base, now) {
   if (result === 'unchecked') {
     return {
       ...base,
-      ...headingOf(`Deployment of ${platform.release} to ${base.env.name}`),
+      ...headingOf(`Deployment of ${base.what} to ${base.env.name}`),
       result,
-      lead: `We could not check which release ${base.env.name} applied. Its card on the Platform deployments tab shows the release it runs.`,
+      lead: uncheckedLead(base),
       rows
     }
   }
 
   return {
     ...base,
-    ...headingOf(`${platform.release} deployed to ${base.env.name}`),
+    ...headingOf(`${start} deployed to ${base.env.name}`),
     result,
-    panelTitle: `${platform.release} deployed`,
+    panelTitle: `${start} deployed`,
     panelText: `to ${base.env.name}`,
     rows
   }
@@ -273,7 +321,7 @@ function donePage(operation, base, now) {
 function progressPage(operation, base) {
   return {
     ...base,
-    ...headingOf(`Deploying ${operation.platform.release} to ${base.env.name}`),
+    ...headingOf(`Deploying ${base.what} to ${base.env.name}`),
     lead: LEAD_IN_PROGRESS,
     inProgress: true,
     stepText: stepPosition(operation.steps)
@@ -316,6 +364,10 @@ export function buildOperationPage(
     result: null,
     env,
     release: platform.release,
+    // What the deployment changes: the release, the settings or both.
+    what: whatChanged(platform),
+    // Whether the operation records the settings it pinned: from P7b it does.
+    withSettings: settingsShaOf(platform.settings) !== null,
     previousRelease: platform.previousRelease ?? null,
     steps: buildOperationSteps(operation.steps),
     stepText: null,

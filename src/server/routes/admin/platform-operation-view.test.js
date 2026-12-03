@@ -1,7 +1,9 @@
 import { steps } from '#/test-helpers/environments-helpers.js'
 import {
+  CURRENT_SETTINGS,
   deployedOperation,
   failedPlatformOperation,
+  NEWER_SETTINGS,
   platformOperation
 } from '#/test-helpers/platform-helpers.js'
 import {
@@ -387,6 +389,208 @@ describe('buildOperationPage: deployed, but the pin at the applied commit could 
     expect(page.result).toBe('deployed')
     expect(page.panelTitle).toBe('v0.15.0 deployed')
     expect(page).not.toHaveProperty('lead')
+  })
+})
+
+describe('buildOperationPage: when the settings change (06, 07, 14, 15 from P7b)', () => {
+  const NEWER = { sha: NEWER_SETTINGS, title: 'Raise the token quota' }
+  const CURRENT = { sha: CURRENT_SETTINGS, title: 'Add a model deployment' }
+  // Settings alone: the release is the one the pin already named.
+  const SETTINGS_ONLY = {
+    release: 'v0.14.0',
+    previousRelease: 'v0.14.0',
+    settings: NEWER,
+    previousSettings: CURRENT
+  }
+  const BOTH = { ...SETTINGS_ONLY, release: 'v0.15.0' }
+
+  test.each([
+    ['settings alone', SETTINGS_ONLY, 'Deploying settings 8b1e4d2 to Infradev'],
+    [
+      'the release and settings',
+      BOTH,
+      'Deploying v0.15.0 and settings 8b1e4d2 to Infradev'
+    ]
+  ])(
+    'is headed with what it changes: %s (06, 14)',
+    (_name, platform, heading) => {
+      const page = build(platformOperation({ platform }))
+
+      expect(page.heading).toBe(heading)
+      expect(page.pageTitle).toBe(`${heading} - Admin`)
+    }
+  )
+
+  test('is a Deployed panel naming the settings, with a capital letter, and the Settings and Previous settings rows, each short ID and title (07, AC16)', () => {
+    const page = build(deployedOperation({ platform: SETTINGS_ONLY }))
+
+    expect(page).toMatchObject({
+      result: 'deployed',
+      heading: 'Settings 8b1e4d2 deployed to Infradev',
+      pageTitle: 'Settings 8b1e4d2 deployed to Infradev - Admin',
+      panelTitle: 'Settings 8b1e4d2 deployed',
+      panelText: 'to Infradev'
+    })
+    expect(page.rows.slice(0, 4)).toEqual([
+      { key: 'Release', value: 'v0.14.0' },
+      { key: 'Previous release', value: 'v0.14.0' },
+      { key: 'Settings', value: '8b1e4d2: Raise the token quota' },
+      { key: 'Previous settings', value: '3f2a9c1: Add a model deployment' }
+    ])
+  })
+
+  test('names the release and the settings, without a capital, when both changed (15)', () => {
+    const page = build(deployedOperation({ platform: BOTH }))
+
+    expect(page.heading).toBe(
+      'v0.15.0 and settings 8b1e4d2 deployed to Infradev'
+    )
+    expect(page.panelTitle).toBe('v0.15.0 and settings 8b1e4d2 deployed')
+  })
+
+  test('names settings by their short ID alone when the backend gives no title', () => {
+    const page = build(
+      deployedOperation({
+        platform: {
+          ...SETTINGS_ONLY,
+          settings: NEWER_SETTINGS,
+          previousSettings: CURRENT_SETTINGS
+        }
+      })
+    )
+
+    expect(page.rows.slice(2, 4)).toEqual([
+      { key: 'Settings', value: '8b1e4d2' },
+      { key: 'Previous settings', value: '3f2a9c1' }
+    ])
+  })
+
+  test('leaves out Previous settings when the pin it replaced named none, and gives no advice to deploy them (P7a decision 1a, R1-12)', () => {
+    const page = build(
+      deployedOperation({
+        platform: { ...BOTH, previousSettings: null }
+      })
+    )
+
+    expect(page.rows.map(({ key }) => key)).toEqual([
+      'Release',
+      'Previous release',
+      'Settings',
+      'Asked for',
+      'Finished',
+      'Run report'
+    ])
+    expect(page).not.toHaveProperty('lead')
+    expect(JSON.stringify(page)).not.toMatch(
+      /deploy (the )?previous|put (it|them) back/i
+    )
+  })
+
+  test('gives no advice to deploy the previous settings when they are named either', () => {
+    const page = build(deployedOperation({ platform: SETTINGS_ONLY }))
+
+    expect(page).not.toHaveProperty('lead')
+    expect(page.actionText).toBeNull()
+    expect(page.rows.map(({ value }) => value ?? '').join(' ')).not.toMatch(
+      /choose|roll back|put (it|them) back|deploy (the )?previous/i
+    )
+  })
+
+  test('keeps the Order and Reason rows after the settings for an earlier release deployed with settings', () => {
+    const page = build(
+      deployedOperation({
+        platform: {
+          ...BOTH,
+          release: 'v0.13.2',
+          previousRelease: 'v0.14.0',
+          order: 'rollback',
+          reason: 'v0.14.0 broke the queue.'
+        }
+      })
+    )
+
+    expect(page.rows.map(({ key }) => key)).toEqual([
+      'Release',
+      'Previous release',
+      'Settings',
+      'Previous settings',
+      'Order',
+      'Reason',
+      'Asked for',
+      'Finished',
+      'Run report'
+    ])
+  })
+
+  test('says what a later pin applied, release and settings, and what to choose, when settings were replaced before they were deployed (24, AC18)', () => {
+    const page = build(
+      deployedOperation({
+        platform: {
+          ...SETTINGS_ONLY,
+          applied: {
+            release: 'v0.14.0',
+            settings: { sha: 'c0e5d13'.padEnd(40, '0') }
+          },
+          replaced: true
+        }
+      })
+    )
+
+    expect(page).toMatchObject({
+      result: 'replaced',
+      heading: 'Settings 8b1e4d2 was replaced before it was deployed',
+      pageTitle: 'Settings 8b1e4d2 was replaced before it was deployed - Admin',
+      lead: 'A later change to Infradev’s pin was applied instead, so Infradev runs v0.14.0 with settings c0e5d13 now. Choose a release and settings to deploy settings 8b1e4d2 again.'
+    })
+    expect(page).not.toHaveProperty('panelTitle')
+  })
+
+  test('leaves out "with settings …" when the pin applied names none', () => {
+    const page = build(
+      deployedOperation({
+        platform: {
+          ...BOTH,
+          applied: { release: 'v0.16.0', settings: null },
+          replaced: true
+        }
+      })
+    )
+
+    expect(page.lead).toBe(
+      'A later change to Infradev’s pin was applied instead, so Infradev runs v0.16.0 now. Choose a release and settings to deploy v0.15.0 and settings 8b1e4d2 again.'
+    )
+  })
+
+  test('claims neither, and says it could not check the release and settings, when the pin applied could not be read (07, 15)', () => {
+    const page = build(
+      deployedOperation({
+        platform: { ...SETTINGS_ONLY, applied: null, replaced: false }
+      })
+    )
+
+    expect(page).toMatchObject({
+      result: 'unchecked',
+      heading: 'Deployment of settings 8b1e4d2 to Infradev',
+      lead: 'We could not check which release and settings Infradev applied. Its card on the Platform deployments tab shows the release and settings it runs.'
+    })
+    expect(page).not.toHaveProperty('panelTitle')
+  })
+
+  test('names the settings in a failure, with a capital where the sentence starts', () => {
+    const page = build(
+      failed('checks-failed', { platform: { ...SETTINGS_ONLY, reason: null } })
+    )
+
+    expect(page.heading).toBe('Settings 8b1e4d2 was not deployed to Infradev')
+    expect(page.lead).toBe('Nothing changed in Infradev.')
+
+    const apply = build(
+      failed('deploy-failed', { platform: { ...BOTH, reason: null } })
+    )
+
+    expect(apply.lead).toContain(
+      'Infradev may now be partly on v0.15.0 and settings 8b1e4d2.'
+    )
   })
 })
 
