@@ -84,8 +84,9 @@ export function platformRelease(tag, overrides = {}) {
 }
 
 /**
- * A settings commit's 40-character ID from its short one, as the placeholder
- * commits of the design mock-ups (`3f2a9c1`, `8b1e4d2`) are named.
+ * A settings release's commit ID from a short one, as the placeholder commits
+ * of the design mock-ups are named. The pages never show it; the backend
+ * keeps it beside the tag.
  * @param {string} short - Seven or more lowercase hex characters.
  * @returns {string}
  */
@@ -93,56 +94,64 @@ export function settingsSha(short) {
   return short.padEnd(40, '0')
 }
 
-/** The settings Infradev's pin names, and the ones before and after them. */
-export const CURRENT_SETTINGS = settingsSha('3f2a9c1')
-export const NEWER_SETTINGS = settingsSha('8b1e4d2')
-export const EARLIER_SETTINGS = settingsSha('a41c7e0')
-export const OLDEST_SETTINGS = settingsSha('6d0b7a5')
+/**
+ * The settings releases of `ai-platform-environments` Infradev's pin names
+ * (v0.3.0), and the ones before and after it, listed newest first by version.
+ */
+export const CURRENT_SETTINGS = 'v0.3.0'
+export const NEWER_SETTINGS = 'v0.4.0'
+export const OLDEST_SETTINGS = 'v0.2.0'
+export const EARLIER_SETTINGS = 'v0.1.0'
 
-const SETTINGS_COMMITS = {
-  [NEWER_SETTINGS]: [
-    '2026-12-02T09:00:00.000Z',
-    'Raise Infradev’s token quota for the gateway'
-  ],
-  [CURRENT_SETTINGS]: [
-    '2026-11-26T09:00:00.000Z',
-    'Add a model deployment to Infradev'
-  ],
-  [OLDEST_SETTINGS]: [
-    '2026-11-24T09:00:00.000Z',
-    'Rename the shared log workspace'
-  ],
-  [EARLIER_SETTINGS]: [
-    '2026-11-20T09:00:00.000Z',
-    'Set Infradev’s log retention to 30 days'
-  ]
+const SETTINGS_RELEASES = {
+  [NEWER_SETTINGS]: ['2026-12-02T09:00:00.000Z', '8b1e4d2'],
+  [CURRENT_SETTINGS]: ['2026-11-26T09:00:00.000Z', '3f2a9c1'],
+  [OLDEST_SETTINGS]: ['2026-11-24T09:00:00.000Z', '6d0b7a5'],
+  [EARLIER_SETTINGS]: ['2026-11-20T09:00:00.000Z', 'a41c7e0']
 }
 
 /**
- * One settings commit of the select's list (`current` is the one the pin
+ * The commit a settings release's tag names.
+ * @param {string} tag
+ * @returns {string}
+ */
+export function settingsReleaseSha(tag) {
+  return settingsSha(SETTINGS_RELEASES[tag]?.[1] ?? 'f00ba12')
+}
+
+/**
+ * One settings release of the select's list (`current` is the one the pin
  * names; `runs` the one the environment last applied).
- * @param {string} sha - A key of the commits above, or any 40-character ID.
+ * @param {string} tag - A `vX.Y.Z` tag.
  * @param {object} [overrides]
  */
-export function platformSettings(sha, overrides = {}) {
-  const [committedAt, title] = SETTINGS_COMMITS[sha] ?? [
-    '2026-11-01T09:00:00.000Z',
-    'Another change to Infradev’s settings'
-  ]
-
-  return { sha, committedAt, title, current: false, runs: false, ...overrides }
+export function platformSettings(tag, overrides = {}) {
+  return {
+    tag,
+    sha: settingsReleaseSha(tag),
+    publishedAt: SETTINGS_RELEASES[tag]?.[0] ?? '2026-11-01T09:00:00.000Z',
+    current: false,
+    runs: false,
+    ...overrides
+  }
 }
 
 /**
  * What `GET /v1/admin/platform/environments/{env}/settings` answers for
- * Infradev with the settings 3f2a9c1: a newer and two earlier ones; nothing
+ * Infradev with the settings v0.3.0: a newer and two earlier ones; nothing
  * more to show (`hasMore` false).
  */
 export function settingsRead(overrides = {}) {
   return {
     environment: 'infradev',
-    pinned: { settings: CURRENT_SETTINGS },
-    runs: { settings: CURRENT_SETTINGS },
+    pinned: {
+      settings: CURRENT_SETTINGS,
+      settingsSha: settingsReleaseSha(CURRENT_SETTINGS)
+    },
+    runs: {
+      settings: CURRENT_SETTINGS,
+      settingsSha: settingsReleaseSha(CURRENT_SETTINGS)
+    },
     settings: [
       platformSettings(NEWER_SETTINGS),
       platformSettings(CURRENT_SETTINGS, { current: true, runs: true }),
@@ -158,7 +167,7 @@ export function settingsRead(overrides = {}) {
 export function qaSettingsRead(overrides = {}) {
   return settingsRead({
     environment: 'qa',
-    pinned: { settings: null },
+    pinned: { settings: null, settingsSha: null },
     runs: null,
     settings: [
       platformSettings(NEWER_SETTINGS),

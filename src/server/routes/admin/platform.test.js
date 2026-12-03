@@ -191,7 +191,7 @@ describe('#admin Platform tab', () => {
       }
     })
 
-    test('shows a row for the release pin and one for the settings pin, with the version each environment runs and when it was deployed, never the pin alone (AC15, AC16)', async () => {
+    test('shows a row for the release pin and one for the settings pin, with the version each environment runs and when it was deployed, the same date for both, never the pin alone (AC15, AC16)', async () => {
       backend({
         [`GET ${PLATFORM_API}`]: platformRead({
           environments: [
@@ -199,11 +199,7 @@ describe('#admin Platform tab', () => {
               pinned: { release: 'v0.15.0', settings: NEWER_SETTINGS },
               runs: {
                 release: 'v0.14.0',
-                settings: {
-                  sha: CURRENT_SETTINGS,
-                  title: 'Add a model deployment to Infradev',
-                  committedAt: '2026-11-26T09:00:00.000Z'
-                },
+                settings: { tag: CURRENT_SETTINGS, sha: 'a'.repeat(40) },
                 deployedAt: '2026-11-19T10:00:00.000Z'
               }
             })
@@ -221,7 +217,7 @@ describe('#admin Platform tab', () => {
           .get()
       ).toEqual([
         'Release v0.14.0 Deployed 19 November',
-        'Settings 3f2a9c1 Deployed 26 November'
+        'Settings v0.3.0 Deployed 19 November'
       ])
     })
 
@@ -315,12 +311,18 @@ describe('#admin Platform tab', () => {
       ).toBe('/admin/platform/qa/deploy')
     })
 
-    test('names the settings on the card, from the change in progress with the open deployment’s id, when a deployment of settings is open', async () => {
+    test('names the settings on the card, from the open deployment alone, when a deployment of settings is open', async () => {
       backend({
         [`GET ${PLATFORM_API}`]: platformRead({
           environments: [
             platformEnvironment({
-              openOperation: { ...OPEN, release: 'v0.14.0' }
+              openOperation: {
+                ...OPEN,
+                release: 'v0.14.0',
+                previousRelease: 'v0.14.0',
+                settings: NEWER_SETTINGS,
+                previousSettings: CURRENT_SETTINGS
+              }
             })
           ],
           inProgress: [
@@ -341,10 +343,10 @@ describe('#admin Platform tab', () => {
       const infradev = $('[data-testid="environment-card-infradev"]')
 
       expect(text(infradev, '[data-testid="deploy-note"]')).toBe(
-        'Deploying settings 8b1e4d2. You can deploy again when it finishes.'
+        'Deploying settings v0.4.0. You can deploy again when it finishes.'
       )
       expect(text($, '[data-testid="change-in-progress"] h3')).toBe(
-        'Deploying settings 8b1e4d2 in Infradev'
+        'Deploying settings v0.4.0 in Infradev'
       )
     })
 

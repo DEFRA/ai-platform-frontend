@@ -414,7 +414,7 @@ describe('#admin audit log', () => {
             platform: {
               release: 'v0.13.2',
               previousRelease: 'v0.14.0',
-              settings: '8b1e4d2'.padEnd(40, '0'),
+              settings: 'v0.4.0',
               previousSettings: null,
               order: 'rollback'
             }
@@ -428,8 +428,8 @@ describe('#admin audit log', () => {
             platform: {
               release: 'v0.15.0',
               previousRelease: 'v0.15.0',
-              settings: '8b1e4d2'.padEnd(40, '0'),
-              previousSettings: '3f2a9c1'.padEnd(40, '0'),
+              settings: 'v0.4.0',
+              previousSettings: 'v0.3.0',
               order: 'in-order'
             }
           })
@@ -447,10 +447,33 @@ describe('#admin audit log', () => {
           .trim()
 
       expect(cell(0)).toBe(
-        'Deployed a platform release Reason: v0.14.0 slowed the gateway. Release v0.13.2, previously v0.14.0. Settings 8b1e4d2, previously none. Order: rollback.'
+        'Deployed a platform release Reason: v0.14.0 slowed the gateway. Release v0.13.2, previously v0.14.0. Settings v0.4.0, previously none. Order: rollback.'
       )
       expect(cell(1)).toBe(
-        'Deployed a platform release Release v0.15.0, previously v0.15.0. Settings 8b1e4d2, previously 3f2a9c1.'
+        'Deployed a platform release Release v0.15.0, previously v0.15.0. Settings v0.4.0, previously v0.3.0.'
+      )
+    })
+
+    test('shows a tag longer than seven characters in full (the old short ID cut it)', async () => {
+      mockApi(fetchMock, {
+        [`GET ${AUDIT}`]: listing([
+          event({
+            action: 'admin.platform.deploy',
+            environment: 'infradev',
+            platform: {
+              release: 'v0.15.0',
+              previousRelease: 'v0.15.0',
+              settings: 'v0.12.10',
+              previousSettings: 'v0.12.9'
+            }
+          })
+        ])
+      })
+
+      const $ = load((await get('/admin/audit')).result)
+
+      expect($('[data-testid="audit-row"] td').eq(2).text()).toContain(
+        'Settings v0.12.10, previously v0.12.9.'
       )
     })
 
@@ -467,8 +490,8 @@ describe('#admin audit log', () => {
             platform: {
               release: 'v0.15.0',
               previousRelease: 'v0.14.0',
-              settings: '8b1e4d2'.padEnd(40, '0'),
-              previousSettings: '8b1e4d2'.padEnd(40, '0'),
+              settings: 'v0.4.0',
+              previousSettings: 'v0.4.0',
               order
             }
           })
@@ -495,7 +518,7 @@ describe('#admin audit log', () => {
             environment: 'infradev',
             platform: {
               release: 'v0.15.0',
-              settings: '8b1e4d2'.padEnd(40, '0')
+              settings: 'v0.4.0'
             }
           }),
           event({
@@ -518,7 +541,7 @@ describe('#admin audit log', () => {
           .trim()
 
       expect(cell(0)).toContain(
-        'Release v0.15.0, previously none. Settings 8b1e4d2, previously none.'
+        'Release v0.15.0, previously none. Settings v0.4.0, previously none.'
       )
       expect(cell(1)).toContain('Release v0.15.0, previously v0.14.0.')
       expect(cell(1)).not.toContain('Settings')

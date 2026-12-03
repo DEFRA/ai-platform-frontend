@@ -123,17 +123,17 @@ export function readReleases(request, environment, limit = RELEASES_STEP) {
 }
 
 /**
- * The settings commits an environment may be put on, and what it runs now: the
- * newest `limit` (the backend's default, 6, when it is not given or is the
+ * The settings releases an environment may be put on, and what it runs now:
+ * the newest `limit` (the backend's default, 6, when it is not given or is the
  * default), with the one its pin names, the one it last applied and, when
- * given, `include` (a settings commit the person has chosen, listed whatever
- * its age while it is on `main`; the caller sends only a 40-character
- * lowercase hex commit ID, which is what the backend accepts).
+ * given, `include` (a settings release the person has chosen, listed whatever
+ * its age while it is published; the caller sends only a `vX.Y.Z` tag, which
+ * is what the backend accepts).
  * @param {import('@hapi/hapi').Request} request
  * @param {string} environment - The environment code.
  * @param {object} [options]
  * @param {number} [options.limit] - A multiple of 6.
- * @param {string} [options.include] - A settings commit ID the list must hold.
+ * @param {string} [options.include] - A settings release tag the list must hold.
  * @returns {Promise<object>}
  */
 export function readSettings(
@@ -164,7 +164,7 @@ export function readSettings(
  * request.
  * @param {import('@hapi/hapi').Request} request
  * @param {string} environment - The environment code.
- * @param {{release: string, settings: string, reason?: string}} body
+ * @param {{release: string, settings: string, reason?: string}} body - `settings` is a settings release tag.
  * @param {string} idempotencyKey
  * @returns {Promise<{operation: {id: string}}>}
  */

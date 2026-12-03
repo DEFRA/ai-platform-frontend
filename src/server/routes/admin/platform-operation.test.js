@@ -454,7 +454,11 @@ describe('#admin Platform deployment page', () => {
       deployedOperation({
         platform: {
           ...PLATFORM,
-          applied: { release: 'v0.16.0', settings: 'a'.repeat(40) },
+          applied: {
+            release: 'v0.16.0',
+            settings: 'v0.3.0',
+            settingsSha: 'a'.repeat(40)
+          },
           replaced: true
         }
       })
@@ -542,7 +546,11 @@ describe('#admin Platform deployment page', () => {
         deployedOperation({
           platform: {
             ...PLATFORM,
-            applied: { release: 'v0.15.0', settings: 'a'.repeat(40) },
+            applied: {
+              release: 'v0.15.0',
+              settings: 'v0.3.0',
+              settingsSha: 'a'.repeat(40)
+            },
             replaced: false
           }
         })
@@ -605,7 +613,11 @@ describe('#admin Platform deployment page', () => {
           deployedOperation({
             platform: {
               ...PLATFORM,
-              applied: { release: 'v0.15.0', settings: 'a'.repeat(40) },
+              applied: {
+                release: 'v0.15.0',
+                settings: 'v0.3.0',
+                settingsSha: 'a'.repeat(40)
+              },
               replaced: false
             }
           })
@@ -630,6 +642,7 @@ describe('#admin Platform deployment page', () => {
       order: 'in-order',
       reason: null,
       settings: NEWER_SETTINGS,
+      settingsSha: 'b'.repeat(40),
       previousSettings: CURRENT_SETTINGS
     }
     const rowsOf = ($) =>
@@ -643,20 +656,21 @@ describe('#admin Platform deployment page', () => {
       const { $ } = await get()
 
       expect(text($, '[data-testid="deployed-panel"]')).toBe(
-        'Settings 8b1e4d2 deployed to Infradev'
+        'Settings v0.4.0 deployed to Infradev'
       )
       expect(rowsOf($)).toEqual([
         'Release v0.14.0',
         'Previous release v0.14.0',
-        'Settings 8b1e4d2',
-        'Previous settings 3f2a9c1',
+        'Settings v0.4.0',
+        'Previous settings v0.3.0',
         'Asked for By Jo Bloggs at 11:24',
         expect.stringMatching(/^Finished (Today at 11:58|26 November)$/),
-        'Run report View the run that deployed settings 8b1e4d2'
+        'Run report View the run that deployed settings v0.4.0'
       ])
       expect(text($, 'main')).not.toMatch(
         /roll it back|deploy (the )?previous|put (it|them) back/i
       )
+      expect(text($, 'main')).not.toContain('b'.repeat(40))
       expect($('[data-testid="deploy-again"]').attr('href')).toBe(
         '/admin/platform/infradev/deploy'
       )
@@ -669,7 +683,8 @@ describe('#admin Platform deployment page', () => {
             ...SETTINGS_ONLY,
             applied: {
               release: 'v0.14.0',
-              settings: 'c0e5d13'.padEnd(40, '0')
+              settings: 'v0.5.0',
+              settingsSha: 'c'.repeat(40)
             },
             replaced: true
           }
@@ -679,10 +694,10 @@ describe('#admin Platform deployment page', () => {
       const { $ } = await get()
 
       expect(text($, 'h1')).toBe(
-        'Settings 8b1e4d2 was replaced before it was deployed'
+        'Settings v0.4.0 was replaced before it was deployed'
       )
       expect(text($, '[data-testid="deploy-lead"]')).toBe(
-        'A later change to Infradev’s pin was applied instead, so Infradev runs v0.14.0 with settings c0e5d13 now. Choose a release and settings to deploy settings 8b1e4d2 again.'
+        'A later change to Infradev’s pin was applied instead, so Infradev runs v0.14.0 with settings v0.5.0 now. Choose a release and settings to deploy settings v0.4.0 again.'
       )
       expect(text($, '[data-testid="choose-a-release"]')).toBe(
         'Choose a release and settings'
@@ -700,7 +715,7 @@ describe('#admin Platform deployment page', () => {
           $,
           '[data-testid="deployed-banner"] .govuk-notification-banner__heading'
         )
-      ).toBe('Settings 8b1e4d2 deployed to Infradev')
+      ).toBe('Settings v0.4.0 deployed to Infradev')
     })
 
     test('says what is deploying while it deploys (19)', async () => {
@@ -708,9 +723,9 @@ describe('#admin Platform deployment page', () => {
 
       const { $ } = await get()
 
-      expect(text($, 'h1')).toBe('Deploying settings 8b1e4d2 to Infradev')
+      expect(text($, 'h1')).toBe('Deploying settings v0.4.0 to Infradev')
       expect(text($, '[data-testid="view-run"]')).toBe(
-        'View the run that is deploying settings 8b1e4d2'
+        'View the run that is deploying settings v0.4.0'
       )
     })
   })

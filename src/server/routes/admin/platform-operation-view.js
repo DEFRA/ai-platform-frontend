@@ -11,7 +11,7 @@ import {
   platformRetryUrl
 } from './platform-page.js'
 import {
-  shortId,
+  settingsName,
   startingSentence,
   whatChanged
 } from './platform-settings-view.js'
@@ -145,8 +145,8 @@ function resultOf({ applied, replaced }) {
 function doneRows(operation, order, now) {
   const { platform } = operation
   const runUrl = httpsOnly(operation.runUrl)
-  const settings = shortId(platform.settings)
-  const previousSettings = shortId(platform.previousSettings)
+  const settings = settingsName(platform.settings)
+  const previousSettings = settingsName(platform.previousSettings)
 
   return [
     { key: 'Release', value: platform.release },
@@ -263,7 +263,7 @@ function replacedWords(base, applied) {
     }
   }
 
-  const settings = shortId(applied.settings)
+  const settings = settingsName(applied.settings)
   const runs = settings
     ? `${applied.release} with settings ${settings}`
     : applied.release
@@ -365,7 +365,7 @@ export function buildOperationPage(
     // What the deployment changes: the release, the settings or both.
     what: whatChanged(platform),
     // Whether the operation records the settings it pinned: from P7b it does.
-    withSettings: shortId(platform.settings) !== null,
+    withSettings: settingsName(platform.settings) !== null,
     previousRelease: platform.previousRelease ?? null,
     steps: buildOperationSteps(operation.steps),
     stepText: null,

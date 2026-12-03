@@ -1,24 +1,44 @@
-// How the pages of the Platform tab name settings: the commit of
+// How the pages of the Platform tab name settings: the release of
 // `ai-platform-environments` an environment's parameters are read at, by its
-// short ID (design F Words, "From P7b"). The backend names the settings of a
-// pin by their 40-character commit ID alone, or null; only the settings lists
-// and an environment's `runs.settings` carry a title and a date. Nothing here
-// reads the backend, the session or the request.
+// tag, such as v0.2.0 (design F Words, "From P7b"). The backend names the
+// settings of a pin by that tag alone, or null; the settings lists and an
+// environment's `runs.settings` add the commit ID and, in the lists, the date
+// published, which the pages do not show but the check page's comparison
+// needs the tags for. Nothing here reads the backend, the session or the
+// request.
 
-/** What the backend accepts as a settings commit: 40 lowercase hex characters. */
-export const SHA_PATTERN = /^[0-9a-f]{40}$/
+/** What the backend accepts as a settings release: a `vX.Y.Z` tag. */
+export const TAG_PATTERN = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 
-const SHORT_ID_LENGTH = 7
+function partsOf(tag) {
+  return TAG_PATTERN.exec(tag).slice(1).map(Number)
+}
 
 /**
- * The short ID of a settings commit, as the pages name it.
- * @param {string | null | undefined} sha - A 40-character commit ID.
+ * Orders two `vX.Y.Z` tags by version: negative when `a` is earlier than `b`,
+ * positive when later, zero for the same tag. The words say newer or earlier
+ * by version, never by date or place in the list (design F, Settings
+ * offered); this is the backend's `compareReleases`.
+ * @param {string} a - A `vX.Y.Z` tag.
+ * @param {string} b - A `vX.Y.Z` tag.
+ * @returns {number}
+ */
+export function compareReleaseTags(a, b) {
+  const left = partsOf(a)
+  const right = partsOf(b)
+  const index = left.findIndex((part, position) => part !== right[position])
+
+  return index === -1 ? 0 : left[index] - right[index]
+}
+
+/**
+ * The settings release a pin names, as the pages name it: its tag, or null
+ * when it names none (or something that is not a tag).
+ * @param {string | null | undefined} tag
  * @returns {string | null}
  */
-export function shortId(sha) {
-  return typeof sha === 'string' && sha !== ''
-    ? sha.slice(0, SHORT_ID_LENGTH)
-    : null
+export function settingsName(tag) {
+  return typeof tag === 'string' && TAG_PATTERN.test(tag) ? tag : null
 }
 
 /**
@@ -26,12 +46,14 @@ export function shortId(sha) {
  * named, or one of them (a first schema 2 pin replaces none). Nothing named
  * means nothing changed, as for an operation from before settings were
  * pinned.
- * @param {string | null | undefined} settings
- * @param {string | null | undefined} previousSettings
+ * @param {string | null | undefined} settings - A tag.
+ * @param {string | null | undefined} previousSettings - A tag.
  * @returns {boolean}
  */
 export function settingsChanged(settings, previousSettings) {
-  return shortId(settings) !== null && settings !== (previousSettings ?? null)
+  return (
+    settingsName(settings) !== null && settings !== (previousSettings ?? null)
+  )
 }
 
 /**
@@ -58,9 +80,8 @@ export function onlySettingsChanged({
 
 /**
  * What a deployment changes, in the words of the pages ({what} in design F
- * Words): "{release}", "settings {short ID}" or "{release} and settings
- * {short ID}". A deployment that records no change of settings changes the
- * release.
+ * Words): "{release}", "settings {tag}" or "{release} and settings {tag}". A
+ * deployment that records no change of settings changes the release.
  * @param {object} change
  * @param {string} change.release
  * @param {string | null} [change.previousRelease]
@@ -73,14 +94,14 @@ export function whatChanged(change) {
     return change.release
   }
 
-  const named = `settings ${shortId(change.settings)}`
+  const named = `settings ${change.settings}`
 
   return onlySettingsChanged(change) ? named : `${change.release} and ${named}`
 }
 
 /**
  * The words with a capital letter where they start with "settings": "Settings
- * 8b1e4d2 deployed", but "v0.16.1 deployed" (design F Words).
+ * v0.2.0 deployed", but "v0.16.1 deployed" (design F Words).
  * @param {string} words
  * @returns {string}
  */

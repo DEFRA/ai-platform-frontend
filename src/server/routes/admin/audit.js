@@ -23,7 +23,7 @@ import {
   readAuditQuery
 } from './audit-query.js'
 import { pastEnd } from './past-end.js'
-import { shortId } from './platform-settings-view.js'
+import { settingsName } from './platform-settings-view.js'
 import { selectItems } from './select-items.js'
 
 const AUDIT_API = '/v1/admin/audit'
@@ -110,7 +110,7 @@ export function platformText(platform) {
   const settings =
     platform.settings || platform.previousSettings
       ? [
-          `Settings ${shortId(platform.settings) ?? 'none'}, previously ${shortId(platform.previousSettings) ?? 'none'}.`
+          `Settings ${settingsName(platform.settings) ?? 'none'}, previously ${settingsName(platform.previousSettings) ?? 'none'}.`
         ]
       : []
   const order = ORDER_WORDS[platform.order]

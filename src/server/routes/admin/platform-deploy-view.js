@@ -11,7 +11,7 @@ import {
   platformDeployUrl,
   RELEASES_STEP
 } from './platform-page.js'
-import { shortId } from './platform-settings-view.js'
+import { compareReleaseTags, settingsName } from './platform-settings-view.js'
 
 // What the two pages of a platform deploy show and say, built from the
 // backend's lists of releases and settings: choosing them, and checking before
@@ -23,7 +23,7 @@ export const MAX_REASON_LENGTH = 500
 /** The most releases or settings the question will ask the backend for (a multiple of 6). */
 export const MAX_RELEASES = 600
 
-const ENVIRONMENTS_REPO_URL =
+export const ENVIRONMENTS_REPO_URL =
   'https://github.com/DEFRA/ai-platform-environments'
 
 export const WORDS = {
@@ -165,22 +165,23 @@ export function reasonProblem(env, entry, releases, reason) {
 }
 
 /**
- * The words for settings the backend finds are not a change on `main`.
- * @param {string} settings - The settings commit ID asked for.
+ * The words for settings the backend finds are not a published settings
+ * release (or whose commit is not on `main`).
+ * @param {string} settings - The settings release asked for.
  * @returns {string}
  */
-export function settingsNotOnMainText(settings) {
-  return `${shortId(settings)} is not a change on main of ai-platform-environments. Choose settings from the list`
+export function settingsNotFoundText(settings) {
+  return `${settings} is not a published settings release. Choose settings from the list`
 }
 
 /**
  * The settings the environment's pin names, the one the select starts on.
- * @param {{settings: Array<{sha: string, current?: boolean}>, pinned?: {settings?: string | null}}} list
+ * @param {{settings: Array<{tag: string, current?: boolean}>, pinned?: {settings?: string | null}}} list
  * @returns {string | null}
  */
 export function currentSettings(list) {
   return (
-    list.settings.find(({ current }) => current)?.sha ??
+    list.settings.find(({ current }) => current)?.tag ??
     list.pinned?.settings ??
     null
   )
@@ -193,7 +194,7 @@ function selectIntro(env, releases, settings, promotesRunning) {
     return `We do not know which release ${env.name} runs yet.`
   }
 
-  const settingsRun = shortId(settings.runs?.settings)
+  const settingsRun = settingsName(settings.runs?.settings)
   const running = settingsRun
     ? `${env.name} runs ${runs} with settings ${settingsRun}.`
     : `${env.name} runs ${runs}.`
@@ -225,21 +226,19 @@ function releaseItems(releases, selected) {
     : [{ value: '', text: 'Choose a release', selected: true }, ...items]
 }
 
-// "{date}, {short ID}: {commit title}", never who made it (design F, Settings
-// offered).
-function settingsText({ sha, committedAt, title }) {
-  return `${formatUkDate(committedAt)}, ${shortId(sha)}: ${title}`
-}
-
+// "{tag}, released {date}", as the releases are (design F, Settings offered).
 // The select starts on the settings the pin names, marked "(current)"; where it
-// names none it starts on a first option that is not settings.
+// names none it starts on a first option that is not settings. The list is in
+// version order, newest first, whatever order the backend gave.
 function settingsItems(list, selected) {
   const chosen = selected ?? currentSettings(list)
-  const items = list.settings.map((entry) => ({
-    value: entry.sha,
-    text: `${settingsText(entry)}${entry.current ? ' (current)' : ''}`,
-    selected: entry.sha === chosen
-  }))
+  const items = [...list.settings]
+    .sort((a, b) => compareReleaseTags(b.tag, a.tag))
+    .map(({ tag, publishedAt, current }) => ({
+      value: tag,
+      text: `${tag}, released ${formatUkDate(publishedAt)}${current ? ' (current)' : ''}`,
+      selected: tag === chosen
+    }))
 
   return items.some(({ selected: isSelected }) => isSelected)
     ? items
@@ -293,7 +292,7 @@ export function selectContext({
     releaseItems: releaseItems(releases, selected.release),
     limit,
     showMore: Boolean(releases.hasMore) && limit < MAX_RELEASES,
-    settingsHint: `Changes to ${env.name}’s settings in ai-platform-environments, newest first, ${RELEASES_STEP} at a time. Only changes merged to main are listed.`,
+    settingsHint: `Releases of ${env.name}’s settings in ai-platform-environments, newest first, ${RELEASES_STEP} at a time.`,
     settingsItems: settingsItems(settings, selected.settings),
     settingsLimit,
     showMoreSettings: Boolean(settings.hasMore) && settingsLimit < MAX_RELEASES,
@@ -358,8 +357,8 @@ function warningsFor(env, entry, releases) {
  * rollback, is checked again (R1-3).
  * @param {object} shown
  * @param {string} shown.release - The release row.
- * @param {string | null} shown.chosenSettings - The chosen settings' commit ID.
- * @param {string | null} shown.currentSettings - The pin's settings' commit ID.
+ * @param {string | null} shown.chosenSettings - The chosen settings release's tag.
+ * @param {string | null} shown.currentSettings - The pin's settings release's tag.
  * @param {string | null} shown.direction - The applies or undoes words.
  * @param {string[]} shown.warnings
  * @param {string} [shown.reasonLabel]
@@ -389,27 +388,27 @@ function shownDigest({
 
 // Where the chosen settings stand against the pin's: nothing when they are the
 // pin's or it names none, else the words saying whether deploying them applies
-// or undoes the changes, with GitHub's comparison, always older to newer (a
-// three-dot compare from the newer commit shows nothing; Q2 A). Newer or
-// earlier is the backend's order: its list is newest first.
+// or undoes the changes, with GitHub's comparison from the earlier release to
+// the later (a three-dot compare from the newer one shows nothing; Q2 A, and
+// 3 December 2026: between the two tags). Newer or earlier is by version, never
+// by date or place in the list.
 function settingsChange(env, list, chosen) {
   const pinned = currentSettings(list)
-  const pinnedAt = list.settings.findIndex(({ sha }) => sha === pinned)
 
-  if (!pinned || chosen.sha === pinned || pinnedAt === -1) {
+  if (!pinned || chosen.tag === pinned) {
     return null
   }
 
-  const newer = list.settings.indexOf(chosen) < pinnedAt
-  const [older, later] = newer ? [pinned, chosen.sha] : [chosen.sha, pinned]
+  const newer = compareReleaseTags(chosen.tag, pinned) > 0
+  const [older, later] = newer ? [pinned, chosen.tag] : [chosen.tag, pinned]
   const effect = newer
     ? 'applies the changes between them'
     : 'undoes the changes between them'
 
   return {
-    text: `${shortId(chosen.sha)} is ${newer ? 'newer' : 'earlier'} than ${shortId(pinned)}, ${env.name}’s current settings, so deploying it ${effect}.`,
+    text: `${chosen.tag} is ${newer ? 'newer' : 'earlier'} than ${pinned}, ${env.name}’s current settings, so deploying it ${effect}.`,
     compareUrl: `${ENVIRONMENTS_REPO_URL}/compare/${older}...${later}`,
-    compareText: `between ${shortId(older)} and ${shortId(later)}`
+    compareText: `between ${older} and ${later}`
   }
 }
 
@@ -425,17 +424,16 @@ function releaseRowText(entry, current) {
     : `${entry.tag}, replacing ${current} (current)`
 }
 
-// The same for the settings: "{date}, {short ID}: {commit title}, replacing
-// {current settings} (current)", with the date and title only where the
-// settings change.
+// The same for the settings: "{settings}, replacing {current settings}
+// (current)", or "{current settings} (current), not changing".
 function settingsRowText(chosen, pinned) {
-  if (chosen.sha === pinned) {
-    return `${shortId(pinned)} (current), not changing`
+  if (!pinned) {
+    return chosen.tag
   }
 
-  return pinned
-    ? `${settingsText(chosen)}, replacing ${shortId(pinned)} (current)`
-    : settingsText(chosen)
+  return chosen.tag === pinned
+    ? `${pinned} (current), not changing`
+    : `${chosen.tag}, replacing ${pinned} (current)`
 }
 
 /**
@@ -445,7 +443,7 @@ function settingsRowText(chosen, pinned) {
  * @param {object} page.releases - The backend's list of releases.
  * @param {object} page.settings - The backend's list of settings.
  * @param {{tag: string, order: string, outOfOrder?: boolean}} page.entry - The chosen release.
- * @param {{sha: string, committedAt: string, title: string}} page.settingsEntry - The chosen settings.
+ * @param {{tag: string}} page.settingsEntry - The chosen settings release.
  * @param {string} page.key - The key of this check, posted with the confirmation.
  * @param {string} [page.reason] - What was typed.
  * @param {string} [page.reasonError] - What is wrong with the reason.
@@ -488,12 +486,12 @@ export function checkContext({
     settingsChange: change,
     ...deployWords(env, {
       releaseChanged,
-      settingsChanged: settingsEntry.sha !== pinned
+      settingsChanged: settingsEntry.tag !== pinned
     }),
     key,
     shown: shownDigest({
       release,
-      chosenSettings: settingsEntry.sha,
+      chosenSettings: settingsEntry.tag,
       currentSettings: pinned,
       direction: change?.text ?? null,
       warnings,

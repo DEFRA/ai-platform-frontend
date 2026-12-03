@@ -22,7 +22,7 @@ import {
   reasonRequiredText,
   releaseTooOldText,
   selectContext,
-  settingsNotOnMainText,
+  settingsNotFoundText,
   WORDS
 } from './platform-deploy-view.js'
 import {
@@ -40,12 +40,12 @@ import {
   readSettings,
   RELEASES_STEP
 } from './platform-page.js'
-import { SHA_PATTERN } from './platform-settings-view.js'
+import { TAG_PATTERN } from './platform-settings-view.js'
 
 // The two pages of a platform deploy (designs 02 to 05b, 11 to 13b and, from
 // P7b, 17 to 25b): which release and which settings, then a check of the
 // choice, with a reason when the release is a rollback or out of order. The
-// backend decides what each release and settings commit is (its order, whether
+// backend decides what each release and settings release is (its order, whether
 // it is on `main`), who may deploy and whether it can be done; this checks the
 // answers only to say in words what is wrong, and the backend checks them
 // again. The choice and its idempotency key are kept in the session until the
@@ -118,11 +118,11 @@ const checkSchema = Joi.object({
   reason: Joi.string().allow('').default('')
 })
 
-// The settings commit to have the backend list with the page: the one chosen,
-// when it can be a commit. Anything else would be refused by the backend as a
-// malformed `include` (D15) and is not a commit, so it is not sent.
+// The settings release to have the backend list with the page: the one chosen,
+// when it can be a release tag. Anything else would be refused by the backend as
+// a malformed `include` (D15) and is not a tag, so it is not sent.
 function includeOf(settings) {
-  return SHA_PATTERN.test(settings ?? '') ? settings : undefined
+  return TAG_PATTERN.test(settings ?? '') ? settings : undefined
 }
 
 function loadSettings(request, env, { limit, settings } = {}) {
@@ -283,7 +283,7 @@ async function loadCheck(request) {
   const { env, pending, releases, settingsList } = await loadPending(request)
   const entry = releases.releases.find(({ tag }) => tag === pending?.release)
   const settingsEntry = settingsList.settings.find(
-    ({ sha }) => sha === pending?.settings
+    ({ tag }) => tag === pending?.settings
   )
 
   return { env, releases, settingsList, pending, entry, settingsEntry }
@@ -430,7 +430,7 @@ function releaseProblem(releases, release) {
 }
 
 function settingsProblem(settingsList, settings) {
-  if (settingsList.settings.some(({ sha }) => sha === settings)) {
+  if (settingsList.settings.some(({ tag }) => tag === settings)) {
     return null
   }
 
@@ -438,7 +438,8 @@ function settingsProblem(settingsList, settings) {
 }
 
 // What is wrong with the choice, or null: a release or settings that is none
-// or that the backend does not list (a commit not on `main` is not listed), or
+// or that the backend does not list (a release that is not published, or whose
+// commit is not on `main`, is not listed), or
 // both the release and the settings the environment is on already.
 function choiceProblems(releases, settingsList, choice) {
   const release = releaseProblem(releases, choice.release)
@@ -503,7 +504,7 @@ function refusedPage(request, h, error, context) {
       )
     case 'settings-not-found':
       return reselect(
-        { settings: settingsNotOnMainText(pending.settings) },
+        { settings: settingsNotFoundText(pending.settings) },
         statusCodes.badRequest
       )
     case 'idempotency-key-reused':

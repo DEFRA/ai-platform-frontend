@@ -17,6 +17,7 @@ import {
   DEPLOY_URL,
   EARLIER_SETTINGS,
   NEWER_SETTINGS,
+  OLDEST_SETTINGS,
   OPERATION_ID,
   OPERATION_URL,
   PLATFORM_API,
@@ -35,8 +36,7 @@ import {
   qaReleasesRead,
   qaSettingsRead,
   releasesRead,
-  settingsRead,
-  settingsSha
+  settingsRead
 } from '#/test-helpers/platform-helpers.js'
 
 vi.mock('#/server/common/helpers/oidc-client.js', () => ({
@@ -419,7 +419,7 @@ describe('#admin Platform deploy journey', () => {
       const { $ } = await get(DEPLOY_URL)
 
       expect(text($, 'main .govuk-body')).toContain(
-        'Infradev runs v0.14.0 with settings 3f2a9c1. Choose a release, settings or both.'
+        'Infradev runs v0.14.0 with settings v0.3.0. Choose a release, settings or both.'
       )
     })
 
@@ -448,14 +448,14 @@ describe('#admin Platform deploy journey', () => {
     test('names the settings QA runs before the sentence about the environment before it (11)', async () => {
       backend({
         [`GET ${QA_SETTINGS_API}`]: qaSettingsRead({
-          runs: { settings: CURRENT_SETTINGS }
+          runs: { settings: CURRENT_SETTINGS, settingsSha: 'a'.repeat(40) }
         })
       })
 
       const { $ } = await get(QA_DEPLOY_URL)
 
       expect(text($, 'main .govuk-body')).toContain(
-        'QA runs v0.13.2 with settings 3f2a9c1. Releases usually reach QA after Infradev has run them; Infradev runs v0.14.0.'
+        'QA runs v0.13.2 with settings v0.3.0. Releases usually reach QA after Infradev has run them; Infradev runs v0.14.0.'
       )
       expect(text($, 'main .govuk-body')).not.toContain(
         'Choose a release, settings or both'
@@ -756,11 +756,11 @@ describe('#admin Platform deploy journey', () => {
         .get()
 
     // A backend that lists the newest two settings, and, as the real one
-    // does, any other commit on `main` it is asked to `include`.
+    // does, any other published settings release it is asked to `include`.
     function listing(offGroup = [], { hasMore = true } = {}) {
       return (request) => {
         const include = new URL(request.url).searchParams.get('include')
-        const asked = offGroup.find((sha) => sha === include)
+        const asked = offGroup.find((tag) => tag === include)
 
         return settingsRead({
           settings: [
@@ -773,7 +773,7 @@ describe('#admin Platform deploy journey', () => {
       }
     }
 
-    test('asks which settings in a second select after the release, newest first, each with its date, short ID and title, never who made it, the pin’s marked "(current)" and chosen already (AC12)', async () => {
+    test('asks which settings in a second select after the release, newest first, as releases with their dates, never commits, the pin’s marked "(current)" and chosen already (AC12)', async () => {
       backend()
 
       const { response, $ } = await get(DEPLOY_URL)
@@ -781,25 +781,13 @@ describe('#admin Platform deploy journey', () => {
       expect(response.statusCode).toBe(statusCodes.ok)
       expect(text($, 'label[for="settings"]')).toBe('Which settings?')
       expect(text($, '#settings-hint')).toBe(
-        'Changes to Infradev’s settings in ai-platform-environments, newest first, 6 at a time. Only changes merged to main are listed.'
+        'Releases of Infradev’s settings in ai-platform-environments, newest first, 6 at a time.'
       )
       expect(optionsOf($, '#settings')).toEqual([
-        [
-          NEWER_SETTINGS,
-          '2 December 2026, 8b1e4d2: Raise Infradev’s token quota for the gateway'
-        ],
-        [
-          CURRENT_SETTINGS,
-          '26 November 2026, 3f2a9c1: Add a model deployment to Infradev (current)'
-        ],
-        [
-          settingsSha('6d0b7a5'),
-          '24 November 2026, 6d0b7a5: Rename the shared log workspace'
-        ],
-        [
-          EARLIER_SETTINGS,
-          '20 November 2026, a41c7e0: Set Infradev’s log retention to 30 days'
-        ]
+        [NEWER_SETTINGS, 'v0.4.0, released 2 December 2026'],
+        [CURRENT_SETTINGS, 'v0.3.0, released 26 November 2026 (current)'],
+        [OLDEST_SETTINGS, 'v0.2.0, released 24 November 2026'],
+        [EARLIER_SETTINGS, 'v0.1.0, released 20 November 2026']
       ])
       expect($('#settings option[selected]').attr('value')).toBe(
         CURRENT_SETTINGS
@@ -809,6 +797,50 @@ describe('#admin Platform deploy journey', () => {
       expect(html.indexOf('id="release"')).toBeLessThan(
         html.indexOf('id="settings"')
       )
+    })
+
+    test('lists the settings by version when the backend gives another order', async () => {
+      backend({
+        [`GET ${SETTINGS_API}`]: settingsRead({
+          settings: [
+            platformSettings('v0.9.0'),
+            platformSettings('v0.10.0'),
+            platformSettings(CURRENT_SETTINGS, { current: true })
+          ]
+        })
+      })
+
+      const { $ } = await get(DEPLOY_URL)
+
+      expect(optionsOf($, '#settings').map(([value]) => value)).toEqual([
+        'v0.10.0',
+        'v0.9.0',
+        CURRENT_SETTINGS
+      ])
+    })
+
+    test('links to the releases of ai-platform-environments below the settings question, as the release question links to its releases, in a new tab with its own words (Q7 A)', async () => {
+      backend()
+
+      const { $ } = await get(DEPLOY_URL)
+      const link = $('[data-testid="settings-releases-link"]')
+      const html = $('main').html()
+
+      expect(link.text()).toBe(
+        'See what changed in each settings release (opens in new tab)'
+      )
+      expect(link.attr('href')).toBe(
+        'https://github.com/DEFRA/ai-platform-environments/releases'
+      )
+      expect(link.attr('target')).toBe('_blank')
+      expect(link.attr('rel')).toBe('noreferrer noopener')
+      expect(html.indexOf('id="settings"')).toBeLessThan(
+        html.indexOf('settings-releases-link')
+      )
+      expect(
+        $('a[href="https://github.com/DEFRA/ai-platform-infra/releases"]')
+          .length
+      ).toBe(1)
     })
 
     test('asks for the settings once, with nothing but the environment, when no choice has been made', async () => {
@@ -870,11 +902,9 @@ describe('#admin Platform deploy journey', () => {
     })
 
     test.each([
-      [
-        'not on main, or not a change the backend lists',
-        settingsSha('deadbee')
-      ],
-      ['not a commit ID', 'not-a-commit']
+      ['not a release the backend lists', 'v9.9.9'],
+      ['a commit ID: settings are releases, not commits', 'a'.repeat(40)],
+      ['not a tag', 'not-a-tag']
     ])(
       'asks for settings from the list when those chosen are %s, and goes nowhere',
       async (_name, settings) => {
@@ -894,23 +924,21 @@ describe('#admin Platform deploy journey', () => {
       }
     )
 
-    test('sends a commit ID to the backend to be listed, and never anything else (D14, D15)', async () => {
+    test('sends a release tag to the backend to be listed, and never anything else (D14, D15)', async () => {
       backend()
       fetchMock.mockClear()
 
+      await post(DEPLOY_URL, { release: 'v0.15.0', settings: 'v9.9.9' })
       await post(DEPLOY_URL, {
         release: 'v0.15.0',
-        settings: settingsSha('deadbee')
+        settings: 'NOT-A-TAG/../'
       })
       await post(DEPLOY_URL, {
         release: 'v0.15.0',
-        settings: 'NOT-A-COMMIT/../'
+        settings: 'a'.repeat(40)
       })
 
-      expect(settingsAsked()).toEqual([
-        `?include=${settingsSha('deadbee')}`,
-        ''
-      ])
+      expect(settingsAsked()).toEqual(['?include=v9.9.9', '', ''])
     })
 
     test('goes to the check page when only the settings change, and when only the release does', async () => {
@@ -962,11 +990,11 @@ describe('#admin Platform deploy journey', () => {
             settings: [
               platformSettings(NEWER_SETTINGS),
               platformSettings(CURRENT_SETTINGS, { current: true }),
-              platformSettings(settingsSha('6d0b7a5')),
+              platformSettings(OLDEST_SETTINGS),
               platformSettings(EARLIER_SETTINGS),
-              platformSettings(settingsSha('2c9e4f1')),
-              platformSettings(settingsSha('7f3a1b8')),
-              platformSettings(settingsSha('9e6c2d4'))
+              platformSettings('v0.0.3'),
+              platformSettings('v0.0.2'),
+              platformSettings('v0.0.1')
             ]
           })
       })
@@ -1054,8 +1082,8 @@ describe('#admin Platform deploy journey', () => {
       })
     })
 
-    describe('a chosen settings commit that newer commits push past the list (AC12, D14)', () => {
-      const OLD = settingsSha('2c9e4f1')
+    describe('a chosen settings release that newer releases push past the list (AC12, D14)', () => {
+      const OLD = 'v0.0.1'
 
       test('stays listed and chosen: it is sent as include on every read after the choice', async () => {
         backend({ [`GET ${SETTINGS_API}`]: listing([OLD]) })
@@ -1175,7 +1203,7 @@ describe('#admin Platform deploy journey', () => {
       expect(rows).toEqual([
         ['Environment', 'Infradev (Development)'],
         ['Release', 'v0.15.0, replacing v0.14.0 (current)'],
-        ['Settings', '3f2a9c1 (current), not changing']
+        ['Settings', 'v0.3.0 (current), not changing']
       ])
       expect($('.govuk-summary-list__actions a').attr('href')).toBe(DEPLOY_URL)
       expect(text($, '.govuk-summary-list__actions a')).toContain('Change')
@@ -1633,8 +1661,7 @@ describe('#admin Platform deploy journey', () => {
 
   describe('the settings on the check page (18, 21, 22, 23; AC13, AC14, Q2, Q6)', () => {
     const COMPARE = 'https://github.com/DEFRA/ai-platform-environments/compare'
-    const NEWER_ROW =
-      '2 December 2026, 8b1e4d2: Raise Infradev’s token quota for the gateway, replacing 3f2a9c1 (current)'
+    const NEWER_ROW = 'v0.4.0, replacing v0.3.0 (current)'
     const SETTINGS_NOTE =
       'This changes the settings Infradev’s platform runs with. Checks and a plan run first, and nothing changes in Infradev if they fail. The teams in Infradev are then applied again at the same release and settings. You can leave the page while it happens.'
     const BOTH_NOTE =
@@ -1656,7 +1683,7 @@ describe('#admin Platform deploy journey', () => {
       return get(url === DEPLOY_URL ? CHECK_URL : QA_CHECK_URL, jar)
     }
 
-    test('shows newer settings replacing the current ones, says deploying them applies the changes between them, and links to GitHub’s comparison from the older commit to the newer, asking for no reason (18)', async () => {
+    test('shows newer settings replacing the current ones, says deploying them applies the changes between them, and links to GitHub’s comparison from the earlier tag to the later, asking for no reason (18)', async () => {
       backend()
 
       const { response, $ } = await checkFor('v0.14.0', NEWER_SETTINGS)
@@ -1668,16 +1695,14 @@ describe('#admin Platform deploy journey', () => {
         ['Settings', NEWER_ROW]
       ])
       expect(text($, '[data-testid="settings-direction"]')).toBe(
-        '8b1e4d2 is newer than 3f2a9c1, Infradev’s current settings, so deploying it applies the changes between them.'
+        'v0.4.0 is newer than v0.3.0, Infradev’s current settings, so deploying it applies the changes between them.'
       )
       const link = $(`a[href^="${COMPARE}/"]`)
 
-      expect(link.attr('href')).toBe(
-        `${COMPARE}/${CURRENT_SETTINGS}...${NEWER_SETTINGS}`
-      )
+      expect(link.attr('href')).toBe(`${COMPARE}/v0.3.0...v0.4.0`)
       expect(link.attr('rel')).toBe('noreferrer noopener')
       expect(link.text()).toBe(
-        'View the changes in GitHub between 3f2a9c1 and 8b1e4d2'
+        'View the changes in GitHub between v0.3.0 and v0.4.0'
       )
       expect(text($, 'h2')).toContain('Now deploy the settings')
       expect(text($, '[data-testid="deploy-note"]')).toBe(SETTINGS_NOTE)
@@ -1685,24 +1710,45 @@ describe('#admin Platform deploy journey', () => {
       expect($('textarea').length).toBe(0)
     })
 
-    test('says deploying earlier settings undoes the changes between them, and links from the earlier commit to the current one (21)', async () => {
+    test('says deploying earlier settings undoes the changes between them, and links from the earlier tag to the current one (21)', async () => {
       backend()
 
       const { $ } = await checkFor('v0.14.0', EARLIER_SETTINGS)
 
       expect(rowsOf($)[2]).toEqual([
         'Settings',
-        '20 November 2026, a41c7e0: Set Infradev’s log retention to 30 days, replacing 3f2a9c1 (current)'
+        'v0.1.0, replacing v0.3.0 (current)'
       ])
       expect(text($, '[data-testid="settings-direction"]')).toBe(
-        'a41c7e0 is earlier than 3f2a9c1, Infradev’s current settings, so deploying it undoes the changes between them.'
+        'v0.1.0 is earlier than v0.3.0, Infradev’s current settings, so deploying it undoes the changes between them.'
       )
       expect($(`a[href^="${COMPARE}/"]`).attr('href')).toBe(
-        `${COMPARE}/${EARLIER_SETTINGS}...${CURRENT_SETTINGS}`
+        `${COMPARE}/v0.1.0...v0.3.0`
       )
       expect(text($, 'h2')).toContain('Now deploy the settings')
       expect($('textarea').length).toBe(0)
       expect($('[data-testid="deploy-warning"]').length).toBe(0)
+    })
+
+    test('tells newer from earlier by version, not by the place in the list, when the pin is v0.9.0 and the choice v0.10.0', async () => {
+      backend({
+        [`GET ${SETTINGS_API}`]: settingsRead({
+          pinned: { settings: 'v0.9.0', settingsSha: 'a'.repeat(40) },
+          settings: [
+            platformSettings('v0.9.0', { current: true }),
+            platformSettings('v0.10.0')
+          ]
+        })
+      })
+
+      const { $ } = await checkFor('v0.14.0', 'v0.10.0')
+
+      expect(text($, '[data-testid="settings-direction"]')).toBe(
+        'v0.10.0 is newer than v0.9.0, Infradev’s current settings, so deploying it applies the changes between them.'
+      )
+      expect($(`a[href^="${COMPARE}/"]`).attr('href')).toBe(
+        `${COMPARE}/v0.9.0...v0.10.0`
+      )
     })
 
     test('keeps one reason box, for the release, when an earlier release comes with newer settings (22)', async () => {
@@ -1735,7 +1781,7 @@ describe('#admin Platform deploy journey', () => {
 
       expect(rowsOf($)[2]).toEqual([
         'Settings',
-        '3f2a9c1 (current), not changing'
+        'v0.3.0 (current), not changing'
       ])
       expect($('[data-testid="settings-direction"]').length).toBe(0)
       expect($(`a[href^="${COMPARE}/"]`).length).toBe(0)
@@ -1750,10 +1796,7 @@ describe('#admin Platform deploy journey', () => {
         url: QA_DEPLOY_URL
       })
 
-      expect(rowsOf($)[2]).toEqual([
-        'Settings',
-        '2 December 2026, 8b1e4d2: Raise Infradev’s token quota for the gateway'
-      ])
+      expect(rowsOf($)[2]).toEqual(['Settings', 'v0.4.0'])
       expect($('[data-testid="settings-direction"]').length).toBe(0)
       expect($(`a[href^="${COMPARE}/"]`).length).toBe(0)
       expect(text($, 'h2')).toContain('Now deploy the release and settings')
@@ -1799,16 +1842,15 @@ describe('#admin Platform deploy journey', () => {
     })
 
     describe('when the settings change between the check page and Deploy (23, R1-3, Q6)', () => {
-      const MERGED = settingsSha('c0e5d13')
+      const MERGED = 'v0.5.0'
 
-      // A settings merge pinned c0e5d13 after the check page was shown.
+      // A settings release pinned v0.5.0 after the check page was shown.
       const afterMerge = settingsRead({
-        pinned: { settings: MERGED },
-        runs: { settings: MERGED },
+        pinned: { settings: MERGED, settingsSha: 'b'.repeat(40) },
+        runs: { settings: MERGED, settingsSha: 'b'.repeat(40) },
         settings: [
           platformSettings(MERGED, {
-            committedAt: '2026-12-03T09:00:00.000Z',
-            title: 'Allow a second model region in Infradev',
+            publishedAt: '2026-12-03T09:00:00.000Z',
             current: true,
             runs: true
           }),
@@ -1852,10 +1894,10 @@ describe('#admin Platform deploy journey', () => {
           'The deployment details changed since you checked. Check the answers shown now, then deploy.'
         )
         expect(text(sent.$, '[data-testid="settings-direction"]')).toBe(
-          '8b1e4d2 is earlier than c0e5d13, Infradev’s current settings, so deploying it undoes the changes between them.'
+          'v0.4.0 is earlier than v0.5.0, Infradev’s current settings, so deploying it undoes the changes between them.'
         )
         expect(text(sent.$, '.govuk-summary-list')).toContain(
-          'replacing c0e5d13 (current)'
+          'replacing v0.5.0 (current)'
         )
         expect(calls).toHaveLength(0)
       })
@@ -1884,11 +1926,11 @@ describe('#admin Platform deploy journey', () => {
       test('shows it again when the pin’s settings moved to others that the choice is still newer than', async () => {
         const { calls, sent } = await mergedBetweenShownAndConfirmed(
           settingsRead({
-            pinned: { settings: settingsSha('1b8d5f3') },
+            pinned: { settings: 'v0.2.5', settingsSha: 'c'.repeat(40) },
             settings: [
               platformSettings(NEWER_SETTINGS),
               platformSettings(CURRENT_SETTINGS),
-              platformSettings(settingsSha('1b8d5f3'), { current: true })
+              platformSettings('v0.2.5', { current: true })
             ]
           })
         )
@@ -2347,7 +2389,7 @@ describe('#admin Platform deploy journey', () => {
       expect(next.response.headers.location).toBe(DEPLOY_URL)
     })
 
-    test('asks for settings from the list when the backend finds they are not a change on main (settings-not-found), on the settings, clearing the choice', async () => {
+    test('asks for settings from the list when the backend finds they are not a published settings release (settings-not-found), on the settings, clearing the choice', async () => {
       const { response, $, jar } = await refused(
         refusal(404, 'settings-not-found'),
         { settings: NEWER_SETTINGS }
@@ -2355,11 +2397,11 @@ describe('#admin Platform deploy journey', () => {
 
       expect(response.statusCode).toBe(statusCodes.badRequest)
       expect(text($, '.govuk-error-summary')).toContain(
-        '8b1e4d2 is not a change on main of ai-platform-environments. Choose settings from the list'
+        'v0.4.0 is not a published settings release. Choose settings from the list'
       )
       expect($('.govuk-error-summary a').attr('href')).toBe('#settings')
       expect(text($, '#settings-error')).toBe(
-        'Error: 8b1e4d2 is not a change on main of ai-platform-environments. Choose settings from the list'
+        'Error: v0.4.0 is not a published settings release. Choose settings from the list'
       )
 
       mergeCookies(jar, response)

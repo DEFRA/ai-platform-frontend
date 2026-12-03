@@ -284,7 +284,11 @@ function deployedWith(extra, overrides = {}) {
 }
 
 const REPLACED = {
-  applied: { release: 'v0.16.0', settings: 'a'.repeat(40) },
+  applied: {
+    release: 'v0.16.0',
+    settings: 'v0.3.0',
+    settingsSha: 'a'.repeat(40)
+  },
   replaced: true
 }
 
@@ -327,7 +331,11 @@ describe('buildOperationPage: deployed, but replaced before it was applied (Repl
   test('is not claimed when the pin at the applied commit names the release asked for', () => {
     const page = build(
       deployedWith({
-        applied: { release: 'v0.15.0', settings: 'a'.repeat(40) },
+        applied: {
+          release: 'v0.15.0',
+          settings: 'v0.3.0',
+          settingsSha: 'a'.repeat(40)
+        },
         replaced: false
       })
     )
@@ -393,7 +401,8 @@ describe('buildOperationPage: deployed, but the pin at the applied commit could 
 })
 
 describe('buildOperationPage: when the settings change (06, 07, 14, 15 from P7b)', () => {
-  // The backend gives the settings of a pin as a commit ID, never a title.
+  // The backend gives the settings of a pin as a release tag, and the commit
+  // beside it, never a title.
   const NEWER = NEWER_SETTINGS
   const CURRENT = CURRENT_SETTINGS
   // Settings alone: the release is the one the pin already named.
@@ -401,16 +410,17 @@ describe('buildOperationPage: when the settings change (06, 07, 14, 15 from P7b)
     release: 'v0.14.0',
     previousRelease: 'v0.14.0',
     settings: NEWER,
+    settingsSha: 'b'.repeat(40),
     previousSettings: CURRENT
   }
   const BOTH = { ...SETTINGS_ONLY, release: 'v0.15.0' }
 
   test.each([
-    ['settings alone', SETTINGS_ONLY, 'Deploying settings 8b1e4d2 to Infradev'],
+    ['settings alone', SETTINGS_ONLY, 'Deploying settings v0.4.0 to Infradev'],
     [
       'the release and settings',
       BOTH,
-      'Deploying v0.15.0 and settings 8b1e4d2 to Infradev'
+      'Deploying v0.15.0 and settings v0.4.0 to Infradev'
     ]
   ])(
     'is headed with what it changes: %s (06, 14)',
@@ -422,21 +432,44 @@ describe('buildOperationPage: when the settings change (06, 07, 14, 15 from P7b)
     }
   )
 
-  test('is a Deployed panel naming the settings, with a capital letter, and the Settings and Previous settings rows, each by short ID (07, AC16)', () => {
+  test('is a Deployed panel naming the settings, with a capital letter, and the Settings and Previous settings rows, each by tag with no commit (07, AC16)', () => {
     const page = build(deployedOperation({ platform: SETTINGS_ONLY }))
 
     expect(page).toMatchObject({
       result: 'deployed',
-      heading: 'Settings 8b1e4d2 deployed to Infradev',
-      pageTitle: 'Settings 8b1e4d2 deployed to Infradev - Admin',
-      panelTitle: 'Settings 8b1e4d2 deployed',
+      heading: 'Settings v0.4.0 deployed to Infradev',
+      pageTitle: 'Settings v0.4.0 deployed to Infradev - Admin',
+      panelTitle: 'Settings v0.4.0 deployed',
       panelText: 'to Infradev'
     })
     expect(page.rows.slice(0, 4)).toEqual([
       { key: 'Release', value: 'v0.14.0' },
       { key: 'Previous release', value: 'v0.14.0' },
-      { key: 'Settings', value: '8b1e4d2' },
-      { key: 'Previous settings', value: '3f2a9c1' }
+      { key: 'Settings', value: 'v0.4.0' },
+      { key: 'Previous settings', value: 'v0.3.0' }
+    ])
+    expect(JSON.stringify(page)).not.toContain('b'.repeat(40))
+  })
+
+  test('shows a tag longer than seven characters in full in the Settings rows (the old short ID cut it)', () => {
+    const page = build(
+      deployedOperation({
+        platform: {
+          release: 'v0.14.0',
+          previousRelease: 'v0.14.0',
+          order: 'in-order',
+          reason: null,
+          settings: 'v0.12.10',
+          settingsSha: 'b'.repeat(40),
+          previousSettings: 'v0.12.9'
+        }
+      })
+    )
+
+    expect(page.heading).toBe('Settings v0.12.10 deployed to Infradev')
+    expect(page.rows.slice(2, 4)).toEqual([
+      { key: 'Settings', value: 'v0.12.10' },
+      { key: 'Previous settings', value: 'v0.12.9' }
     ])
   })
 
@@ -444,9 +477,9 @@ describe('buildOperationPage: when the settings change (06, 07, 14, 15 from P7b)
     const page = build(deployedOperation({ platform: BOTH }))
 
     expect(page.heading).toBe(
-      'v0.15.0 and settings 8b1e4d2 deployed to Infradev'
+      'v0.15.0 and settings v0.4.0 deployed to Infradev'
     )
-    expect(page.panelTitle).toBe('v0.15.0 and settings 8b1e4d2 deployed')
+    expect(page.panelTitle).toBe('v0.15.0 and settings v0.4.0 deployed')
   })
 
   test('leaves out Previous settings when the pin it replaced named none, and gives no advice to deploy them (P7a decision 1a, R1-12)', () => {
@@ -513,7 +546,8 @@ describe('buildOperationPage: when the settings change (06, 07, 14, 15 from P7b)
           ...SETTINGS_ONLY,
           applied: {
             release: 'v0.14.0',
-            settings: 'c0e5d13'.padEnd(40, '0')
+            settings: 'v0.5.0',
+            settingsSha: 'c'.repeat(40)
           },
           replaced: true
         }
@@ -522,9 +556,9 @@ describe('buildOperationPage: when the settings change (06, 07, 14, 15 from P7b)
 
     expect(page).toMatchObject({
       result: 'replaced',
-      heading: 'Settings 8b1e4d2 was replaced before it was deployed',
-      pageTitle: 'Settings 8b1e4d2 was replaced before it was deployed - Admin',
-      lead: 'A later change to Infradev’s pin was applied instead, so Infradev runs v0.14.0 with settings c0e5d13 now. Choose a release and settings to deploy settings 8b1e4d2 again.'
+      heading: 'Settings v0.4.0 was replaced before it was deployed',
+      pageTitle: 'Settings v0.4.0 was replaced before it was deployed - Admin',
+      lead: 'A later change to Infradev’s pin was applied instead, so Infradev runs v0.14.0 with settings v0.5.0 now. Choose a release and settings to deploy settings v0.4.0 again.'
     })
     expect(page).not.toHaveProperty('panelTitle')
   })
@@ -534,14 +568,14 @@ describe('buildOperationPage: when the settings change (06, 07, 14, 15 from P7b)
       deployedOperation({
         platform: {
           ...BOTH,
-          applied: { release: 'v0.16.0', settings: null },
+          applied: { release: 'v0.16.0', settings: null, settingsSha: null },
           replaced: true
         }
       })
     )
 
     expect(page.lead).toBe(
-      'A later change to Infradev’s pin was applied instead, so Infradev runs v0.16.0 now. Choose a release and settings to deploy v0.15.0 and settings 8b1e4d2 again.'
+      'A later change to Infradev’s pin was applied instead, so Infradev runs v0.16.0 now. Choose a release and settings to deploy v0.15.0 and settings v0.4.0 again.'
     )
   })
 
@@ -554,7 +588,7 @@ describe('buildOperationPage: when the settings change (06, 07, 14, 15 from P7b)
 
     expect(page).toMatchObject({
       result: 'unchecked',
-      heading: 'Deployment of settings 8b1e4d2 to Infradev',
+      heading: 'Deployment of settings v0.4.0 to Infradev',
       lead: 'We could not check which release and settings Infradev applied. Its card on the Platform deployments tab shows the release and settings it runs.'
     })
     expect(page).not.toHaveProperty('panelTitle')
@@ -565,7 +599,7 @@ describe('buildOperationPage: when the settings change (06, 07, 14, 15 from P7b)
       failed('checks-failed', { platform: { ...SETTINGS_ONLY, reason: null } })
     )
 
-    expect(page.heading).toBe('Settings 8b1e4d2 was not deployed to Infradev')
+    expect(page.heading).toBe('Settings v0.4.0 was not deployed to Infradev')
     expect(page.lead).toBe('Nothing changed in Infradev.')
 
     const apply = build(
@@ -573,7 +607,7 @@ describe('buildOperationPage: when the settings change (06, 07, 14, 15 from P7b)
     )
 
     expect(apply.lead).toContain(
-      'Infradev may now be partly on v0.15.0 and settings 8b1e4d2.'
+      'Infradev may now be partly on v0.15.0 and settings v0.4.0.'
     )
   })
 })

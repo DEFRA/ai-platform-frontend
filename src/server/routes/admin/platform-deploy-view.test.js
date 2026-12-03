@@ -4,7 +4,9 @@ import {
   NEWER_SETTINGS,
   platformRelease,
   platformSettings,
+  qaSettingsRead,
   releasesRead,
+  settingsReleaseSha,
   settingsRead
 } from '#/test-helpers/platform-helpers.js'
 import {
@@ -13,7 +15,7 @@ import {
   environmentOf,
   reasonNeeded,
   selectContext,
-  settingsNotOnMainText
+  settingsNotFoundText
 } from './platform-deploy-view.js'
 
 const env = environmentOf('infradev')
@@ -29,7 +31,7 @@ function checkFor({
     releases,
     settings: list,
     entry: releases.releases.find(({ tag }) => tag === release),
-    settingsEntry: list.settings.find(({ sha }) => sha === settings),
+    settingsEntry: list.settings.find(({ tag }) => tag === settings),
     key: 'key-1'
   })
 }
@@ -65,7 +67,10 @@ describe('#platform deploy view', () => {
 
     test('changes with the settings the pin names, though the choice is the same', () => {
       const merged = settingsRead({
-        pinned: { settings: EARLIER_SETTINGS },
+        pinned: {
+          settings: EARLIER_SETTINGS,
+          settingsSha: settingsReleaseSha(EARLIER_SETTINGS)
+        },
         settings: [
           platformSettings(NEWER_SETTINGS),
           platformSettings(CURRENT_SETTINGS),
@@ -78,17 +83,39 @@ describe('#platform deploy view', () => {
       )
     })
 
-    test('changes with the words saying whether the settings apply or undo changes, though the settings do not', () => {
-      // Same two commits chosen and current, listed the other way round.
+    test('changes with the words saying whether the settings apply or undo changes, though the choice does not', () => {
+      // The same release chosen over two pins: v0.4.0 is newer than v0.3.0 and
+      // earlier than v0.5.0.
+      const pinnedAt = (tag) =>
+        settingsRead({
+          pinned: { settings: tag, settingsSha: settingsReleaseSha(tag) },
+          settings: [
+            platformSettings(NEWER_SETTINGS),
+            platformSettings(tag, { current: true })
+          ]
+        })
+
+      expect(
+        shown({ settings: NEWER_SETTINGS, list: pinnedAt(CURRENT_SETTINGS) })
+      ).not.toBe(shown({ settings: NEWER_SETTINGS, list: pinnedAt('v0.5.0') }))
+    })
+
+    test('does not change with the place of the settings in the list: newer or earlier is by version', () => {
       const [newer, current] = [
         platformSettings(NEWER_SETTINGS),
         platformSettings(CURRENT_SETTINGS, { current: true })
       ]
-      const newerFirst = settingsRead({ settings: [newer, current] })
-      const currentFirst = settingsRead({ settings: [current, newer] })
 
-      expect(shown({ settings: NEWER_SETTINGS, list: newerFirst })).not.toBe(
-        shown({ settings: NEWER_SETTINGS, list: currentFirst })
+      expect(
+        shown({
+          settings: NEWER_SETTINGS,
+          list: settingsRead({ settings: [newer, current] })
+        })
+      ).toBe(
+        shown({
+          settings: NEWER_SETTINGS,
+          list: settingsRead({ settings: [current, newer] })
+        })
       )
     })
 
@@ -112,31 +139,90 @@ describe('#platform deploy view', () => {
       const page = checkFor({ release: 'v0.15.0' })
 
       expect(page.settingsChange).toBeNull()
-      expect(page.settingsValue).toBe('3f2a9c1 (current), not changing')
+      expect(page.settingsValue).toBe('v0.3.0 (current), not changing')
     })
 
-    test('give no direction when the pin’s settings are not in the list', () => {
+    test('say a change replaces the pin’s settings, naming the tags', () => {
+      expect(checkFor({ settings: NEWER_SETTINGS }).settingsValue).toBe(
+        'v0.4.0, replacing v0.3.0 (current)'
+      )
+    })
+
+    test('say newer or earlier by version against the pin’s settings, though the list is not in version order', () => {
+      const scrambled = settingsRead({
+        settings: [
+          platformSettings(EARLIER_SETTINGS),
+          platformSettings(CURRENT_SETTINGS, { current: true }),
+          platformSettings(NEWER_SETTINGS)
+        ]
+      })
+
+      expect(
+        checkFor({ settings: NEWER_SETTINGS, list: scrambled }).settingsChange
+          .text
+      ).toBe(
+        'v0.4.0 is newer than v0.3.0, Infradev’s current settings, so deploying it applies the changes between them.'
+      )
+      expect(
+        checkFor({ settings: EARLIER_SETTINGS, list: scrambled }).settingsChange
+          .text
+      ).toBe(
+        'v0.1.0 is earlier than v0.3.0, Infradev’s current settings, so deploying it undoes the changes between them.'
+      )
+    })
+
+    test('say newer for v0.10.0 over v0.9.0, where text order says earlier', () => {
+      const list = settingsRead({
+        pinned: {
+          settings: 'v0.9.0',
+          settingsSha: settingsReleaseSha('v0.9.0')
+        },
+        settings: [
+          platformSettings('v0.10.0'),
+          platformSettings('v0.9.0', { current: true })
+        ]
+      })
+
+      expect(
+        checkFor({ settings: 'v0.10.0', list }).settingsChange.text
+      ).toMatch(/^v0\.10\.0 is newer than v0\.9\.0,/)
+    })
+
+    test('give the direction from the tags when the pin’s settings are not in the list', () => {
+      const page = checkFor({
+        settings: NEWER_SETTINGS,
+        list: settingsRead({ settings: [platformSettings(NEWER_SETTINGS)] })
+      })
+
+      expect(page.settingsChange.text).toMatch(
+        /^v0\.4\.0 is newer than v0\.3\.0/
+      )
+    })
+
+    test('give no direction when the pin names no settings', () => {
       const page = checkFor({
         settings: NEWER_SETTINGS,
         list: settingsRead({
-          pinned: { settings: CURRENT_SETTINGS },
+          pinned: { settings: null, settingsSha: null },
           settings: [platformSettings(NEWER_SETTINGS)]
         })
       })
 
       expect(page.settingsChange).toBeNull()
+      expect(page.settingsValue).toBe('v0.4.0')
     })
 
-    test('compare from the older commit to the newer, whichever is chosen', () => {
+    test('compare from the earlier tag to the later, whichever is chosen', () => {
       const newer = checkFor({ settings: NEWER_SETTINGS }).settingsChange
       const earlier = checkFor({ settings: EARLIER_SETTINGS }).settingsChange
 
-      expect(newer.compareUrl).toMatch(
-        new RegExp(`/compare/${CURRENT_SETTINGS}\\.\\.\\.${NEWER_SETTINGS}$`)
+      expect(newer.compareUrl).toBe(
+        'https://github.com/DEFRA/ai-platform-environments/compare/v0.3.0...v0.4.0'
       )
-      expect(earlier.compareUrl).toMatch(
-        new RegExp(`/compare/${EARLIER_SETTINGS}\\.\\.\\.${CURRENT_SETTINGS}$`)
+      expect(earlier.compareUrl).toBe(
+        'https://github.com/DEFRA/ai-platform-environments/compare/v0.1.0...v0.3.0'
       )
+      expect(newer.compareText).toBe('between v0.3.0 and v0.4.0')
     })
   })
 
@@ -175,20 +261,114 @@ describe('#platform deploy view', () => {
       ).toBe(CURRENT_SETTINGS)
       expect(
         currentSettings(
-          settingsRead({ pinned: { settings: null }, settings: [] })
+          settingsRead({
+            pinned: { settings: null, settingsSha: null },
+            settings: []
+          })
         )
       ).toBeNull()
       expect(currentSettings({ settings: [] })).toBeNull()
     })
   })
 
-  test('names settings the backend does not find by their short ID', () => {
-    expect(settingsNotOnMainText(NEWER_SETTINGS)).toBe(
-      '8b1e4d2 is not a change on main of ai-platform-environments. Choose settings from the list'
+  test('names settings the backend does not find by their tag', () => {
+    expect(settingsNotFoundText(NEWER_SETTINGS)).toBe(
+      'v0.4.0 is not a published settings release. Choose settings from the list'
     )
   })
 
   describe('selectContext', () => {
+    const options = (settings, selected) =>
+      selectContext({ env, releases: releasesRead(), settings, selected })
+        .settingsItems
+
+    test('lists settings as releases, "{tag}, released {date}", the pin’s marked current and chosen', () => {
+      expect(options(settingsRead())).toEqual([
+        {
+          value: 'v0.4.0',
+          text: 'v0.4.0, released 2 December 2026',
+          selected: false
+        },
+        {
+          value: 'v0.3.0',
+          text: 'v0.3.0, released 26 November 2026 (current)',
+          selected: true
+        },
+        {
+          value: 'v0.2.0',
+          text: 'v0.2.0, released 24 November 2026',
+          selected: false
+        },
+        {
+          value: 'v0.1.0',
+          text: 'v0.1.0, released 20 November 2026',
+          selected: false
+        }
+      ])
+    })
+
+    test('lists them by version, newest first, whatever order the backend gave', () => {
+      const scrambled = settingsRead({
+        settings: [
+          platformSettings(EARLIER_SETTINGS),
+          platformSettings(NEWER_SETTINGS),
+          platformSettings(CURRENT_SETTINGS, { current: true })
+        ]
+      })
+
+      expect(options(scrambled).map(({ value }) => value)).toEqual([
+        'v0.4.0',
+        'v0.3.0',
+        'v0.1.0'
+      ])
+    })
+
+    test('starts on the settings chosen when there is a choice', () => {
+      expect(
+        options(settingsRead(), { settings: NEWER_SETTINGS })
+          .filter(({ selected }) => selected)
+          .map(({ value }) => value)
+      ).toEqual(['v0.4.0'])
+    })
+
+    test('starts on "Choose settings" when the pin names none', () => {
+      const items = options(qaSettingsRead())
+
+      expect(items[0]).toEqual({
+        value: '',
+        text: 'Choose settings',
+        selected: true
+      })
+      expect(items.slice(1).map(({ text }) => text)).toEqual([
+        'v0.4.0, released 2 December 2026',
+        'v0.3.0, released 26 November 2026'
+      ])
+    })
+
+    test('says what the settings are: releases of the environment’s settings in ai-platform-environments', () => {
+      expect(
+        selectContext({
+          env,
+          releases: releasesRead(),
+          settings: settingsRead()
+        }).settingsHint
+      ).toBe(
+        'Releases of Infradev’s settings in ai-platform-environments, newest first, 6 at a time.'
+      )
+    })
+
+    test('names the settings the environment runs by their tag in the introduction', () => {
+      expect(
+        selectContext({
+          env,
+          releases: releasesRead(),
+          settings: settingsRead()
+        }).intro
+      ).toBe(
+        'Infradev runs v0.14.0 with settings v0.3.0. Choose a release, settings or both.'
+      )
+    })
+
     test('leaves out Show more settings at the most the backend lists, and when there are no more', () => {
       const releases = releasesRead()
 
