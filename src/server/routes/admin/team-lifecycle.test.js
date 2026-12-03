@@ -442,7 +442,7 @@ describe('#admin disable and enable a team', () => {
         'the team can still deploy models and create credentials'
       )
       expect(text($('[data-testid="credentials-note"]'))).toContain(
-        'disable its credentials on the Deployments tab'
+        'disable its credentials on the Team deployments tab'
       )
     })
 

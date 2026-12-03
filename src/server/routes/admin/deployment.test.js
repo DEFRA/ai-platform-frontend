@@ -191,7 +191,7 @@ describe('#admin deployment detail', () => {
       ).toEqual([
         'Home',
         'Admin',
-        'Deployments',
+        'Team deployments',
         'Development',
         'Flood Risk Team'
       ])
@@ -206,7 +206,7 @@ describe('#admin deployment detail', () => {
         '/admin/deployments?environment=infradev'
       ])
       expect($('[aria-label="Admin"] [aria-current="page"]').text()).toBe(
-        'Deployments'
+        'Team deployments'
       )
     })
 

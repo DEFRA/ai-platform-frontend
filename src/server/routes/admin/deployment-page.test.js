@@ -10,7 +10,7 @@ describe('#deploymentBreadcrumbs', () => {
     expect(deploymentBreadcrumbs(deployment)).toEqual([
       { text: 'Home', href: '/' },
       { text: 'Admin', href: '/admin/teams' },
-      { text: 'Deployments', href: '/admin/deployments' },
+      { text: 'Team deployments', href: '/admin/deployments' },
       {
         text: 'Development',
         href: '/admin/deployments?environment=infradev'

@@ -7,6 +7,7 @@ import {
   environmentFromName,
   environmentName,
   environmentPageUrl,
+  environmentPlaces,
   environmentRegistryName,
   environmentSetUpUrl,
   researchEnvironment,
@@ -77,6 +78,19 @@ describe('environment-names', () => {
         false,
         false,
         false
+      ])
+    })
+  })
+
+  describe('environmentPlaces', () => {
+    test('lists each place in order with every code that can fill it and the code the teams use for it', () => {
+      config.set('teamEnvironments', ['infradev', 'qa'])
+
+      expect(environmentPlaces()).toEqual([
+        { codes: ['dev', 'infradev'], environment: 'infradev' },
+        { codes: ['qa'], environment: 'qa' },
+        { codes: ['preprod'], environment: 'preprod' },
+        { codes: ['prod'], environment: 'prod' }
       ])
     })
   })

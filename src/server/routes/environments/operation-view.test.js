@@ -1,7 +1,9 @@
 import {
+  askedByText,
   buildOperationItem,
   buildOperationSteps,
-  describeChange
+  describeChange,
+  stepPosition
 } from './operation-view.js'
 
 const modelNames = { 'gpt-4o': 'GPT-4o', 'gpt-4-1-mini': 'GPT-4.1 mini' }
@@ -399,5 +401,38 @@ describe('buildOperationItem', () => {
         { modelNames }
       ).stepText
     ).toBeNull()
+  })
+})
+
+describe('askedByText', () => {
+  test('says who asked and the time, with an address masked', () => {
+    expect(askedByText('Jo Bloggs', '2026-11-26T11:24:00.000Z')).toBe(
+      'Asked for by Jo Bloggs at 11:24'
+    )
+    expect(askedByText('jo.bloggs@defra.gov.uk', null)).not.toContain(
+      'jo.bloggs'
+    )
+  })
+
+  test('leaves out what it is not given', () => {
+    expect(askedByText(null, null)).toBe('Asked for')
+    expect(askedByText(undefined, '2026-11-26T11:24:00.000Z')).toBe(
+      'Asked for at 11:24'
+    )
+  })
+})
+
+describe('stepPosition', () => {
+  test('says which step is in progress, of how many', () => {
+    expect(
+      stepPosition(steps(['done', 'done', 'current', 'todo', 'todo']))
+    ).toBe('Step 3 of 5')
+  })
+
+  test('is null when no step is in progress', () => {
+    expect(stepPosition(steps(['done', 'todo', 'todo', 'todo', 'todo']))).toBe(
+      null
+    )
+    expect(stepPosition()).toBeNull()
   })
 })

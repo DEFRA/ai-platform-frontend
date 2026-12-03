@@ -31,6 +31,7 @@ const ACTION_LABELS = {
   'admin.federation.remove': 'Removed a team’s federated application',
   'admin.operation.retry': 'Retried a team’s change',
   'admin.operation.reconcile': 'Reconciled a team’s change',
+  'admin.platform.deploy': 'Deployed a platform release',
   'admin.team.disable': 'Disabled a team',
   'admin.team.enable': 'Enabled a team',
   'access.denied': 'Access refused'

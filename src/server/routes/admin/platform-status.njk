@@ -1,0 +1,88 @@
+{#
+  The Platform tab's status: a card for each environment, the deployments in
+  progress and the recent ones. Shown by the page and, on its own, by
+  `?fragment=status`; the page wraps it in the polite live region the script
+  swaps it into. `data-in-progress` is read by the script: when it is "false"
+  the script stops. Without script, "Check progress" loads the page again.
+  Cards are plain: they do not open and close, and each keeps the green rule.
+#}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/tag/macro.njk" import govukTag %}
+{% from "step-list/macro.njk" import appStepList %}
+{% from "section-card/macro.njk" import appSectionCard %}
+
+<div data-in-progress="{{ 'true' if inProgress else 'false' }}" data-testid="platform-status">
+  <h2 class="govuk-heading-l">Environments</h2>
+  <p class="govuk-body">In the order a release moves through them. Each is built from the same release and its own settings.</p>
+
+  <div class="app-card-grid" data-testid="environment-cards">
+    {% for card in cards %}
+      <div class="govuk-summary-card app-environment-card{{ ' app-environment-card--unavailable' if not card.available }}" data-testid="environment-card-{{ card.code }}">
+        <div class="govuk-summary-card__title-wrapper app-environment-card__title-wrapper">
+          <h3 class="govuk-summary-card__title app-environment-card__title">{{ card.name }} <span class="app-environment-card__subtitle">{{ card.displayName }}</span></h3>
+        </div>
+        <div class="app-environment-card__status app-environment-card__status--{{ card.tag.tagClass | replace('govuk-tag--', '') }}">
+          {{ govukTag({ text: card.tag.text, classes: card.tag.tagClass, attributes: { "data-testid": "card-tag" } }) }}
+        </div>
+        <div class="govuk-summary-card__content app-environment-card__content">
+          {% if not card.available %}
+            <p class="govuk-body" data-testid="card-message">{{ card.message }}</p>
+          {% else %}
+            <dl class="govuk-summary-list app-summary-list--table">
+              {% for row in card.rows %}
+                <div class="govuk-summary-list__row govuk-summary-list__row--no-actions">
+                  <dt class="govuk-summary-list__key">{{ row.key }}</dt>
+                  <dd class="govuk-summary-list__value">
+                    {{ row.value }}
+                    {% if row.deployed %}
+                      <span class="govuk-hint govuk-!-margin-bottom-0 govuk-!-display-block" data-testid="deployed-when">{{ row.deployed }}</span>
+                    {% endif %}
+                  </dd>
+                </div>
+              {% endfor %}
+            </dl>
+
+            {% if card.note %}
+              <p class="govuk-body govuk-hint" data-testid="deploy-note">{{ card.note }}</p>
+            {% endif %}
+
+            <div class="govuk-!-margin-top-4 govuk-!-text-align-centre">
+              {{ govukButton({
+                html: 'Deploy<span class="govuk-visually-hidden"> to ' + card.name + '</span>',
+                href: none if card.deployLocked else card.deployUrl,
+                disabled: card.deployLocked,
+                classes: "govuk-!-margin-bottom-0",
+                attributes: { "data-testid": "deploy" }
+              }) }}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if changes.length %}
+    {% call appSectionCard({ title: "Changes in progress", attributes: { "data-testid": "section-changes" } }) %}
+      {% for change in changes %}
+        <div class="app-operation" data-testid="change-in-progress">
+          <h3 class="govuk-heading-m govuk-!-margin-bottom-2">{{ change.heading }}</h3>
+          <p class="govuk-body govuk-!-margin-bottom-1" data-testid="asked-by">{{ change.askedBy }}</p>
+          {% if change.stepText %}
+            <p class="govuk-body govuk-hint">{{ change.stepText }}.</p>
+          {% endif %}
+          {% if change.steps.length %}
+            {{ appStepList({ items: change.steps }) }}
+          {% endif %}
+          {% if change.href %}
+          <p class="govuk-body"><a class="govuk-link" href="{{ change.href }}" data-testid="see-progress">See progress<span class="govuk-visually-hidden"> of {{ change.heading }}</span></a></p>
+          {% endif %}
+        </div>
+      {% endfor %}
+      <p class="govuk-body"><a class="govuk-link" href="{{ pageUrl }}" data-testid="check-progress">Check progress</a></p>
+    {% endcall %}
+  {% endif %}
+
+  {% include "environments/partials/recent.njk" %}
+
+  <p class="govuk-body govuk-!-margin-top-4"><a class="govuk-link" href="/admin/audit?action=admin.platform.deploy">See every platform deployment in the audit log</a></p>
+</div>

@@ -83,6 +83,16 @@ describe('#actionLabel', () => {
     ).toEqual(['Disabled a team’s credentials', 'Enabled a team’s credentials'])
   })
 
+  test('Should say a platform deployment, and offer it to the Action filter', () => {
+    expect(actionLabel({ action: 'admin.platform.deploy', code: null })).toBe(
+      'Deployed a platform release'
+    )
+    expect(
+      ACTION_OPTIONS.find(({ value }) => value === 'admin.platform.deploy')
+        ?.text
+    ).toBe('Deployed a platform release')
+  })
+
   test('Should show the removed whole-environment revoke as its code, as for any action with no label', () => {
     expect(actionLabel({ action: 'admin.credentials.revoke' })).toBe(
       'admin.credentials.revoke'

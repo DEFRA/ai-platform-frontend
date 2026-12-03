@@ -12,6 +12,9 @@ import {
   getPendingLimits,
   setPendingLimits,
   clearPendingLimits,
+  getPendingPlatformDeploy,
+  setPendingPlatformDeploy,
+  clearPendingPlatformDeploy,
   getEnvironmentsTeam,
   setEnvironmentsTeam,
   getPendingClientSecret,
@@ -65,6 +68,28 @@ describe('#session helpers', () => {
 
     clearPendingLimits(request)
     expect(getPendingLimits(request)).toBeUndefined()
+  })
+
+  test('keeps the platform release a person has chosen, apart from the limits, until it is cleared', () => {
+    const request = mockRequest()
+
+    expect(getPendingPlatformDeploy(request)).toBeUndefined()
+
+    setPendingLimits(request, { key: 'limits' })
+    setPendingPlatformDeploy(request, {
+      environment: 'infradev',
+      release: 'v0.15.0',
+      key: 'k'
+    })
+    expect(getPendingPlatformDeploy(request)).toEqual({
+      environment: 'infradev',
+      release: 'v0.15.0',
+      key: 'k'
+    })
+
+    clearPendingPlatformDeploy(request)
+    expect(getPendingPlatformDeploy(request)).toBeUndefined()
+    expect(getPendingLimits(request)).toEqual({ key: 'limits' })
   })
 
   test('keeps the client secret an admin has just added, in a slot of its own, until it is shown', () => {

@@ -144,9 +144,9 @@ describe('#admin deployments list', () => {
 
       expect(statusCode).toBe(statusCodes.ok)
       expect(adminCalls()).toEqual([LIST])
-      expect($('title').text()).toContain('Deployments - Admin')
+      expect($('title').text()).toContain('Team deployments - Admin')
       expect($('title').text()).not.toContain('Error:')
-      expect($('h1').text()).toBe('Deployments')
+      expect($('h1').text()).toBe('Team deployments')
       expect($('[data-testid="app-heading-caption"]').text()).toBe('Admin')
       expect(
         $('[aria-label="Admin"] a')
@@ -154,18 +154,19 @@ describe('#admin deployments list', () => {
           .get()
       ).toEqual([
         'Teams /admin/teams',
-        'Deployments /admin/deployments',
+        'Team deployments /admin/deployments',
+        'Platform deployments /admin/platform',
         'Usage /admin/usage',
         'Audit log /admin/audit'
       ])
       expect($('[aria-label="Admin"] [aria-current="page"]').text()).toBe(
-        'Deployments'
+        'Team deployments'
       )
       expect(
         $('.govuk-breadcrumbs__list-item')
           .map((_, item) => $(item).text().trim())
           .get()
-      ).toEqual(['Home', 'Admin', 'Deployments'])
+      ).toEqual(['Home', 'Admin', 'Team deployments'])
     })
 
     test('has a link for each environment the backend lists, the one shown marked current', async () => {
@@ -495,7 +496,7 @@ describe('#admin deployments list', () => {
         const $ = load(result)
 
         expect(statusCode).toBe(statusCodes.badRequest)
-        expect($('title').text()).toContain('Error: Deployments - Admin')
+        expect($('title').text()).toContain('Error: Team deployments - Admin')
         expect($('.govuk-error-summary__title').text().trim()).toBe(
           'There is a problem'
         )
@@ -553,7 +554,7 @@ describe('#admin deployments list', () => {
         'The filters could not be used. Clear the filters and try again'
       )
       expect($($('.govuk-error-summary a').attr('href'))).toHaveLength(1)
-      expect($('title').text()).toContain('Error: Deployments - Admin')
+      expect($('title').text()).toContain('Error: Team deployments - Admin')
     })
   })
 

@@ -1,0 +1,86 @@
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/textarea/macro.njk" import govukTextarea %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+
+{% block beforeContent %}
+  {{ super() }}
+  {{ govukBackLink({ text: "Back", href: changeUrl }) }}
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {% if errorSummary %}
+        {{ govukErrorSummary({
+          titleText: "There is a problem",
+          errorList: errorSummary
+        }) }}
+      {% endif %}
+    </div>
+  </div>
+
+  {{ appHeading({
+    text: heading,
+    caption: env.name,
+    captionAbove: true
+  }) }}
+
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {% for warning in warnings %}
+        {{ govukWarningText({
+          text: warning,
+          attributes: { "data-testid": "deploy-warning" }
+        }) }}
+      {% endfor %}
+
+      {{ govukSummaryList({
+        rows: [
+          { key: { text: "Environment" }, value: { text: env.name + " (" + env.displayName + ")" } },
+          {
+            key: { text: "Release" },
+            value: { text: release },
+            actions: { items: [{ href: changeUrl, text: "Change", visuallyHiddenText: "the release", attributes: { id: "change-release" } }] }
+          }
+        ]
+      }) }}
+
+      <h2 class="govuk-heading-m">Now deploy the release</h2>
+      <p class="govuk-body" data-testid="deploy-note">This changes the release {{ env.name }}’s platform runs. Checks and a plan run first, and nothing changes in {{ env.name }} if they fail. The teams in {{ env.name }} are then applied again at the same release. You can leave the page while it happens.</p>
+
+      <form method="post" action="{{ formAction }}" novalidate>
+        <input type="hidden" name="crumb" value="{{ crumb }}">
+        {# The key of this check, so a second window cannot change what this confirms. #}
+        <input type="hidden" name="key" value="{{ key }}">
+        {# What this page shows, so a confirmation after the pin or the warnings changed is checked again. #}
+        <input type="hidden" name="shown" value="{{ shown }}">
+
+        {% if reasonLabel %}
+          {{ govukTextarea({
+            id: "reason",
+            name: "reason",
+            rows: 3,
+            value: reasonValue,
+            label: { text: reasonLabel, classes: "govuk-label--s" },
+            hint: { text: "The audit log records this with your name and the release. Do not include personal or secret information." },
+            errorMessage: reasonError
+          }) }}
+        {% endif %}
+
+        <div class="govuk-button-group">
+          {{ govukButton({
+            text: "Deploy to " + env.name,
+            preventDoubleClick: true,
+            attributes: { "data-testid": "deploy-release" }
+          }) }}
+          <a class="govuk-link" href="/admin/platform">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

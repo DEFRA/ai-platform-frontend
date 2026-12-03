@@ -252,7 +252,7 @@ describe('#admin deployment credentials', () => {
       ).toEqual([
         'Home',
         'Admin',
-        'Deployments',
+        'Team deployments',
         'Development',
         'Flood Risk Team',
         'Disable credentials'
