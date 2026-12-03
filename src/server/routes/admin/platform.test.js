@@ -221,7 +221,7 @@ describe('#admin Platform tab', () => {
           .get()
       ).toEqual([
         'Release v0.14.0 Deployed 19 November',
-        'Settings 3f2a9c1 Deployed 19 November'
+        'Settings 3f2a9c1 Deployed 26 November'
       ])
     })
 
@@ -313,6 +313,39 @@ describe('#admin Platform tab', () => {
           'href'
         )
       ).toBe('/admin/platform/qa/deploy')
+    })
+
+    test('names the settings on the card, from the change in progress with the open deployment’s id, when a deployment of settings is open', async () => {
+      backend({
+        [`GET ${PLATFORM_API}`]: platformRead({
+          environments: [
+            platformEnvironment({
+              openOperation: { ...OPEN, release: 'v0.14.0' }
+            })
+          ],
+          inProgress: [
+            platformChange({
+              state: 'deploying',
+              finishedAt: null,
+              release: 'v0.14.0',
+              previousRelease: 'v0.14.0',
+              settings: NEWER_SETTINGS,
+              previousSettings: CURRENT_SETTINGS
+            })
+          ]
+        }),
+        [`GET ${OPERATION_API}`]: platformOperation()
+      })
+
+      const { $ } = await get()
+      const infradev = $('[data-testid="environment-card-infradev"]')
+
+      expect(text(infradev, '[data-testid="deploy-note"]')).toBe(
+        'Deploying settings 8b1e4d2. You can deploy again when it finishes.'
+      )
+      expect(text($, '[data-testid="change-in-progress"] h3')).toBe(
+        'Deploying settings 8b1e4d2 in Infradev'
+      )
     })
 
     test('shows Changes in progress with the steps the backend gives and a way to follow each', async () => {

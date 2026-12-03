@@ -1,8 +1,6 @@
 import {
   onlySettingsChanged,
   settingsChanged,
-  settingsLabel,
-  settingsShaOf,
   shortId,
   SHA_PATTERN,
   startingSentence,
@@ -13,24 +11,17 @@ const SHA = '8b1e4d2'.padEnd(40, '0')
 const OTHER = '3f2a9c1'.padEnd(40, '0')
 
 describe('#platform settings words', () => {
-  describe('settingsShaOf', () => {
-    test.each([
-      ['a commit ID', SHA, SHA],
-      ['an object with the ID as sha', { sha: SHA, title: 'x' }, SHA],
-      ['none', null, null],
-      ['nothing', undefined, null],
-      ['an empty ID', '', null],
-      ['an object with no ID', { title: 'x' }, null],
-      ['an ID that is not text', { sha: 7 }, null]
-    ])('reads %s', (_name, value, expected) => {
-      expect(settingsShaOf(value)).toBe(expected)
-    })
-  })
-
   test('names a commit by its first seven characters', () => {
     expect(shortId(SHA)).toBe('8b1e4d2')
-    expect(shortId({ sha: SHA })).toBe('8b1e4d2')
-    expect(shortId(null)).toBeNull()
+  })
+
+  test.each([
+    ['none', null],
+    ['nothing', undefined],
+    ['an empty ID', ''],
+    ['an object: the backend names a pin’s settings by ID alone', { sha: SHA }]
+  ])('names no commit for %s', (_name, value) => {
+    expect(shortId(value)).toBeNull()
   })
 
   test('accepts only 40 lowercase hex characters as a commit the backend can list', () => {
@@ -41,35 +32,11 @@ describe('#platform settings words', () => {
     expect(SHA_PATTERN.test('../etc')).toBe(false)
   })
 
-  describe('settingsLabel', () => {
-    test('gives the short ID and the title where the backend gives it', () => {
-      expect(settingsLabel({ sha: SHA, title: 'Raise the quota' })).toBe(
-        '8b1e4d2: Raise the quota'
-      )
-    })
-
-    test('gives the short ID alone where it does not', () => {
-      expect(settingsLabel(SHA)).toBe('8b1e4d2')
-      expect(settingsLabel({ sha: SHA })).toBe('8b1e4d2')
-      expect(settingsLabel({ sha: SHA, title: '' })).toBe('8b1e4d2')
-    })
-
-    test('gives nothing when there are no settings', () => {
-      expect(settingsLabel(null)).toBeNull()
-    })
-  })
-
   describe('settingsChanged', () => {
     test.each([
       ['named, and the pin before named others', SHA, OTHER, true],
       ['named, and the pin before named none', SHA, null, true],
       ['named, the same as before', SHA, SHA, false],
-      [
-        'named as an object and as a string, the same',
-        { sha: SHA },
-        SHA,
-        false
-      ],
       [
         'not named: an operation from before settings were pinned',
         undefined,

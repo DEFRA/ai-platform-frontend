@@ -93,9 +93,9 @@ function unavailableCard(base) {
   }
 }
 
-// "Deployed 19 November" for what the environment last applied.
-function deployedText(runs, now) {
-  const when = formatWhen(runs.deployedAt, now)
+// "Deployed 19 November" for a time.
+function deployedText(at, now) {
+  const when = formatWhen(at, now)
 
   return `Deployed ${when.replace(/^Today/, 'today')}`
 }
@@ -103,13 +103,16 @@ function deployedText(runs, now) {
 function releaseRow(runs, now) {
   const row = { key: 'Release', value: runs?.release ?? 'Not known yet' }
 
-  return runs?.deployedAt ? { ...row, deployed: deployedText(runs, now) } : row
+  return runs?.deployedAt
+    ? { ...row, deployed: deployedText(runs.deployedAt, now) }
+    : row
 }
 
-// The settings the environment last applied, by short ID, and when: the date of
-// that apply (`deployedAt`, the backend's one date for what runs).
+// The settings the environment last applied, by short ID, and the date of that
+// commit (`runs.settings` is `{sha, title, committedAt}`; `deployedAt` stays
+// the time of the apply, which the Release row shows).
 function settingsRow(runs, now) {
-  const id = shortId(runs?.settings)
+  const id = shortId(runs?.settings?.sha)
 
   if (!id) {
     return { key: 'Settings', value: 'Not known yet' }
@@ -117,20 +120,25 @@ function settingsRow(runs, now) {
 
   const row = { key: 'Settings', value: id }
 
-  return runs.deployedAt ? { ...row, deployed: deployedText(runs, now) } : row
+  return runs.settings.committedAt
+    ? { ...row, deployed: deployedText(runs.settings.committedAt, now) }
+    : row
 }
 
 // What the card says is deploying: "{release} is deploying" as P7a, and
 // "Deploying {what}" where the settings change too, which is no plural clause.
-function deployingNote(open) {
-  const what = whatChanged(open)
+// The open operation is only {id, release, order, state}: what else its pin
+// changes is on the change in progress with the same id.
+function deployingNote(open, inProgress) {
+  const change = inProgress.find(({ id }) => id === open.id)
+  const what = whatChanged({ ...open, ...change })
   const deploying =
     what === open.release ? `${what} is deploying.` : `Deploying ${what}.`
 
   return `${deploying} You can deploy again when it finishes.`
 }
 
-function availableCard(base, entry, now) {
+function availableCard(base, entry, { now, inProgress }) {
   const open = entry.openOperation
 
   // While a deployment is open the card keeps its Release and Settings rows as
@@ -142,7 +150,7 @@ function availableCard(base, entry, now) {
     rows: [releaseRow(entry.runs, now), settingsRow(entry.runs, now)],
     deployLocked: Boolean(open),
     deployUrl: open ? null : platformDeployUrl(entry.name),
-    note: open ? deployingNote(open) : null
+    note: open ? deployingNote(open, inProgress) : null
   }
 }
 
@@ -153,15 +161,20 @@ function availableCard(base, entry, now) {
  * both has a card for each); a place it lists nothing for keeps its card and
  * says it is not available yet.
  * @param {Array<{name: string, runs: object | null, openOperation: object | null}>} environments
- * @param {{now?: Date}} [context]
+ * @param {{now?: Date, inProgress?: object[]}} [context] - `inProgress` of the backend's answer, which says what an open deployment changes.
  * @returns {object[]}
  */
-export function buildCards(environments, { now = new Date() } = {}) {
+export function buildCards(
+  environments,
+  { now = new Date(), inProgress = [] } = {}
+) {
   return environmentPlaces().flatMap((place) => {
     const listed = environments.filter(({ name }) => place.codes.includes(name))
 
     return listed.length > 0
-      ? listed.map((entry) => availableCard(cardBase(entry.name), entry, now))
+      ? listed.map((entry) =>
+          availableCard(cardBase(entry.name), entry, { now, inProgress })
+        )
       : [unavailableCard(cardBase(place.environment))]
   })
 }

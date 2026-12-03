@@ -1,8 +1,9 @@
 // How the pages of the Platform tab name settings: the commit of
 // `ai-platform-environments` an environment's parameters are read at, by its
-// short ID and, where the backend gives it, the title of the commit (design F
-// Words, "From P7b"). Nothing here reads the backend, the session or the
-// request.
+// short ID (design F Words, "From P7b"). The backend names the settings of a
+// pin by their 40-character commit ID alone, or null; only the settings lists
+// and an environment's `runs.settings` carry a title and a date. Nothing here
+// reads the backend, the session or the request.
 
 /** What the backend accepts as a settings commit: 40 lowercase hex characters. */
 export const SHA_PATTERN = /^[0-9a-f]{40}$/
@@ -10,44 +11,14 @@ export const SHA_PATTERN = /^[0-9a-f]{40}$/
 const SHORT_ID_LENGTH = 7
 
 /**
- * The 40-character ID of a settings commit as the backend gives it: the ID
- * itself, or an object that has it as `sha` (the backend names a commit both
- * ways: Contract of the settings pin plan, flagged to the Planner). Nothing
- * when it names none.
- * @param {string | {sha?: string} | null | undefined} settings
- * @returns {string | null}
- */
-export function settingsShaOf(settings) {
-  const sha = typeof settings === 'string' ? settings : settings?.sha
-
-  return typeof sha === 'string' && sha !== '' ? sha : null
-}
-
-/**
  * The short ID of a settings commit, as the pages name it.
- * @param {string | {sha?: string} | null | undefined} settings
+ * @param {string | null | undefined} sha - A 40-character commit ID.
  * @returns {string | null}
  */
-export function shortId(settings) {
-  return settingsShaOf(settings)?.slice(0, SHORT_ID_LENGTH) ?? null
-}
-
-/**
- * "{short ID}: {commit title}" where the backend gives the title, else the
- * short ID alone; nothing when there are no settings.
- * @param {string | {sha?: string, title?: string} | null | undefined} settings
- * @returns {string | null}
- */
-export function settingsLabel(settings) {
-  const id = shortId(settings)
-
-  if (!id) {
-    return null
-  }
-
-  const title = typeof settings === 'object' ? settings?.title : null
-
-  return title ? `${id}: ${title}` : id
+export function shortId(sha) {
+  return typeof sha === 'string' && sha !== ''
+    ? sha.slice(0, SHORT_ID_LENGTH)
+    : null
 }
 
 /**
@@ -55,14 +26,12 @@ export function settingsLabel(settings) {
  * named, or one of them (a first schema 2 pin replaces none). Nothing named
  * means nothing changed, as for an operation from before settings were
  * pinned.
- * @param {string | {sha?: string} | null | undefined} settings
- * @param {string | {sha?: string} | null | undefined} previousSettings
+ * @param {string | null | undefined} settings
+ * @param {string | null | undefined} previousSettings
  * @returns {boolean}
  */
 export function settingsChanged(settings, previousSettings) {
-  const now = settingsShaOf(settings)
-
-  return now !== null && now !== settingsShaOf(previousSettings)
+  return shortId(settings) !== null && settings !== (previousSettings ?? null)
 }
 
 /**
@@ -72,8 +41,8 @@ export function settingsChanged(settings, previousSettings) {
  * @param {object} change
  * @param {string} change.release
  * @param {string | null} [change.previousRelease]
- * @param {string | {sha?: string} | null} [change.settings]
- * @param {string | {sha?: string} | null} [change.previousSettings]
+ * @param {string | null} [change.settings]
+ * @param {string | null} [change.previousSettings]
  * @returns {boolean}
  */
 export function onlySettingsChanged({
@@ -95,8 +64,8 @@ export function onlySettingsChanged({
  * @param {object} change
  * @param {string} change.release
  * @param {string | null} [change.previousRelease]
- * @param {string | {sha?: string} | null} [change.settings]
- * @param {string | {sha?: string} | null} [change.previousSettings]
+ * @param {string | null} [change.settings]
+ * @param {string | null} [change.previousSettings]
  * @returns {string}
  */
 export function whatChanged(change) {

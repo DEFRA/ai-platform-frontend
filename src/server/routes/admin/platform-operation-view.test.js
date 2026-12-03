@@ -393,8 +393,9 @@ describe('buildOperationPage: deployed, but the pin at the applied commit could 
 })
 
 describe('buildOperationPage: when the settings change (06, 07, 14, 15 from P7b)', () => {
-  const NEWER = { sha: NEWER_SETTINGS, title: 'Raise the token quota' }
-  const CURRENT = { sha: CURRENT_SETTINGS, title: 'Add a model deployment' }
+  // The backend gives the settings of a pin as a commit ID, never a title.
+  const NEWER = NEWER_SETTINGS
+  const CURRENT = CURRENT_SETTINGS
   // Settings alone: the release is the one the pin already named.
   const SETTINGS_ONLY = {
     release: 'v0.14.0',
@@ -421,7 +422,7 @@ describe('buildOperationPage: when the settings change (06, 07, 14, 15 from P7b)
     }
   )
 
-  test('is a Deployed panel naming the settings, with a capital letter, and the Settings and Previous settings rows, each short ID and title (07, AC16)', () => {
+  test('is a Deployed panel naming the settings, with a capital letter, and the Settings and Previous settings rows, each by short ID (07, AC16)', () => {
     const page = build(deployedOperation({ platform: SETTINGS_ONLY }))
 
     expect(page).toMatchObject({
@@ -434,8 +435,8 @@ describe('buildOperationPage: when the settings change (06, 07, 14, 15 from P7b)
     expect(page.rows.slice(0, 4)).toEqual([
       { key: 'Release', value: 'v0.14.0' },
       { key: 'Previous release', value: 'v0.14.0' },
-      { key: 'Settings', value: '8b1e4d2: Raise the token quota' },
-      { key: 'Previous settings', value: '3f2a9c1: Add a model deployment' }
+      { key: 'Settings', value: '8b1e4d2' },
+      { key: 'Previous settings', value: '3f2a9c1' }
     ])
   })
 
@@ -446,23 +447,6 @@ describe('buildOperationPage: when the settings change (06, 07, 14, 15 from P7b)
       'v0.15.0 and settings 8b1e4d2 deployed to Infradev'
     )
     expect(page.panelTitle).toBe('v0.15.0 and settings 8b1e4d2 deployed')
-  })
-
-  test('names settings by their short ID alone when the backend gives no title', () => {
-    const page = build(
-      deployedOperation({
-        platform: {
-          ...SETTINGS_ONLY,
-          settings: NEWER_SETTINGS,
-          previousSettings: CURRENT_SETTINGS
-        }
-      })
-    )
-
-    expect(page.rows.slice(2, 4)).toEqual([
-      { key: 'Settings', value: '8b1e4d2' },
-      { key: 'Previous settings', value: '3f2a9c1' }
-    ])
   })
 
   test('leaves out Previous settings when the pin it replaced named none, and gives no advice to deploy them (P7a decision 1a, R1-12)', () => {
@@ -529,7 +513,7 @@ describe('buildOperationPage: when the settings change (06, 07, 14, 15 from P7b)
           ...SETTINGS_ONLY,
           applied: {
             release: 'v0.14.0',
-            settings: { sha: 'c0e5d13'.padEnd(40, '0') }
+            settings: 'c0e5d13'.padEnd(40, '0')
           },
           replaced: true
         }

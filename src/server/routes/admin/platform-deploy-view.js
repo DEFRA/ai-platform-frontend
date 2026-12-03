@@ -11,7 +11,7 @@ import {
   platformDeployUrl,
   RELEASES_STEP
 } from './platform-page.js'
-import { settingsShaOf, shortId } from './platform-settings-view.js'
+import { shortId } from './platform-settings-view.js'
 
 // What the two pages of a platform deploy show and say, built from the
 // backend's lists of releases and settings: choosing them, and checking before
@@ -181,7 +181,8 @@ export function settingsNotOnMainText(settings) {
 export function currentSettings(list) {
   return (
     list.settings.find(({ current }) => current)?.sha ??
-    settingsShaOf(list.pinned?.settings)
+    list.pinned?.settings ??
+    null
   )
 }
 

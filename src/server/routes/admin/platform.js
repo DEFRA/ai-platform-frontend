@@ -60,7 +60,9 @@ async function load(request) {
   const changes = buildChangesInProgress(platform.inProgress, stepsById)
 
   return {
-    cards: buildCards(platform.environments),
+    cards: buildCards(platform.environments, {
+      inProgress: platform.inProgress
+    }),
     changes,
     recent: buildRecentRows(platform.recent),
     showEnvironment: true,

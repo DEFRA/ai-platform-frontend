@@ -54,7 +54,7 @@ describe('buildCards', () => {
     ])
   })
 
-  test('adds a row for the settings pin beside the release: the short ID of the settings it last applied and the date of that apply (AC16)', () => {
+  test('adds a row for the settings pin beside the release: the short ID of the settings it last applied and the date of that commit (AC16)', () => {
     const [card] = buildCards(
       [
         platformEnvironment({
@@ -63,7 +63,7 @@ describe('buildCards', () => {
             settings: {
               sha: CURRENT_SETTINGS,
               title: 'Add a model deployment to Infradev',
-              committedAt: '2026-11-26T09:00:00.000Z'
+              committedAt: '2026-11-21T09:00:00.000Z'
             },
             deployedAt: '2026-11-19T10:00:00.000Z'
           }
@@ -74,8 +74,25 @@ describe('buildCards', () => {
 
     expect(card.rows).toEqual([
       { key: 'Release', value: 'v0.14.0', deployed: 'Deployed 19 November' },
-      { key: 'Settings', value: '3f2a9c1', deployed: 'Deployed 19 November' }
+      { key: 'Settings', value: '3f2a9c1', deployed: 'Deployed 21 November' }
     ])
+  })
+
+  test('gives no date for settings whose commit date the backend does not give', () => {
+    const [card] = buildCards(
+      [
+        platformEnvironment({
+          runs: {
+            release: 'v0.14.0',
+            settings: { sha: CURRENT_SETTINGS, title: null, committedAt: null },
+            deployedAt: '2026-11-19T10:00:00.000Z'
+          }
+        })
+      ],
+      { now: NOW }
+    )
+
+    expect(card.rows[1]).toEqual({ key: 'Settings', value: '3f2a9c1' })
   })
 
   test('says the settings are not known, with no date, when the backend gives none, and keeps the release', () => {
@@ -167,27 +184,64 @@ describe('buildCards', () => {
       'Deploying v0.15.0 and settings 8b1e4d2. You can deploy again when it finishes.'
     ]
   ])(
-    'names %s when a deployment that changes the settings is open',
+    'names %s when a deployment that changes the settings is open, read from the change in progress with the same id',
     (_name, release, note) => {
       const [card] = buildCards(
         [
           platformEnvironment({
+            // The open operation is {id, release, order, state}; its pin's
+            // other fields are on the change in progress.
             openOperation: {
               id: 'op-1',
-              ...release,
-              settings: NEWER_SETTINGS,
-              previousSettings: CURRENT_SETTINGS,
+              release: release.release,
               order: 'in-order',
               state: 'deploying'
             }
           })
         ],
-        { now: NOW }
+        {
+          now: NOW,
+          inProgress: [
+            platformChange({
+              id: 'op-other',
+              release: 'v0.99.0',
+              previousRelease: 'v0.98.0',
+              settings: CURRENT_SETTINGS,
+              previousSettings: CURRENT_SETTINGS
+            }),
+            platformChange({
+              id: 'op-1',
+              ...release,
+              settings: NEWER_SETTINGS,
+              previousSettings: CURRENT_SETTINGS
+            })
+          ]
+        }
       )
 
       expect(card.note).toBe(note)
     }
   )
+
+  test('names the release alone when the change in progress cannot be found for the open deployment', () => {
+    const [card] = buildCards(
+      [
+        platformEnvironment({
+          openOperation: {
+            id: 'op-1',
+            release: 'v0.15.0',
+            order: 'in-order',
+            state: 'deploying'
+          }
+        })
+      ],
+      { now: NOW, inProgress: [] }
+    )
+
+    expect(card.note).toBe(
+      'v0.15.0 is deploying. You can deploy again when it finishes.'
+    )
+  })
 
   test('says so, and gives no date, when the release the environment runs is not known', () => {
     const [card] = buildCards([platformEnvironment({ runs: null })], {
