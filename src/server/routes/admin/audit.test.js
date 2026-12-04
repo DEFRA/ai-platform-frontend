@@ -508,7 +508,7 @@ describe('#admin audit log', () => {
       }
     })
 
-    test('shows a refusal’s release and settings too, and only the parts it has', async () => {
+    test('shows a refusal’s release and settings with the values it was refused against, and only the parts it has (BR3-F2-3)', async () => {
       mockApi(fetchMock, {
         [`GET ${AUDIT}`]: listing([
           event({
@@ -518,7 +518,9 @@ describe('#admin audit log', () => {
             environment: 'infradev',
             platform: {
               release: 'v0.15.0',
-              settings: 'v0.4.0'
+              previousRelease: 'v0.14.0',
+              settings: 'v0.4.0',
+              previousSettings: 'v0.3.0'
             }
           }),
           event({
@@ -526,6 +528,24 @@ describe('#admin audit log', () => {
             action: 'admin.platform.deploy',
             environment: 'infradev',
             platform: { release: 'v0.15.0', previousRelease: 'v0.14.0' }
+          }),
+          event({
+            id: 'e3',
+            action: 'admin.platform.deploy',
+            outcome: 'refused',
+            environment: 'infradev',
+            platform: { release: 'v0.15.0', settings: 'v0.4.0' }
+          }),
+          event({
+            id: 'e4',
+            action: 'admin.platform.deploy',
+            environment: 'infradev',
+            platform: {
+              release: 'v0.15.0',
+              previousRelease: null,
+              settings: 'v0.4.0',
+              previousSettings: null
+            }
           })
         ])
       })
@@ -541,10 +561,18 @@ describe('#admin audit log', () => {
           .trim()
 
       expect(cell(0)).toContain(
-        'Release v0.15.0, previously none. Settings v0.4.0, previously none.'
+        'Release v0.15.0, previously v0.14.0. Settings v0.4.0, previously v0.3.0.'
       )
       expect(cell(1)).toContain('Release v0.15.0, previously v0.14.0.')
       expect(cell(1)).not.toContain('Settings')
+      // Absent previous values (an event from before they were kept) are
+      // left out, not called "none".
+      expect(cell(2)).toContain('Release v0.15.0. Settings v0.4.0.')
+      expect(cell(2)).not.toContain('none')
+      // A previous value that is null means the replaced pin named none.
+      expect(cell(3)).toContain(
+        'Release v0.15.0, previously none. Settings v0.4.0, previously none.'
+      )
     })
 
     test('shows nothing of a platform deployment when the event carries none (an event from before settings were pinned)', async () => {

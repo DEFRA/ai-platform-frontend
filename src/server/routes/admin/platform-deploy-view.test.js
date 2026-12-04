@@ -2,6 +2,7 @@ import {
   CURRENT_SETTINGS,
   EARLIER_SETTINGS,
   NEWER_SETTINGS,
+  OLDEST_SETTINGS,
   platformRelease,
   platformSettings,
   qaSettingsRead,
@@ -307,7 +308,31 @@ describe('#platform deploy view', () => {
       ])
     })
 
-    test('lists them by version, newest first, whatever order the backend gave', () => {
+    test('leaves out "released {date}" when the backend gives no date (a pinned or running release no longer published), and never shows 1 January 1970 (BR3-F2-1)', () => {
+      const items = options(
+        settingsRead({
+          settings: [
+            platformSettings(NEWER_SETTINGS),
+            platformSettings(CURRENT_SETTINGS, {
+              current: true,
+              publishedAt: null
+            }),
+            platformSettings(OLDEST_SETTINGS, { publishedAt: null }),
+            platformSettings(EARLIER_SETTINGS, { publishedAt: undefined })
+          ]
+        })
+      )
+
+      expect(items.map(({ text }) => text)).toEqual([
+        'v0.4.0, released 2 December 2026',
+        'v0.3.0 (current)',
+        'v0.2.0',
+        'v0.1.0'
+      ])
+      expect(JSON.stringify(items)).not.toMatch(/1970|Invalid/)
+    })
+
+    test('lists settings by version, newest first, whatever order the backend gave', () => {
       const scrambled = settingsRead({
         settings: [
           platformSettings(EARLIER_SETTINGS),

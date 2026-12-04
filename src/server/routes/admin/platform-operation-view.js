@@ -11,6 +11,7 @@ import {
   platformRetryUrl
 } from './platform-page.js'
 import {
+  settingsChanged,
   settingsName,
   startingSentence,
   whatChanged
@@ -189,36 +190,40 @@ function failureOf(operation, kind) {
   }
 }
 
-function failedLead(kind, env, release, runsNow) {
+function failedLead(kind, base, runsNow) {
+  const env = base.env.name
+  const what = base.what
+
   switch (kind) {
     case 'checks':
       return runsNow
         ? `Nothing changed in ${env}. It still runs ${runsNow}.`
         : `Nothing changed in ${env}.`
     case 'stale':
-      return `${env}’s release changed after you chose ${release}, so this deployment was not made. Nothing changed in ${env}.`
+      return `${env}’s ${base.changesSettings ? 'release or settings' : 'release'} changed after you chose ${what}, so this deployment was not made. Nothing changed in ${env}.`
     case 'apply':
-      return `${env} may now be partly on ${release}. The apply may have changed some resources before it stopped. View the run to see what changed.`
+      return `${env} may now be partly on ${what}. The apply may have changed some resources before it stopped. View the run to see what changed.`
     case 'timed-out':
-      return `We stopped waiting for this deployment to finish, so we cannot say whether ${env} is on ${release}. View the run to see what changed.`
+      return `We stopped waiting for this deployment to finish, so we cannot say whether ${env} is on ${what}. View the run to see what changed.`
     default:
       return LEAD_OTHER
   }
 }
 
 // What to do next where the choice is more than Choose another release; the
-// release the environment runs now is the one to put it back to.
-function actionTextOf(kind, canRetry, runsNow) {
+// release the environment runs now is the one to put it back to. A deployment
+// that changes settings chooses a release and settings (design F Words, 08).
+function actionTextOf(kind, canRetry, runsNow, choose) {
   if (kind === 'apply') {
     const putBack = runsNow ? `, such as ${runsNow}, to put it back` : ''
 
-    return `${canRetry ? 'Try again, or choose' : 'Choose'} another release${putBack}.`
+    return `${canRetry ? 'Try again, or choose' : 'Choose'} ${choose}${putBack}.`
   }
 
   if (kind === 'timed-out') {
     return canRetry
-      ? 'Try again to carry on from where it stopped, or choose another release.'
-      : 'Choose another release.'
+      ? `Try again to carry on from where it stopped, or choose ${choose}.`
+      : `Choose ${choose}.`
   }
 
   return null
@@ -241,9 +246,14 @@ function failedPage(operation, base, runsNow) {
     ...base,
     ...headingOf(titleOf(kind, base.what, base.env.name)),
     kind,
-    lead: failedLead(kind, base.env.name, base.what, runsNow),
+    lead: failedLead(kind, base, runsNow),
     failure: failureOf(operation, kind),
-    actionText: actionTextOf(kind, canRetry, runsNow),
+    actionText: actionTextOf(
+      kind,
+      canRetry,
+      runsNow,
+      base.changesSettings ? 'a release and settings' : 'another release'
+    ),
     retry: canRetry
       ? { url: platformRetryUrl(operation.id), text: 'Try again' }
       : null
@@ -357,6 +367,10 @@ export function buildOperationPage(
     name: environmentRegistryName(operation.environment)
   }
   const phase = phaseOf(operation)
+  const changesSettings = settingsChanged(
+    platform.settings,
+    platform.previousSettings
+  )
   const base = {
     phase,
     result: null,
@@ -364,6 +378,12 @@ export function buildOperationPage(
     release: platform.release,
     // What the deployment changes: the release, the settings or both.
     what: whatChanged(platform),
+    // Whether the deployment changes the settings: page 08 then says a release
+    // or settings moved and offers a release and settings (design F Words).
+    changesSettings,
+    chooseText: changesSettings
+      ? 'Choose a release and settings'
+      : 'Choose another release',
     // Whether the operation records the settings it pinned: from P7b it does.
     withSettings: settingsName(platform.settings) !== null,
     previousRelease: platform.previousRelease ?? null,

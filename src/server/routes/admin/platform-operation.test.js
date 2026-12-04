@@ -783,6 +783,56 @@ describe('#admin Platform deployment page', () => {
       expect($('[data-testid="choose-another-release"]')).toHaveLength(1)
     })
 
+    test('says a release or settings moved, and offers Choose a release and settings, for a deployment that changes settings (BR3-F2-2)', async () => {
+      const stale = failedPlatformOperation('stale-revision', {
+        platform: {
+          release: 'v0.14.0',
+          previousRelease: 'v0.14.0',
+          order: 'in-order',
+          reason: null,
+          settings: 'v0.4.0',
+          settingsSha: 'b'.repeat(40),
+          previousSettings: 'v0.3.0'
+        }
+      })
+
+      stale.operation.state = 'checks-failed'
+      backend(stale)
+
+      const { $ } = await get()
+
+      expect(text($, '[data-testid="deploy-lead"]')).toBe(
+        'Infradev’s release or settings changed after you chose settings v0.4.0, so this deployment was not made. Nothing changed in Infradev.'
+      )
+      expect(text($, '[data-testid="choose-another-release"]')).toBe(
+        'Choose a release and settings'
+      )
+      expect($('[data-testid="try-again"]')).toHaveLength(0)
+    })
+
+    test('keeps the link beside Try again in the same words for a settings deployment that can be tried again', async () => {
+      backend(
+        failedPlatformOperation('deploy-failed', {
+          platform: {
+            release: 'v0.15.0',
+            previousRelease: 'v0.14.0',
+            order: 'in-order',
+            reason: null,
+            settings: 'v0.4.0',
+            settingsSha: 'b'.repeat(40),
+            previousSettings: 'v0.3.0'
+          }
+        })
+      )
+
+      const { $ } = await get()
+
+      expect($('[data-testid="try-again"]')).toHaveLength(1)
+      expect(text($, '[data-testid="choose-another-release"]')).toBe(
+        'Choose a release and settings'
+      )
+    })
+
     // What the environment runs is `runs` of `GET /v1/admin/platform`, never
     // the pin's release the operation carries as `previousRelease`: after a
     // failed apply the pin names the failed release while the environment

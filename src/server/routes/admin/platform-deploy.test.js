@@ -799,6 +799,31 @@ describe('#admin Platform deploy journey', () => {
       )
     })
 
+    test('shows the pin’s settings as "{tag} (current)", with no date, when the backend gives none (BR3-F2-1)', async () => {
+      backend({
+        [`GET ${SETTINGS_API}`]: settingsRead({
+          settings: [
+            platformSettings(NEWER_SETTINGS),
+            platformSettings(CURRENT_SETTINGS, {
+              current: true,
+              runs: true,
+              publishedAt: null
+            })
+          ]
+        })
+      })
+
+      const { $ } = await get(DEPLOY_URL)
+
+      expect(optionsOf($, '#settings')).toEqual([
+        [NEWER_SETTINGS, 'v0.4.0, released 2 December 2026'],
+        [CURRENT_SETTINGS, 'v0.3.0 (current)']
+      ])
+      expect($('#settings option[selected]').attr('value')).toBe(
+        CURRENT_SETTINGS
+      )
+    })
+
     test('lists the settings by version when the backend gives another order', async () => {
       backend({
         [`GET ${SETTINGS_API}`]: settingsRead({

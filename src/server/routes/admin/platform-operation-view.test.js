@@ -681,6 +681,104 @@ describe('buildOperationPage: failed', () => {
     })
   })
 
+  describe('when the deployment changes settings, page 08 uses the words of design F (BR3-F2-2)', () => {
+    const SETTINGS_ONLY = {
+      release: 'v0.14.0',
+      previousRelease: 'v0.14.0',
+      order: 'in-order',
+      reason: null,
+      settings: 'v0.4.0',
+      settingsSha: 'b'.repeat(40),
+      previousSettings: 'v0.3.0'
+    }
+    const BOTH = { ...SETTINGS_ONLY, release: 'v0.15.0' }
+    // The release changes and the settings stay the pin's: P7a's words.
+    const RELEASE_ONLY = {
+      ...BOTH,
+      settings: 'v0.3.0',
+      previousSettings: 'v0.3.0'
+    }
+
+    test.each([
+      [
+        'settings alone',
+        SETTINGS_ONLY,
+        'Infradev’s release or settings changed after you chose settings v0.4.0, so this deployment was not made. Nothing changed in Infradev.',
+        'Choose a release and settings'
+      ],
+      [
+        'the release and settings',
+        BOTH,
+        'Infradev’s release or settings changed after you chose v0.15.0 and settings v0.4.0, so this deployment was not made. Nothing changed in Infradev.',
+        'Choose a release and settings'
+      ],
+      [
+        'the release alone, the settings unchanged',
+        RELEASE_ONLY,
+        'Infradev’s release changed after you chose v0.15.0, so this deployment was not made. Nothing changed in Infradev.',
+        'Choose another release'
+      ]
+    ])(
+      'a pin that moved, for %s, says what changed and offers the right choice',
+      (_name, platform, lead, chooseText) => {
+        const page = build(failed('stale-revision', { platform }))
+
+        expect(page.lead).toBe(lead)
+        expect(page.chooseText).toBe(chooseText)
+        expect(page.retry).toBeNull()
+      }
+    )
+
+    test.each([
+      [
+        'settings alone',
+        SETTINGS_ONLY,
+        'Try again, or choose a release and settings, such as v0.14.0, to put it back.',
+        'Choose a release and settings, such as v0.14.0, to put it back.',
+        'Try again to carry on from where it stopped, or choose a release and settings.',
+        'Choose a release and settings.'
+      ],
+      [
+        'the release and settings',
+        BOTH,
+        'Try again, or choose a release and settings, such as v0.14.0, to put it back.',
+        'Choose a release and settings, such as v0.14.0, to put it back.',
+        'Try again to carry on from where it stopped, or choose a release and settings.',
+        'Choose a release and settings.'
+      ],
+      [
+        'the release alone',
+        RELEASE_ONLY,
+        'Try again, or choose another release, such as v0.14.0, to put it back.',
+        'Choose another release, such as v0.14.0, to put it back.',
+        'Try again to carry on from where it stopped, or choose another release.',
+        'Choose another release.'
+      ]
+    ])(
+      'what to do next, for %s, names the release and settings together where both can be chosen',
+      (
+        _name,
+        platform,
+        retryApply,
+        noRetryApply,
+        retryTimeout,
+        noRetryTimeout
+      ) => {
+        const apply = (retryable) =>
+          build(failed('deploy-failed', { platform, retryable }), {
+            runsNow: 'v0.14.0'
+          })
+        const timeout = (retryable) =>
+          build(failed('timed-out', { platform, retryable }))
+
+        expect(apply(true).actionText).toBe(retryApply)
+        expect(apply(false).actionText).toBe(noRetryApply)
+        expect(timeout(true).actionText).toBe(retryTimeout)
+        expect(timeout(false).actionText).toBe(noRetryTimeout)
+      }
+    )
+  })
+
   test('a failed apply says it may be partly done, in the words the user chose (08b, AC7b, Q3 A)', () => {
     const page = build(failed('deploy-failed'), { runsNow: 'v0.14.0' })
 

@@ -226,17 +226,23 @@ function releaseItems(releases, selected) {
     : [{ value: '', text: 'Choose a release', selected: true }, ...items]
 }
 
-// "{tag}, released {date}", as the releases are (design F, Settings offered).
-// The select starts on the settings the pin names, marked "(current)"; where it
-// names none it starts on a first option that is not settings. The list is in
-// version order, newest first, whatever order the backend gave.
+// "{tag}, released {date}", as the releases are (design F, Settings offered);
+// "{tag}" alone where the backend gives no date, which it does for a pinned or
+// running release no longer published (never the epoch). The select starts on
+// the settings the pin names, marked "(current)"; where it names none it
+// starts on a first option that is not settings. The list is in version order,
+// newest first, whatever order the backend gave.
+function settingsText(tag, publishedAt) {
+  return publishedAt ? `${tag}, released ${formatUkDate(publishedAt)}` : tag
+}
+
 function settingsItems(list, selected) {
   const chosen = selected ?? currentSettings(list)
   const items = [...list.settings]
     .sort((a, b) => compareReleaseTags(b.tag, a.tag))
     .map(({ tag, publishedAt, current }) => ({
       value: tag,
-      text: `${tag}, released ${formatUkDate(publishedAt)}${current ? ' (current)' : ''}`,
+      text: `${settingsText(tag, publishedAt)}${current ? ' (current)' : ''}`,
       selected: tag === chosen
     }))
 
