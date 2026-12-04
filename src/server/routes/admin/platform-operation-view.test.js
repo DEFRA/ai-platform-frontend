@@ -176,7 +176,8 @@ describe('buildOperationPage: deployed (07, 15, 15b)', () => {
       {
         key: 'Run report',
         runUrl:
-          'https://github.com/DEFRA/ai-platform-deployments/actions/runs/7'
+          'https://github.com/DEFRA/ai-platform-deployments/actions/runs/7',
+        runContext: ' that deployed v0.15.0'
       }
     ])
   })

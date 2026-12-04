@@ -53,7 +53,7 @@
             {% set orderHtml %}{{ govukTag({ text: row.tag.text, classes: row.tag.tagClass }) }}<p class="govuk-body govuk-!-margin-top-1 govuk-!-margin-bottom-0">{{ row.text }}</p>{% endset %}
             {% set summaryRows = (summaryRows.push({ key: { text: row.key }, value: { html: orderHtml } }), summaryRows) %}
           {% elif row.runUrl %}
-            {% set runHtml %}<a class="govuk-link" href="{{ row.runUrl }}">View the run<span class="govuk-visually-hidden"> that deployed {{ what }}</span></a>{% endset %}
+            {% set runHtml %}<a class="govuk-link" href="{{ row.runUrl }}">View the run<span class="govuk-visually-hidden">{{ row.runContext }}</span></a>{% endset %}
             {% set summaryRows = (summaryRows.push({ key: { text: row.key }, value: { html: runHtml } }), summaryRows) %}
           {% else %}
             {% set summaryRows = (summaryRows.push({ key: { text: row.key }, value: { text: row.value } }), summaryRows) %}

@@ -500,7 +500,7 @@ describe('#admin Platform deployment page', () => {
         'Previous release v0.14.0',
         'Asked for By Jo Bloggs at 11:24',
         expect.stringMatching(/^Finished (Today at 11:58|26 November)$/),
-        'Run report View the run that deployed v0.15.0'
+        'Run report View the run that applied a later pin instead of v0.15.0'
       ])
       expect(text($, '[data-testid="choose-a-release"]')).toBe(
         'Choose a release'
@@ -539,6 +539,15 @@ describe('#admin Platform deployment page', () => {
       expect($('[data-testid="back-to-platform"]').attr('href')).toBe(
         '/admin/platform'
       )
+    })
+
+    test('names the run link for what it is when nothing could be checked, never as the run that deployed the release (PRRT_kwDOUdSeX86_vEz_)', async () => {
+      backend(uncheckedOperation())
+
+      const { $ } = await get()
+
+      expect(rowsOf($)).toContain('Run report View the run in GitHub')
+      expect(text($, '.govuk-summary-list')).not.toContain('that deployed')
     })
 
     test('is still the Deployed panel when the pin at the applied commit is what was asked for', async () => {

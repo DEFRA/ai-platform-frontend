@@ -146,8 +146,21 @@ function resultOf({ applied, replaced }) {
   return replaced === true ? 'replaced' : 'deployed'
 }
 
-function doneRows(operation, order, now) {
+// What the run link says it is, in words only a screen reader hears after "View
+// the run". The run of a deployed result deployed the release; the run of a
+// replaced one applied a later pin; when which pin was applied could not be
+// read, the page claims nothing of the run.
+function runContext(result, what) {
+  if (result === 'replaced') {
+    return ` that applied a later pin instead of ${what}`
+  }
+
+  return result === 'unchecked' ? ' in GitHub' : ` that deployed ${what}`
+}
+
+function doneRows(operation, base, result, now) {
   const { platform } = operation
+  const { order } = base
   const runUrl = httpsOnly(operation.runUrl)
   const settings = settingsName(platform.settings)
   const previousSettings = settingsName(platform.previousSettings)
@@ -175,7 +188,15 @@ function doneRows(operation, order, now) {
     ...(operation.finishedAt
       ? [{ key: 'Finished', value: formatWhen(operation.finishedAt, now) }]
       : []),
-    ...(runUrl ? [{ key: 'Run report', runUrl }] : [])
+    ...(runUrl
+      ? [
+          {
+            key: 'Run report',
+            runUrl,
+            runContext: runContext(result, base.what)
+          }
+        ]
+      : [])
   ]
 }
 
@@ -234,10 +255,13 @@ function actionTextOf(kind, canRetry, runsNow, choose) {
 
 function titleOf(kind, base) {
   const start = startingSentence(base.what)
+  let words = UNFINISHED_TITLE
 
-  return kind === 'apply' || kind === 'checks' || kind === 'stale'
-    ? `${start} ${base.plural ? FAILED_TITLE_PLURAL : FAILED_TITLE} ${base.env.name}`
-    : `${start} ${UNFINISHED_TITLE} ${base.env.name}`
+  if (kind === 'apply' || kind === 'checks' || kind === 'stale') {
+    words = base.plural ? FAILED_TITLE_PLURAL : FAILED_TITLE
+  }
+
+  return `${start} ${words} ${base.env.name}`
 }
 
 function failedPage(operation, base, runsNow) {
@@ -295,8 +319,8 @@ function uncheckedLead(base) {
 
 function donePage(operation, base, now) {
   const { platform } = operation
-  const rows = doneRows(operation, base.order, now)
   const result = resultOf(platform)
+  const rows = doneRows(operation, base, result, now)
   const start = startingSentence(base.what)
 
   if (result === 'replaced') {

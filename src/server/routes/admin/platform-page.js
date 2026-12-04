@@ -151,10 +151,10 @@ export function readSettings(
     query.set('include', include)
   }
 
-  const search = query.toString()
+  const search = query.size ? `?${query}` : ''
 
   return apiClient(request).get(
-    `${PLATFORM_API}/environments/${encodeURIComponent(environment)}/settings${search && `?${search}`}`
+    `${PLATFORM_API}/environments/${encodeURIComponent(environment)}/settings${search}`
   )
 }
 
