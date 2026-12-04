@@ -42,8 +42,8 @@ What a person can do in the portal today. Every item is built and merged. The fl
 - A new request for a model whose key has `expired` is refused with `409 credential-expired-use-renew`.
 - A key that never finished issuing is not listed as usable on `/manage`.
 - A journey belongs to the person who started it and is dropped for anyone else; sign-out ends the whole session.
-- Buttons that call the backend (`.app-button--loading-on-submit`) disable themselves and show a spinner, so a slow
-  renew or issue cannot be repeated by clicking again.
+- Every posted form greys out its buttons while it waits for the server, and the pressed one shows a spinner
+  (`src/client/javascripts/submit-lock.js`), so a slow renew or issue cannot be repeated by clicking again.
 
 ## Where the code is
 
