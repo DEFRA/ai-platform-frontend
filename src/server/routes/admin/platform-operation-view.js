@@ -11,6 +11,7 @@ import {
   platformRetryUrl
 } from './platform-page.js'
 import {
+  onlySettingsChanged,
   settingsChanged,
   settingsName,
   startingSentence,
@@ -24,8 +25,10 @@ import {
 // backend, the session or the request.
 
 const FAILED_TITLE = 'was not deployed to'
+const FAILED_TITLE_PLURAL = 'were not deployed to'
 const UNFINISHED_TITLE = 'did not finish deploying to'
 const REPLACED_TITLE = 'was replaced before it was deployed'
+const REPLACED_TITLE_PLURAL = 'were replaced before they were deployed'
 
 const TAG_OUT_OF_ORDER = { text: 'Out of order', tagClass: 'govuk-tag--orange' }
 const TAG_ROLLBACK = { text: 'Rollback', tagClass: 'govuk-tag--blue' }
@@ -229,12 +232,12 @@ function actionTextOf(kind, canRetry, runsNow, choose) {
   return null
 }
 
-function titleOf(kind, what, env) {
-  const start = startingSentence(what)
+function titleOf(kind, base) {
+  const start = startingSentence(base.what)
 
   return kind === 'apply' || kind === 'checks' || kind === 'stale'
-    ? `${start} ${FAILED_TITLE} ${env}`
-    : `${start} ${UNFINISHED_TITLE} ${env}`
+    ? `${start} ${base.plural ? FAILED_TITLE_PLURAL : FAILED_TITLE} ${base.env.name}`
+    : `${start} ${UNFINISHED_TITLE} ${base.env.name}`
 }
 
 function failedPage(operation, base, runsNow) {
@@ -244,7 +247,7 @@ function failedPage(operation, base, runsNow) {
 
   return {
     ...base,
-    ...headingOf(titleOf(kind, base.what, base.env.name)),
+    ...headingOf(titleOf(kind, base)),
     kind,
     lead: failedLead(kind, base, runsNow),
     failure: failureOf(operation, kind),
@@ -299,7 +302,9 @@ function donePage(operation, base, now) {
   if (result === 'replaced') {
     return {
       ...base,
-      ...headingOf(`${start} ${REPLACED_TITLE}`),
+      ...headingOf(
+        `${start} ${base.plural ? REPLACED_TITLE_PLURAL : REPLACED_TITLE}`
+      ),
       result,
       ...replacedWords(base, platform.applied),
       rows
@@ -378,6 +383,9 @@ export function buildOperationPage(
     release: platform.release,
     // What the deployment changes: the release, the settings or both.
     what: whatChanged(platform),
+    // Whether that names the release and the settings together, which take
+    // "were" in the titles (design F Words, 08, 07 and 15).
+    plural: changesSettings && !onlySettingsChanged(platform),
     // Whether the deployment changes the settings: page 08 then says a release
     // or settings moved and offers a release and settings (design F Words).
     changesSettings,

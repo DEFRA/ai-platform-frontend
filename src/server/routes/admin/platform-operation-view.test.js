@@ -594,6 +594,43 @@ describe('buildOperationPage: when the settings change (06, 07, 14, 15 from P7b)
     expect(page).not.toHaveProperty('panelTitle')
   })
 
+  test('uses "were" for a title that names the release and settings together, and "was" for one of them (BR4-2)', () => {
+    const titles = (platform) => ({
+      failed: build(
+        failed('checks-failed', { platform: { ...platform, reason: null } })
+      ).heading,
+      replaced: build(
+        deployedOperation({
+          platform: {
+            ...platform,
+            applied: {
+              release: 'v0.16.0',
+              settings: 'v0.5.0',
+              settingsSha: 'c'.repeat(40)
+            },
+            replaced: true
+          }
+        })
+      ).heading
+    })
+
+    expect(titles(BOTH)).toEqual({
+      failed: 'v0.15.0 and settings v0.4.0 were not deployed to Infradev',
+      replaced:
+        'v0.15.0 and settings v0.4.0 were replaced before they were deployed'
+    })
+    expect(titles(SETTINGS_ONLY)).toEqual({
+      failed: 'Settings v0.4.0 was not deployed to Infradev',
+      replaced: 'Settings v0.4.0 was replaced before it was deployed'
+    })
+    expect(
+      titles({ ...BOTH, settings: CURRENT, previousSettings: CURRENT })
+    ).toEqual({
+      failed: 'v0.15.0 was not deployed to Infradev',
+      replaced: 'v0.15.0 was replaced before it was deployed'
+    })
+  })
+
   test('names the settings in a failure, with a capital where the sentence starts', () => {
     const page = build(
       failed('checks-failed', { platform: { ...SETTINGS_ONLY, reason: null } })

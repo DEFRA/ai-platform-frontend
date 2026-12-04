@@ -575,6 +575,53 @@ describe('#admin audit log', () => {
       )
     })
 
+    test('prints nothing for previous values the backend omits, and "none" only for a stored null (BR4-1)', async () => {
+      // The real shape: B2 leaves a previous value out of the audit list when
+      // the stored event lacks it, and sends null only when it stored null.
+      mockApi(fetchMock, {
+        [`GET ${AUDIT}`]: listing([
+          event({
+            action: 'admin.platform.deploy',
+            outcome: 'refused',
+            environment: 'infradev',
+            platform: {
+              release: 'v0.15.0',
+              settings: 'v0.4.0',
+              previousSettings: null
+            }
+          }),
+          event({
+            id: 'e2',
+            action: 'admin.platform.deploy',
+            outcome: 'refused',
+            environment: 'infradev',
+            platform: {
+              release: 'v0.15.0',
+              previousRelease: null,
+              settings: 'v0.4.0'
+            }
+          })
+        ])
+      })
+
+      const $ = load((await get('/admin/audit')).result)
+      const cell = (row) =>
+        $('[data-testid="audit-row"]')
+          .eq(row)
+          .find('td')
+          .eq(2)
+          .text()
+          .replace(/\s+/g, ' ')
+          .trim()
+
+      expect(cell(0)).toContain(
+        'Release v0.15.0. Settings v0.4.0, previously none.'
+      )
+      expect(cell(1)).toContain(
+        'Release v0.15.0, previously none. Settings v0.4.0.'
+      )
+    })
+
     test('shows nothing of a platform deployment when the event carries none (an event from before settings were pinned)', async () => {
       mockApi(fetchMock, {
         [`GET ${AUDIT}`]: listing([
