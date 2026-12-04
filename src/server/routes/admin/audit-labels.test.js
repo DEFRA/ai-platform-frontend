@@ -93,6 +93,16 @@ describe('#actionLabel', () => {
     ).toBe('Deployed a platform release')
   })
 
+  test('Should say how a platform deployment ended, and offer it to the Action filter', () => {
+    expect(
+      actionLabel({ action: 'platformPin.transition', code: 'deploy-failed' })
+    ).toBe('Platform deployment changed state')
+    expect(
+      ACTION_OPTIONS.find(({ value }) => value === 'platformPin.transition')
+        ?.text
+    ).toBe('Platform deployment changed state')
+  })
+
   test('Should show the removed whole-environment revoke as its code, as for any action with no label', () => {
     expect(actionLabel({ action: 'admin.credentials.revoke' })).toBe(
       'admin.credentials.revoke'
