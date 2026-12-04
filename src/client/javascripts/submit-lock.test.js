@@ -100,6 +100,9 @@ describe('#initSubmitLock', () => {
 
     expect(disabledWhenRead).toBe(false)
     expect(search.disabled).toBe(false)
+    expect(
+      new window.FormData(document.getElementById('form'), search).get('action')
+    ).toBe('search')
   })
 
   test('cancels a second submit of the same form, such as another press of Enter', async () => {
