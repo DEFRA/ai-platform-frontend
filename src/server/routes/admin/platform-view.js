@@ -11,6 +11,11 @@ import {
   timeOf
 } from '#/server/routes/environments/operation-view.js'
 import { platformDeployUrl, platformOperationUrl } from './platform-page.js'
+import {
+  onlySettingsChanged,
+  settingsName,
+  whatChanged
+} from './platform-settings-view.js'
 
 // What the Platform tab shows, built from `GET /v1/admin/platform`: a card for
 // each environment, the deployments in progress and the recent ones. Nothing
@@ -43,6 +48,11 @@ const SOURCE_NOTES = {
   'break-glass': 'break-glass'
 }
 
+// From P7b a pin a settings merge wrote is a release's `autoPin` to the
+// backend (`source` `release`), told apart by its pin: the release as it was,
+// the settings changed (design F, Changes outside the portal).
+const SETTINGS_MERGE_NOTE = 'pinned by a settings change'
+
 // A change the portal did not start has no person who asked and no portal
 // page (`GET /v1/admin/operations/{id}` is for the portal's own), so one in
 // progress is named by where it came from, in the words of Recent changes
@@ -56,6 +66,14 @@ const SOURCE_NOTES = {
  */
 export function startedInPortal(change) {
   return !SOURCE_NOTES[change.source]
+}
+
+function sourceNoteOf(change) {
+  const note = SOURCE_NOTES[change.source]
+
+  return change.source === 'release' && onlySettingsChanged(change)
+    ? SETTINGS_MERGE_NOTE
+    : note
 }
 
 function cardBase(code) {
@@ -75,33 +93,64 @@ function unavailableCard(base) {
   }
 }
 
+// "Deployed 19 November" for a time.
+function deployedText(at, now) {
+  const when = formatWhen(at, now)
+
+  return `Deployed ${when.replace(/^Today/, 'today')}`
+}
+
 function releaseRow(runs, now) {
   const row = { key: 'Release', value: runs?.release ?? 'Not known yet' }
 
-  if (!runs?.deployedAt) {
-    return row
-  }
-
-  const when = formatWhen(runs.deployedAt, now)
-
-  return { ...row, deployed: `Deployed ${when.replace(/^Today/, 'today')}` }
+  return runs?.deployedAt
+    ? { ...row, deployed: deployedText(runs.deployedAt, now) }
+    : row
 }
 
-function availableCard(base, entry, now) {
+// The tag of the settings release the environment last applied, and the date of
+// that apply: the platform apply applies the release and the settings
+// together, so the Settings row shows the same `deployedAt` as the Release row
+// (design F, Each pin's version and date). `runs.settings` is `{tag, sha}`.
+function settingsRow(runs, now) {
+  const tag = settingsName(runs?.settings?.tag)
+
+  if (!tag) {
+    return { key: 'Settings', value: 'Not known yet' }
+  }
+
+  const row = { key: 'Settings', value: tag }
+
+  return runs.deployedAt
+    ? { ...row, deployed: deployedText(runs.deployedAt, now) }
+    : row
+}
+
+// What the card says is deploying: "{release} is deploying" as P7a, and
+// "Deploying {what}" where the settings change too, which is no plural clause.
+// The open operation carries what its pin changes (`release`, `previousRelease`,
+// `settings`, `previousSettings`), so the note reads that one object.
+function deployingNote(open) {
+  const what = whatChanged(open)
+  const deploying =
+    what === open.release ? `${what} is deploying.` : `Deploying ${what}.`
+
+  return `${deploying} You can deploy again when it finishes.`
+}
+
+function availableCard(base, entry, { now }) {
   const open = entry.openOperation
 
-  // While a deployment is open the card keeps its Release row as it was and
-  // the note names the release deploying (design F8, screen 09).
+  // While a deployment is open the card keeps its Release and Settings rows as
+  // they were and the note names what is deploying (design F8, screen 09).
   return {
     ...base,
     available: true,
     tag: open ? TAG_DEPLOYING : TAG_AVAILABLE,
-    rows: [releaseRow(entry.runs, now)],
+    rows: [releaseRow(entry.runs, now), settingsRow(entry.runs, now)],
     deployLocked: Boolean(open),
     deployUrl: open ? null : platformDeployUrl(entry.name),
-    note: open
-      ? `${open.release} is deploying. You can deploy again when it finishes.`
-      : null
+    note: open ? deployingNote(open) : null
   }
 }
 
@@ -120,13 +169,15 @@ export function buildCards(environments, { now = new Date() } = {}) {
     const listed = environments.filter(({ name }) => place.codes.includes(name))
 
     return listed.length > 0
-      ? listed.map((entry) => availableCard(cardBase(entry.name), entry, now))
+      ? listed.map((entry) =>
+          availableCard(cardBase(entry.name), entry, { now })
+        )
       : [unavailableCard(cardBase(place.environment))]
   })
 }
 
 function sourceText(change) {
-  const note = SOURCE_NOTES[change.source]
+  const note = sourceNoteOf(change)
   const label = `${note[0].toUpperCase()}${note.slice(1)}`
   const time = timeOf(change.createdAt)
 
@@ -147,7 +198,7 @@ export function buildChangesInProgress(changes, stepsById) {
 
     return {
       id: change.id,
-      heading: `Deploying ${change.release} in ${environmentRegistryName(change.environment)}`,
+      heading: `Deploying ${whatChanged(change)} in ${environmentRegistryName(change.environment)}`,
       askedBy: own
         ? askedByText(change.requestedByName, change.createdAt)
         : sourceText(change),
@@ -174,10 +225,10 @@ function resultOf({ source, state }) {
 }
 
 function changeText(change) {
-  const notes = [ORDER_NOTES[change.order], SOURCE_NOTES[change.source]].filter(
+  const notes = [ORDER_NOTES[change.order], sourceNoteOf(change)].filter(
     Boolean
   )
-  const text = `Deploy ${change.release}`
+  const text = `Deploy ${whatChanged(change)}`
 
   return notes.length > 0 ? `${text} (${notes.join(', ')})` : text
 }

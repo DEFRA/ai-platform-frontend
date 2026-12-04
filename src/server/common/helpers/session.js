@@ -274,14 +274,17 @@ export function addRequestedFederation(request, id, value) {
   )
 }
 
-// The platform release a Platform Admin has chosen for an environment and not
-// yet confirmed, with the key that makes confirming it the same request however
-// many times it is sent (`{ userId, environment, release, key, limit }`, the
-// limit being how many releases the person had asked to see, so Change comes
-// back to a list that still holds the choice). Holds no reason until a request
-// is made whose answer is lost: then `attempt` is the exact body asked under
-// the key, asked again unchanged until the outcome is known. Otherwise the
-// reason is typed on the check page and sent with the confirmation.
+// The platform release and settings a Platform Admin has chosen for an
+// environment and not yet confirmed, with the key that makes confirming them
+// the same request however many times it is sent (`{ userId, environment,
+// release, settings, key, limit, settingsLimit }`, the limits being how many
+// releases and settings the person had asked to see, so Change comes back to
+// lists that still hold the choice). The key belongs to that release and those
+// settings together: other settings, even with the same release, are another
+// request with another key. Holds no reason until a request is made whose
+// answer is lost: then `attempt` is the exact body asked under the key, asked
+// again unchanged until the outcome is known. Otherwise the reason is typed on
+// the check page and sent with the confirmation.
 export function getPendingPlatformDeploy(request) {
   return request.yar.get(PENDING_PLATFORM_DEPLOY_KEY)
 }

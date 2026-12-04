@@ -123,11 +123,48 @@ export function readReleases(request, environment, limit = RELEASES_STEP) {
 }
 
 /**
- * Asks for an environment to be put on a release: 202 with the operation. The
- * key makes asking again with the same answers the same request.
+ * The settings releases an environment may be put on, and what it runs now:
+ * the newest `limit` (the backend's default, 6, when it is not given or is the
+ * default), with the one its pin names, the one it last applied and, when
+ * given, `include` (a settings release the person has chosen, listed whatever
+ * its age while it is published; the caller sends only a `vX.Y.Z` tag, which
+ * is what the backend accepts).
  * @param {import('@hapi/hapi').Request} request
  * @param {string} environment - The environment code.
- * @param {{release: string, reason?: string}} body
+ * @param {object} [options]
+ * @param {number} [options.limit] - A multiple of 6.
+ * @param {string} [options.include] - A settings release tag the list must hold.
+ * @returns {Promise<object>}
+ */
+export function readSettings(
+  request,
+  environment,
+  { limit = RELEASES_STEP, include } = {}
+) {
+  const query = new URLSearchParams()
+
+  if (limit !== RELEASES_STEP) {
+    query.set('limit', limit)
+  }
+
+  if (include) {
+    query.set('include', include)
+  }
+
+  const search = query.size ? `?${query}` : ''
+
+  return apiClient(request).get(
+    `${PLATFORM_API}/environments/${encodeURIComponent(environment)}/settings${search}`
+  )
+}
+
+/**
+ * Asks for an environment to be put on a release and settings: 202 with the
+ * operation. The key makes asking again with the same answers the same
+ * request.
+ * @param {import('@hapi/hapi').Request} request
+ * @param {string} environment - The environment code.
+ * @param {{release: string, settings: string, reason?: string}} body - `settings` is a settings release tag.
  * @param {string} idempotencyKey
  * @returns {Promise<{operation: {id: string}}>}
  */

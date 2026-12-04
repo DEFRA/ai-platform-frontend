@@ -32,19 +32,28 @@
   {% if phase == 'done' %}
     <div class="govuk-grid-row">
       <div class="govuk-grid-column-two-thirds">
-        {{ govukPanel({
-          titleText: panelTitle,
-          text: panelText,
-          attributes: { "data-testid": "deployed-panel" }
-        }) }}
-
+        {% if result == 'deployed' %}
+          {{ govukPanel({
+            titleText: panelTitle,
+            text: panelText,
+            attributes: { "data-testid": "deployed-panel" }
+          }) }}
+        {% else %}
+          {# Replaced by a later pin, or which pin was applied could not be read: no panel and no success words, only what is known. #}
+          {{ appHeading({
+            text: heading,
+            caption: env.name,
+            captionAbove: true
+          }) }}
+          <p class="govuk-body-l" data-testid="deploy-lead">{{ lead }}</p>
+        {% endif %}
         {% set summaryRows = [] %}
         {% for row in rows %}
           {% if row.tag %}
             {% set orderHtml %}{{ govukTag({ text: row.tag.text, classes: row.tag.tagClass }) }}<p class="govuk-body govuk-!-margin-top-1 govuk-!-margin-bottom-0">{{ row.text }}</p>{% endset %}
             {% set summaryRows = (summaryRows.push({ key: { text: row.key }, value: { html: orderHtml } }), summaryRows) %}
           {% elif row.runUrl %}
-            {% set runHtml %}<a class="govuk-link" href="{{ row.runUrl }}">View the run<span class="govuk-visually-hidden"> that deployed {{ release }}</span></a>{% endset %}
+            {% set runHtml %}<a class="govuk-link" href="{{ row.runUrl }}">View the run<span class="govuk-visually-hidden">{{ row.runContext }}</span></a>{% endset %}
             {% set summaryRows = (summaryRows.push({ key: { text: row.key }, value: { html: runHtml } }), summaryRows) %}
           {% else %}
             {% set summaryRows = (summaryRows.push({ key: { text: row.key }, value: { text: row.value } }), summaryRows) %}
@@ -52,10 +61,20 @@
         {% endfor %}
         {{ govukSummaryList({ rows: summaryRows }) }}
 
-        <ul class="govuk-list">
-          <li><a class="govuk-link" href="{{ chooseUrl }}" data-testid="deploy-again">Deploy to {{ env.name }}</a></li>
-          <li><a class="govuk-link" href="/admin/platform" data-testid="back-to-platform">Back to Platform deployments</a></li>
-        </ul>
+        {% if result == 'replaced' %}
+          {{ govukButton({
+            text: chooseText,
+            href: chooseUrl,
+            classes: "govuk-button--secondary",
+            attributes: { id: "choose-a-release", "data-testid": "choose-a-release" }
+          }) }}
+          <p class="govuk-body"><a class="govuk-link" href="/admin/platform" data-testid="back-to-platform">Back to Platform deployments</a></p>
+        {% else %}
+          <ul class="govuk-list">
+            <li><a class="govuk-link" href="{{ chooseUrl }}" data-testid="deploy-again">Deploy to {{ env.name }}</a></li>
+            <li><a class="govuk-link" href="/admin/platform" data-testid="back-to-platform">Back to Platform deployments</a></li>
+          </ul>
+        {% endif %}
       </div>
     </div>
   {% else %}
@@ -95,11 +114,11 @@
                 preventDoubleClick: true,
                 attributes: { id: "try-again", "data-testid": "try-again" }
               }) }}
-              <a class="govuk-link" id="choose-another-release" href="{{ chooseUrl }}" data-testid="choose-another-release">Choose another release</a>
+              <a class="govuk-link" id="choose-another-release" href="{{ chooseUrl }}" data-testid="choose-another-release">{{ chooseText }}</a>
             </form>
           {% else %}
             {{ govukButton({
-              text: "Choose another release",
+              text: chooseText,
               href: chooseUrl,
               classes: "govuk-button--secondary",
               attributes: { id: "choose-another-release", "data-testid": "choose-another-release" }

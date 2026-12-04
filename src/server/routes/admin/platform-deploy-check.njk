@@ -46,12 +46,22 @@
             key: { text: "Release" },
             value: { text: release },
             actions: { items: [{ href: changeUrl, text: "Change", visuallyHiddenText: "the release", attributes: { id: "change-release" } }] }
+          },
+          {
+            key: { text: "Settings" },
+            value: { text: settingsValue },
+            actions: { items: [{ href: changeUrl, text: "Change", visuallyHiddenText: "the settings", attributes: { id: "change-settings" } }] }
           }
         ]
       }) }}
 
-      <h2 class="govuk-heading-m">Now deploy the release</h2>
-      <p class="govuk-body" data-testid="deploy-note">This changes the release {{ env.name }}’s platform runs. Checks and a plan run first, and nothing changes in {{ env.name }} if they fail. The teams in {{ env.name }} are then applied again at the same release. You can leave the page while it happens.</p>
+      {% if settingsChange %}
+        <p class="govuk-body" data-testid="settings-direction">{{ settingsChange.text }}</p>
+        <p class="govuk-body"><a class="govuk-link" href="{{ settingsChange.compareUrl }}" rel="noreferrer noopener">View the changes in GitHub<span class="govuk-visually-hidden"> {{ settingsChange.compareText }}</span></a></p>
+      {% endif %}
+
+      <h2 class="govuk-heading-m">{{ deployHeading }}</h2>
+      <p class="govuk-body" data-testid="deploy-note">{{ deployNote }}</p>
 
       <form method="post" action="{{ formAction }}" novalidate>
         <input type="hidden" name="crumb" value="{{ crumb }}">

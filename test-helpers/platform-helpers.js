@@ -12,6 +12,8 @@ export const RELEASES_API = `${PLATFORM_API}/releases?environment=infradev`
 export const QA_RELEASES_API = `${PLATFORM_API}/releases?environment=qa`
 export const DEPLOY_API = `${PLATFORM_API}/environments/infradev/deployments`
 export const QA_DEPLOY_API = `${PLATFORM_API}/environments/qa/deployments`
+export const SETTINGS_API = `${PLATFORM_API}/environments/infradev/settings`
+export const QA_SETTINGS_API = `${PLATFORM_API}/environments/qa/settings`
 export const OPERATIONS_API = '/v1/admin/operations'
 export const OPERATION_ID = 'op-platform-1'
 export const OPERATION_API = `${OPERATIONS_API}/${OPERATION_ID}`
@@ -79,6 +81,100 @@ export function platformRelease(tag, overrides = {}) {
     current: false,
     ...overrides
   }
+}
+
+/**
+ * A settings release's commit ID from a short one, as the placeholder commits
+ * of the design mock-ups are named. The pages never show it; the backend
+ * keeps it beside the tag.
+ * @param {string} short - Seven or more lowercase hex characters.
+ * @returns {string}
+ */
+export function settingsSha(short) {
+  return short.padEnd(40, '0')
+}
+
+/**
+ * The settings releases of `ai-platform-environments` Infradev's pin names
+ * (v0.3.0), and the ones before and after it, listed newest first by version.
+ */
+export const CURRENT_SETTINGS = 'v0.3.0'
+export const NEWER_SETTINGS = 'v0.4.0'
+export const OLDEST_SETTINGS = 'v0.2.0'
+export const EARLIER_SETTINGS = 'v0.1.0'
+
+const SETTINGS_RELEASES = {
+  [NEWER_SETTINGS]: ['2026-12-02T09:00:00.000Z', '8b1e4d2'],
+  [CURRENT_SETTINGS]: ['2026-11-26T09:00:00.000Z', '3f2a9c1'],
+  [OLDEST_SETTINGS]: ['2026-11-24T09:00:00.000Z', '6d0b7a5'],
+  [EARLIER_SETTINGS]: ['2026-11-20T09:00:00.000Z', 'a41c7e0']
+}
+
+/**
+ * The commit a settings release's tag names.
+ * @param {string} tag
+ * @returns {string}
+ */
+export function settingsReleaseSha(tag) {
+  return settingsSha(SETTINGS_RELEASES[tag]?.[1] ?? 'f00ba12')
+}
+
+/**
+ * One settings release of the select's list (`current` is the one the pin
+ * names; `runs` the one the environment last applied).
+ * @param {string} tag - A `vX.Y.Z` tag.
+ * @param {object} [overrides]
+ */
+export function platformSettings(tag, overrides = {}) {
+  return {
+    tag,
+    sha: settingsReleaseSha(tag),
+    publishedAt: SETTINGS_RELEASES[tag]?.[0] ?? '2026-11-01T09:00:00.000Z',
+    current: false,
+    runs: false,
+    ...overrides
+  }
+}
+
+/**
+ * What `GET /v1/admin/platform/environments/{env}/settings` answers for
+ * Infradev with the settings v0.3.0: a newer and two earlier ones; nothing
+ * more to show (`hasMore` false).
+ */
+export function settingsRead(overrides = {}) {
+  return {
+    environment: 'infradev',
+    pinned: {
+      settings: CURRENT_SETTINGS,
+      settingsSha: settingsReleaseSha(CURRENT_SETTINGS)
+    },
+    runs: {
+      settings: CURRENT_SETTINGS,
+      settingsSha: settingsReleaseSha(CURRENT_SETTINGS)
+    },
+    settings: [
+      platformSettings(NEWER_SETTINGS),
+      platformSettings(CURRENT_SETTINGS, { current: true, runs: true }),
+      platformSettings(OLDEST_SETTINGS),
+      platformSettings(EARLIER_SETTINGS)
+    ],
+    hasMore: false,
+    ...overrides
+  }
+}
+
+/** QA, whose pin names no settings yet (design 25b): none is current. */
+export function qaSettingsRead(overrides = {}) {
+  return settingsRead({
+    environment: 'qa',
+    pinned: { settings: null, settingsSha: null },
+    runs: null,
+    settings: [
+      platformSettings(NEWER_SETTINGS),
+      platformSettings(CURRENT_SETTINGS)
+    ],
+    ...overrides
+  })
 }
 
 /**
