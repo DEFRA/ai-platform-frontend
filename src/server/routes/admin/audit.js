@@ -23,6 +23,7 @@ import {
   readAuditQuery
 } from './audit-query.js'
 import { pastEnd } from './past-end.js'
+import { settingsName } from './platform-settings-view.js'
 import { selectItems } from './select-items.js'
 
 const AUDIT_API = '/v1/admin/audit'
@@ -84,6 +85,56 @@ function dateItems(values, markedParts = []) {
   }))
 }
 
+const ORDER_WORDS = { rollback: 'rollback', 'out-of-order': 'out of order' }
+
+/**
+ * ", previously {value}" for what the replaced pin named, "none" where the
+ * event says it named none (null), and nothing where the event does not say
+ * (absent: an event from before the previous values were kept).
+ * @param {string | null | undefined} value
+ * @returns {string}
+ */
+function previously(value) {
+  return value === undefined ? '' : `, previously ${value ?? 'none'}`
+}
+
+/**
+ * What a platform deployment's event says of the release and the settings,
+ * below the action as the reason is (design F Words, Audit log): "Release
+ * {release}, previously {previous release}. Settings {settings}, previously
+ * {previous settings}.", with "none" for what the replaced pin did not name
+ * (null), and the order where it is not in order. Only the parts the event
+ * carries: an event from before settings were pinned names a release alone,
+ * and a previous value the event does not give is left out, never "none".
+ * @param {{release?: string, previousRelease?: string | null, settings?: string | null, previousSettings?: string | null, order?: string} | null | undefined} platform
+ * @returns {string | null}
+ */
+export function platformText(platform) {
+  if (!platform) {
+    return null
+  }
+
+  const release = platform.release
+    ? [`Release ${platform.release}${previously(platform.previousRelease)}.`]
+    : []
+  const previousSettings =
+    platform.previousSettings === undefined
+      ? undefined
+      : settingsName(platform.previousSettings)
+  const settings =
+    platform.settings || platform.previousSettings
+      ? [
+          `Settings ${settingsName(platform.settings) ?? 'none'}${previously(previousSettings)}.`
+        ]
+      : []
+  const order = ORDER_WORDS[platform.order]
+    ? [`Order: ${ORDER_WORDS[platform.order]}.`]
+    : []
+  const sentences = [...release, ...settings, ...order]
+
+  return sentences.length > 0 ? sentences.join(' ') : null
+}
+
 /**
  * One event as a row of the table. What the page cannot name is said so, and
  * only the fields the backend gives for display are used.
@@ -104,6 +155,7 @@ export function buildAuditRow(event) {
     action: actionLabel(event),
     subject: subject ? (subject.displayName ?? 'Unknown person') : null,
     reason: event.reason ?? null,
+    platform: platformText(event.platform),
     team: team ? (team.name ?? 'Team no longer exists') : 'None',
     environment: event.environment
       ? environmentName(event.environment)

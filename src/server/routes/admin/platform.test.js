@@ -11,6 +11,8 @@ import {
 } from '#/test-helpers/oidc-session-helpers.js'
 import { steps } from '#/test-helpers/environments-helpers.js'
 import {
+  CURRENT_SETTINGS,
+  NEWER_SETTINGS,
   OPERATION_API,
   OPERATION_ID,
   OPERATIONS_API,
@@ -189,11 +191,18 @@ describe('#admin Platform tab', () => {
       }
     })
 
-    test('shows a row for the release pin with the version each environment runs and when it was deployed, never the pin alone (AC15)', async () => {
+    test('shows a row for the release pin and one for the settings pin, with the version each environment runs and when it was deployed, the same date for both, never the pin alone (AC15, AC16)', async () => {
       backend({
         [`GET ${PLATFORM_API}`]: platformRead({
           environments: [
-            platformEnvironment({ pinned: { release: 'v0.15.0' } })
+            platformEnvironment({
+              pinned: { release: 'v0.15.0', settings: NEWER_SETTINGS },
+              runs: {
+                release: 'v0.14.0',
+                settings: { tag: CURRENT_SETTINGS, sha: 'a'.repeat(40) },
+                deployedAt: '2026-11-19T10:00:00.000Z'
+              }
+            })
           ]
         })
       })
@@ -206,7 +215,37 @@ describe('#admin Platform tab', () => {
           .find('.govuk-summary-list__row')
           .map((_, el) => text($, el))
           .get()
-      ).toEqual(['Release v0.14.0 Deployed 19 November'])
+      ).toEqual([
+        'Release v0.14.0 Deployed 19 November',
+        'Settings v0.3.0 Deployed 19 November'
+      ])
+    })
+
+    test('says the settings are not known yet when the backend gives none', async () => {
+      backend()
+
+      const { $ } = await get()
+      const card = $('[data-testid="environment-card-infradev"]')
+
+      expect(
+        card
+          .find('.govuk-summary-list__row')
+          .map((_, el) => text($, el))
+          .get()
+      ).toEqual([
+        'Release v0.14.0 Deployed 19 November',
+        'Settings Not known yet'
+      ])
+    })
+
+    test('introduces the tab with the release and settings each environment runs (design F Words, 01)', async () => {
+      backend()
+
+      const { $ } = await get()
+
+      expect(text($, 'main .govuk-body-l')).toBe(
+        'The platform release and settings each environment runs, and when each was deployed. Deploy newer ones to upgrade an environment, or earlier ones to roll it back.'
+      )
     })
 
     test('lists an environment the backend adds as one that can be deployed to, with no code change (AC11)', async () => {
@@ -261,12 +300,54 @@ describe('#admin Platform tab', () => {
           .find('.govuk-summary-list__row')
           .map((_, el) => text($, el))
           .get()
-      ).toEqual(['Release v0.14.0 Deployed 19 November'])
+      ).toEqual([
+        'Release v0.14.0 Deployed 19 November',
+        'Settings Not known yet'
+      ])
       expect(
         $('[data-testid="environment-card-qa"] [data-testid="deploy"]').attr(
           'href'
         )
       ).toBe('/admin/platform/qa/deploy')
+    })
+
+    test('names the settings on the card, from the open deployment alone, when a deployment of settings is open', async () => {
+      backend({
+        [`GET ${PLATFORM_API}`]: platformRead({
+          environments: [
+            platformEnvironment({
+              openOperation: {
+                ...OPEN,
+                release: 'v0.14.0',
+                previousRelease: 'v0.14.0',
+                settings: NEWER_SETTINGS,
+                previousSettings: CURRENT_SETTINGS
+              }
+            })
+          ],
+          inProgress: [
+            platformChange({
+              state: 'deploying',
+              finishedAt: null,
+              release: 'v0.14.0',
+              previousRelease: 'v0.14.0',
+              settings: NEWER_SETTINGS,
+              previousSettings: CURRENT_SETTINGS
+            })
+          ]
+        }),
+        [`GET ${OPERATION_API}`]: platformOperation()
+      })
+
+      const { $ } = await get()
+      const infradev = $('[data-testid="environment-card-infradev"]')
+
+      expect(text(infradev, '[data-testid="deploy-note"]')).toBe(
+        'Deploying settings v0.4.0. You can deploy again when it finishes.'
+      )
+      expect(text($, '[data-testid="change-in-progress"] h3')).toBe(
+        'Deploying settings v0.4.0 in Infradev'
+      )
     })
 
     test('shows Changes in progress with the steps the backend gives and a way to follow each', async () => {
