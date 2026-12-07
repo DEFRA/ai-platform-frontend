@@ -77,7 +77,7 @@
     "husky": "9.1.7",
     "jsdom": "31.0.1",
     "neostandard": "0.13.0",
-    "nock": "15.0.5",
+    "nock": "15.0.6",
     "nodemon": "3.1.14",
     "oidc-provider": "9.15.1",
     "pino-pretty": "13.2.0",
