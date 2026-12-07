@@ -151,15 +151,21 @@
   &:active {
     color: var(--govuk-link-active-colour, #0b0c0c);
   }
+
+  // Greyed out while its form waits for the server (`submit-lock.js`).
+  &:disabled {
+    color: var(--govuk-secondary-text-colour, #505a5f);
+    cursor: not-allowed;
+    text-decoration: none;
+  }
 }
 
-// Progressive enhancement: spinner shown next to a submit button's label
-// while its form is in flight - `application.js` adds this on submit and
-// disables the button, so a slow backend call can't be re-triggered by
-// repeat clicks. Marker class is `.app-button--loading-on-submit`; `color:
-// currentColor` makes the spinner match the button's own text colour
-// whether it's a solid `govuk-button` (white text) or `.app-link-button`
-// (blue link text).
+// Progressive enhancement: spinner shown next to a pressed submit button's
+// label while its form is in flight - `submit-lock.js` adds this on submit and
+// greys out the form's buttons, so a slow backend call can't be re-triggered
+// by repeat clicks. `color: currentColor` makes the spinner match the button's
+// own text colour whether it's a solid `govuk-button` (white text) or
+// `.app-link-button` (grey while disabled).
 @keyframes app-spin {
   to {
     transform: rotate(360deg);
