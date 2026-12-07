@@ -32,6 +32,7 @@ const ACTION_LABELS = {
   'admin.operation.retry': 'Retried a team’s change',
   'admin.operation.reconcile': 'Reconciled a team’s change',
   'admin.platform.deploy': 'Deployed a platform release',
+  'platformPin.transition': 'Platform deployment changed state',
   'admin.team.disable': 'Disabled a team',
   'admin.team.enable': 'Enabled a team',
   'access.denied': 'Access refused'

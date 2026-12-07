@@ -3,12 +3,14 @@
 import { JSDOM } from 'jsdom'
 
 // GOV.UK Frontend is the real library, run against the page below. Only this
-// repo's own two enhancement modules are replaced, so their calls can be seen.
+// repo's own enhancement modules are replaced, so their calls can be seen.
 const initProgressRefresh = vi.hoisted(() => vi.fn())
 const initSessionTimeout = vi.hoisted(() => vi.fn())
+const initSubmitLock = vi.hoisted(() => vi.fn())
 
 vi.mock('./progress-refresh.js', () => ({ initProgressRefresh }))
 vi.mock('./session-timeout.js', () => ({ initSessionTimeout }))
+vi.mock('./submit-lock.js', () => ({ initSubmitLock }))
 
 // What GOV.UK Frontend reads from the browser's global scope.
 const BROWSER_GLOBALS = [
@@ -148,57 +150,10 @@ describe('application.js', () => {
   })
 
   describe('buttons that show they are working', () => {
-    const page =
-      '<form id="form"><button id="go" type="button" class="app-button--loading-on-submit">Go</button></form>' +
-      '<button id="loose" type="button" class="app-button--loading-on-submit">No form</button>'
+    test('starts the submit lock, once', async () => {
+      await loadPage('')
 
-    function submit(window) {
-      window.document
-        .getElementById('form')
-        .dispatchEvent(new window.Event('submit'))
-    }
-
-    test('disables the button and shows a spinner and "Loading" for those who cannot see it, once', async () => {
-      const window = await loadPage(page)
-      const button = window.document.getElementById('go')
-
-      submit(window)
-      submit(window)
-
-      expect(button.disabled).toBe(true)
-      expect(button.querySelectorAll('.app-button__spinner')).toHaveLength(1)
-      expect(
-        button.querySelector('.app-button__loading-text').textContent
-      ).toBe(' Loading')
-      expect(
-        button.querySelector('.app-button__spinner').getAttribute('aria-hidden')
-      ).toBe('true')
-    })
-
-    test('leaves a button with no form alone', async () => {
-      const window = await loadPage(page)
-
-      expect(window.document.getElementById('loose').disabled).toBe(false)
-    })
-
-    test('puts the button back when the page is restored from the back-forward cache, and not otherwise', async () => {
-      const window = await loadPage(page)
-      const button = window.document.getElementById('go')
-
-      submit(window)
-      window.dispatchEvent(
-        Object.assign(new window.Event('pageshow'), { persisted: false })
-      )
-
-      expect(button.disabled).toBe(true)
-
-      window.dispatchEvent(
-        Object.assign(new window.Event('pageshow'), { persisted: true })
-      )
-
-      expect(button.disabled).toBe(false)
-      expect(button.querySelector('.app-button__spinner')).toBeNull()
-      expect(button.querySelector('.app-button__loading-text')).toBeNull()
+      expect(initSubmitLock).toHaveBeenCalledTimes(1)
     })
   })
 })
