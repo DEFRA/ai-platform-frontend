@@ -3,8 +3,8 @@
 The Platform Admin area (B31, design F figures F5 to F8). The Teams tab was built 12 Nov 2026 in the frontend; it runs
 against the backend's `/v1/admin/teams` routes (backend P1). The Audit log tab was built 13 Nov 2026 against the
 backend's `GET /v1/admin/audit` (backend A1, same PR group). The Team deployments tab (named Deployments until 27 Nov 2026) was built 13 Nov 2026 against the backend's `/v1/admin/team-deployments` routes (backend B1, same PR group; see
-[Team deployments tab](#team-deployments-tab)). The Platform deployments tab was built 27 Nov 2026 (B24, P7a) against
-the backend's `/v1/admin/platform` routes (see [Platform deployments tab](#platform-deployments-tab)). Platform Admin
+[Team deployments tab](#team-deployments-tab)). The Platform deployments tab was built 27 Nov 2026 (B24, P7a) and extended with the settings
+7 Dec 2026 (P7b) against the backend's `/v1/admin/platform` routes (see [Platform deployments tab](#platform-deployments-tab)). Platform Admin
 stays the database role `platform-admin`.
 
 | Feature                                                                            | Built       |
@@ -19,6 +19,7 @@ stays the database role `platform-admin`.
 | Disable credentials says calls stop within 60 seconds; Enable shows when safe      | 18 Nov 2026 |
 | A team sees its credentials are disabled on the environment page                   | 18 Nov 2026 |
 | Platform deployments tab: environment cards, deploy a release, rollback, follow it | 27 Nov 2026 |
+| Platform deployments tab: choose settings with the release; a replaced deployment  | 7 Dec 2026  |
 | Deployments tab renamed Team deployments (routes unchanged)                        | 27 Nov 2026 |
 
 Shipped in two parts. **S1** is on `feat/platform-admin-teams` (backend #81, frontend #98, journey tests #17). **S2** is
@@ -175,44 +176,63 @@ a mock until Entra admin consent: [known gaps](#known-gaps)); a federated applic
 
 ## Platform deployments tab
 
-Built 27 Nov 2026 (B24, P7a) against the backend's `/v1/admin/platform`
-routes (design F, figure F8). A Platform Admin puts an environment on a published `ai-platform-infra` release and
-follows it to done. The pin is written at the schema the environment's current pin has (schema 1 today); choosing the
-settings (P7b) is not built. Every page asks the backend, which refuses anyone without the role with the 403 page, as
-the other tabs do. The frontend decides nothing about order or the release floor: it shows what the backend says.
+Built 27 Nov 2026 (B24, P7a) and extended 7 Dec 2026 with the settings (P7b), against the backend's `/v1/admin/platform`
+routes (design F, figure F8). A Platform Admin puts an environment on a published `ai-platform-infra` release and a
+published settings release of `ai-platform-environments`, and follows it to done. Every pin the portal writes is schema
+2, which names both; the backend builds it, so the frontend never writes a pin or chooses a schema. Every page asks the
+backend, which refuses anyone without the role with the 403 page, as the other tabs do. The frontend decides nothing about
+order, the release floor or whether a settings commit is on `main`: it shows what the backend says.
 
 - **`/admin/platform`** is the third tab. One card for each environment the backend lists, in `ENVIRONMENT_SLOTS` order,
-  each with one row for the pin: the release deployed and the date ("Deployed {date}" in a hint), and **Deploy**, whose
-  accessible name ends "to {environment}". While a deployment is open the card keeps only that row, the tag says
-  Deploying, Deploy is off and a note says "{release} is deploying. You can deploy again when it finishes." Below the
-  cards, Changes in progress and Recent changes (10 rows, `recent.njk`). The status refreshes itself (polite live
-  region, `?fragment=status`); the audit log labels `admin.platform.deploy`.
-- **`/admin/platform/{environment}/deploy`** (GET, POST), "Deploy to {environment}": one form with the Release select
-  prefilled with the current release and marking it "(current)". It lists the 6 newest releases and the current one.
-  Show more releases is a secondary submit button (`action=more`) that asks the backend for 6 more (`limit` 6 to 600 in
-  steps of 6) and keeps the answer, so it works without JavaScript. Continue with the current release unchanged shows
-  "Choose a different release" (also the backend's `409 release-already-pinned`).
-- **`/admin/platform/{environment}/deploy/check`** (GET, POST): the rows Environment and Release (current and chosen,
-  each with Change), a note on the teams, the warnings and one reason box (1 to 500 characters) only for an earlier
-  (rollback) or out-of-order release, one box when both. Warnings come from the backend's `order` and `outOfOrder` on
-  the chosen release. The button is "Deploy to {environment}". The answers and one `Idempotency-Key` for each check
-  are kept in the session, so a resubmitted check reuses its key; a gone session restarts the journey. Words are given
-  for `release-before-settings-pin`, `platform-deploy-in-progress` (back to the tab with a message) and the other codes.
+  each with a Release row and a Settings row (the settings release's tag, or "Not known yet"), each with the date
+  ("Deployed {date}" in a hint; both rows share the apply's date), and **Deploy**, whose accessible name ends "to
+  {environment}". While a deployment is open the card keeps both rows, the tag says Deploying, Deploy is off and a note
+  says "{what} is deploying. You can deploy again when it finishes." ({what} is the release, `settings {tag}` or
+  `{release} and settings {tag}`). Below the cards, Changes in progress and Recent changes (10 rows, `recent.njk`); a
+  pin a settings merge wrote reads "pinned by a settings change". The status refreshes itself (polite live region,
+  `?fragment=status`); the audit log labels `admin.platform.deploy` and, below the action, says the release and the
+  settings with what each replaced ("Release v0.16.1, previously v0.16.0. Settings v0.2.0, previously none.").
+- **`/admin/platform/{environment}/deploy`** (GET, POST), "Deploy to {environment}": one form with two selects, Which
+  release? and Which settings?, each prefilled with what the environment's pin names and marking it "(current)". Each
+  lists the 6 newest and the current one (settings in version order, newest first). Show more releases and Show more
+  settings are secondary submit buttons (`action=more` and `action=more-settings`) that ask the backend for 6 more
+  (`limit` and `settingsLimit`, 6 to 600 in steps of 6) and keep both answers, so they work without JavaScript. Continue
+  with both unchanged shows "Choose a different release or different settings" (the backend's `409 pin-unchanged`); a
+  release or settings it does not list is refused in words on that field. A release alone, settings alone or both may
+  change.
+- **`/admin/platform/{environment}/deploy/check`** (GET, POST): the rows Environment, Release and Settings (each the
+  chosen value "replacing {current} (current)" or "{current} (current), not changing", with Change), where the settings
+  change a sentence saying whether the chosen settings are newer or earlier by version and so apply or undo the
+  changes, with View the changes in GitHub (a comparison in `ai-platform-environments` from the earlier tag to the
+  later), a note on the teams, the warnings, and one reason box (1 to 500 characters) only for an earlier (rollback) or
+  out-of-order release, one box when both. A release that is not changing, and settings alone, need no reason and no
+  warning. Warnings come from the backend's `order` and `outOfOrder` on the chosen release. The button is "Deploy to
+  {environment}". The answers and one `Idempotency-Key` for each choice are kept in the session (other settings with the
+  same release get a new key), so a resubmitted check reuses its key; a gone session restarts the journey. What the page
+  showed is posted back as a digest, so a pin, settings merge or order that moved since is shown again, not deployed.
+  Words are given for `release-before-settings-pin` (the release is too old for the settings the environment now
+  uses), `settings-not-found`, `pin-unchanged`, `platform-deploy-in-progress` (back to the tab with a message) and the
+  other codes.
 - **`/admin/platform/operations/{operationId}`** (GET, and `?fragment=status`): the steps, the last one "Ready to use",
   an Out of order or Rollback tag, a polite live region with a Check progress link for browsers without JavaScript
-  (as `federate-progress.js`), then the Deployed panel, or the failure by code (`checks-failed`, `stale-revision`,
-  `deploy-failed`, `timed-out`). A deploy that failed says the environment may now be partly on the release and offers
-  Choose another release. **Try again** (`POST .../retry`, the backend's Retry by operation) is shown only for
-  `deploy-failed` and `timed-out` and when the backend says `retryable`; a checks refusal offers none. An id that is
-  not a platform deployment is the Deployment not found page. When the steps finish, the status the script swaps in
-  shows a success notification banner "{release} deployed to {Environment}" with a See the result link (announced once
-  by the live region, then the script stops); it never moves on by itself.
-- **Backend routes used**: `GET /v1/admin/platform`, `GET /v1/admin/platform/releases`, `POST
-/v1/admin/platform/environments/{environment}/deployments`, `GET /v1/admin/operations/{operationId}` and the
-  operation's Retry. The backend (P1) must be released before this is deployed.
-- **Not built**: the settings (P7b, with P8 and P9), the plan before a deploy (B25) and the end-to-end journey spec
+  (as `federate-progress.js`), then the Deployed panel (rows Release, Previous release, Settings, Previous settings,
+  Order, Reason, Asked for, Finished, Run report), or the failure by code (`checks-failed`, `stale-revision`,
+  `deploy-failed`, `timed-out`). A deploy that failed says the environment may now be partly on what was asked and
+  offers Choose another release, or Choose a release and settings where the settings changed. **Try again** (`POST
+.../retry`, the backend's Retry by operation) is shown only for `deploy-failed` and `timed-out` and when the backend
+  says `retryable`; a checks refusal offers none. When the backend reports that the apply used a later pin, the page
+  says the deployment was replaced before it was deployed and names what runs now, with no Deployed banner; when it
+  could not read which pin was applied it claims nothing. An id that is not a platform deployment is the Deployment not
+  found page. When the steps finish, the status the script swaps in shows a success notification banner "{what}
+  deployed to {Environment}" with a See the result link (announced once by the live region, then the script stops); it
+  never moves on by itself.
+- **Backend routes used**: `GET /v1/admin/platform`, `GET /v1/admin/platform/releases`, `GET
+/v1/admin/platform/environments/{environment}/settings`, `POST /v1/admin/platform/environments/{environment}/deployments` (body `release`,
+  `settings`, `reason`), `GET /v1/admin/operations/{operationId}` and the operation's Retry. The backend (P1 and P7b)
+  must be released, with P8 and P9 released and pinned in the environment, before this is deployed.
+- **Not built**: the plan before a deploy (B25) and the end-to-end journey spec for the settings
   (`ai-platform-journey-tests`, P3). A keyboard and screen reader pass in a signed-in browser has not been done (axe
-  passes on the server-rendered pages with and without JavaScript).
+  passes on the server-rendered pages with and without JavaScript). P7b is on a branch, not merged or proved in Infradev.
 
 ## Disable and enable a team
 
