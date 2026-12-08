@@ -1,4 +1,3 @@
-import { config } from '#/config/config.js'
 import { getSessionUser } from '#/server/common/helpers/session.js'
 import { loadHomeView } from './home-view.js'
 
@@ -15,8 +14,7 @@ export const homeController = {
       return h.view('home/index', {
         pageTitle: 'Home',
         heading: HEADING,
-        signedIn: false,
-        researchDays: config.get('research.credentialDays')
+        signedIn: false
       })
     }
 

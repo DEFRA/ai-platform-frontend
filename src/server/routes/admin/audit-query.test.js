@@ -2,9 +2,15 @@ import {
   auditFormQuery,
   auditUrl,
   FORM_ANCHOR,
-  readAuditQuery,
-  MAX_PERSON_LENGTH
+  readAuditQuery as readAuditQueryWith
 } from './audit-query.js'
+import { limitsFixture, limitsWith } from '../../../../test-helpers/limits.js'
+
+const MAX_PERSON_LENGTH = limitsFixture.search.max
+
+function readAuditQuery(query, limits = limitsFixture) {
+  return readAuditQueryWith(query, limits)
+}
 
 function api(query) {
   return readAuditQuery(query).apiQuery
@@ -288,5 +294,16 @@ describe('#auditFormQuery', () => {
       'to-month': '2',
       'to-year': '2026'
     })
+  })
+})
+
+describe('#readAuditQuery limits', () => {
+  test('Should take the person length from the backend limits', () => {
+    const limits = limitsWith({ search: { min: 4, max: 6 } })
+
+    expect(
+      readAuditQuery({ person: 'abc' }, limits).errors.errorSummary[0].text
+    ).toBe('Person must be 4 to 6 characters')
+    expect(readAuditQuery({ person: 'abcd' }, limits).errors).toBeNull()
   })
 })

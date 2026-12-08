@@ -3,7 +3,6 @@ import Joi from 'joi'
 import { addDays } from 'date-fns'
 
 import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { config } from '#/config/config.js'
 import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
 import { buildGatewayRequest } from '#/server/common/helpers/gateway-request.js'
 import {
@@ -23,6 +22,11 @@ import {
   buildErrorSummary,
   buildFieldErrors
 } from '#/server/common/helpers/govuk-errors.js'
+import { getLimits } from '#/server/common/helpers/limits.js'
+import {
+  limitsExt,
+  validateWithLimits
+} from '#/server/common/helpers/limits-validation.js'
 import { formatDate } from '#/config/nunjucks/filters/format-date.js'
 import { listTryableModels } from './research-models.js'
 
@@ -36,23 +40,24 @@ const MODEL_PLACEHOLDER = '{model}'
 const THIS_MODEL = 'this model'
 const CHOOSE_MODEL_TITLE = 'Choose a model'
 const CHECK_ANSWERS_TITLE = 'Check your answers'
-const MAX_PURPOSE_LENGTH = 500
 
-const detailsSchema = Joi.object({
-  purpose: Joi.string()
-    .trim()
-    .max(MAX_PURPOSE_LENGTH)
-    .required()
-    .messages({
-      'string.empty': `Enter what you will use ${MODEL_PLACEHOLDER} for`,
-      'any.required': `Enter what you will use ${MODEL_PLACEHOLDER} for`,
-      'string.max': `Purpose must be ${MAX_PURPOSE_LENGTH} characters or fewer`
-    }),
-  agreeToTerms: Joi.string().valid('true').required().messages({
-    'any.required': 'Confirm that you understand the limits',
-    'any.only': 'Confirm that you understand the limits'
+function detailsSchema({ purposeMax }) {
+  return Joi.object({
+    purpose: Joi.string()
+      .trim()
+      .max(purposeMax)
+      .required()
+      .messages({
+        'string.empty': `Enter what you will use ${MODEL_PLACEHOLDER} for`,
+        'any.required': `Enter what you will use ${MODEL_PLACEHOLDER} for`,
+        'string.max': `Purpose must be ${purposeMax} characters or fewer`
+      }),
+    agreeToTerms: Joi.string().valid('true').required().messages({
+      'any.required': 'Confirm that you understand the limits',
+      'any.only': 'Confirm that you understand the limits'
+    })
   })
-})
+}
 
 function redirectToStart(h) {
   return h.redirect('/models').takeover()
@@ -108,7 +113,7 @@ async function getModelDisplayName(request, modelSlug) {
   }
 }
 
-function buildCheckAnswersRows(model, purpose) {
+function buildCheckAnswersRows(model, purpose, credentialDays) {
   const rows = [
     {
       key: { text: 'Model' },
@@ -165,9 +170,7 @@ function buildCheckAnswersRows(model, purpose) {
   rows.push({
     key: { text: 'Runs out' },
     value: {
-      text: formatDate(
-        addDays(new Date(), config.get('research.credentialDays'))
-      )
+      text: formatDate(addDays(new Date(), credentialDays))
     }
   })
 
@@ -234,6 +237,7 @@ export const connectController = {
 
   details: {
     get: {
+      options: { ext: limitsExt },
       async handler(request, h) {
         const pendingAccess = getPendingAccess(request)
 
@@ -258,8 +262,9 @@ export const connectController = {
     },
     post: {
       options: {
+        ext: limitsExt,
         validate: {
-          payload: detailsSchema,
+          payload: validateWithLimits(detailsSchema),
           failAction: async (request, h, error) => {
             const pendingAccess = getPendingAccess(request)
             const modelDisplayName = await getModelDisplayName(
@@ -315,7 +320,11 @@ export const connectController = {
           pageTitle: CHECK_ANSWERS_TITLE,
           heading: CHECK_ANSWERS_TITLE,
           model,
-          summaryRows: buildCheckAnswersRows(model, pendingAccess.purpose),
+          summaryRows: buildCheckAnswersRows(
+            model,
+            pendingAccess.purpose,
+            (await getLimits(request)).research.credentialDays
+          ),
           purpose: pendingAccess.purpose,
           errorMessage: null,
           errorAction: null
@@ -370,7 +379,8 @@ export const connectController = {
                 model,
                 summaryRows: buildCheckAnswersRows(
                   model,
-                  pendingAccess.purpose
+                  pendingAccess.purpose,
+                  (await getLimits(request)).research.credentialDays
                 ),
                 purpose: pendingAccess.purpose,
                 errorMessage: errorMessageForCode(error, model),

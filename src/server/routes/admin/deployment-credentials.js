@@ -12,7 +12,8 @@ import {
   resolveEnvironments
 } from './credential-actions.js'
 import { carryFormKey, credentialKey, issueFormKey } from './credential-keys.js'
-import { readReason, REASON_CODES } from './credential-reason.js'
+import { useLimits } from '#/server/common/helpers/limits-validation.js'
+import { readReason, reasonCodeText } from './credential-reason.js'
 import {
   DEPLOYMENTS_API,
   deploymentBreadcrumbs,
@@ -325,6 +326,7 @@ function chooseController(action) {
 
 function reasonController(action) {
   async function load(request, h) {
+    await useLimits(request)
     const deployment = await loadDeployment(
       request,
       request.params.teamId,
@@ -362,7 +364,10 @@ function reasonController(action) {
       }
 
       const formKey = carryFormKey(request.payload?.formKey)
-      const { reason, error, text } = readReason(request.payload?.reason)
+      const { reason, error, text } = readReason(
+        request.payload?.reason,
+        request.app.limits.reasonMax
+      )
 
       if (error) {
         return reasonView(h, deployment, action, {
@@ -382,11 +387,15 @@ function reasonController(action) {
           formKey
         })
       } catch (apiError) {
-        if (apiError instanceof ApiError && REASON_CODES[apiError.code]) {
+        const reasonText =
+          apiError instanceof ApiError &&
+          reasonCodeText(apiError.code, request.app.limits.reasonMax)
+
+        if (reasonText) {
           return reasonView(h, deployment, action, {
             environments,
             formKey,
-            error: REASON_CODES[apiError.code],
+            error: reasonText,
             text
           })
         }

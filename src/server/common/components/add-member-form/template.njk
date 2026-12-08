@@ -4,6 +4,7 @@
   with the matches in a select list. With script, people-search.js turns the
   text field into a combobox and sends the person chosen in a hidden `oid`.
   params.searchUrl: where the combobox searches (people-search.js)
+  params.searchMin: the fewest characters a search takes
   params.crumb: the CSRF token, which a macro cannot read from the page
   params.idempotencyKey: the key of this add, sent again with a retry
   params.values: { search, query?, oid, role } as last sent
@@ -34,7 +35,7 @@
       text: "Name or email address",
       classes: "govuk-label--m"
     },
-    hint: { text: "Enter at least 2 characters of their name or Defra email address" },
+    hint: { text: "Enter at least " + params.searchMin + " characters of their name or Defra email address" },
     errorMessage: params.fieldErrors.search,
     attributes: { "data-people-search": "", "data-people-query": params.values.query or "" }
   }) }}

@@ -18,8 +18,6 @@ import { compareReleaseTags, settingsName } from './platform-settings-view.js'
 // they are deployed. Nothing here reads the backend, the session or the
 // request.
 
-export const MAX_REASON_LENGTH = 500
-
 // The orders the backend gives a release or settings (`order`), and the
 // reasons the check page asks for because of them.
 const ROLLBACK = 'rollback'
@@ -38,7 +36,6 @@ export const WORDS = {
   chooseDifferent: 'Choose a different release or different settings',
   releaseNotListed: 'Choose a release from the list',
   settingsNotListed: 'Choose settings from the list',
-  reasonTooLong: `Reason must be ${MAX_REASON_LENGTH} characters or fewer`,
   answersChanged:
     'Your answers changed in another window. Check the answers shown now, then deploy.',
   answersUnreadable:
@@ -186,20 +183,37 @@ export function reasonRequiredText(env, entry, releases, settingsEntry) {
 }
 
 /**
+ * What the page says of a reason that is too long.
+ * @param {number} reasonMax
+ * @returns {string}
+ */
+export function reasonTooLongText(reasonMax) {
+  return `Reason must be ${reasonMax} characters or fewer`
+}
+
+/**
  * What is wrong with the reason, or null: needed and empty, or too long.
  * @param {{name: string}} env
  * @param {{tag: string, order: string}} entry
  * @param {{promotesFrom: string | null}} releases
  * @param {string} reason - Already trimmed.
+ * @param {number} reasonMax - The most characters the backend takes.
  * @param {{order?: string}} [settingsEntry]
  * @returns {string | null}
  */
-export function reasonProblem(env, entry, releases, reason, settingsEntry) {
+export function reasonProblem(
+  env,
+  entry,
+  releases,
+  reason,
+  reasonMax,
+  settingsEntry
+) {
   if (reason === '') {
     return reasonRequiredText(env, entry, releases, settingsEntry)
   }
 
-  return reason.length > MAX_REASON_LENGTH ? WORDS.reasonTooLong : null
+  return reason.length > reasonMax ? reasonTooLongText(reasonMax) : null
 }
 
 /**

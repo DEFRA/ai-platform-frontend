@@ -4,21 +4,22 @@ import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { ApiError } from '#/server/common/helpers/api-client.js'
 import { getSessionUser } from '#/server/common/helpers/session.js'
 import {
-  MAX_SEARCH_LENGTH,
-  MIN_SEARCH_LENGTH,
-  searchTeamPeople
-} from './team-people.js'
+  limitsExt,
+  validateWithLimits
+} from '#/server/common/helpers/limits-validation.js'
+import { searchTeamPeople } from './team-people.js'
 
-const searchSchema = Joi.object({
-  search: Joi.string()
-    .trim()
-    .min(MIN_SEARCH_LENGTH)
-    .max(MAX_SEARCH_LENGTH)
-    .required()
-})
+function searchSchema({ search }) {
+  return Joi.object({
+    search: Joi.string().trim().min(search.min).max(search.max).required()
+  })
+}
+
+function invalidMessage({ search }) {
+  return `Enter ${search.min} to ${search.max} characters of a name or email address`
+}
 
 const MESSAGES = {
-  invalid: `Enter ${MIN_SEARCH_LENGTH} to ${MAX_SEARCH_LENGTH} characters of a name or email address`,
   signedOut: 'Sign in to search for people',
   forbidden: 'Only an admin of this team can search for people',
   notFound: 'This team does not exist, or you are not a member',
@@ -66,11 +67,12 @@ export function createPeopleSearchController({ ref, pathOf, messages }) {
     options: {
       app: { public: true },
       plugins: { crumb: { restful: true } },
+      ext: limitsExt,
       validate: {
-        payload: searchSchema,
-        failAction: (_request, h) =>
+        payload: validateWithLimits(searchSchema),
+        failAction: (request, h) =>
           json(h, statusCodes.badRequest, {
-            message: MESSAGES.invalid
+            message: invalidMessage(request.app.limits)
           }).takeover()
       }
     },

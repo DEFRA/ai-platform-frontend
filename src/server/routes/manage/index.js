@@ -46,9 +46,7 @@ export const manage = {
         {
           method: 'POST',
           path: '/manage/credentials/{id}/view',
-          options: {
-            validate: manageController.reveal.post.options.validate
-          },
+          options: manageController.reveal.post.options,
           handler: manageController.reveal.post.handler
         },
         {

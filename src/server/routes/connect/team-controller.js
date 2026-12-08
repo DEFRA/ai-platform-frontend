@@ -39,6 +39,10 @@ import {
   selectTeamSchema
 } from './team-schemas.js'
 import {
+  limitsExt,
+  validateWithLimits
+} from '#/server/common/helpers/limits-validation.js'
+import {
   CHECK_URL,
   DETAILS_URL,
   MODEL_URL,
@@ -240,9 +244,10 @@ export const teamConnectController = {
     },
     post: {
       options: {
+        ext: limitsExt,
         validate: {
           ...querySchema,
-          payload: selectModelsSchema,
+          payload: validateWithLimits(selectModelsSchema),
           failAction: async (request, h, error) => {
             const pendingAccess = teamJourneyOf(request)
 
@@ -317,7 +322,7 @@ export const teamConnectController = {
 
   details: {
     get: {
-      options: { validate: querySchema },
+      options: { ext: limitsExt, validate: querySchema },
       handler(request, h) {
         const pendingAccess = teamJourneyOf(request)
 
@@ -338,9 +343,10 @@ export const teamConnectController = {
     },
     post: {
       options: {
+        ext: limitsExt,
         validate: {
           ...querySchema,
-          payload: detailsSchema,
+          payload: validateWithLimits(detailsSchema),
           failAction: (request, h, error) => {
             const pendingAccess = teamJourneyOf(request)
 

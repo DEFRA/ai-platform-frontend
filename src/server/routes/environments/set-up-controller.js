@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto'
-import Joi from 'joi'
 
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import {
@@ -17,11 +16,13 @@ import {
   getSessionUser,
   setPendingAccess
 } from '#/server/common/helpers/session.js'
-import { lockedPage } from '#/server/common/helpers/team-lock.js'
 import {
-  MAX_MODELS_PER_REQUEST,
-  teamJourneyOf
-} from '#/server/routes/connect/team-journey.js'
+  limitsExt,
+  validateWithLimits
+} from '#/server/common/helpers/limits-validation.js'
+import { lockedPage } from '#/server/common/helpers/team-lock.js'
+import { teamJourneyOf } from '#/server/routes/connect/team-journey.js'
+import { selectModelsSchema } from '#/server/routes/connect/team-schemas.js'
 import { loadModelChoices } from '#/server/routes/connect/team-model-choices.js'
 import {
   isForbidden,
@@ -34,23 +35,6 @@ import { loadFederableServices } from './federation-follow-up.js'
 import { setUpApplicationsUrl } from './set-up-applications.js'
 
 const CHECK_URL = '/connect/team/check'
-
-const setUpSchema = Joi.object({
-  modelSlugs: Joi.array()
-    .items(Joi.string().pattern(/^[a-z0-9-]+$/))
-    .single()
-    .unique()
-    .min(1)
-    .max(MAX_MODELS_PER_REQUEST)
-    .required()
-    .messages({
-      'any.required': 'Select at least one model',
-      'array.min': 'Select at least one model',
-      'array.max': `Select no more than ${MAX_MODELS_PER_REQUEST} models`,
-      'array.unique': 'Select each model only once',
-      'string.pattern.base': 'Select models from the list'
-    })
-})
 
 function environmentNotFoundView(h, slug) {
   return h
@@ -238,8 +222,9 @@ export const environmentSetUpController = {
   },
   post: {
     options: {
+      ext: limitsExt,
       validate: {
-        payload: setUpSchema,
+        payload: validateWithLimits(selectModelsSchema),
         async failAction(request, h, error) {
           const result = await loadSetUp(request, h)
 

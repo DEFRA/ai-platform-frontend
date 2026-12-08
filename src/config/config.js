@@ -256,12 +256,12 @@ export const config = convict({
     default: 'infradev',
     env: 'RESEARCH_ENVIRONMENT'
   },
-  research: {
-    credentialDays: {
-      doc: 'How many days a personal research key lasts, for wording and the "expires on" preview only - must match the backend\u2019s research.credentialTtlDays. The backend enforces it, and a key\u2019s own validDays wins when shown',
+  limits: {
+    cacheMs: {
+      doc: 'How long the business limits read from the backend (GET /v1/limits) are kept before they are read again',
       format: 'nat',
-      default: 7,
-      env: 'RESEARCH_CREDENTIAL_DAYS'
+      default: 60000,
+      env: 'LIMITS_CACHE_MS'
     }
   },
   gateway: {

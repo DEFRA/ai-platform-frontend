@@ -16,6 +16,10 @@ import {
   buildErrorSummary,
   buildFieldErrors
 } from '#/server/common/helpers/govuk-errors.js'
+import {
+  limitsExt,
+  validateWithLimits
+} from '#/server/common/helpers/limits-validation.js'
 import { loadOverviewTab } from './overview-tab.js'
 import { loadTeamRows } from './team-list.js'
 import { descriptionField, serviceCodeField } from './team-fields.js'
@@ -30,28 +34,29 @@ import {
 
 const CREATE_TEAM_TITLE = 'Create a team'
 const MIN_TEAM_NAME_LENGTH = 3
-const MAX_TEAM_NAME_LENGTH = 60
 
-const newTeamSchema = Joi.object({
-  name: Joi.string()
-    .trim()
-    .min(MIN_TEAM_NAME_LENGTH)
-    .max(MAX_TEAM_NAME_LENGTH)
-    .required()
-    .messages({
-      'string.min': `Team name must be ${MIN_TEAM_NAME_LENGTH} characters or more`,
-      'string.max': `Team name must be ${MAX_TEAM_NAME_LENGTH} characters or fewer`,
-      'string.empty': 'Enter a team name',
-      'any.required': 'Enter a team name'
-    }),
-  serviceCode: serviceCodeField,
-  description: descriptionField,
-  // Same-origin paths only - this value is redirected to after team creation.
-  returnTo: Joi.string()
-    .pattern(/^\/(?![/\\])[\w\-/%?=&.#]*$/)
-    .allow('')
-    .optional()
-})
+function newTeamSchema(limits) {
+  return Joi.object({
+    name: Joi.string()
+      .trim()
+      .min(MIN_TEAM_NAME_LENGTH)
+      .max(limits.team.nameMax)
+      .required()
+      .messages({
+        'string.min': `Team name must be ${MIN_TEAM_NAME_LENGTH} characters or more`,
+        'string.max': `Team name must be ${limits.team.nameMax} characters or fewer`,
+        'string.empty': 'Enter a team name',
+        'any.required': 'Enter a team name'
+      }),
+    serviceCode: serviceCodeField(limits),
+    description: descriptionField(limits),
+    // Same-origin paths only - this value is redirected to after team creation.
+    returnTo: Joi.string()
+      .pattern(/^\/(?![/\\])[\w\-/%?=&.#]*$/)
+      .allow('')
+      .optional()
+  })
+}
 
 function errorMessageForCode(error) {
   if (error.code === 'team-exists') {
@@ -96,6 +101,7 @@ export const teamsController = {
 
   newTeam: {
     get: {
+      options: { ext: limitsExt },
       handler(request, h) {
         const pendingTeam = getPendingTeam(request) ?? {}
 
@@ -121,8 +127,9 @@ export const teamsController = {
     },
     post: {
       options: {
+        ext: limitsExt,
         validate: {
-          payload: newTeamSchema,
+          payload: validateWithLimits(newTeamSchema),
           failAction: (request, h, error) =>
             h
               .view('teams/new', {

@@ -49,14 +49,13 @@ function sharedRoutes() {
     {
       method: 'GET',
       path: '/connect/shared/details',
+      options: connectController.details.get.options,
       handler: connectController.details.get.handler
     },
     {
       method: 'POST',
       path: '/connect/shared/details',
-      options: {
-        validate: connectController.details.post.options.validate
-      },
+      options: connectController.details.post.options,
       handler: connectController.details.post.handler
     },
     {
@@ -108,9 +107,7 @@ function teamRoutes() {
     {
       method: 'POST',
       path: '/connect/team/model',
-      options: {
-        validate: teamConnectController.selectModels.post.options.validate
-      },
+      options: teamConnectController.selectModels.post.options,
       handler: teamConnectController.selectModels.post.handler
     },
     {
@@ -122,9 +119,7 @@ function teamRoutes() {
     {
       method: 'POST',
       path: '/connect/team/details',
-      options: {
-        validate: teamConnectController.details.post.options.validate
-      },
+      options: teamConnectController.details.post.options,
       handler: teamConnectController.details.post.handler
     },
     {

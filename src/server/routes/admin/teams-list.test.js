@@ -3,8 +3,13 @@ import {
   buildTeamRow,
   listQuery,
   listUrl,
-  queryErrors
+  queryErrors as queryErrorsWith
 } from './teams-list.js'
+import { limitsFixture, limitsWith } from '../../../../test-helpers/limits.js'
+
+function queryErrors(query, limits = limitsFixture) {
+  return queryErrorsWith(query, limits)
+}
 
 describe('#listQuery', () => {
   test('Should keep only the search, status and page, trimmed', () => {
@@ -181,5 +186,15 @@ describe('#queryErrors', () => {
     expect(queryErrors({ search: 'flood' }).errorSummary[0].href).toBe(
       '#search'
     )
+  })
+})
+
+describe('#queryErrors limits', () => {
+  test('Should take the search length from the backend limits', () => {
+    const limits = limitsWith({ search: { min: 4, max: 6 } })
+
+    expect(
+      queryErrors({ search: 'abcdefg' }, limits).errorSummary[0].text
+    ).toBe('Search must be 4 to 6 characters')
   })
 })

@@ -167,7 +167,7 @@ describe('#homeController', () => {
       )
       expect($('h3').last().text()).toBe('To try a model on your own')
       expect($('main').text()).toContain(
-        'A personal key that works for 7 days, with 60 requests a minute and 100,000 tokens a day. Do not put OFFICIAL-SENSITIVE data through it.'
+        'A personal key with 60 requests a minute and 100,000 tokens a day. Do not put OFFICIAL-SENSITIVE data through it.'
       )
     })
 

@@ -1,8 +1,13 @@
 import {
   deploymentsUrl,
   FORM_ANCHOR,
-  readDeploymentsQuery
+  readDeploymentsQuery as readDeploymentsQueryWith
 } from './deployments-query.js'
+import { limitsFixture, limitsWith } from '../../../../test-helpers/limits.js'
+
+function readDeploymentsQuery(query, limits = limitsFixture) {
+  return readDeploymentsQueryWith(query, limits)
+}
 
 describe('#readDeploymentsQuery', () => {
   test('reads nothing as no filters and asks for what the backend defaults', () => {
@@ -143,5 +148,17 @@ describe('#deploymentsUrl', () => {
     expect(deploymentsUrl({ search: 'a&b c' })).toBe(
       '/admin/deployments?search=a%26b+c'
     )
+  })
+})
+
+describe('#readDeploymentsQuery limits', () => {
+  test('Should take the search length from the backend limits', () => {
+    const limits = limitsWith({ search: { min: 4, max: 6 } })
+
+    expect(
+      readDeploymentsQuery({ search: 'abc' }, limits).errors.errorSummary[0]
+        .text
+    ).toBe('Search must be 4 to 6 characters')
+    expect(readDeploymentsQuery({ search: 'abcd' }, limits).errors).toBeNull()
   })
 })

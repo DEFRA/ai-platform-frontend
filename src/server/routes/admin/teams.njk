@@ -40,7 +40,7 @@
           spellcheck: false,
           classes: "govuk-!-width-two-thirds",
           label: { text: "Search by team name", classes: "govuk-label--s" },
-          hint: { text: "Enter at least 2 characters" },
+          hint: { text: "Enter at least " + businessLimits.search.min + " characters" },
           errorMessage: fieldErrors.search
         }) }}
 

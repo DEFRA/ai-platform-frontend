@@ -7,7 +7,8 @@ import {
   federationRemoveKey,
   issueFormKey
 } from './credential-keys.js'
-import { readReason, REASON_CODES } from './credential-reason.js'
+import { useLimits } from '#/server/common/helpers/limits-validation.js'
+import { readReason, reasonCodeText } from './credential-reason.js'
 import { REMOVABLE_STATUSES } from './deployment-credential-rows.js'
 import { guarded, pageView } from './deployment-credentials.js'
 import { DEPLOYMENTS_API, loadDeployment } from './deployment-page.js'
@@ -107,10 +108,14 @@ function removedNotification({ name }, result) {
 // deployment, a call that failed is shown as one that can be tried again, and
 // anything else is thrown.
 function refusal(request, h, { deployment, application, form, error }) {
-  if (error instanceof ApiError && REASON_CODES[error.code]) {
+  const reasonText =
+    error instanceof ApiError &&
+    reasonCodeText(error.code, request.app.limits.reasonMax)
+
+  if (reasonText) {
     return reasonView(h, deployment, application, {
       ...form,
-      error: REASON_CODES[error.code]
+      error: reasonText
     })
   }
 
@@ -162,6 +167,7 @@ async function remove(request, h, { deployment, application, form }) {
 }
 
 async function load(request) {
+  await useLimits(request)
   const { teamId, environment, federationId } = request.params
   const deployment = await loadDeployment(request, teamId, environment)
 
@@ -184,7 +190,10 @@ const removeController = {
     }
 
     const formKey = carryFormKey(request.payload?.formKey)
-    const { reason, error, text } = readReason(request.payload?.reason)
+    const { reason, error, text } = readReason(
+      request.payload?.reason,
+      request.app.limits.reasonMax
+    )
 
     return error
       ? reasonView(h, deployment, application, { formKey, error, text })

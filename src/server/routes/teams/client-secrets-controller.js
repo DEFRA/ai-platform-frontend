@@ -21,6 +21,10 @@ import {
   revokeConfirmSchema
 } from '#/server/common/helpers/credential-schemas.js'
 import {
+  limitsExt,
+  validateWithLimits
+} from '#/server/common/helpers/limits-validation.js'
+import {
   setAccountNotification,
   setIssuedCredential,
   takeIssuedCredentialIf
@@ -233,8 +237,9 @@ export const clientSecretsController = {
     },
     post: {
       options: {
+        ext: limitsExt,
         validate: {
-          payload: revealSchema,
+          payload: validateWithLimits(revealSchema),
           failAction: async (request, h, error) =>
             takeoverFailure(
               await revealView(request, h, {

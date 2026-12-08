@@ -9,8 +9,6 @@ import { ADMIN_TEAMS_URL, adminTeamUrl } from './admin-page.js'
 
 // What the backend accepts in the list's query, so the page can say which
 // part it refused.
-export const MIN_SEARCH_LENGTH = 2
-export const MAX_SEARCH_LENGTH = 100
 export const STATUS_FILTERS = [
   { value: '', text: 'All statuses' },
   { value: 'active', text: 'Active' },
@@ -109,12 +107,13 @@ export async function loadAdminTeamList(request, query) {
  * What to tell the person when the backend refused the query, on the field it
  * is about. The backend decided; this only says which part is likely wrong.
  * @param {{search?: string, status?: string}} query
+ * @param {{search: {min: number, max: number}}} limits - The backend's limits.
  * @returns {{errorSummary: object[], fieldErrors: object}}
  */
-export function queryErrors({ search, status, page }) {
+export function queryErrors({ search, status, page }, limits) {
+  const { min, max } = limits.search
   const searchWrongLength =
-    search &&
-    (search.length < MIN_SEARCH_LENGTH || search.length > MAX_SEARCH_LENGTH)
+    search && (search.length < min || search.length > max)
   const statusUnknown =
     status && !STATUS_FILTERS.some(({ value }) => value === status)
 
@@ -136,7 +135,7 @@ export function queryErrors({ search, status, page }) {
     }
   }
 
-  const text = `Search must be ${MIN_SEARCH_LENGTH} to ${MAX_SEARCH_LENGTH} characters`
+  const text = `Search must be ${min} to ${max} characters`
 
   return {
     errorSummary: [{ text, href: '#search' }],

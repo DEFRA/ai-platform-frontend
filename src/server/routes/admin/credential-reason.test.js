@@ -1,4 +1,11 @@
-import { MAX_REASON_LENGTH, readReason } from './credential-reason.js'
+import { readReason as readReasonWith } from './credential-reason.js'
+import { limitsFixture } from '../../../../test-helpers/limits.js'
+
+const MAX_REASON_LENGTH = limitsFixture.reasonMax
+
+function readReason(value, reasonMax = MAX_REASON_LENGTH) {
+  return readReasonWith(value, reasonMax)
+}
 
 describe('#readReason', () => {
   test('is the reason, trimmed', () => {
@@ -37,5 +44,12 @@ describe('#readReason', () => {
 
   test('keeps a non-text value as nothing to show again', () => {
     expect(readReason(['a', 'b']).text).toBe('')
+  })
+})
+
+describe('#readReason limits', () => {
+  test('Should take the longest reason from the backend limits', () => {
+    expect(readReason('a'.repeat(11), 10).error).toBeDefined()
+    expect(readReason('a'.repeat(10), 10).error).toBeUndefined()
   })
 })

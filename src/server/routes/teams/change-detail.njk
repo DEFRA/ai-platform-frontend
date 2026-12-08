@@ -49,7 +49,7 @@
           {{ govukCharacterCount({
             id: "description",
             name: "description",
-            maxlength: 500,
+            maxlength: businessLimits.team.descriptionMax,
             value: value,
             label: { text: "What the team does (optional)", classes: "govuk-label--m" },
             errorMessage: fieldErrors.description

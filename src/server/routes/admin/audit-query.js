@@ -3,10 +3,6 @@ import { endOfUkDay, startOfUkDay } from '#/server/common/helpers/uk-time.js'
 import { ADMIN_AUDIT_URL } from './admin-page.js'
 import { ACTOR_TYPES } from './audit-labels.js'
 
-// What the backend accepts of a Person, so the page can say so before asking.
-export const MIN_PERSON_LENGTH = 2
-export const MAX_PERSON_LENGTH = 100
-
 const TEXT_FIELDS = ['team', 'environment', 'person', 'action', 'actorType']
 const DATE_PARTS = ['day', 'month', 'year']
 const DATE_LABELS = { from: 'From date', to: 'To date' }
@@ -97,15 +93,15 @@ function dayNumber({ day, month, year }) {
   return Date.UTC(year, month - 1, day)
 }
 
-function personError(person) {
-  const wrongLength =
-    person &&
-    (person.length < MIN_PERSON_LENGTH || person.length > MAX_PERSON_LENGTH)
+// What the backend accepts of a Person (the search limits), so the page can
+// say so before asking.
+function personError(person, { min, max }) {
+  const wrongLength = person && (person.length < min || person.length > max)
 
   return wrongLength
     ? {
         field: 'person',
-        text: `Person must be ${MIN_PERSON_LENGTH} to ${MAX_PERSON_LENGTH} characters`,
+        text: `Person must be ${min} to ${max} characters`,
         href: '#person'
       }
     : null
@@ -169,11 +165,11 @@ function dateErrors(from, to) {
   return errors
 }
 
-function collectErrors({ filters, page, from, to }) {
+function collectErrors({ filters, page, from, to, search }) {
   const rest = dateErrors(from, to)
   const errors = [
     ...selectErrors(filters),
-    personError(filters.person),
+    personError(filters.person, search),
     ...rest.map((error) => ({
       field: error.name,
       text: error.text,
@@ -211,13 +207,14 @@ function collectErrors({ filters, page, from, to }) {
  * backend still checks everything; this says which field is wrong before it
  * is asked, for what the page can tell (plan D10).
  * @param {Record<string, unknown>} query - The request's query.
+ * @param {{search: {min: number, max: number}}} limits - The backend's limits.
  * @returns {{
  *   filters: object,
  *   apiQuery: string | null,
  *   errors: {errorSummary: object[], fieldErrors: object, dateErrors: object} | null
  * }}
  */
-export function readAuditQuery(query) {
+export function readAuditQuery(query, limits) {
   const filters = {
     ...Object.fromEntries(
       TEXT_FIELDS.map((name) => [name, single(query, name)])
@@ -229,7 +226,13 @@ export function readAuditQuery(query) {
   const page = rawPage === '' ? undefined : rawPage
   const from = readDate('from', filters.from)
   const to = readDate('to', filters.to)
-  const errors = collectErrors({ filters, page, from, to })
+  const errors = collectErrors({
+    filters,
+    page,
+    from,
+    to,
+    search: limits.search
+  })
 
   if (errors) {
     return { filters, apiQuery: null, errors }

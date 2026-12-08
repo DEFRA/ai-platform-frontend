@@ -1,10 +1,6 @@
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
 
-// What the directory search accepts, as the backend does.
-export const MIN_SEARCH_LENGTH = 2
-export const MAX_SEARCH_LENGTH = 100
-
 // What the backend can refuse a person for, by its `code`, with the status
 // the page answers with and what the admin is told.
 const PROBLEMS = {
@@ -58,7 +54,7 @@ export function adminTeamPath(teamId) {
  * people who are not already members.
  * @param {import('@hapi/hapi').Request} request
  * @param {string} teamRef - The team's slug, or its id with `pathOf` for admins.
- * @param {string} search - 2 to 100 characters of a name or email address.
+ * @param {string} search - A name or email address, within the search limits.
  * @param {(teamRef: string) => string} [pathOf] - The team's address on the backend.
  * @returns {Promise<Array<{oid: string, displayName: string, email: string}>>}
  */

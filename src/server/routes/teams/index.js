@@ -22,14 +22,13 @@ const routes = [
   {
     method: 'GET',
     path: '/teams/new',
+    options: teamsController.newTeam.get.options,
     handler: teamsController.newTeam.get.handler
   },
   {
     method: 'POST',
     path: '/teams/new',
-    options: {
-      validate: teamsController.newTeam.post.options.validate
-    },
+    options: teamsController.newTeam.post.options,
     handler: teamsController.newTeam.post.handler
   },
   {
@@ -55,6 +54,7 @@ const routes = [
   {
     method: 'GET',
     path: '/teams/{slug}/details/service-code',
+    options: detailsController.serviceCode.get.options,
     handler: detailsController.serviceCode.get.handler
   },
   {
@@ -66,6 +66,7 @@ const routes = [
   {
     method: 'GET',
     path: '/teams/{slug}/details/description',
+    options: detailsController.description.get.options,
     handler: detailsController.description.get.handler
   },
   {
@@ -82,6 +83,7 @@ const routes = [
   {
     method: 'GET',
     path: '/teams/{slug}/members/add',
+    options: addMemberController.get.options,
     handler: addMemberController.get.handler
   },
   {

@@ -7,7 +7,8 @@ import {
   issueFormKey,
   secretRevokeKey
 } from './credential-keys.js'
-import { readReason, REASON_CODES } from './credential-reason.js'
+import { useLimits } from '#/server/common/helpers/limits-validation.js'
+import { readReason, reasonCodeText } from './credential-reason.js'
 import { guarded, pageView } from './deployment-credentials.js'
 import { DEPLOYMENTS_API, loadDeployment } from './deployment-page.js'
 
@@ -122,10 +123,14 @@ async function revoke(request, h, { deployment, secret, credentialId, form }) {
           : `Revoked the secret ${endingText(secret)}.`
     })
   } catch (error) {
-    if (error instanceof ApiError && REASON_CODES[error.code]) {
+    const reasonText =
+      error instanceof ApiError &&
+      reasonCodeText(error.code, request.app.limits.reasonMax)
+
+    if (reasonText) {
       return reasonView(h, deployment, secret, {
         ...form,
-        error: REASON_CODES[error.code]
+        error: reasonText
       })
     }
 
@@ -142,6 +147,7 @@ async function revoke(request, h, { deployment, secret, credentialId, form }) {
 }
 
 async function load(request) {
+  await useLimits(request)
   const { teamId, environment, credentialId } = request.params
   const deployment = await loadDeployment(request, teamId, environment)
 
@@ -168,7 +174,10 @@ const revokeController = {
     }
 
     const formKey = carryFormKey(request.payload?.formKey)
-    const { reason, error, text } = readReason(request.payload?.reason)
+    const { reason, error, text } = readReason(
+      request.payload?.reason,
+      request.app.limits.reasonMax
+    )
 
     return error
       ? reasonView(h, deployment, secret, { formKey, error, text })

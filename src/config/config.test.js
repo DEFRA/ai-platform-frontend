@@ -155,18 +155,18 @@ describe('#config research environment and gateway', () => {
   })
 })
 
-describe('#config research key lifetime', () => {
+describe('#config limits cache', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
   })
 
-  test('defaults to 7 days and reads RESEARCH_CREDENTIAL_DAYS', async () => {
+  test('defaults to a minute and reads LIMITS_CACHE_MS', async () => {
     const { config } = await loadConfig({})
 
-    expect(config.get('research.credentialDays')).toBe(7)
+    expect(config.get('limits.cacheMs')).toBe(60000)
 
-    const { config: set } = await loadConfig({ RESEARCH_CREDENTIAL_DAYS: '14' })
+    const { config: set } = await loadConfig({ LIMITS_CACHE_MS: '5000' })
 
-    expect(set.get('research.credentialDays')).toBe(14)
+    expect(set.get('limits.cacheMs')).toBe(5000)
   })
 })
