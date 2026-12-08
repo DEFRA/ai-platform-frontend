@@ -43,7 +43,7 @@ Last updated: 27 Nov 2026.
 | Portal sign-in and API access: Entra tokens on every backend route, sessions (B27) | Built 5 Nov 2026 (HVE #42; frontend 0.67.0, backend 0.57.0); deployed and validated in CDP dev, user-confirmed 5 Nov 2026 | [06 Shared services](06-shared-services-and-security.md#portal-sign-in-and-api-access-b27) |
 | Gateway authorisation layers (B23)                                                 | Built 5 Nov 2026 (HVE #42; infra v0.11.0 to v0.11.2); applied, probed and p95 validated, user-confirmed 5 Nov 2026        | [04 Catalogue and gateway](04-catalogue-and-gateway.md#gateway-authorisation-layers-b23)   |
 
-Business limits (lengths, models per request, key lifetime and renewal cap) come from the backend `GET /v1/limits`, not from frontend constants.
+Business limits (lengths, models per request, key lifetime and renewal cap) come from the backend `GET /v1/limits`, not from frontend constants. The signed-out home and models pages read only the key lifetime, from `GET /v1/limits/research`, which the backend gives to the frontend's app-only token.
 
 ## Not built yet
 

@@ -2,7 +2,7 @@ import createFetchMock from 'vitest-fetch-mock'
 
 import { limitsFixture } from '#/test-helpers/limits.js'
 import { ApiError } from './api-client.js'
-import { getLimits, resetLimitsCache } from './limits.js'
+import { getLimits, getResearchDays, resetLimitsCache } from './limits.js'
 
 // The test setup replaces getLimits for every other file.
 vi.unmock('#/server/common/helpers/limits.js')
@@ -68,5 +68,44 @@ describe('#getLimits', () => {
 
     await expect(getLimits(request)).rejects.toBeInstanceOf(ApiError)
     expect(await getLimits(request)).toEqual(limitsFixture)
+  })
+})
+
+describe('#getResearchDays', () => {
+  const signedOut = { headers: {}, yar: { get: () => undefined } }
+
+  beforeEach(() => {
+    fetchMock.resetMocks()
+    resetLimitsCache()
+  })
+
+  test('reads GET /v1/limits/research with the app-only token when signed out, and nothing else of the limits', async () => {
+    fetchMock.mockResponseOnce(JSON.stringify({ credentialDays: 7 }))
+
+    expect(await getResearchDays(signedOut)).toBe(7)
+    expect(fetchMock.requests()[0].url).toMatch(/\/v1\/limits\/research$/)
+    expect(fetchMock.requests()[0].headers.get('authorization')).toBe(
+      'Bearer app-token'
+    )
+  })
+
+  test('is kept apart from the full limits in memory', async () => {
+    fetchMock.mockResponseOnce(JSON.stringify({ credentialDays: 7 }))
+    fetchMock.mockResponseOnce(JSON.stringify(limitsFixture))
+
+    await getResearchDays(signedOut)
+    await getLimits(request)
+    await getResearchDays(signedOut)
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  test('lets the ApiError through when the backend is down', async () => {
+    fetchMock.mockResponseOnce(
+      JSON.stringify({ code: 'unavailable', message: 'Down' }),
+      { status: 503 }
+    )
+
+    await expect(getResearchDays(signedOut)).rejects.toBeInstanceOf(ApiError)
   })
 })

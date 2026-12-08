@@ -3,8 +3,7 @@ import createFetchMock from 'vitest-fetch-mock'
 
 import { createServer } from '#/server/server.js'
 import { config } from '#/config/config.js'
-import { getLimits } from '#/server/common/helpers/limits.js'
-import { limitsWith } from '#/test-helpers/limits.js'
+import { getResearchDays } from '#/server/common/helpers/limits.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import {
   signInViaOidc,
@@ -285,19 +284,21 @@ describe('#modelsController', () => {
         /<a href="\/connect\/team\/start"[^>]*>\s*Add models to a team\s*<\/a>/
       )
       expect(result).toMatch(
-        /href="\/connect\/shared\/start"[^>]*>Try a model on your own<\/a>/
+        /href="\/connect\/shared\/start"[^>]*>Try a model on your own for 7 days<\/a>/
       )
     })
 
-    test('says how many days a key lasts, from the backend limits, when signed in', async () => {
+    test('says how many days a key lasts from the backend, signed out as well as signed in', async () => {
+      getResearchDays.mockResolvedValueOnce(9)
+      const signedOut = await getModels()
       const cookies = await signInViaOidc(server, fetchMock)
-      getLimits.mockResolvedValueOnce(
-        limitsWith({ research: { credentialDays: 9 } })
+      getResearchDays.mockResolvedValueOnce(9)
+      const signedIn = await getModels('/models', cookies)
+
+      expect(signedOut.result).toMatch(
+        /Try a model on your own for 9 days<\/a>/
       )
-
-      const { result } = await getModels('/models', cookies)
-
-      expect(result).toMatch(/Try a model on your own for 9 days<\/a>/)
+      expect(signedIn.result).toMatch(/Try a model on your own for 9 days<\/a>/)
     })
 
     test('asks the backend for the whole catalogue, ineligible models included, with no tier or provider', async () => {
@@ -617,7 +618,7 @@ describe('#modelsController', () => {
         'A deployment just for your team, in UK South. Shared by the team through one client secret.'
       )
       expect(result).toContain(
-        'A personal key. Requests can be processed in the UK or the EU, so do not use OFFICIAL-SENSITIVE data.'
+        'A personal key for 7 days. Requests can be processed in the UK or the EU, so do not use OFFICIAL-SENSITIVE data.'
       )
       expect(result).not.toContain('outside the UK')
       expect(result).toContain(
