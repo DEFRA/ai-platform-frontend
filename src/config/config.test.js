@@ -154,3 +154,19 @@ describe('#config research environment and gateway', () => {
     )
   })
 })
+
+describe('#config research key lifetime', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  test('defaults to 7 days and reads RESEARCH_CREDENTIAL_DAYS', async () => {
+    const { config } = await loadConfig({})
+
+    expect(config.get('research.credentialDays')).toBe(7)
+
+    const { config: set } = await loadConfig({ RESEARCH_CREDENTIAL_DAYS: '14' })
+
+    expect(set.get('research.credentialDays')).toBe(14)
+  })
+})

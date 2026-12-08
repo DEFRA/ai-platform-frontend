@@ -1,7 +1,7 @@
 import Joi from 'joi'
 
 import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { RESEARCH_CREDENTIAL_DAYS } from '#/server/common/constants/research-access.js'
+import { config } from '#/config/config.js'
 import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
 import { buildGatewayRequest } from '#/server/common/helpers/gateway-request.js'
 import { researchEnvironment } from '#/server/common/helpers/environment-names.js'
@@ -78,7 +78,7 @@ function forATeamText(model) {
 
 function onYourOwnText(model) {
   return canTry(model)
-    ? `A personal key for ${RESEARCH_CREDENTIAL_DAYS} days. Requests can be processed in the UK or the EU, so do not use OFFICIAL-SENSITIVE data.`
+    ? `A personal key for ${config.get('research.credentialDays')} days. Requests can be processed in the UK or the EU, so do not use OFFICIAL-SENSITIVE data.`
     : 'Not available to try on your own yet.'
 }
 
@@ -173,7 +173,7 @@ export const modelsController = {
         return h.view('models/index', {
           pageTitle: 'Model catalogue',
           heading: 'Model catalogue',
-          researchDays: RESEARCH_CREDENTIAL_DAYS,
+          researchDays: config.get('research.credentialDays'),
           showItems: buildShowItems(show),
           models: modelsPage.rows,
           modelsPage,

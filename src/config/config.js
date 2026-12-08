@@ -256,6 +256,14 @@ export const config = convict({
     default: 'infradev',
     env: 'RESEARCH_ENVIRONMENT'
   },
+  research: {
+    credentialDays: {
+      doc: 'How many days a personal research key lasts, for wording and the "expires on" preview only - must match the backend\u2019s research.credentialTtlDays. The backend enforces it, and a key\u2019s own validDays wins when shown',
+      format: 'nat',
+      default: 7,
+      env: 'RESEARCH_CREDENTIAL_DAYS'
+    }
+  },
   gateway: {
     baseUrls: {
       doc: 'Public base URL of each environment\u2019s APIM gateway as JSON keyed by environment - not called by this frontend, only used to show the real request in code samples. Keep an environment here for as long as keys issued in it are still valid',

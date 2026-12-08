@@ -19,7 +19,7 @@ import {
   revealSchema,
   revokeConfirmSchema
 } from '#/server/common/helpers/credential-schemas.js'
-import { RESEARCH_CREDENTIAL_DAYS } from '#/server/common/constants/research-access.js'
+import { config } from '#/config/config.js'
 import { readKeyUsage } from '#/server/routes/usage/usage-api.js'
 import {
   filterBarOf,
@@ -160,7 +160,7 @@ export const manageController = {
         return h.view('manage/index', {
           pageTitle: 'Personal access',
           heading: 'Personal access',
-          researchDays: RESEARCH_CREDENTIAL_DAYS,
+          researchDays: config.get('research.credentialDays'),
           renewalCap,
           keysPage,
           keyUsage: keyUsageOf({

@@ -3,7 +3,7 @@ import Joi from 'joi'
 import { addDays } from 'date-fns'
 
 import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { RESEARCH_CREDENTIAL_DAYS } from '#/server/common/constants/research-access.js'
+import { config } from '#/config/config.js'
 import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
 import { buildGatewayRequest } from '#/server/common/helpers/gateway-request.js'
 import {
@@ -164,7 +164,11 @@ function buildCheckAnswersRows(model, purpose) {
 
   rows.push({
     key: { text: 'Runs out' },
-    value: { text: formatDate(addDays(new Date(), RESEARCH_CREDENTIAL_DAYS)) }
+    value: {
+      text: formatDate(
+        addDays(new Date(), config.get('research.credentialDays'))
+      )
+    }
   })
 
   return rows

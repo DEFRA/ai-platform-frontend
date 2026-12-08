@@ -1,7 +1,7 @@
 import { differenceInCalendarDays } from 'date-fns'
 
 import { credentialEnvironmentName } from '#/server/common/helpers/environment-names.js'
-import { RESEARCH_CREDENTIAL_DAYS } from '#/server/common/constants/research-access.js'
+import { config } from '#/config/config.js'
 import {
   progressBar,
   stackedBars
@@ -91,7 +91,7 @@ function keyRowOf(row, usage, renewalCap) {
     return null
   }
 
-  const validDays = key?.validDays ?? RESEARCH_CREDENTIAL_DAYS
+  const validDays = key?.validDays ?? config.get('research.credentialDays')
   const renewed = key?.renewalsUsed ?? row.renewalCount ?? 0
   const cap = key?.renewalCap ?? renewalCap
   const left = Math.max(
