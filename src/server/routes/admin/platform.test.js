@@ -191,7 +191,7 @@ describe('#admin Platform tab', () => {
       }
     })
 
-    test('shows a row for the release pin and one for the settings pin, with the version each environment runs and when it was deployed, the same date for both, never the pin alone (AC15, AC16)', async () => {
+    test('shows a row for the release pin and one for the settings pin, with the version each environment runs, and one Deployed row for when, never the pin alone and never the date twice (AC15, AC16)', async () => {
       backend({
         [`GET ${PLATFORM_API}`]: platformRead({
           environments: [
@@ -215,10 +215,10 @@ describe('#admin Platform tab', () => {
           .find('.govuk-summary-list__row')
           .map((_, el) => text($, el))
           .get()
-      ).toEqual([
-        'Release v0.14.0 Deployed 19 November',
-        'Settings v0.3.0 Deployed 19 November'
-      ])
+      ).toEqual(['Release v0.14.0', 'Settings v0.3.0', 'Deployed 19 November'])
+      expect(card.find('[data-testid="deployed-when"]')).toHaveLength(1)
+      expect(card.find('.govuk-hint')).toHaveLength(0)
+      expect(card.text().match(/Deployed/g)).toHaveLength(1)
     })
 
     test('says the settings are not known yet when the backend gives none', async () => {
@@ -233,9 +233,31 @@ describe('#admin Platform tab', () => {
           .map((_, el) => text($, el))
           .get()
       ).toEqual([
-        'Release v0.14.0 Deployed 19 November',
-        'Settings Not known yet'
+        'Release v0.14.0',
+        'Settings Not known yet',
+        'Deployed 19 November'
       ])
+    })
+
+    test('has no Deployed row when nothing has been applied', async () => {
+      backend({
+        [`GET ${PLATFORM_API}`]: platformRead({
+          environments: [
+            platformEnvironment({ runs: { release: null, deployedAt: null } })
+          ]
+        })
+      })
+
+      const { $ } = await get()
+      const card = $('[data-testid="environment-card-infradev"]')
+
+      expect(
+        card
+          .find('.govuk-summary-list__row')
+          .map((_, el) => text($, el))
+          .get()
+      ).toEqual(['Release Not known yet', 'Settings Not known yet'])
+      expect(card.find('[data-testid="deployed-when"]')).toHaveLength(0)
     })
 
     test('introduces the tab with the release and settings each environment runs (design F Words, 01)', async () => {
@@ -301,8 +323,9 @@ describe('#admin Platform tab', () => {
           .map((_, el) => text($, el))
           .get()
       ).toEqual([
-        'Release v0.14.0 Deployed 19 November',
-        'Settings Not known yet'
+        'Release v0.14.0',
+        'Settings Not known yet',
+        'Deployed 19 November'
       ])
       expect(
         $('[data-testid="environment-card-qa"] [data-testid="deploy"]').attr(

@@ -93,37 +93,38 @@ function unavailableCard(base) {
   }
 }
 
-// "Deployed 19 November" for a time.
-function deployedText(at, now) {
-  const when = formatWhen(at, now)
-
-  return `Deployed ${when.replace(/^Today/, 'today')}`
+// "19 November", or "today at 10:30", for a time: the value of the Deployed row,
+// whose key already says "Deployed".
+function deployedWhen(at, now) {
+  return formatWhen(at, now).replace(/^Today/, 'today')
 }
 
-function releaseRow(runs, now) {
-  const row = { key: 'Release', value: runs?.release ?? 'Not known yet' }
-
-  return runs?.deployedAt
-    ? { ...row, deployed: deployedText(runs.deployedAt, now) }
-    : row
+function releaseRow(runs) {
+  return { key: 'Release', value: runs?.release ?? 'Not known yet' }
 }
 
-// The tag of the settings release the environment last applied, and the date of
-// that apply: the platform apply applies the release and the settings
-// together, so the Settings row shows the same `deployedAt` as the Release row
-// (design F, Each pin's version and date). `runs.settings` is `{tag, sha}`.
-function settingsRow(runs, now) {
+// The tag of the settings release the environment last applied. `runs.settings`
+// is `{tag, sha}`.
+function settingsRow(runs) {
   const tag = settingsName(runs?.settings?.tag)
 
-  if (!tag) {
-    return { key: 'Settings', value: 'Not known yet' }
-  }
+  return { key: 'Settings', value: tag ?? 'Not known yet' }
+}
 
-  const row = { key: 'Settings', value: tag }
-
-  return runs.deployedAt
-    ? { ...row, deployed: deployedText(runs.deployedAt, now) }
-    : row
+// When the environment last applied: the platform apply applies the release and
+// the settings together, so one Deployed row after both says it once (design F,
+// Each pin's version and date). No row when the backend gives no time.
+// `testId` keeps the hook the journey tests read.
+function deployedRows(runs, now) {
+  return runs?.deployedAt
+    ? [
+        {
+          key: 'Deployed',
+          value: deployedWhen(runs.deployedAt, now),
+          testId: 'deployed-when'
+        }
+      ]
+    : []
 }
 
 // What the card says is deploying: "{release} is deploying" as P7a, and
@@ -141,13 +142,18 @@ function deployingNote(open) {
 function availableCard(base, entry, { now }) {
   const open = entry.openOperation
 
-  // While a deployment is open the card keeps its Release and Settings rows as
-  // they were and the note names what is deploying (design F8, screen 09).
+  // While a deployment is open the card keeps its Release, Settings and
+  // Deployed rows as they were and the note names what is deploying (design F8,
+  // screen 09).
   return {
     ...base,
     available: true,
     tag: open ? TAG_DEPLOYING : TAG_AVAILABLE,
-    rows: [releaseRow(entry.runs, now), settingsRow(entry.runs, now)],
+    rows: [
+      releaseRow(entry.runs),
+      settingsRow(entry.runs),
+      ...deployedRows(entry.runs, now)
+    ],
     deployLocked: Boolean(open),
     deployUrl: open ? null : platformDeployUrl(entry.name),
     note: open ? deployingNote(open) : null
