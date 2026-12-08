@@ -19,10 +19,7 @@ import {
   revealSchema,
   revokeConfirmSchema
 } from '#/server/common/helpers/credential-schemas.js'
-import {
-  RESEARCH_CREDENTIAL_DAYS,
-  RESEARCH_RENEWAL_CAP
-} from '#/server/common/constants/research-access.js'
+import { RESEARCH_CREDENTIAL_DAYS } from '#/server/common/constants/research-access.js'
 import { readKeyUsage } from '#/server/routes/usage/usage-api.js'
 import {
   filterBarOf,
@@ -144,7 +141,7 @@ export const manageController = {
   list: {
     get: {
       async handler(request, h) {
-        const [{ items }, models] = await Promise.all([
+        const [{ items, renewalCap }, models] = await Promise.all([
           apiClient(request).get('/v1/credentials'),
           readModels(request)
         ])
@@ -164,13 +161,14 @@ export const manageController = {
           pageTitle: 'Personal access',
           heading: 'Personal access',
           researchDays: RESEARCH_CREDENTIAL_DAYS,
-          renewalCap: RESEARCH_RENEWAL_CAP,
+          renewalCap,
           keysPage,
           keyUsage: keyUsageOf({
             keyRows,
             selected,
             usage,
             limits: models.allowances,
+            renewalCap,
             days
           }),
           filterBar: selected
