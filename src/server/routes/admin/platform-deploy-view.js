@@ -85,16 +85,41 @@ export function environmentOf(code) {
 }
 
 /**
- * Whether the release changes the environment in a way that needs a reason:
- * a rollback, or a release the environment before it has not run. A release
- * that is not changing never needs one, whatever the backend says of its
- * order: settings alone ask for no reason (design F, Settings offered).
+ * Why the check page asks for a reason, or null when it asks for none. A
+ * rollback of either wins over out of order for the one box's label, and a
+ * release rollback wins over a settings rollback (design F Words). A release
+ * that is not changing never asks for one, whatever the backend says of its
+ * order: settings alone ask only when they are earlier than the pin's, which
+ * the backend says in the settings entry's `order`.
+ * @param {{tag: string, order: string}} entry - The chosen release.
+ * @param {{releases: Array<{tag: string, current?: boolean}>, pinned?: {release: string}}} releases
+ * @param {{order?: string}} [settingsEntry] - The chosen settings.
+ * @returns {'rollback' | 'settings-rollback' | 'out-of-order' | null}
+ */
+export function reasonKind(entry, releases, settingsEntry) {
+  const changing = entry.tag !== currentRelease(releases)
+
+  if (changing && entry.order === 'rollback') {
+    return 'rollback'
+  }
+
+  if (settingsEntry?.order === 'rollback') {
+    return 'settings-rollback'
+  }
+
+  return changing && entry.order === 'out-of-order' ? 'out-of-order' : null
+}
+
+/**
+ * Whether the deployment needs a reason: a rollback, a release the
+ * environment before it has not run, or settings earlier than the pin's.
  * @param {{tag: string, order: string}} entry
  * @param {{releases: Array<{tag: string, current?: boolean}>, pinned?: {release: string}}} releases
+ * @param {{order?: string}} [settingsEntry]
  * @returns {boolean}
  */
-export function reasonNeeded(entry, releases) {
-  return entry.order !== 'in-order' && entry.tag !== currentRelease(releases)
+export function reasonNeeded(entry, releases, settingsEntry) {
+  return reasonKind(entry, releases, settingsEntry) !== null
 }
 
 function earlierName(releases) {
@@ -138,27 +163,34 @@ export function releaseTooOldText(env, release) {
 /**
  * What to say is missing when a reason is needed and not given.
  * @param {{name: string}} env
- * @param {{order: string}} entry
- * @param {{promotesFrom: string | null}} releases
+ * @param {{tag: string, order: string}} entry
+ * @param {{promotesFrom: string | null, releases: Array<{tag: string, current?: boolean}>, pinned?: {release: string}}} releases
+ * @param {{order?: string}} [settingsEntry]
  * @returns {string}
  */
-export function reasonRequiredText(env, entry, releases) {
-  return entry.order === 'rollback'
-    ? `Enter why you are rolling ${env.name} back`
-    : `Enter why you are deploying a release ${earlierName(releases)} has not run`
+export function reasonRequiredText(env, entry, releases, settingsEntry) {
+  switch (reasonKind(entry, releases, settingsEntry)) {
+    case 'rollback':
+      return `Enter why you are rolling ${env.name} back`
+    case 'settings-rollback':
+      return `Enter why you are rolling ${env.name}’s settings back`
+    default:
+      return `Enter why you are deploying a release ${earlierName(releases)} has not run`
+  }
 }
 
 /**
  * What is wrong with the reason, or null: needed and empty, or too long.
  * @param {{name: string}} env
- * @param {{order: string}} entry
+ * @param {{tag: string, order: string}} entry
  * @param {{promotesFrom: string | null}} releases
  * @param {string} reason - Already trimmed.
+ * @param {{order?: string}} [settingsEntry]
  * @returns {string | null}
  */
-export function reasonProblem(env, entry, releases, reason) {
+export function reasonProblem(env, entry, releases, reason, settingsEntry) {
   if (reason === '') {
-    return reasonRequiredText(env, entry, releases)
+    return reasonRequiredText(env, entry, releases, settingsEntry)
   }
 
   return reason.length > MAX_REASON_LENGTH ? WORDS.reasonTooLong : null
@@ -325,38 +357,71 @@ function rollbackWarning(env, entry, releases) {
   return `${entry.tag} is earlier than ${runs}, the release ${env.name} runs now. Deploying it rolls ${env.name} back.`
 }
 
-// What to warn of, and the one reason box's label. A rollback wins the label
-// (D7); when the backend also marks it `outOfOrder` (the earlier environment
-// has not applied it), that is a second warning above the same box (design
-// F12b). The frontend does not work this out.
-function warningsFor(env, entry, releases) {
+// What to warn of about the release: a rollback, with a second warning when
+// the earlier environment has not run it either (design F12b), or an out of
+// order release. A release that is not changing, or in order, warns of nothing.
+// The frontend does not work the order out: the backend gives it.
+function releaseWarnings(env, entry, releases) {
+  if (entry.tag === currentRelease(releases)) {
+    return []
+  }
+
   const earlier = earlierName(releases)
   const starting = earlierNameStarting(releases)
 
   if (entry.order === 'rollback') {
-    return {
-      warnings: [
-        rollbackWarning(env, entry, releases),
-        ...(entry.outOfOrder
-          ? [
-              `${starting} has not run ${entry.tag}. Releases usually reach ${env.name} after ${earlier}.`
-            ]
-          : [])
-      ],
-      reasonLabel: `Why are you rolling ${env.name} back?`
-    }
+    return [
+      rollbackWarning(env, entry, releases),
+      ...(entry.outOfOrder
+        ? [
+            `${starting} has not run ${entry.tag}. Releases usually reach ${env.name} after ${earlier}.`
+          ]
+        : [])
+    ]
   }
 
-  if (entry.order === 'out-of-order') {
-    return {
-      warnings: [
+  return entry.order === 'out-of-order'
+    ? [
         `${starting} has not run ${entry.tag}. Releases usually reach ${env.name} after ${earlier}, so this deployment is recorded as out of order.`
-      ],
-      reasonLabel: `Why are you deploying a release ${earlier} has not run?`
-    }
-  }
+      ]
+    : []
+}
 
-  return { warnings: [] }
+function settingsWarnings(env, settingsEntry) {
+  return settingsEntry.order === 'rollback'
+    ? [
+        `Deploying ${settingsEntry.tag} rolls ${env.name}’s settings back, so this deployment is recorded as a settings rollback.`
+      ]
+    : []
+}
+
+// The one reason box's label: a rollback wins over out of order (D7), and the
+// release's over the settings' (design F Words).
+function reasonLabelFor(env, kind, releases) {
+  switch (kind) {
+    case 'rollback':
+      return `Why are you rolling ${env.name} back?`
+    case 'settings-rollback':
+      return `Why are you rolling ${env.name}’s settings back?`
+    case 'out-of-order':
+      return `Why are you deploying a release ${earlierName(releases)} has not run?`
+    default:
+      return undefined
+  }
+}
+
+function warningsFor(env, entry, releases, settingsEntry) {
+  return {
+    warnings: [
+      ...releaseWarnings(env, entry, releases),
+      ...settingsWarnings(env, settingsEntry)
+    ],
+    reasonLabel: reasonLabelFor(
+      env,
+      reasonKind(entry, releases, settingsEntry),
+      releases
+    )
+  }
 }
 
 /**
@@ -401,8 +466,9 @@ function shownDigest({
 // pin's or it names none, else the words saying whether deploying them applies
 // or undoes the changes, with GitHub's comparison from the earlier release to
 // the later (a three-dot compare from the newer one shows nothing; Q2 A, and
-// 3 December 2026: between the two tags). Newer or earlier is by version, never
-// by date or place in the list.
+// 3 December 2026: between the two tags). Whether they are earlier is the
+// backend's `order`, by version, never by date or place in the list; the
+// comparison still needs which tag is the older.
 function settingsChange(env, list, chosen) {
   const pinned = currentSettings(list)
 
@@ -410,7 +476,7 @@ function settingsChange(env, list, chosen) {
     return null
   }
 
-  const newer = compareReleaseTags(chosen.tag, pinned) > 0
+  const newer = chosen.order !== 'rollback'
   const [older, later] = newer ? [pinned, chosen.tag] : [chosen.tag, pinned]
   const effect = newer
     ? 'applies the changes between them'
@@ -481,11 +547,12 @@ export function checkContext({
   const release = releaseRowText(entry, current)
   const releaseChanged = entry.tag !== current
   const change = settingsChange(env, settings, settingsEntry)
-  // A release that is not changing needs no warning and no reason, whatever
-  // its order: settings alone ask for neither.
-  const { warnings, reasonLabel } = releaseChanged
-    ? warningsFor(env, entry, releases)
-    : { warnings: [] }
+  const { warnings, reasonLabel } = warningsFor(
+    env,
+    entry,
+    releases,
+    settingsEntry
+  )
 
   return {
     pageTitle: `${failed ? 'Error: ' : ''}Check before you deploy - Admin`,

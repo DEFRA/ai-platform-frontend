@@ -14,7 +14,9 @@ import {
   checkContext,
   currentSettings,
   environmentOf,
+  reasonKind,
   reasonNeeded,
+  reasonRequiredText,
   selectContext,
   settingsNotFoundText
 } from './platform-deploy-view.js'
@@ -152,7 +154,7 @@ describe('#platform deploy view', () => {
     test('say newer or earlier by version against the pin’s settings, though the list is not in version order', () => {
       const scrambled = settingsRead({
         settings: [
-          platformSettings(EARLIER_SETTINGS),
+          platformSettings(EARLIER_SETTINGS, { order: 'rollback' }),
           platformSettings(CURRENT_SETTINGS, { current: true }),
           platformSettings(NEWER_SETTINGS)
         ]
@@ -249,6 +251,87 @@ describe('#platform deploy view', () => {
       expect(
         reasonNeeded({ tag: 'v0.15.0', order: 'in-order' }, releases)
       ).toBe(false)
+    })
+
+    test('is true for settings earlier than the pin’s, even when the release is not changing or is in order', () => {
+      const earlier = { order: 'rollback' }
+
+      expect(
+        reasonNeeded({ tag: 'v0.14.0', order: 'in-order' }, releases, earlier)
+      ).toBe(true)
+      expect(
+        reasonNeeded({ tag: 'v0.15.0', order: 'in-order' }, releases, earlier)
+      ).toBe(true)
+    })
+
+    test('is false for settings that are newer or the pin’s own, in order', () => {
+      expect(
+        reasonNeeded({ tag: 'v0.14.0', order: 'in-order' }, releases, {
+          order: 'in-order'
+        })
+      ).toBe(false)
+    })
+  })
+
+  describe('reasonKind', () => {
+    const releases = releasesRead()
+    const earlier = { order: 'rollback' }
+
+    test.each([
+      [
+        'a release rollback wins over earlier settings',
+        'v0.13.2',
+        'rollback',
+        earlier,
+        'rollback'
+      ],
+      [
+        'earlier settings win over an out of order release',
+        'v0.15.0',
+        'out-of-order',
+        earlier,
+        'settings-rollback'
+      ],
+      [
+        'earlier settings alone',
+        'v0.14.0',
+        'in-order',
+        earlier,
+        'settings-rollback'
+      ],
+      [
+        'an out of order release alone',
+        'v0.15.0',
+        'out-of-order',
+        { order: 'in-order' },
+        'out-of-order'
+      ],
+      ['nothing to ask', 'v0.15.0', 'in-order', { order: 'in-order' }, null]
+    ])('%s', (_name, tag, order, settingsEntry, expected) => {
+      expect(reasonKind({ tag, order }, releases, settingsEntry)).toBe(expected)
+    })
+  })
+
+  describe('reasonRequiredText', () => {
+    const releases = releasesRead()
+
+    test.each([
+      [
+        'v0.13.2',
+        'rollback',
+        undefined,
+        'Enter why you are rolling Infradev back'
+      ],
+      [
+        'v0.14.0',
+        'in-order',
+        { order: 'rollback' },
+        'Enter why you are rolling Infradev’s settings back'
+      ]
+    ])('for %s says %s', (tag, order, settingsEntry, expected) => {
+      expect(
+        reasonRequiredText(env, { tag, order }, releases, settingsEntry)
+      ).toBe(expected)
     })
   })
 

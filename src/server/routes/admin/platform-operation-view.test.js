@@ -243,6 +243,52 @@ describe('buildOperationPage: deployed (07, 15, 15b)', () => {
     )
   })
 
+  test('shows a Settings order Rollback row and the reason for earlier settings, with the release in order (AC3)', () => {
+    const page = build(
+      deployedOperation({
+        platform: {
+          release: 'v0.14.0',
+          previousRelease: 'v0.14.0',
+          settings: 'v0.1.0',
+          previousSettings: 'v0.3.0',
+          order: 'in-order',
+          settingsOrder: 'rollback',
+          reason: 'The quota change broke the gateway.'
+        }
+      })
+    )
+    const keys = page.rows.map(({ key }) => key)
+    const settingsOrder = page.rows.find(({ key }) => key === 'Settings order')
+
+    expect(keys).not.toContain('Order')
+    expect(keys.indexOf('Reason')).toBe(keys.indexOf('Settings order') + 1)
+    expect(settingsOrder.tag.text).toBe('Rollback')
+    expect(settingsOrder.text).toBe(
+      'Earlier than Infradev’s settings when this deployment was asked for.'
+    )
+    expect(page.rows.find(({ key }) => key === 'Reason').value).toBe(
+      'The quota change broke the gateway.'
+    )
+  })
+
+  test('shows no Settings order row for newer or unchanged settings, or a pin recorded before settings were chosen', () => {
+    for (const settingsOrder of ['in-order', null, undefined]) {
+      const page = build(
+        deployedOperation({
+          platform: {
+            release: 'v0.15.0',
+            previousRelease: 'v0.14.0',
+            order: 'in-order',
+            settingsOrder,
+            reason: null
+          }
+        })
+      )
+
+      expect(page.rows.map(({ key }) => key)).not.toContain('Settings order')
+    }
+  })
+
   test('masks a requester whose name is an email address', () => {
     const page = build(
       deployedOperation({ requestedByName: 'jo@defra.gov.uk' })

@@ -205,8 +205,10 @@ order, the release floor or whether a settings commit is on `main`: it shows wha
   change a sentence saying whether the chosen settings are newer or earlier by version and so apply or undo the
   changes, with View the changes in GitHub (a comparison in `ai-platform-environments` from the earlier tag to the
   later), a note on the teams, the warnings, and one reason box (1 to 500 characters) only for an earlier (rollback) or
-  out-of-order release, one box when both. A release that is not changing, and settings alone, need no reason and no
-  warning. Warnings come from the backend's `order` and `outOfOrder` on the chosen release. The button is "Deploy to
+  out-of-order release, or settings earlier than the pin's (a settings rollback), one box when more than one applies.
+  A release that is not changing needs no reason and no warning, and nor do settings that are newer or the pin's own.
+  Warnings come from the backend's `order` and `outOfOrder` on the chosen release and the `order` on the chosen
+  settings. The button is "Deploy to
   {environment}". The answers and one `Idempotency-Key` for each choice are kept in the session (other settings with the
   same release get a new key), so a resubmitted check reuses its key; a gone session restarts the journey. What the page
   showed is posted back as a digest, so a pin, settings merge or order that moved since is shown again, not deployed.
@@ -216,7 +218,7 @@ order, the release floor or whether a settings commit is on `main`: it shows wha
 - **`/admin/platform/operations/{operationId}`** (GET, and `?fragment=status`): the steps, the last one "Ready to use",
   an Out of order or Rollback tag, a polite live region with a Check progress link for browsers without JavaScript
   (as `federate-progress.js`), then the Deployed panel (rows Release, Previous release, Settings, Previous settings,
-  Order, Reason, Asked for, Finished, Run report), or the failure by code (`checks-failed`, `stale-revision`,
+  Order, Settings order, Reason, Asked for, Finished, Run report), or the failure by code (`checks-failed`, `stale-revision`,
   `deploy-failed`, `timed-out`). A deploy that failed says the environment may now be partly on what was asked and
   offers Choose another release, or Choose a release and settings where the settings changed. **Try again** (`POST
 .../retry`, the backend's Retry by operation) is shown only for `deploy-failed` and `timed-out` and when the backend

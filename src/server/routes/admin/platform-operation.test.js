@@ -441,6 +441,32 @@ describe('#admin Platform deployment page', () => {
       expect(backendCalls()).toEqual([`GET ${OPERATION_API}`])
       expect(rows).toContain('Reason v0.14.0 broke the queue.')
     })
+
+    test('shows a Settings order Rollback row and the reason for earlier settings', async () => {
+      backend(
+        deployedOperation({
+          platform: {
+            release: 'v0.14.0',
+            previousRelease: 'v0.14.0',
+            settings: 'v0.1.0',
+            previousSettings: 'v0.3.0',
+            order: 'in-order',
+            settingsOrder: 'rollback',
+            reason: 'The quota change broke the gateway.'
+          }
+        })
+      )
+
+      const { $ } = await get()
+      const rows = $('.govuk-summary-list__row')
+        .map((_, el) => text($, el))
+        .get()
+
+      expect(rows).toContain(
+        'Settings order Rollback Earlier than Infradev’s settings when this deployment was asked for.'
+      )
+      expect(rows).toContain('Reason The quota change broke the gateway.')
+    })
   })
 
   describe('when it is deployed but a later pin was applied instead, or which was applied cannot be read (Replaced before it is applied, AC18)', () => {

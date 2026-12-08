@@ -119,6 +119,18 @@ function orderOf({ order, release }, promotesFrom, envName) {
   return null
 }
 
+// The tag and the words for settings that were earlier than the pin's: a
+// settings rollback. The backend says so (`settingsOrder`), told from the
+// settings and the ones they replaced; settings are never out of order.
+function settingsOrderOf({ settingsOrder }, envName) {
+  return settingsOrder === 'rollback'
+    ? {
+        tag: TAG_ROLLBACK,
+        text: `Earlier than ${envName}’s settings when this deployment was asked for.`
+      }
+    : null
+}
+
 // "By Jo at 11:24": who asked and when, as the in progress line says it.
 function askedByValue(name, createdAt) {
   const text = askedByText(name, createdAt)
@@ -160,7 +172,7 @@ function runContext(result, what) {
 
 function doneRows(operation, base, result, now) {
   const { platform } = operation
-  const { order } = base
+  const { order, settingsOrder } = base
   const runUrl = httpsOnly(operation.runUrl)
   const settings = settingsName(platform.settings)
   const previousSettings = settingsName(platform.previousSettings)
@@ -178,7 +190,8 @@ function doneRows(operation, base, result, now) {
       ? [{ key: 'Previous settings', value: previousSettings }]
       : []),
     ...(order ? [{ key: 'Order', ...order }] : []),
-    ...(order && platform.reason
+    ...(settingsOrder ? [{ key: 'Settings order', ...settingsOrder }] : []),
+    ...((order || settingsOrder) && platform.reason
       ? [{ key: 'Reason', value: platform.reason }]
       : []),
     {
@@ -423,6 +436,7 @@ export function buildOperationPage(
     stepText: null,
     askedBy: askedByText(operation.requestedByName, operation.createdAt),
     order: orderOf(platform, promotesFrom, env.name),
+    settingsOrder: settingsOrderOf(platform, env.name),
     failure: null,
     runUrl: httpsOnly(operation.runUrl),
     inProgress: false,

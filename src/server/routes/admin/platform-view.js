@@ -231,9 +231,11 @@ function resultOf({ source, state }) {
 }
 
 function changeText(change) {
-  const notes = [ORDER_NOTES[change.order], sourceNoteOf(change)].filter(
-    Boolean
-  )
+  const notes = [
+    ORDER_NOTES[change.order],
+    change.settingsOrder === 'rollback' ? 'settings rollback' : null,
+    sourceNoteOf(change)
+  ].filter(Boolean)
   const text = `Deploy ${whatChanged(change)}`
 
   return notes.length > 0 ? `${text} (${notes.join(', ')})` : text

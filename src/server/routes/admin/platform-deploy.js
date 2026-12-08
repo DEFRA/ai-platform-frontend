@@ -44,7 +44,8 @@ import {
 
 // The two pages of a platform deploy (designs 02 to 05b, 11 to 13b and, from
 // P7b, 17 to 25b): which release and which settings, then a check of the
-// choice, with a reason when the release is a rollback or out of order. The
+// choice, with a reason when the release is a rollback or out of order, or the
+// settings are earlier than the pin's. The
 // backend decides what each release and settings release is (its order, whether
 // it is on `main`), who may deploy and whether it can be done; this checks the
 // answers only to say in words what is wrong, and the backend checks them
@@ -425,7 +426,12 @@ function refusedPage(request, h, error, context) {
         key: pending.key,
         reasonError:
           error.code === 'reason-required'
-            ? reasonRequiredText(env, context.entry, releases)
+            ? reasonRequiredText(
+                env,
+                context.entry,
+                releases,
+                context.settingsEntry
+              )
             : WORDS.reasonTooLong
       }).code(statusCodes.badRequest)
     default:
@@ -434,9 +440,9 @@ function refusedPage(request, h, error, context) {
 }
 
 async function deploy(request, h, context) {
-  const { env, entry, pending } = context
+  const { env, entry, settingsEntry, pending } = context
   const reason = request.payload.reason.trim()
-  const needsReason = reasonNeeded(entry, context.releases)
+  const needsReason = reasonNeeded(entry, context.releases, settingsEntry)
   // While the outcome of an earlier request is not known (its answer was
   // lost), the body is the one that was asked, whatever has been typed or
   // changed since: the backend takes the same key with another body as reused,
@@ -448,7 +454,7 @@ async function deploy(request, h, context) {
   const attempt = pending.attempt
   const problem =
     !attempt && needsReason
-      ? reasonProblem(env, entry, context.releases, reason)
+      ? reasonProblem(env, entry, context.releases, reason, settingsEntry)
       : null
 
   if (problem) {

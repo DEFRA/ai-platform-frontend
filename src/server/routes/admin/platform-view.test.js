@@ -595,7 +595,13 @@ describe('buildRecentRows', () => {
       platformChange({ order: 'rollback' }),
       platformChange({ order: 'out-of-order' }),
       platformChange({ source: 'release' }),
-      platformChange({ source: 'break-glass', order: 'rollback' })
+      platformChange({ source: 'break-glass', order: 'rollback' }),
+      platformChange({
+        settings: CURRENT_SETTINGS,
+        previousSettings: NEWER_SETTINGS,
+        settingsOrder: 'rollback',
+        source: 'break-glass'
+      })
     ]
 
     expect(
@@ -604,7 +610,8 @@ describe('buildRecentRows', () => {
       'Deploy v0.15.0 (rollback)',
       'Deploy v0.15.0 (out of order)',
       'Deploy v0.15.0 (pinned by a release)',
-      'Deploy v0.15.0 (rollback, break-glass)'
+      'Deploy v0.15.0 (rollback, break-glass)',
+      'Deploy v0.15.0 and settings v0.3.0 (settings rollback, break-glass)'
     ])
   })
 
