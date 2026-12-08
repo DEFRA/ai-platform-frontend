@@ -341,8 +341,13 @@ function choiceProblems(releases, settingsList, choice) {
 
   return choice.release === currentRelease(releases) &&
     choice.settings === currentSettings(settingsList)
-    ? { release: WORDS.chooseDifferent }
+    ? unchangedProblems()
     : null
+}
+
+// Nothing would change, so both answers are wrong together: both fields show it.
+function unchangedProblems() {
+  return { release: WORDS.chooseDifferent, settings: WORDS.chooseDifferent }
 }
 
 function withoutAttempt({ attempt: _attempt, ...pending }) {
@@ -379,7 +384,7 @@ function refusedPage(request, h, error, context) {
 
       return redirect(h, ADMIN_PLATFORM_URL)
     case 'pin-unchanged':
-      return reselect({ release: WORDS.chooseDifferent }, statusCodes.conflict)
+      return reselect(unchangedProblems(), statusCodes.conflict)
     case 'release-before-settings-pin':
       return reselect(
         { release: releaseTooOldText(env, release) },

@@ -251,10 +251,15 @@ function settingsItems(list, selected) {
     : [{ value: '', text: 'Choose settings', selected: true }, ...items]
 }
 
+// One entry for a message both fields show, linking to the first of them.
 function summaryOf(problems) {
   const items = [
     problems.release && { text: problems.release, href: '#release' },
-    problems.settings && { text: problems.settings, href: '#settings' }
+    problems.settings &&
+      problems.settings !== problems.release && {
+        text: problems.settings,
+        href: '#settings'
+      }
   ].filter(Boolean)
 
   return items.length > 0 ? items : null

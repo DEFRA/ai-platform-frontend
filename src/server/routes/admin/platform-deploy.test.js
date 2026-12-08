@@ -642,7 +642,10 @@ describe('#admin Platform deploy journey', () => {
       expect($('#settings option[selected]').attr('value')).toBe(
         CURRENT_SETTINGS
       )
-      expect($('#settings-error').length).toBe(0)
+      expect(text($, '#settings-error')).toBe(
+        'Error: Choose a different release or different settings'
+      )
+      expect($('.govuk-error-summary li').length).toBe(1)
       expect($('[data-testid="show-more-releases"]').length).toBe(1)
       expect(response.headers.location).toBeUndefined()
     })
@@ -2405,8 +2408,10 @@ describe('#admin Platform deploy journey', () => {
         'Error: Choose a different release or different settings'
       )
       expect($('.govuk-error-summary a').attr('href')).toBe('#release')
+      expect(text($, '#settings-error')).toBe(
+        'Error: Choose a different release or different settings'
+      )
       expect($('#release').length).toBe(1)
-      expect($('#settings').length).toBe(1)
 
       mergeCookies(jar, response)
       const next = await get(CHECK_URL, jar)
