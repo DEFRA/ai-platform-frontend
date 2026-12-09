@@ -3,29 +3,29 @@
 // environment's own sections. Nothing here reads the backend or the request.
 import { isSameDay, parseISO } from 'date-fns'
 
-import { formatDate } from '#/config/nunjucks/filters/format-date.js'
+import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
 import {
   DEPLOYMENT_FAILURE_STATUSES,
   DEPLOYMENT_REMOVING_STATUS,
   deploymentStatusText,
   deploymentTagClass,
   isDeploymentInProgress
-} from '#/server/common/helpers/deployment-status.js'
+} from '../../common/helpers/deployment-status.js'
 import {
   defaultTeamEnvironment,
   environmentPageUrl,
   environmentRegistryName,
   environmentSetUpUrl,
   teamEnvironmentList
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
 import {
   credentialsBanner,
   isDeployLocked,
   isEnvironmentLocked,
   lockContext,
   withDisabledEnvironment
-} from '#/server/common/helpers/team-lock.js'
-import { teamUrl } from '#/server/routes/teams/team-view.js'
+} from '../../common/helpers/team-lock.js'
+import { teamUrl } from '../teams/team-view.js'
 import { buildClientSecrets } from './client-secrets-view.js'
 import { buildApplications, buildConnection } from './federation-view.js'
 import { buildOperationItem } from './operation-view.js'

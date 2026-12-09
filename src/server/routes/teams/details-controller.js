@@ -1,20 +1,20 @@
 import Joi from 'joi'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
 import {
   buildErrorSummary,
   buildFieldErrors
-} from '#/server/common/helpers/govuk-errors.js'
+} from '../../common/helpers/govuk-errors.js'
 import {
   limitsExt,
   validateWithLimits
-} from '#/server/common/helpers/limits-validation.js'
+} from '../../common/helpers/limits-validation.js'
 import {
   setAccountNotification,
   takeAccountNotification
-} from '#/server/common/helpers/session.js'
-import { lockContext } from '#/server/common/helpers/team-lock.js'
+} from '../../common/helpers/session.js'
+import { lockContext } from '../../common/helpers/team-lock.js'
 import { adminRequiredView, loadAdminTeam } from './admin-team.js'
 import { descriptionField, serviceCodeField } from './team-fields.js'
 import {

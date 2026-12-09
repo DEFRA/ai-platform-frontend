@@ -1,6 +1,6 @@
 import Blankie from 'blankie'
 
-import { config } from '#/config/config.js'
+import { config } from '../../config/config.js'
 
 // Chrome enforces CSP form-action against the redirect target of a form
 // submission too, not just the initial action URL - sign-out posts to '/sign-out'

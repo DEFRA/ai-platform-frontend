@@ -1,8 +1,8 @@
 import Joi from 'joi'
 
-import { config } from '#/config/config.js'
-import { safeReturnTo } from '#/server/common/helpers/safe-redirect.js'
-import { getSessionUser } from '#/server/common/helpers/session.js'
+import { config } from '../../../config/config.js'
+import { safeReturnTo } from '../../common/helpers/safe-redirect.js'
+import { getSessionUser } from '../../common/helpers/session.js'
 
 const MS_PER_MINUTE = 60 * 1000
 const MINUTES_PER_HOUR = 60

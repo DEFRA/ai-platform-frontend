@@ -1,12 +1,12 @@
 import * as client from 'openid-client'
 
-import { ApiError } from '#/server/common/helpers/api-error.js'
-import { getOidcConfig } from '#/server/common/helpers/oidc-client.js'
-import { appScope, userScope } from '#/server/common/helpers/portal-scopes.js'
+import { ApiError } from './api-error.js'
+import { getOidcConfig } from './oidc-client.js'
+import { appScope, userScope } from './portal-scopes.js'
 import {
   getSessionTokens,
   setSessionTokens
-} from '#/server/common/helpers/session.js'
+} from './session.js'
 
 // A token is renewed this long before it ends, so a call never starts with
 // one that expires on the way.

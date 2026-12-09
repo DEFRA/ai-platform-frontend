@@ -1,6 +1,6 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ApiError, apiClient } from '#/server/common/helpers/api-client.js'
-import { statusFragmentUnavailable } from '#/server/common/helpers/status-fragment.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { ApiError, apiClient } from '../../common/helpers/api-client.js'
+import { statusFragmentUnavailable } from '../../common/helpers/status-fragment.js'
 import {
   ADMIN_PLATFORM_URL,
   ADMIN_TEAMS_URL,

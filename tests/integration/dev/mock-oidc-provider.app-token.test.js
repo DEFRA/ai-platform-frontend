@@ -1,15 +1,15 @@
 import net from 'node:net'
 
-import { config } from '#/config/config.js'
+import { createMockProvider, settingsFromEnv } from '../../../dev/mock-oidc-provider.js'
+import { config } from '../../../src/config/config.js'
 import {
   getAppToken,
   resetAppToken
-} from '#/server/common/helpers/access-token.js'
-import { resetOidcConfig } from '#/server/common/helpers/oidc-client.js'
-import { createMockProvider, settingsFromEnv } from '../../../dev/mock-oidc-provider.js'
+} from '../../../src/server/common/helpers/access-token.js'
+import { resetOidcConfig } from '../../../src/server/common/helpers/oidc-client.js'
 
 // The test setup replaces getAppToken for every other file.
-vi.unmock('#/server/common/helpers/access-token.js')
+vi.unmock('../../../src/server/common/helpers/access-token.js')
 
 const TENANT = '55555555-5555-4555-8555-555555555555'
 const CLIENT = '33333333-3333-4333-8333-333333333333'

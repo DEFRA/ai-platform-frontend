@@ -1,4 +1,4 @@
-import { isPlaceholderCredential } from '#/server/common/helpers/placeholder-credential.js'
+import { isPlaceholderCredential } from '../../../../../src/server/common/helpers/placeholder-credential.js'
 
 describe('#isPlaceholderCredential', () => {
   test('is true for a team credential the mock issuer made', () => {

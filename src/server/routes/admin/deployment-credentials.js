@@ -1,7 +1,7 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ApiError, apiClient } from '#/server/common/helpers/api-client.js'
-import { useLimits } from '#/server/common/helpers/limits-validation.js'
-import { setAccountNotification } from '#/server/common/helpers/session.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { ApiError, apiClient } from '../../common/helpers/api-client.js'
+import { useLimits } from '../../common/helpers/limits-validation.js'
+import { setAccountNotification } from '../../common/helpers/session.js'
 import { adminDeploymentUrl, adminTabs, isCallFailure } from './admin-page.js'
 import {
   CREDENTIAL_ACTIONS,

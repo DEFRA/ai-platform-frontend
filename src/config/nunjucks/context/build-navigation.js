@@ -1,7 +1,7 @@
 import {
   getSessionUser,
   isSessionPlatformAdmin
-} from '#/server/common/helpers/session.js'
+} from '../../../server/common/helpers/session.js'
 
 function navigationItem (request, text, href) {
   return {

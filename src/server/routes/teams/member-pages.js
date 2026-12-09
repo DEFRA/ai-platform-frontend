@@ -1,9 +1,9 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ApiError } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { ApiError } from '../../common/helpers/api-client.js'
 import {
   buildErrorSummary,
   buildFieldErrors
-} from '#/server/common/helpers/govuk-errors.js'
+} from '../../common/helpers/govuk-errors.js'
 import {
   adminRequiredView as adminRequired,
   loadAdminTeam as loadAdmin

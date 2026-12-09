@@ -1,11 +1,11 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient } from '../../common/helpers/api-client.js'
 import {
   defaultTeamEnvironment,
   environmentName,
   environmentSetUpUrl
-} from '#/server/common/helpers/environment-names.js'
-import { setUpApplicationsUrl } from '#/server/routes/environments/set-up-applications.js'
+} from '../../common/helpers/environment-names.js'
+import { setUpApplicationsUrl } from '../environments/set-up-applications.js'
 import { buildTeamItems } from './team-choices.js'
 import { hasCompletedTeamJourney, stepUrl } from './team-journey.js'
 import {

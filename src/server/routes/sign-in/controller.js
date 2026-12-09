@@ -1,6 +1,6 @@
 import Joi from 'joi'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
 
 export const signInQuerySchema = Joi.object({
   returnTo: Joi.string().optional(),

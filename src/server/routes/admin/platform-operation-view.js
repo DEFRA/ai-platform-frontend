@@ -1,10 +1,10 @@
-import { environmentRegistryName } from '#/server/common/helpers/environment-names.js'
-import { formatWhen } from '#/server/routes/environments/environment-view.js'
+import { environmentRegistryName } from '../../common/helpers/environment-names.js'
+import { formatWhen } from '../environments/environment-view.js'
 import {
   askedByText,
   buildOperationSteps,
   stepPosition
-} from '#/server/routes/environments/operation-view.js'
+} from '../environments/operation-view.js'
 import {
   platformBreadcrumbs,
   platformDeployUrl,

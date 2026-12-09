@@ -1,22 +1,22 @@
 import { randomUUID } from 'node:crypto'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { cdpTrustText } from '#/server/common/helpers/cdp-environments.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { cdpTrustText } from '../../common/helpers/cdp-environments.js'
 import {
   environmentPageUrl,
   environmentRegistryName
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
 import {
   addRequestedFederation,
   clearPendingFederation,
   getSessionUser,
   setAccountNotification
-} from '#/server/common/helpers/session.js'
+} from '../../common/helpers/session.js'
 import {
   isCredentialsDisabledError,
   credentialsDisabledPage
-} from '#/server/common/helpers/team-lock.js'
-import { isNotFound } from '#/server/routes/teams/team-view.js'
+} from '../../common/helpers/team-lock.js'
+import { isNotFound } from '../teams/team-view.js'
 import {
   isUnavailable,
   patchTeamFederation,

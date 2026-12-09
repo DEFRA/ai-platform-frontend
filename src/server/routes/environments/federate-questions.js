@@ -1,16 +1,16 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   environmentFromAddress,
   environmentRegistryName
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
 import {
   buildErrorSummary,
   buildFieldErrors
-} from '#/server/common/helpers/govuk-errors.js'
+} from '../../common/helpers/govuk-errors.js'
 import {
   changeQuerySchema,
   isChange
-} from '#/server/routes/connect/team-journey.js'
+} from '../connect/team-journey.js'
 import {
   HOSTS,
   hostSchema,

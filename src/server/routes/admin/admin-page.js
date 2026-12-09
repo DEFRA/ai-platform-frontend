@@ -1,9 +1,9 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ApiError, apiClient } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { ApiError, apiClient } from '../../common/helpers/api-client.js'
 import {
   clearSessionPlatformAdmin,
   getSessionUser
-} from '#/server/common/helpers/session.js'
+} from '../../common/helpers/session.js'
 
 // What every Platform Admin page shares: where the pages are, the sub
 // navigation, loading a team, and the pages for what the backend refuses.

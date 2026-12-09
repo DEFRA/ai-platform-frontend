@@ -1,5 +1,5 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { teamEnvironmentsUrl } from '#/server/common/helpers/environment-names.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { teamEnvironmentsUrl } from '../../common/helpers/environment-names.js'
 
 /**
  * A page that says why something cannot be done and where to go instead.

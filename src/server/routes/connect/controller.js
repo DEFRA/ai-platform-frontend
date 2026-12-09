@@ -2,32 +2,32 @@ import { addDays } from 'date-fns'
 import Joi from 'joi'
 import { randomUUID } from 'node:crypto'
 
-import { formatDate } from '#/config/nunjucks/filters/format-date.js'
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
+import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
 import {
   credentialEnvironment,
   credentialEnvironmentName,
   environmentName,
   researchEnvironment
-} from '#/server/common/helpers/environment-names.js'
-import { buildGatewayRequest } from '#/server/common/helpers/gateway-request.js'
+} from '../../common/helpers/environment-names.js'
+import { buildGatewayRequest } from '../../common/helpers/gateway-request.js'
 import {
   buildErrorSummary,
   buildFieldErrors
-} from '#/server/common/helpers/govuk-errors.js'
+} from '../../common/helpers/govuk-errors.js'
 import {
   limitsExt,
   validateWithLimits
-} from '#/server/common/helpers/limits-validation.js'
-import { getLimits } from '#/server/common/helpers/limits.js'
+} from '../../common/helpers/limits-validation.js'
+import { getLimits } from '../../common/helpers/limits.js'
 import {
   getSessionUser,
   getPendingAccess,
   setPendingAccess,
   setIssuedCredential,
   takeIssuedCredential
-} from '#/server/common/helpers/session.js'
+} from '../../common/helpers/session.js'
 import { listTryableModels } from './research-models.js'
 
 const selectModelSchema = Joi.object({

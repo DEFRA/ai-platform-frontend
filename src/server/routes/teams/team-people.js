@@ -1,5 +1,5 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
 
 // What the backend can refuse a person for, by its `code`, with the status
 // the page answers with and what the admin is told.

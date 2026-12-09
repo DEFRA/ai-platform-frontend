@@ -5,7 +5,7 @@ async function loadConfig (env) {
     vi.stubEnv(key, value)
   }
 
-  return import('#/config/config.js')
+  return import('../../../src/config/config.js')
 }
 
 describe('#config session lifetime', () => {

@@ -1,10 +1,10 @@
-import { apiClient } from '#/server/common/helpers/api-client.js'
-import { environmentName } from '#/server/common/helpers/environment-names.js'
+import { apiClient } from '../../common/helpers/api-client.js'
+import { environmentName } from '../../common/helpers/environment-names.js'
 import {
   buildPagination as buildPages,
   isBadPage
-} from '#/server/common/helpers/pagination.js'
-import { teamStatusTag } from '#/server/common/helpers/team-status.js'
+} from '../../common/helpers/pagination.js'
+import { teamStatusTag } from '../../common/helpers/team-status.js'
 import { ADMIN_TEAMS_URL, adminTeamUrl } from './admin-page.js'
 
 // What the backend accepts in the list's query, so the page can say which

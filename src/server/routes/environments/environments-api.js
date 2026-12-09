@@ -1,5 +1,5 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
 
 // The backend's team routes for the Environments and deployments section. Each
 // call carries the team (its slug or id) in its path, and the backend answers

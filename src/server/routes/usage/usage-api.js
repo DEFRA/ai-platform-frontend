@@ -1,4 +1,4 @@
-import { apiClient } from '#/server/common/helpers/api-client.js'
+import { apiClient } from '../../common/helpers/api-client.js'
 
 /**
  * A team's usage across every environment, six months and this month: what

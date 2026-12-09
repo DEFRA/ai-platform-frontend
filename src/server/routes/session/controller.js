@@ -1,4 +1,4 @@
-import { sessionTimes } from '#/server/common/helpers/session-lifetime.js'
+import { sessionTimes } from '../../common/helpers/session-lifetime.js'
 
 export const sessionController = {
   // Read only: the route opts out of restarting the idle time (see

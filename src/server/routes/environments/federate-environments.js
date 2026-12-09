@@ -1,21 +1,21 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { cdpTrustText } from '#/server/common/helpers/cdp-environments.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { cdpTrustText } from '../../common/helpers/cdp-environments.js'
 import {
   environmentRegistryName,
   teamEnvironmentList,
   teamEnvironmentsUrl
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
 import {
   CREDENTIALS_DISABLED,
   TEAM_DISABLED,
   credentialsDisabledPage,
   teamDisabledPage
-} from '#/server/common/helpers/team-lock.js'
+} from '../../common/helpers/team-lock.js'
 import {
   changeQuerySchema,
   isChange
-} from '#/server/routes/connect/team-journey.js'
-import { isNotFound } from '#/server/routes/teams/team-view.js'
+} from '../connect/team-journey.js'
+import { isNotFound } from '../teams/team-view.js'
 import { isDisabled } from './environment-view.js'
 import {
   checkTeamFederation,

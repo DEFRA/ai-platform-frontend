@@ -1,8 +1,8 @@
 import {
   environmentPageUrl,
   environmentRegistryName
-} from '#/server/common/helpers/environment-names.js'
-import { donut, stackedBars } from '#/server/common/helpers/usage-charts.js'
+} from '../../common/helpers/environment-names.js'
+import { donut, stackedBars } from '../../common/helpers/usage-charts.js'
 import {
   formatCarbon,
   formatCount,
@@ -12,7 +12,7 @@ import {
   formatMonthLong,
   formatPercent,
   formatTokens
-} from '#/server/common/helpers/usage-format.js'
+} from '../../common/helpers/usage-format.js'
 
 export const FORECAST_NOTE = 'at the rate so far this month'
 const NOT_AVAILABLE = 'Not available'

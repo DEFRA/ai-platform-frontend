@@ -1,4 +1,4 @@
-import { USAGE_DAYS } from '#/server/common/helpers/usage-format.js'
+import { USAGE_DAYS } from './usage-format.js'
 
 /**
  * The selector of a period, "Period: [ Last 30 days ]", for a page that shows

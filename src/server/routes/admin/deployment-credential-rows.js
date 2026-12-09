@@ -1,7 +1,7 @@
 import {
   federationKind,
   federationTag
-} from '#/server/routes/environments/federation-view.js'
+} from '../environments/federation-view.js'
 import { adminDeploymentUrl, adminOperationUrl } from './admin-page.js'
 import { credentialTag } from './deployment-labels.js'
 

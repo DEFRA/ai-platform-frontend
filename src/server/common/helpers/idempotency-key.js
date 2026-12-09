@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto'
 
-import { config } from '#/config/config.js'
+import { config } from '../../../config/config.js'
 
 // A version 4 UUID is 16 bytes: the high nibble of byte 6 is the version (4)
 // and the two high bits of byte 8 are the variant (10), shown in 5 groups.

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { derivedIdempotencyKey } from '#/server/common/helpers/idempotency-key.js'
+import { derivedIdempotencyKey } from '../../common/helpers/idempotency-key.js'
 
 // A disable is one call for each environment, each with an
 // `Idempotency-Key` the backend takes as a version 4 UUID. The reason page

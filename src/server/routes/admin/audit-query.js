@@ -1,5 +1,5 @@
-import { isBadPage } from '#/server/common/helpers/pagination.js'
-import { endOfUkDay, startOfUkDay } from '#/server/common/helpers/uk-time.js'
+import { isBadPage } from '../../common/helpers/pagination.js'
+import { endOfUkDay, startOfUkDay } from '../../common/helpers/uk-time.js'
 import { ADMIN_AUDIT_URL } from './admin-page.js'
 import { ACTOR_TYPES } from './audit-labels.js'
 

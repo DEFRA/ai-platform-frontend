@@ -1,15 +1,15 @@
-import { ApiError } from '#/server/common/helpers/api-client.js'
+import { ApiError } from '../../../../../src/server/common/helpers/api-client.js'
 import {
   postTeamFederations,
   readTeamEnvironment
-} from '#/server/routes/environments/environments-api.js'
+} from '../../../../../src/server/routes/environments/environments-api.js'
 import {
   federateAfterRequest,
   followUpNotification,
   loadFederableServices
-} from '#/server/routes/environments/federation-follow-up.js'
+} from '../../../../../src/server/routes/environments/federation-follow-up.js'
 
-vi.mock('#/server/routes/environments/environments-api.js', () => ({
+vi.mock('../../../../../src/server/routes/environments/environments-api.js', () => ({
   postTeamFederations: vi.fn(),
   readTeamEnvironment: vi.fn()
 }))

@@ -1,23 +1,23 @@
 import Joi from 'joi'
 import { randomUUID } from 'node:crypto'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   environmentFromAddress,
   environmentPageUrl
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
 import {
   clearPendingLimits,
   getPendingLimits,
   getSessionUser,
   setAccountNotification,
   setPendingLimits
-} from '#/server/common/helpers/session.js'
+} from '../../common/helpers/session.js'
 import {
   lockedPage,
   withDisabledEnvironment
-} from '#/server/common/helpers/team-lock.js'
-import { isNotFound, loadTeamForView } from '#/server/routes/teams/team-view.js'
+} from '../../common/helpers/team-lock.js'
+import { isNotFound, loadTeamForView } from '../teams/team-view.js'
 import {
   isUnavailable,
   putTeamLimits,

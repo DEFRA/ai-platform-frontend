@@ -1,6 +1,6 @@
 import * as client from 'openid-client'
 
-import { config } from '#/config/config.js'
+import { config } from '../../../../../src/config/config.js'
 import { getOidcConfig, resetOidcConfig } from '../../../../../src/server/common/helpers/oidc-client.js'
 import {
   API_CLIENT_ID,

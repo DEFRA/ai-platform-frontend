@@ -3,8 +3,8 @@ import { fileURLToPath } from 'node:url'
 import nunjucks from 'nunjucks'
 import path from 'path'
 
-import * as filters from '#/config/nunjucks/filters/filters.js'
-import * as globals from '#/config/nunjucks/globals/globals.js'
+import * as filters from '../../src/config/nunjucks/filters/filters.js'
+import * as globals from '../../src/config/nunjucks/globals/globals.js'
 
 function camelCase (value) {
   return value.replace(/[-_](.)/g, (_, char) => char.toUpperCase())

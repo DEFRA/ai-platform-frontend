@@ -2,9 +2,9 @@ import { load } from 'cheerio'
 import { randomUUID } from 'node:crypto'
 import createFetchMock from 'vitest-fetch-mock'
 
-import { config } from '#/config/config.js'
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { createServer } from '#/server/server.js'
+import { config } from '../../../../../src/config/config.js'
+import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
   TEAM_PATH,
@@ -31,7 +31,7 @@ vi.mock('node:crypto', async (importOriginal) => {
   return { ...actual, randomUUID: vi.fn(() => actual.randomUUID()) }
 })
 
-vi.mock('#/server/common/helpers/oidc-client.js', () => ({
+vi.mock('../../../../../src/server/common/helpers/oidc-client.js', () => ({
   getOidcConfig: vi.fn().mockResolvedValue('fake-oidc-config')
 }))
 

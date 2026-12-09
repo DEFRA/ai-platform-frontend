@@ -1,7 +1,7 @@
 import { ecsFormat } from '@elastic/ecs-pino-format'
 import { pino } from 'pino'
 
-import { config } from '#/config/config.js'
+import { config } from '../../../../../src/config/config.js'
 import {
   getAppToken,
   getUserToken,
@@ -24,7 +24,7 @@ import {
 } from '../../../../fixtures/entra-network.js'
 
 // The test setup replaces getAppToken for every other file.
-vi.unmock('#/server/common/helpers/access-token.js')
+vi.unmock('../../../../../src/server/common/helpers/access-token.js')
 
 // The real openid-client and the real oidc-client.js run: only what answers
 // over the network (Entra's discovery and token endpoints) is intercepted.

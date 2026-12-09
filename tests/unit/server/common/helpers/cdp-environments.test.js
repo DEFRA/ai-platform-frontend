@@ -1,7 +1,7 @@
 import {
   cdpEnvironmentName,
   cdpTrustText
-} from '#/server/common/helpers/cdp-environments.js'
+} from '../../../../../src/server/common/helpers/cdp-environments.js'
 
 describe('#cdpEnvironmentName', () => {
   test.each([

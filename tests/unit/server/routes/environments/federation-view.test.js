@@ -2,7 +2,7 @@ import {
   buildApplications,
   buildConnection,
   environmentHasRoom
-} from '#/server/routes/environments/federation-view.js'
+} from '../../../../../src/server/routes/environments/federation-view.js'
 
 const team = { slug: 'flood-risk-team', name: 'Flood Risk Team' }
 

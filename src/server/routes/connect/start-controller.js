@@ -1,22 +1,22 @@
 import Joi from 'joi'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   defaultTeamEnvironment,
   environmentFromAddress,
   environmentPageUrl,
   environmentRegistryName,
   teamEnvironmentsUrl
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
 import {
   getSessionUser,
   setPendingAccess
-} from '#/server/common/helpers/session.js'
-import { lockedPage, teamLockOf } from '#/server/common/helpers/team-lock.js'
+} from '../../common/helpers/session.js'
+import { lockedPage, teamLockOf } from '../../common/helpers/team-lock.js'
 import {
   environmentNotFound,
   teamNotFound
-} from '#/server/routes/environments/error-views.js'
+} from '../environments/error-views.js'
 import { findTryableModel } from './research-models.js'
 import { findChosenTeam } from './team-loaders.js'
 import { MODEL_URL } from './team-views.js'

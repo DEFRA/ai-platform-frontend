@@ -1,14 +1,14 @@
 import Joi from 'joi'
 import * as client from 'openid-client'
 
-import { config } from '#/config/config.js'
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { tokensFromResponse } from '#/server/common/helpers/access-token.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
-import { getOidcConfig } from '#/server/common/helpers/oidc-client.js'
-import { userScope } from '#/server/common/helpers/portal-scopes.js'
-import { safeReturnTo } from '#/server/common/helpers/safe-redirect.js'
-import { startSessionClock } from '#/server/common/helpers/session-lifetime.js'
+import { config } from '../../../config/config.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { tokensFromResponse } from '../../common/helpers/access-token.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
+import { getOidcConfig } from '../../common/helpers/oidc-client.js'
+import { userScope } from '../../common/helpers/portal-scopes.js'
+import { safeReturnTo } from '../../common/helpers/safe-redirect.js'
+import { startSessionClock } from '../../common/helpers/session-lifetime.js'
 import {
   setOidcLoginState,
   takeOidcLoginState,
@@ -16,8 +16,8 @@ import {
   setSessionUser,
   setSessionPlatformAdmin,
   resetSession
-} from '#/server/common/helpers/session.js'
-import { isEligibleAccount } from '#/server/common/helpers/sign-in-eligibility.js'
+} from '../../common/helpers/session.js'
+import { isEligibleAccount } from '../../common/helpers/sign-in-eligibility.js'
 
 const ERROR_VIEW = 'error/index'
 

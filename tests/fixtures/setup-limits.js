@@ -5,7 +5,7 @@
 // other limits uses `getLimits.mockResolvedValueOnce(limitsWith({...}))`.
 import { limitsFixture } from './limits.js'
 
-vi.mock('#/server/common/helpers/limits.js', async (importOriginal) => ({
+vi.mock('../../src/server/common/helpers/limits.js', async (importOriginal) => ({
   ...(await importOriginal()),
   getLimits: vi.fn(async () => limitsFixture),
   getResearchDays: vi.fn(async () => limitsFixture.research.credentialDays)

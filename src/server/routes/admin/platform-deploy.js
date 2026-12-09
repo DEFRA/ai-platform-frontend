@@ -1,15 +1,15 @@
 import Joi from 'joi'
 import { randomUUID } from 'node:crypto'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ApiError } from '#/server/common/helpers/api-client.js'
-import { getLimits } from '#/server/common/helpers/limits.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { ApiError } from '../../common/helpers/api-client.js'
+import { getLimits } from '../../common/helpers/limits.js'
 import {
   clearPendingPlatformDeploy,
   getSessionUser,
   setAccountNotification,
   setPendingPlatformDeploy
-} from '#/server/common/helpers/session.js'
+} from '../../common/helpers/session.js'
 import { ADMIN_PLATFORM_URL } from './admin-page.js'
 import {
   loadLists,

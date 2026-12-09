@@ -1,4 +1,4 @@
-import { config } from '#/config/config.js'
+import { config } from '../../../config/config.js'
 import { apiClient } from './api-client.js'
 
 const cached = new Map()

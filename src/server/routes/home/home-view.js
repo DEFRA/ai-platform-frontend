@@ -1,23 +1,23 @@
 import { differenceInCalendarDays } from 'date-fns'
 
-import { formatDate } from '#/config/nunjucks/filters/format-date.js'
-import { apiClient } from '#/server/common/helpers/api-client.js'
+import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
+import { apiClient } from '../../common/helpers/api-client.js'
 import {
   DEPLOYMENT_FAILURE_STATUSES,
   DEPLOYMENT_REMOVING_STATUS,
   isDeploymentInProgress
-} from '#/server/common/helpers/deployment-status.js'
+} from '../../common/helpers/deployment-status.js'
 import {
   environmentName,
   teamEnvironmentList
-} from '#/server/common/helpers/environment-names.js'
-import { pageOfRows } from '#/server/common/helpers/pagination.js'
-import { joinNames } from '#/server/routes/connect/team-model-choices.js'
-import { requestUrl } from '#/server/routes/environments/environment-view.js'
-import { buildKeyRows } from '#/server/routes/manage/access-view.js'
-import { teamUrl } from '#/server/routes/teams/team-view.js'
-import { homeUsageOf } from '#/server/routes/usage/home-usage.js'
-import { readUsageSummary } from '#/server/routes/usage/usage-api.js'
+} from '../../common/helpers/environment-names.js'
+import { pageOfRows } from '../../common/helpers/pagination.js'
+import { joinNames } from '../connect/team-model-choices.js'
+import { requestUrl } from '../environments/environment-view.js'
+import { buildKeyRows } from '../manage/access-view.js'
+import { teamUrl } from '../teams/team-view.js'
+import { homeUsageOf } from '../usage/home-usage.js'
+import { readUsageSummary } from '../usage/usage-api.js'
 
 const ACTIVE_STATUS = 'active'
 // A personal key this close to running out is called out on the page.

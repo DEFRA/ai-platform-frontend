@@ -3,9 +3,9 @@
 // how many of the places are taken, each secret with its state and what a
 // person can do about it. Nothing here reads the backend or the request. The
 // backend never returns a value: a secret is shown once, when it is added.
-import { formatDate } from '#/config/nunjucks/filters/format-date.js'
-import { environmentPageUrl } from '#/server/common/helpers/environment-names.js'
-import { teamUrl } from '#/server/routes/teams/team-view.js'
+import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
+import { environmentPageUrl } from '../../common/helpers/environment-names.js'
+import { teamUrl } from '../teams/team-view.js'
 
 const ACTIVE = 'active'
 const EXPIRED = 'expired'

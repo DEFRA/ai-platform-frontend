@@ -2,7 +2,7 @@
 // team's changes to its status (disable and enable), as one list, newest
 // first, within one row limit. A status change reads the same to every member:
 // no reason and no name, because the team is never told why or by whom.
-import { environmentRegistryName } from '#/server/common/helpers/environment-names.js'
+import { environmentRegistryName } from '../../common/helpers/environment-names.js'
 import { formatWhen } from './environment-view.js'
 
 /** The most rows Recent changes shows, and the most each read asks for. */

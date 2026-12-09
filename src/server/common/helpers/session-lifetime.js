@@ -1,4 +1,4 @@
-import { config } from '#/config/config.js'
+import { config } from '../../../config/config.js'
 import { getSessionClock, setSessionClock } from './session.js'
 
 const MS_PER_SECOND = 1000

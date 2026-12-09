@@ -1,4 +1,4 @@
-import { config } from '#/config/config.js'
+import { config } from '../../../config/config.js'
 
 // Display names for the platform's environments (D12), keyed by the codes the
 // registry and team files use. An unknown code is shown as it is.

@@ -1,4 +1,4 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { statusCodes } from '../constants/status-codes.js'
 import { ApiError } from './api-error.js'
 import { teamEnvironmentsUrl } from './environment-names.js'
 

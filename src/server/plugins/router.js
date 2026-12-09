@@ -1,6 +1,6 @@
 import inert from '@hapi/inert'
 
-import { config } from '#/config/config.js'
+import { config } from '../../config/config.js'
 import { about } from '../routes/about/index.js'
 import { admin } from '../routes/admin/index.js'
 import { auth } from '../routes/auth/index.js'

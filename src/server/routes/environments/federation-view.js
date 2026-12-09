@@ -5,7 +5,7 @@
 import {
   applicationUrl,
   federateUrl
-} from '#/server/routes/environments/federation-urls.js'
+} from './federation-urls.js'
 
 const READY = 'ready'
 const FAILED = 'failed'

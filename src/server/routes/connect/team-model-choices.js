@@ -1,12 +1,12 @@
-import { apiClient } from '#/server/common/helpers/api-client.js'
-import { DEPLOYMENT_REMOVED_STATUS } from '#/server/common/helpers/deployment-status.js'
+import { apiClient } from '../../common/helpers/api-client.js'
+import { DEPLOYMENT_REMOVED_STATUS } from '../../common/helpers/deployment-status.js'
 import {
   TEAM_AVAILABILITY,
   isCapacityDuplicate,
   isEligible,
   teamAvailability,
   useCasesList
-} from '#/server/routes/models/model-availability.js'
+} from '../models/model-availability.js'
 
 const ALREADY_SET_UP_TEXT = 'already set up for this team'
 const ACTIVE_STATUS = 'active'

@@ -7,7 +7,7 @@ import {
   principalIdSchema,
   refusalText,
   serviceSchema
-} from '#/server/routes/environments/federation-answers.js'
+} from '../../../../../src/server/routes/environments/federation-answers.js'
 
 const PRINCIPAL_ID = '11111111-1111-4111-8111-111111111111'
 

@@ -1,4 +1,4 @@
-import { isBadPage } from '#/server/common/helpers/pagination.js'
+import { isBadPage } from '../../common/helpers/pagination.js'
 import { ADMIN_DEPLOYMENTS_URL } from './admin-page.js'
 import { CREDENTIAL_FILTERS, STATUS_FILTERS } from './deployment-labels.js'
 

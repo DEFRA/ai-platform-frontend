@@ -1,18 +1,18 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   filterBarOf,
   teamSelectOf
-} from '#/server/common/helpers/filter-bar.js'
+} from '../../common/helpers/filter-bar.js'
 import {
   getEnvironmentsTeam,
   setEnvironmentsTeam
-} from '#/server/common/helpers/session.js'
-import { isUnavailable } from '#/server/routes/environments/environments-api.js'
+} from '../../common/helpers/session.js'
+import { isUnavailable } from '../environments/environments-api.js'
 import {
   errorPage,
   teamNotFound
-} from '#/server/routes/environments/error-views.js'
-import { isNotFound, loadTeamForView } from '#/server/routes/teams/team-view.js'
+} from '../environments/error-views.js'
+import { isNotFound, loadTeamForView } from '../teams/team-view.js'
 import { readTeams, readUsageOverview } from './usage-api.js'
 import {
   carbonViewOf,

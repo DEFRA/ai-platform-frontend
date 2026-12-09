@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { config } from '#/config/config.js'
-import { createLogger } from '#/server/common/helpers/logging/logger.js'
-import { sessionTimes } from '#/server/common/helpers/session-lifetime.js'
-import { getSessionUser } from '#/server/common/helpers/session.js'
+import { createLogger } from '../../../server/common/helpers/logging/logger.js'
+import { sessionTimes } from '../../../server/common/helpers/session-lifetime.js'
+import { getSessionUser } from '../../../server/common/helpers/session.js'
+import { config } from '../../config.js'
 import { buildNavigation } from './build-navigation.js'
 
 const logger = createLogger()

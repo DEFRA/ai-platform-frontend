@@ -2,7 +2,7 @@ import {
   applicationUrl,
   federateProgressUrl,
   federateUrl
-} from '#/server/routes/environments/federation-urls.js'
+} from '../../../../../src/server/routes/environments/federation-urls.js'
 
 describe('#federateUrl', () => {
   test('is the team’s first question by default', () => {

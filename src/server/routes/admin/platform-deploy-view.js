@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import {
   environmentName,
   environmentRegistryName
-} from '#/server/common/helpers/environment-names.js'
-import { formatUkDate } from '#/server/common/helpers/uk-time.js'
+} from '../../common/helpers/environment-names.js'
+import { formatUkDate } from '../../common/helpers/uk-time.js'
 import {
   platformBreadcrumbs,
   platformCheckUrl,

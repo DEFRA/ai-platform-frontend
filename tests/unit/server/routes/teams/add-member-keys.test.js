@@ -1,5 +1,5 @@
-import { config } from '#/config/config.js'
-import { derivedIdempotencyKey } from '#/server/common/helpers/idempotency-key.js'
+import { config } from '../../../../../src/config/config.js'
+import { derivedIdempotencyKey } from '../../../../../src/server/common/helpers/idempotency-key.js'
 import {
   carryAddKey,
   issueAddKey,

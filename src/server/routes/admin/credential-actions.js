@@ -2,11 +2,11 @@
 // action by its credential's state (P1-AC11). The backend decides again on
 // every call.
 
-import { environmentName } from '#/server/common/helpers/environment-names.js'
+import { environmentName } from '../../common/helpers/environment-names.js'
 import {
   formatUkDate,
   formatUkTimeWithZone
-} from '#/server/common/helpers/uk-time.js'
+} from '../../common/helpers/uk-time.js'
 import { credentialStatus } from './deployment-labels.js'
 
 const RULES = {

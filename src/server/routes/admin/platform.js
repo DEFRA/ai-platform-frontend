@@ -1,10 +1,10 @@
-import { ApiError } from '#/server/common/helpers/api-client.js'
-import { takeAccountNotification } from '#/server/common/helpers/session.js'
+import { ApiError } from '../../common/helpers/api-client.js'
+import { takeAccountNotification } from '../../common/helpers/session.js'
 import {
   statusFragmentResponse,
   statusFragmentUrl,
   wantsStatusFragment
-} from '#/server/common/helpers/status-fragment.js'
+} from '../../common/helpers/status-fragment.js'
 import { ADMIN_PLATFORM_URL, adminTabs } from './admin-page.js'
 import {
   fragmentRefusal,

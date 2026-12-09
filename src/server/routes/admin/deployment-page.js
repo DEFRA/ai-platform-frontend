@@ -1,6 +1,6 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ApiError, apiClient } from '#/server/common/helpers/api-client.js'
-import { environmentName } from '#/server/common/helpers/environment-names.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { ApiError, apiClient } from '../../common/helpers/api-client.js'
+import { environmentName } from '../../common/helpers/environment-names.js'
 import {
   ADMIN_DEPLOYMENTS_URL,
   ADMIN_TEAMS_URL,

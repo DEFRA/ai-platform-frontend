@@ -1,31 +1,31 @@
 import { randomUUID } from 'node:crypto'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
 import {
   defaultTeamEnvironment,
   teamEnvironmentsUrl
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
 import {
   buildErrorSummary,
   buildFieldErrors
-} from '#/server/common/helpers/govuk-errors.js'
+} from '../../common/helpers/govuk-errors.js'
 import {
   limitsExt,
   validateWithLimits
-} from '#/server/common/helpers/limits-validation.js'
+} from '../../common/helpers/limits-validation.js'
 import {
   clearPendingAccess,
   getSessionUser,
   setPendingAccess,
   setRequestedDeployments
-} from '#/server/common/helpers/session.js'
+} from '../../common/helpers/session.js'
 import {
   isTeamDisabledError,
   lockedPage,
   teamLockOf
-} from '#/server/common/helpers/team-lock.js'
-import { federateAfterRequest } from '#/server/routes/environments/federation-follow-up.js'
+} from '../../common/helpers/team-lock.js'
+import { federateAfterRequest } from '../environments/federation-follow-up.js'
 import { CREATE_TEAM_VALUE, loadTeamChoices } from './team-choices.js'
 import {
   changeQuerySchema,

@@ -1,7 +1,7 @@
 import Hapi from '@hapi/hapi'
 
-import { config } from '#/config/config.js'
-import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { config } from '../../../../src/config/config.js'
+import { statusCodes } from '../../../../src/server/common/constants/status-codes.js'
 import { router } from '../../../../src/server/plugins/router.js'
 
 // The real Hapi server, plugins, Vite and the connect bridge: nothing here is

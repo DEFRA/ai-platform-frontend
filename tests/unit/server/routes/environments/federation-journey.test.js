@@ -5,7 +5,7 @@ import {
   isAnswered,
   stepAfter,
   stepBefore
-} from '#/server/routes/environments/federation-journey.js'
+} from '../../../../../src/server/routes/environments/federation-journey.js'
 
 const team = { slug: 'flood-risk-team' }
 const cdp = { kind: KIND.add, host: 'cdp' }

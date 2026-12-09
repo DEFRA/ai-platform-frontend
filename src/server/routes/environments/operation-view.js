@@ -3,10 +3,10 @@
 // the time each was reached, and, when a step failed, why, with the run to
 // follow and the reference to quote. The backend decides the steps and their
 // states; nothing here restates its state names.
-import { formatDate } from '#/config/nunjucks/filters/format-date.js'
-import { environmentRegistryName } from '#/server/common/helpers/environment-names.js'
-import { joinNames } from '#/server/routes/connect/team-model-choices.js'
-import { maskIfAddress } from '#/server/routes/teams/team-view.js'
+import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
+import { environmentRegistryName } from '../../common/helpers/environment-names.js'
+import { joinNames } from '../connect/team-model-choices.js'
+import { maskIfAddress } from '../teams/team-view.js'
 
 const numberFormat = new Intl.NumberFormat('en-GB')
 

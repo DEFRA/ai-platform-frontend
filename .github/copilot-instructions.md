@@ -8,7 +8,7 @@ CDP (Core Delivery Platform) Node.js frontend template — Hapi server + Nunjuck
 - `src/server/common/` — shared server helpers, constants, templates/layouts, and reusable Nunjucks components (`common/components/<name>/{macro,template}.njk`).
 - `src/config/` — `convict`-based app config (`config.js`) and Nunjucks context/filters/globals.
 - `src/client/` — front-end assets: `javascripts/application.js`, SCSS in `stylesheets/` (GOV.UK Frontend based).
-- Import alias `#/*` maps to `src/*` (see `package.json` `imports`), e.g. `import { statusCodes } from '#/server/common/constants/status-codes.js'`.
+- Imports use relative paths with the `.js` extension (no `#/` alias), e.g. `import { statusCodes } from './common/constants/status-codes.js'`.
 
 ## Build and Test
 
@@ -23,7 +23,7 @@ CDP (Core Delivery Platform) Node.js frontend template — Hapi server + Nunjuck
 - All tests live under `tests/`, never beside the source. A test that imports a module and calls it goes in `tests/unit/`, mirroring `src/` exactly; a test that drives an entry point (a route, page, plugin or anything using `server.inject`) goes in `tests/integration/`, mirroring `src/`; shared helpers, fakes, fixtures and setup files go in `tests/fixtures/`. Tests use Vitest globals (`describe`/`test`/`expect`) — see [tests/integration/server/routes/home/controller.test.js](../tests/integration/server/routes/home/controller.test.js).
 - New pages/routes follow the existing `home` route shape: plugin `index.js` + `controller.js` + `index.njk`, registered in [src/server/plugins/router.js](../src/server/plugins/router.js).
 - Reusable view components go in `src/server/common/components/<name>/` with a `macro.njk`, `template.njk`, and a `tests/unit/server/common/components/<name>/template.test.js` using the helpers in [tests/fixtures/component-helpers.js](../tests/fixtures/component-helpers.js).
-- Use ES modules (`type: module`) and the `#/*` import alias instead of relative paths that cross top-level `src/` folders.
+- Use ES modules (`type: module`) with relative imports that include the `.js` extension; there is no `#/` import alias. `npm run lint:js:fix` keeps the imports in order.
 - Formatting/linting are enforced by ESLint (neostandard, style rules on) and Stylelint; there is no Prettier — don't hand-fix style issues that `npm run lint:js:fix` already covers.
 
 ## Design and content standards

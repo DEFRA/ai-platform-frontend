@@ -1,9 +1,9 @@
 import * as client from 'openid-client'
 
-import { config } from '#/config/config.js'
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { getOidcConfig } from '#/server/common/helpers/oidc-client.js'
-import { resetSession } from '#/server/common/helpers/session.js'
+import { config } from '../../../config/config.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { getOidcConfig } from '../../common/helpers/oidc-client.js'
+import { resetSession } from '../../common/helpers/session.js'
 
 export const signOutController = {
   async handler (request, h) {

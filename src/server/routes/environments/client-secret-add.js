@@ -1,13 +1,13 @@
 import Joi from 'joi'
 import { randomUUID } from 'node:crypto'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient } from '../../common/helpers/api-client.js'
 import {
   environmentFromAddress,
   environmentPageUrl
-} from '#/server/common/helpers/environment-names.js'
-import { isPlaceholderCredential } from '#/server/common/helpers/placeholder-credential.js'
+} from '../../common/helpers/environment-names.js'
+import { isPlaceholderCredential } from '../../common/helpers/placeholder-credential.js'
 import {
   clearPendingClientSecret,
   getPendingClientSecret,
@@ -15,8 +15,8 @@ import {
   setAddedClientSecret,
   setPendingClientSecret,
   takeAddedClientSecretIf
-} from '#/server/common/helpers/session.js'
-import { isNotFound, loadTeamForView } from '#/server/routes/teams/team-view.js'
+} from '../../common/helpers/session.js'
+import { isNotFound, loadTeamForView } from '../teams/team-view.js'
 import {
   addableSecret,
   buildAddedSecret,

@@ -1,9 +1,9 @@
 import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
-import { formatDate } from '#/config/nunjucks/filters/format-date.js'
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { createServer } from '#/server/server.js'
+import { formatDate } from '../../../../../src/config/nunjucks/filters/format-date.js'
+import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
   signInViaOidc,
@@ -11,7 +11,7 @@ import {
   cookieHeader
 } from '../../../../fixtures/oidc-session-helpers.js'
 
-vi.mock('#/server/common/helpers/oidc-client.js', () => ({
+vi.mock('../../../../../src/server/common/helpers/oidc-client.js', () => ({
   getOidcConfig: vi.fn().mockResolvedValue('fake-oidc-config')
 }))
 

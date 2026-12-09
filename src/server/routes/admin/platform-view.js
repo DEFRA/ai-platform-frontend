@@ -2,14 +2,14 @@ import {
   environmentName,
   environmentPlaces,
   environmentRegistryName
-} from '#/server/common/helpers/environment-names.js'
-import { formatWhen } from '#/server/routes/environments/environment-view.js'
+} from '../../common/helpers/environment-names.js'
+import { formatWhen } from '../environments/environment-view.js'
 import {
   askedByText,
   buildOperationSteps,
   stepPosition,
   timeOf
-} from '#/server/routes/environments/operation-view.js'
+} from '../environments/operation-view.js'
 import { platformDeployUrl, platformOperationUrl } from './platform-page.js'
 import {
   onlySettingsChanged,

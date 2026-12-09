@@ -1,5 +1,5 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { createServer } from '#/server/server.js'
+import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { createServer } from '../../../../../src/server/server.js'
 
 describe('#healthController', () => {
   let server

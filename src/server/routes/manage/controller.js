@@ -1,36 +1,36 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
 import {
   revealSchema,
   revokeConfirmSchema
-} from '#/server/common/helpers/credential-schemas.js'
+} from '../../common/helpers/credential-schemas.js'
 import {
   credentialEnvironment,
   credentialEnvironmentName
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
 import {
   filterBarOf,
   periodSelectOf
-} from '#/server/common/helpers/filter-bar.js'
-import { buildGatewayRequest } from '#/server/common/helpers/gateway-request.js'
+} from '../../common/helpers/filter-bar.js'
+import { buildGatewayRequest } from '../../common/helpers/gateway-request.js'
 import {
   buildErrorSummary,
   buildFieldErrors
-} from '#/server/common/helpers/govuk-errors.js'
+} from '../../common/helpers/govuk-errors.js'
 import {
   limitsExt,
   validateWithLimits
-} from '#/server/common/helpers/limits-validation.js'
-import { getLimits } from '#/server/common/helpers/limits.js'
-import { pageOfRows } from '#/server/common/helpers/pagination.js'
+} from '../../common/helpers/limits-validation.js'
+import { getLimits } from '../../common/helpers/limits.js'
+import { pageOfRows } from '../../common/helpers/pagination.js'
 import {
   setAccountNotification,
   takeAccountNotification,
   setIssuedCredential,
   takeIssuedCredentialIf
-} from '#/server/common/helpers/session.js'
-import { usageDaysOf } from '#/server/common/helpers/usage-format.js'
-import { readKeyUsage } from '#/server/routes/usage/usage-api.js'
+} from '../../common/helpers/session.js'
+import { usageDaysOf } from '../../common/helpers/usage-format.js'
+import { readKeyUsage } from '../usage/usage-api.js'
 import { buildKeyRows, notificationBannerParams } from './access-view.js'
 import {
   KEY_USAGE_DAYS,

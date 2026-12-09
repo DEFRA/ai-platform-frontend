@@ -1,7 +1,7 @@
 import createFetchMock from 'vitest-fetch-mock'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ApiError } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { ApiError } from '../../../../../src/server/common/helpers/api-client.js'
 import {
   isForbidden,
   isNotFound,

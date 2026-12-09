@@ -1,7 +1,7 @@
 import {
   deploymentStatusText,
   deploymentTagClass
-} from '#/server/common/helpers/deployment-status.js'
+} from '../../common/helpers/deployment-status.js'
 
 // The words for a team's deployment in one environment (plan D17, F6). The
 // backend gives the worst state of the team's models there as a word and a

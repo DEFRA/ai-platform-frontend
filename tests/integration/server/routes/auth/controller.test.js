@@ -1,11 +1,11 @@
 import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { getOidcConfig } from '#/server/common/helpers/oidc-client.js'
-import { createServer } from '#/server/server.js'
+import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { getOidcConfig } from '../../../../../src/server/common/helpers/oidc-client.js'
+import { createServer } from '../../../../../src/server/server.js'
 
-vi.mock('#/server/common/helpers/oidc-client.js', () => ({
+vi.mock('../../../../../src/server/common/helpers/oidc-client.js', () => ({
   getOidcConfig: vi.fn().mockResolvedValue('fake-oidc-config')
 }))
 

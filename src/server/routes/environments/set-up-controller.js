@@ -1,35 +1,35 @@
 import { randomUUID } from 'node:crypto'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   defaultTeamEnvironment,
   environmentFromAddress,
   environmentPageUrl,
   teamEnvironmentList,
   teamEnvironmentsUrl
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
 import {
   buildErrorSummary,
   buildFieldErrors
-} from '#/server/common/helpers/govuk-errors.js'
+} from '../../common/helpers/govuk-errors.js'
 import {
   limitsExt,
   validateWithLimits
-} from '#/server/common/helpers/limits-validation.js'
+} from '../../common/helpers/limits-validation.js'
 import {
   getSessionUser,
   setPendingAccess
-} from '#/server/common/helpers/session.js'
-import { lockedPage } from '#/server/common/helpers/team-lock.js'
-import { teamJourneyOf } from '#/server/routes/connect/team-journey.js'
-import { loadModelChoices } from '#/server/routes/connect/team-model-choices.js'
-import { selectModelsSchema } from '#/server/routes/connect/team-schemas.js'
+} from '../../common/helpers/session.js'
+import { lockedPage } from '../../common/helpers/team-lock.js'
+import { teamJourneyOf } from '../connect/team-journey.js'
+import { loadModelChoices } from '../connect/team-model-choices.js'
+import { selectModelsSchema } from '../connect/team-schemas.js'
 import {
   isForbidden,
   isNotFound,
   loadTeamForView,
   teamNotFoundView
-} from '#/server/routes/teams/team-view.js'
+} from '../teams/team-view.js'
 import { deployUrl } from './environment-view.js'
 import { loadFederableServices } from './federation-follow-up.js'
 import { setUpApplicationsUrl } from './set-up-applications.js'

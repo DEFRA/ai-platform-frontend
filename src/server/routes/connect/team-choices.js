@@ -1,12 +1,12 @@
 import { isSameDay, parseISO } from 'date-fns'
 
-import { apiClient } from '#/server/common/helpers/api-client.js'
+import { apiClient } from '../../common/helpers/api-client.js'
 import {
   DEPLOYMENT_FAILURE_STATUSES,
   DEPLOYMENT_REMOVED_STATUS,
   DEPLOYMENT_REMOVING_STATUS
-} from '#/server/common/helpers/deployment-status.js'
-import { environmentName } from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/deployment-status.js'
+import { environmentName } from '../../common/helpers/environment-names.js'
 import { joinNames } from './team-model-choices.js'
 
 // The radio that sends a person to create a team instead of choosing one. A

@@ -1,8 +1,8 @@
-import { apiClient } from '#/server/common/helpers/api-client.js'
+import { apiClient } from '../../common/helpers/api-client.js'
 import {
   canTry,
   isCapacityDuplicate
-} from '#/server/routes/models/model-availability.js'
+} from '../models/model-availability.js'
 
 /**
  * The models a person can try on their own: the ones the backend says are

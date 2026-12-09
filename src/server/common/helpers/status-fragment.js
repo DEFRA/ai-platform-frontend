@@ -4,7 +4,7 @@
 // every few seconds while the part says it is `data-in-progress`.
 import { createHash } from 'node:crypto'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { statusCodes } from '../constants/status-codes.js'
 
 const FRAGMENT_QUERY = 'fragment'
 const STATUS_FRAGMENT = 'status'

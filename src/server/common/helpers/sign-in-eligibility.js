@@ -1,4 +1,4 @@
-import { config } from '#/config/config.js'
+import { config } from '../../../config/config.js'
 import { isEligible } from './eligibility-rule.js'
 
 // The issuer of an account's tenant as the `idp` claim gives it: the v1.0

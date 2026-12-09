@@ -1,4 +1,4 @@
-import { config } from '#/config/config.js'
+import { config } from '../../../config/config.js'
 
 /**
  * The scopes a person signs in with: the OpenID scopes, `offline_access` so

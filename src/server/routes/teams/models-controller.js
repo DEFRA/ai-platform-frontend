@@ -1,17 +1,17 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
-import { DEPLOYMENT_REMOVED_STATUS } from '#/server/common/helpers/deployment-status.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
+import { DEPLOYMENT_REMOVED_STATUS } from '../../common/helpers/deployment-status.js'
 import {
   environmentName,
   environmentPageUrl,
   environmentRegistryName,
   teamEnvironmentsUrl
-} from '#/server/common/helpers/environment-names.js'
-import { setAccountNotification } from '#/server/common/helpers/session.js'
+} from '../../common/helpers/environment-names.js'
+import { setAccountNotification } from '../../common/helpers/session.js'
 import {
   isTeamDisabledError,
   lockedPage
-} from '#/server/common/helpers/team-lock.js'
+} from '../../common/helpers/team-lock.js'
 import { isNotFound, loadTeamForView } from './team-view.js'
 
 const ACTIVE_STATUS = 'active'

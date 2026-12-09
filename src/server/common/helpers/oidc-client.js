@@ -1,7 +1,7 @@
 import * as client from 'openid-client'
 
-import { config } from '#/config/config.js'
-import { createLogger } from '#/server/common/helpers/logging/logger.js'
+import { config } from '../../../config/config.js'
+import { createLogger } from './logging/logger.js'
 
 const CLIENT_ASSERTION_TYPE =
   'urn:ietf:params:oauth:client-assertion-type:jwt-bearer'

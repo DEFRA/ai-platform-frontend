@@ -1,13 +1,13 @@
-import { revealSchema } from '#/server/common/helpers/credential-schemas.js'
+import { revealSchema } from '../../../../../src/server/common/helpers/credential-schemas.js'
 import {
   detailsSchema,
   selectModelsSchema
-} from '#/server/routes/connect/team-schemas.js'
-import { addMemberSchema } from '#/server/routes/teams/members-schemas.js'
+} from '../../../../../src/server/routes/connect/team-schemas.js'
+import { addMemberSchema } from '../../../../../src/server/routes/teams/members-schemas.js'
 import {
   descriptionField,
   serviceCodeField
-} from '#/server/routes/teams/team-fields.js'
+} from '../../../../../src/server/routes/teams/team-fields.js'
 import { limitsWith } from '../../../../fixtures/limits.js'
 
 // Each schema is built from the backend's limits, so a different limit gives a

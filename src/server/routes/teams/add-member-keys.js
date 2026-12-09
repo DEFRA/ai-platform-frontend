@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
 
-import { derivedIdempotencyKey } from '#/server/common/helpers/idempotency-key.js'
+import { derivedIdempotencyKey } from '../../common/helpers/idempotency-key.js'
 import {
   getAddMemberGeneration,
   getAddMemberKeys,
   setAddMemberGeneration,
   setAddMemberKeys
-} from '#/server/common/helpers/session.js'
+} from '../../common/helpers/session.js'
 
 // An add of a person to a team is one operation. A form carries a key the
 // session issued for it when it was shown (`{ key, team, issuedAt }`); that is

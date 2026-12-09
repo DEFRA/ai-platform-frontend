@@ -1,9 +1,9 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   environmentFromName,
   environmentSetUpUrl,
   teamEnvironmentsUrl
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
 
 /**
  * Where the team's environment pages used to be: the set-up page was at

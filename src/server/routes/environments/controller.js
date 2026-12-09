@@ -1,27 +1,27 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient } from '../../common/helpers/api-client.js'
 import {
   defaultTeamEnvironment,
   environmentFromAddress,
   environmentPageUrl,
   teamEnvironmentsUrl
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
 import {
   getEnvironmentsTeam,
   setEnvironmentsTeam,
   takeAccountNotification
-} from '#/server/common/helpers/session.js'
+} from '../../common/helpers/session.js'
 import {
   statusFragmentResponse,
   statusFragmentUnavailable,
   statusFragmentUrl,
   wantsStatusFragment
-} from '#/server/common/helpers/status-fragment.js'
+} from '../../common/helpers/status-fragment.js'
 import {
   isDeployLocked,
   lockContext
-} from '#/server/common/helpers/team-lock.js'
-import { loadTeamForView, isNotFound } from '#/server/routes/teams/team-view.js'
+} from '../../common/helpers/team-lock.js'
+import { loadTeamForView, isNotFound } from '../teams/team-view.js'
 import {
   buildCards,
   buildEnvironmentPage,

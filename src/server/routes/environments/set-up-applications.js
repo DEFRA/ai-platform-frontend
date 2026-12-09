@@ -1,15 +1,15 @@
 import Joi from 'joi'
 import { randomUUID } from 'node:crypto'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   defaultTeamEnvironment,
   environmentFromAddress,
   environmentSetUpUrl,
   teamEnvironmentList
-} from '#/server/common/helpers/environment-names.js'
-import { setPendingAccess } from '#/server/common/helpers/session.js'
-import { teamJourneyOf } from '#/server/routes/connect/team-journey.js'
+} from '../../common/helpers/environment-names.js'
+import { setPendingAccess } from '../../common/helpers/session.js'
+import { teamJourneyOf } from '../connect/team-journey.js'
 import { environmentNotFound } from './error-views.js'
 import { SERVICE_PATTERN } from './federation-answers.js'
 import { loadTeamContext } from './federation-context.js'

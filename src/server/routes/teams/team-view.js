@@ -1,7 +1,7 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
-import { getSessionUser } from '#/server/common/helpers/session.js'
-import { teamLockOf } from '#/server/common/helpers/team-lock.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
+import { getSessionUser } from '../../common/helpers/session.js'
+import { teamLockOf } from '../../common/helpers/team-lock.js'
 
 /**
  * Where a team's pages live: its slug, never its id (D10).

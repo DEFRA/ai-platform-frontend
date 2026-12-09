@@ -1,5 +1,5 @@
-import { config } from '#/config/config.js'
-import { buildGatewayRequest } from '#/server/common/helpers/gateway-request.js'
+import { config } from '../../../../../src/config/config.js'
+import { buildGatewayRequest } from '../../../../../src/server/common/helpers/gateway-request.js'
 
 const sandboxHost = 'https://deploytestdefra.azure-api.net'
 const infradevHost = 'https://apim-aip-infradev.azure-api.net'

@@ -2,12 +2,12 @@
 // change per team file at a time, so a request made while another is in
 // flight waits as `queued`, which gets its own wording; the raw GitOps states
 // are never shown (B09).
-import { formatDate } from '#/config/nunjucks/filters/format-date.js'
+import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
 
 export {
   DEPLOYMENT_FAILURE_STATUSES as FAILURE_STATUSES,
   DEPLOYMENT_QUEUED_STATUS as QUEUED_STATUS
-} from '#/server/common/helpers/deployment-status.js'
+} from '../../common/helpers/deployment-status.js'
 
 const REFERENCE_PREFIX = 'AIP-'
 const REFERENCE_LENGTH = 5

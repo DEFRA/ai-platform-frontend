@@ -1,6 +1,6 @@
 import createFetchMock from 'vitest-fetch-mock'
 
-import { ApiError } from '#/server/common/helpers/api-client.js'
+import { ApiError } from '../../../../../src/server/common/helpers/api-client.js'
 import {
   addTeamMember,
   adminTeamPath,

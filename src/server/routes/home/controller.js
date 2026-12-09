@@ -1,5 +1,5 @@
-import { getResearchDays } from '#/server/common/helpers/limits.js'
-import { getSessionUser } from '#/server/common/helpers/session.js'
+import { getResearchDays } from '../../common/helpers/limits.js'
+import { getSessionUser } from '../../common/helpers/session.js'
 import { loadHomeView } from './home-view.js'
 
 const HEADING = 'Get AI model access'

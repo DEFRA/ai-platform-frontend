@@ -5,7 +5,7 @@ import { getLimits, getResearchDays, resetLimitsCache } from '../../../../../src
 import { limitsFixture } from '../../../../fixtures/limits.js'
 
 // The test setup replaces getLimits for every other file.
-vi.unmock('#/server/common/helpers/limits.js')
+vi.unmock('../../../../../src/server/common/helpers/limits.js')
 
 vi.mock('../../../../../src/server/common/helpers/access-token.js', () => ({
   getUserToken: vi.fn(async () => 'user-token'),

@@ -1,20 +1,20 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   environmentPageUrl,
   environmentRegistryName,
   teamEnvironmentsUrl
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
 import {
   getRequestedFederation,
   getSessionUser
-} from '#/server/common/helpers/session.js'
+} from '../../common/helpers/session.js'
 import {
   statusFragmentResponse,
   statusFragmentUnavailable,
   statusFragmentUrl,
   wantsStatusFragment
-} from '#/server/common/helpers/status-fragment.js'
-import { isNotFound } from '#/server/routes/teams/team-view.js'
+} from '../../common/helpers/status-fragment.js'
+import { isNotFound } from '../teams/team-view.js'
 import { isUnavailable, readTeamOperation } from './environments-api.js'
 import { teamNotFound } from './error-views.js'
 import { loadTeamContext, unavailablePage } from './federation-context.js'

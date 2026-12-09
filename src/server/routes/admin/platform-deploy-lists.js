@@ -2,7 +2,7 @@ import {
   getPendingPlatformDeploy,
   getSessionUser,
   setPendingPlatformDeploy
-} from '#/server/common/helpers/session.js'
+} from '../../common/helpers/session.js'
 import { environmentOf, MAX_RELEASES } from './platform-deploy-view.js'
 import { readPlatform, readReleases, readSettings } from './platform-page.js'
 import { TAG_PATTERN } from './platform-settings-view.js'

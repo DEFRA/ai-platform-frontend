@@ -1,4 +1,4 @@
-import { environmentPageUrl } from '#/server/common/helpers/environment-names.js'
+import { environmentPageUrl } from '../../common/helpers/environment-names.js'
 
 const BASE = '/environments'
 

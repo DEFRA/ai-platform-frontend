@@ -1,5 +1,5 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { lockedPage } from '#/server/common/helpers/team-lock.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { lockedPage } from '../../common/helpers/team-lock.js'
 import {
   isNotFound,
   loadTeamForView,

@@ -1,4 +1,4 @@
-import { ApiError } from '#/server/common/helpers/api-client.js'
+import { ApiError } from '../../../../../src/server/common/helpers/api-client.js'
 import { adminDeploymentUrl, adminTabs, isCallFailure } from '../../../../../src/server/routes/admin/admin-page.js'
 
 describe('#isCallFailure', () => {

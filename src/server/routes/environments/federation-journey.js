@@ -3,12 +3,12 @@ import { randomUUID } from 'node:crypto'
 import {
   environmentPageUrl,
   teamEnvironmentsUrl
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
 import {
   getPendingFederation,
   getSessionUser,
   setPendingFederation
-} from '#/server/common/helpers/session.js'
+} from '../../common/helpers/session.js'
 import { HOSTS } from './federation-answers.js'
 import { federateUrl } from './federation-urls.js'
 

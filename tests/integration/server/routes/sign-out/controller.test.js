@@ -1,14 +1,14 @@
 import createFetchMock from 'vitest-fetch-mock'
 
-import { getOidcConfig } from '#/server/common/helpers/oidc-client.js'
-import { createServer } from '#/server/server.js'
+import { getOidcConfig } from '../../../../../src/server/common/helpers/oidc-client.js'
+import { createServer } from '../../../../../src/server/server.js'
 import {
   signInViaOidc,
   mergeCookies,
   cookieHeader
 } from '../../../../fixtures/oidc-session-helpers.js'
 
-vi.mock('#/server/common/helpers/oidc-client.js', () => ({
+vi.mock('../../../../../src/server/common/helpers/oidc-client.js', () => ({
   getOidcConfig: vi.fn().mockResolvedValue('fake-oidc-config')
 }))
 

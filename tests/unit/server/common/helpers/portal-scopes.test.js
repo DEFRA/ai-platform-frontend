@@ -1,4 +1,4 @@
-import { config } from '#/config/config.js'
+import { config } from '../../../../../src/config/config.js'
 import { appScope, userScope } from '../../../../../src/server/common/helpers/portal-scopes.js'
 
 const API = '44444444-4444-4444-8444-444444444444'

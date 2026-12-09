@@ -1,11 +1,11 @@
-import { apiClient } from '#/server/common/helpers/api-client.js'
+import { apiClient } from '../../common/helpers/api-client.js'
 import {
   DEPLOYMENT_FAILURE_STATUSES,
   DEPLOYMENT_REMOVED_STATUS,
   DEPLOYMENT_REMOVING_STATUS,
   isDeploymentInProgress
-} from '#/server/common/helpers/deployment-status.js'
-import { pageOfRows } from '#/server/common/helpers/pagination.js'
+} from '../../common/helpers/deployment-status.js'
+import { pageOfRows } from '../../common/helpers/pagination.js'
 import { teamUrl } from './team-view.js'
 
 const REMOVED_MEMBER_STATUS = 'removed'

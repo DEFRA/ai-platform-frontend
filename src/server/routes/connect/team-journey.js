@@ -4,7 +4,7 @@ import {
   clearPendingAccess,
   getPendingAccess,
   getSessionUser
-} from '#/server/common/helpers/session.js'
+} from '../../common/helpers/session.js'
 
 // "Change" on the check page opens a step with `?change=check`; the step's
 // form posts back to that address, so it returns to the check page.

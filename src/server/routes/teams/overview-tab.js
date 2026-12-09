@@ -1,10 +1,10 @@
-import { apiClient } from '#/server/common/helpers/api-client.js'
+import { apiClient } from '../../common/helpers/api-client.js'
 import {
   environmentRegistryName,
   teamEnvironmentList,
   teamEnvironmentsUrl
-} from '#/server/common/helpers/environment-names.js'
-import { readTeamEnvironments } from '#/server/routes/environments/environments-api.js'
+} from '../../common/helpers/environment-names.js'
+import { readTeamEnvironments } from '../environments/environments-api.js'
 import { summariseModels } from './team-list.js'
 
 function plural (count, noun) {

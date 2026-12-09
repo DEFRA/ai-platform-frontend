@@ -1,7 +1,7 @@
 import { Engine as CatboxMemory } from '@hapi/catbox-memory'
 import { Engine as CatboxRedis } from '@hapi/catbox-redis'
 
-import { config } from '#/config/config.js'
+import { config } from '../../../../config/config.js'
 import { createLogger } from '../logging/logger.js'
 import { buildRedisClient } from '../redis-client.js'
 

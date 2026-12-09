@@ -1,4 +1,4 @@
-import { config } from '#/config/config.js'
+import { config } from '../../../../../src/config/config.js'
 import { buildOverviewTab } from '../../../../../src/server/routes/teams/overview-tab.js'
 
 const team = { slug: 'flood-risk-team', name: 'Flood Risk Team' }

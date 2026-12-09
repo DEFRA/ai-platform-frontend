@@ -1,15 +1,15 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   environmentFromAddress,
   environmentPageUrl
-} from '#/server/common/helpers/environment-names.js'
-import { setAccountNotification } from '#/server/common/helpers/session.js'
+} from '../../common/helpers/environment-names.js'
+import { setAccountNotification } from '../../common/helpers/session.js'
 import {
   credentialsDisabledPage,
   lockedPage,
   withDisabledEnvironment
-} from '#/server/common/helpers/team-lock.js'
-import { isNotFound } from '#/server/routes/teams/team-view.js'
+} from '../../common/helpers/team-lock.js'
+import { isNotFound } from '../teams/team-view.js'
 import {
   deleteTeamFederation,
   isUnavailable,
