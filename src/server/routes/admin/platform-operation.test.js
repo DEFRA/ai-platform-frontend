@@ -239,6 +239,58 @@ describe('#admin Platform deployment page', () => {
       expect($('[data-testid="order-tag"]')).toHaveLength(0)
     })
 
+    test('shows a blue settings rollback tag outside the refreshed live region', async () => {
+      backend(
+        platformOperation({
+          platform: {
+            release: 'v0.14.0',
+            previousRelease: 'v0.14.0',
+            settings: 'v0.1.0',
+            previousSettings: CURRENT_SETTINGS,
+            order: 'in-order',
+            settingsOrder: 'rollback',
+            reason: 'The quota change broke the gateway.'
+          }
+        })
+      )
+
+      const { response, $ } = await get()
+      const tag = $('[data-testid="settings-order-tag"]')
+      const region = $('[aria-live="polite"][data-progress-refresh]')
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect(text(tag, '.govuk-tag')).toBe('Settings rollback')
+      expect(tag.find('.govuk-tag').hasClass('govuk-tag--blue')).toBe(true)
+      expect(text($, '[data-testid="settings-order-tag"]')).toBe(
+        'Settings rollback Earlier than Infradev’s settings when this deployment was asked for.'
+      )
+      expect(region).toHaveLength(1)
+      expect(region.find('[data-testid="settings-order-tag"]')).toHaveLength(0)
+      expect(tag.next()[0]).toBe(region[0])
+    })
+
+    test('shows no settings order tag for in-order settings while deploying', async () => {
+      backend(
+        platformOperation({
+          platform: {
+            release: 'v0.15.0',
+            previousRelease: 'v0.14.0',
+            settings: NEWER_SETTINGS,
+            previousSettings: CURRENT_SETTINGS,
+            order: 'in-order',
+            settingsOrder: 'in-order',
+            reason: null
+          }
+        })
+      )
+
+      const { response, $ } = await get()
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect($('[aria-live="polite"][data-progress-refresh]')).toHaveLength(1)
+      expect($('[data-testid="settings-order-tag"]')).toHaveLength(0)
+    })
+
     test('tags an out of order deployment orange and names the environment that has not run the release (AC3)', async () => {
       backend(
         platformOperation({ environment: 'qa', platform: OUT_OF_ORDER }),
