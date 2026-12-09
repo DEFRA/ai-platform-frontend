@@ -5,7 +5,7 @@ description: 'Scaffold a new Hapi frontend route (page) in this repo, following 
 
 # New Route Scaffolding
 
-Creates a new server route following this repo's established structure: plugin registration, controller, Nunjucks view, and a colocated test.
+Creates a new server route following this repo's established structure: plugin registration, controller, Nunjucks view, and an integration test under `tests/`.
 
 ## When to Use
 
@@ -19,5 +19,5 @@ Creates a new server route following this repo's established structure: plugin r
 3. Create `src/server/routes/<name>/index.js` exporting a Hapi plugin object (`plugin: { name, register(server) { server.route([...]) } }`) that registers the route(s) and spreads the controller. See [example plugin](../../../src/server/routes/home/index.js).
 4. Create `src/server/routes/<name>/index.njk` extending the shared layout (see [page layout](../../../src/server/common/templates/layouts/page.njk)) with the page content.
 5. Register the new plugin in `src/server/plugins/router.js` alongside the existing routes.
-6. Create `src/server/routes/<name>/controller.test.js` following [testing conventions](../instructions/testing.instructions.md) — boot the server, inject a request, assert status code and expected content.
+6. Create `tests/integration/server/routes/<name>/controller.test.js` following [testing conventions](../instructions/testing.instructions.md) — boot the server, inject a request, assert status code and expected content.
 7. Run `npm test` and `npm run lint` to verify.

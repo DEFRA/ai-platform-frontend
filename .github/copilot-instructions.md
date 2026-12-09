@@ -4,8 +4,8 @@ CDP (Core Delivery Platform) Node.js frontend template — Hapi server + Nunjuck
 
 ## Architecture
 
-- `src/server/` — Hapi server, plugins, and routes. Each route lives in `src/server/routes/<name>/` with `index.js` (Hapi plugin registration), `controller.js`, `index.njk` (view), and a colocated `controller.test.js`. Routes are registered in `src/server/plugins/router.js`.
-- `src/server/common/` — shared server helpers, constants, templates/layouts, and reusable Nunjucks components (`common/components/<name>/{macro,template}.njk` + `template.test.js`).
+- `src/server/` — Hapi server, plugins, and routes. Each route lives in `src/server/routes/<name>/` with `index.js` (Hapi plugin registration), `controller.js`, `index.njk` (view); its tests live under `tests/` (see Conventions). Routes are registered in `src/server/plugins/router.js`.
+- `src/server/common/` — shared server helpers, constants, templates/layouts, and reusable Nunjucks components (`common/components/<name>/{macro,template}.njk`).
 - `src/config/` — `convict`-based app config (`config.js`) and Nunjucks context/filters/globals.
 - `src/client/` — front-end assets: `javascripts/application.js`, SCSS in `stylesheets/` (GOV.UK Frontend based).
 - Import alias `#/*` maps to `src/*` (see `package.json` `imports`), e.g. `import { statusCodes } from '#/server/common/constants/status-codes.js'`.
@@ -20,9 +20,9 @@ CDP (Core Delivery Platform) Node.js frontend template — Hapi server + Nunjuck
 
 ## Conventions
 
-- Tests are colocated next to the file under test (`controller.js` + `controller.test.js`), using Vitest globals (`describe`/`test`/`expect`) — see [src/server/routes/home/controller.test.js](../src/server/routes/home/controller.test.js).
+- All tests live under `tests/`, never beside the source. A test that imports a module and calls it goes in `tests/unit/`, mirroring `src/` exactly; a test that drives an entry point (a route, page, plugin or anything using `server.inject`) goes in `tests/integration/`, mirroring `src/`; shared helpers, fakes, fixtures and setup files go in `tests/fixtures/`. Tests use Vitest globals (`describe`/`test`/`expect`) — see [tests/integration/server/routes/home/controller.test.js](../tests/integration/server/routes/home/controller.test.js).
 - New pages/routes follow the existing `home` route shape: plugin `index.js` + `controller.js` + `index.njk`, registered in [src/server/plugins/router.js](../src/server/plugins/router.js).
-- Reusable view components go in `src/server/common/components/<name>/` with a `macro.njk`, `template.njk`, and a `template.test.js` using the helpers in [test-helpers/component-helpers.js](../test-helpers/component-helpers.js).
+- Reusable view components go in `src/server/common/components/<name>/` with a `macro.njk`, `template.njk`, and a `tests/unit/server/common/components/<name>/template.test.js` using the helpers in [tests/fixtures/component-helpers.js](../tests/fixtures/component-helpers.js).
 - Use ES modules (`type: module`) and the `#/*` import alias instead of relative paths that cross top-level `src/` folders.
 - Formatting/linting are enforced by ESLint (neostandard, style rules on) and Stylelint; there is no Prettier — don't hand-fix style issues that `npm run lint:js:fix` already covers.
 
@@ -33,7 +33,7 @@ CDP (Core Delivery Platform) Node.js frontend template — Hapi server + Nunjuck
 - **Look and feel**: build on GOV.UK Frontend, then layer Defra branding on top per the [javascript-design-language skill](https://github.com/DEFRA/ai-platform-agents/tree/main/.github/skills/javascript-design-language) (the authoritative, specific source — the general [Defra design guidance](https://digital.defra.gov.uk/design/branding) is the fallback for anything not covered there). Two brand greens, not one: `$defra-green` (`#008531`) for backgrounds — nav bar, hero, breadcrumb bar, footer border — and `$defra-green-aa` (`#00a33b`) for text/links on green (the service name link), since the primary green fails WCAG AA contrast for normal text on white. Body links stay GOV.UK blue (`#1d70b8`) always, never green. Defra header/logo/footer in place of the GOV.UK crown/header/footer; Helvetica/Arial font stacks rather than GOV.UK's "New Transport" font, since this service is not hosted on a `gov.uk` domain. Component classes: `.govuk-*` used as-is (never overridden directly), `.defra-*` for shared brand components (header, footer, nav, hero, tiles), `.app-*` for feature-specific ones.
 - **Words**: follow the [Defra content style guide](https://digital.defra.gov.uk/content/defra-style-guide) for Defra-specific terms (it explicitly defers to the [GOV.UK style guide A to Z](https://www.gov.uk/guidance/style-guide/a-to-z) for everything else) — plain English, "people" rather than "users", sentence case for "Defra" (never "DEFRA").
 - **Accessibility**: all HTML must meet WCAG 2.2 Level AA — every interactive element keyboard accessible, every image has alt text, every form field has a label. GOV.UK Design System components/patterns satisfy this out of the box; don't hand-roll a replacement for one.
-- **AICE engineering standards**: this codebase must follow the AICE `javascript-style-guide`, `javascript-testing-standards` and `javascript-review-standards` skills (linked above), in addition to this repo's own conventions above. Key points: ES modules with named exports only (no default exports), function declarations over arrow functions except for callbacks, exact-pinned dependency versions, and `vi.mock()`/`nock` only for modules or network calls this repo owns. **Known divergence**: the AICE testing standard specifies a dedicated `tests/` tree mirroring `src/`, while this repo colocates tests beside the file under test (see above) — treat the AICE guide as the default for anything not already an established convention here, and raise a decision with the team before moving existing tests wholesale.
+- **AICE engineering standards**: this codebase must follow the AICE `javascript-style-guide`, `javascript-testing-standards` and `javascript-review-standards` skills (linked above), in addition to this repo's own conventions above. Key points: ES modules with named exports only (no default exports), function declarations over arrow functions except for callbacks, exact-pinned dependency versions, and `vi.mock()`/`nock` only for modules or network calls this repo owns. Where this file is silent, the AICE guides are the default.
 
 ## Code Quality and Design Principles
 
@@ -52,7 +52,7 @@ CDP (Core Delivery Platform) Node.js frontend template — Hapi server + Nunjuck
 - **Environment variables**: `UPPER_SNAKE_CASE` (e.g. `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`).
 - **Config keys**: `lowerCamelCase`, read via `config.get('session.cookie.secure')` style dotted paths — never `process.env` directly outside `src/config/config.js`.
 - **CSS classes**: `.govuk-*` used as-is, `.defra-*` for shared brand components, `.app-*` for feature-specific ones (see Design and content standards below).
-- **Test files**: `<name>.test.js` colocated next to the file under test.
+- **Test files**: `<name>.test.js` under `tests/unit/` or `tests/integration/`, mirroring `src/`.
 
 ## Branching and version control
 

@@ -83,7 +83,7 @@ Moved from `remaining.md` when B27 was recorded as done (5 Nov 2026).
 
 - **Dependency.** After 10 Nov 2026 16:19 UTC (the 7-day package-age rule), run
   `npm install --save-exact @defra/hapi-auth-oidc@0.6.1`, remove the `overrides` block in `package.json`, run
-  `npm install --package-lock-only`, and keep `test-helpers/dependencies.test.js` green.
+  `npm install --package-lock-only`, and keep `tests/unit/dependencies.test.js` green.
 - **Client secret.** Confirm the client secret is deleted from the registration and from CDP (not recorded either way).
 - **First Platform Admin.** Finding 8 of the 22 October review is open: nothing assigns `PLATFORM_ADMIN_ROLE`, so the
 

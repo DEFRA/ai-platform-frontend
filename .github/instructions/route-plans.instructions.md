@@ -1,6 +1,6 @@
 ---
-description: 'Use when building or modifying any part of the "three routes to a credential" journey — not just the route folders themselves, but the shared helpers, config, components, plugins and test-helpers a route implementation typically also touches. Points to the authoritative plan docs and cross-repo design context so new work builds on what is already decided/built rather than re-deriving it.'
-applyTo: 'src/**, test-helpers/**, docs/plans/**, docs/flat-design-updates/v3/build-plan.md'
+description: 'Use when building or modifying any part of the "three routes to a credential" journey — not just the route folders themselves, but the shared helpers, config, components, plugins and test fixtures a route implementation typically also touches. Points to the authoritative plan docs and cross-repo design context so new work builds on what is already decided/built rather than re-deriving it.'
+applyTo: 'src/**, tests/**, docs/plans/**, docs/flat-design-updates/v3/build-plan.md'
 ---
 
 # The "three routes to a credential" journey
@@ -9,7 +9,7 @@ This service's core journey (browse a model, request a credential, manage a team
 under [docs/plans/](../../docs/plans/README.md). Read the relevant file before adding or changing anything the journey
 touches, rather than re-deriving the flow. That is rarely just the route folder: past work has also touched
 `src/server/common/helpers/` (session, require-sign-in), `src/server/common/components/`, `src/config/` (session TTL,
-navigation context), `src/server/plugins/router.js` and `test-helpers/`.
+navigation context), `src/server/plugins/router.js` and `tests/fixtures/`.
 
 **Built** (one file per category, in [docs/plans/implemented/](../../docs/plans/implemented/)):
 

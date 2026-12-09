@@ -38,7 +38,7 @@ where each is chosen today.
 
 ## Constraints
 
-- Follow each repo's `.github/copilot-instructions.md`. Tests colocated as `<file>.test.js`.
+- Follow each repo's `.github/copilot-instructions.md`. Tests under `tests/` (unit or integration, mirroring `src/`) as `<file>.test.js`.
 - Content follows the Defra style guide: plain English, "people" not "users", sentence case.
 - Pin every string with a test - one per label map, plus the component and template tests. These
   are exactly the strings that drift silently.

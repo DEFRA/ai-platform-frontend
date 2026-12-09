@@ -50,7 +50,7 @@ Decide and record the retry bound in the plan's dated notes.
 
 ## Constraints
 
-- Follow each repo's `.github/copilot-instructions.md`. Tests colocated as `<file>.test.js`.
+- Follow each repo's `.github/copilot-instructions.md`. Tests under `tests/` (unit or integration, mirroring `src/`) as `<file>.test.js`.
 - A bug fix ships with a regression test that fails without the fix. The discarded-reason path has
   no test today - that is the one to write first.
 - Any new persisted field follows `schema-changes.instructions.md`: a dated backfill using an

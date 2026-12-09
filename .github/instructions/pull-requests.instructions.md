@@ -19,7 +19,7 @@ applyTo: '**'
 - **Backend calls** go through `api-client.js` and map errors by the API's `code`, never by message.
 - **Accessibility and design.** GOV.UK components used as-is, `.defra-*` for shared brand, `.app-*` for features; WCAG 2.2 AA; labels, alt text, keyboard access; plain English, "people" not "users", "Defra" not "DEFRA".
 - **Style.** ES modules with named exports, function declarations, `#/*` imports across top-level `src/` folders, JSDoc on exports, exact-pinned dependencies, no discouraged libraries (lodash, moment, axios, frontend frameworks).
-- **Tests** colocated as `<name>.test.js`; `vi.mock()` only for this repo's modules; coverage does not fall.
+- **Tests** under `tests/` (`tests/unit/` or `tests/integration/`, mirroring `src/`) as `<name>.test.js`; `vi.mock()` only for this repo's modules; coverage does not fall.
 
 ## Requesting review
 
