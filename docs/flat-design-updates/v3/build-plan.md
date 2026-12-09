@@ -7,7 +7,7 @@ the build is done, whatever is still not built goes into [remaining.md](../../pl
 
 Rules for every step: build to this design only (no legacy paths; remove what a page replaces), GOV.UK components and the
 existing Defra theme, colocated tests covering a person with only their own keys, a team member and a team admin, and
-`npm run format`, `format:check`, `lint` and `test` green before each pull request. Follow `.github/copilot-instructions.md`.
+`npm run lint:js:fix`, `lint` and `test` green before each pull request. Follow `.github/copilot-instructions.md`.
 
 ## Decisions (agreed 21 Oct 2026)
 

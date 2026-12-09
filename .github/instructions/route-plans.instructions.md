@@ -57,5 +57,5 @@ Do all of this in the same change, without being asked.
    [docs/plans/implemented/implemented-features.md](../../docs/plans/implemented/implemented-features.md) in the same change.
 4. **Links follow.** Repoint every inbound link (both repos' instructions, READMEs, code comments) and check every relative
    link under `docs/` still resolves.
-5. **Format.** Run `npx prettier --write docs/plans docs/plans/implemented/implemented-features.md` and confirm the files are not empty before
+5. **Check the files.** Confirm the plan files are not empty before
    finishing; stage a new file with `git add` so an editor cannot lose it.

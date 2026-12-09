@@ -58,7 +58,7 @@ Decide and record the retry bound in the plan's dated notes.
 - Never show raw GitOps status names to a person.
 - On Windows run tests with `$env:TZ='UTC'` (and `$env:AWS_EMF_ENVIRONMENT='Local'` for the
   frontend) then `npx vitest run` - `npm test` uses Unix env syntax.
-- Before finishing: `npm run format`, then `format:check`, `lint` and `test` pass in both repos.
+- Before finishing: `npm run lint:js:fix`, then `lint` and `test` pass in both repos.
 
 ## Done when
 

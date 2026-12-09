@@ -35,7 +35,7 @@ pull request in `ai-platform-discovery-docs`.
   date; never infer built state from a plan.
 - Keep every Markdown file short and consolidated. Update an existing section rather than
   appending a new one.
-- Before finishing: `npm run format`, then `format:check`, `lint` and `test` pass in every
+- Before finishing: `npm run lint:js:fix`, then `lint` and `test` pass in every
   repository touched.
 
 ## Done when

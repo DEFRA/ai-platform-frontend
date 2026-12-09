@@ -48,7 +48,7 @@ the words. It says the credential is not yet usable; it does not hide it.
 - Content follows the Defra style guide: plain English, explain why, no jargon.
 - Write the test that fails if a mocked secret is rendered without the inset. That test is what
   stops the placeholder silently outliving its reason.
-- Before finishing: `npm run format`, then `format:check`, `lint` and `test` pass in both repos.
+- Before finishing: `npm run lint:js:fix`, then `lint` and `test` pass in both repos.
 
 ## Done when
 

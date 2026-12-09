@@ -15,7 +15,7 @@ CDP (Core Delivery Platform) Node.js frontend template — Hapi server + Nunjuck
 - Install: `npm install`
 - Dev server: `npm run dev`
 - Tests: `npm test` (Vitest, Node env vars `AWS_EMF_ENVIRONMENT=Local TZ=UTC`); watch mode: `npm run test:watch`
-- Lint: `npm run lint` (JS via ESLint/neostandard + SCSS via Stylelint with `stylelint-config-gds`); format check: `npm run format:check`
+- Lint: `npm run lint` (JS via ESLint/neostandard + SCSS via Stylelint with `stylelint-config-gds`); fix JavaScript style with `npm run lint:js:fix`
 - Full pre-commit check: `npm run git:pre-commit-hook`
 
 ## Conventions
@@ -24,7 +24,7 @@ CDP (Core Delivery Platform) Node.js frontend template — Hapi server + Nunjuck
 - New pages/routes follow the existing `home` route shape: plugin `index.js` + `controller.js` + `index.njk`, registered in [src/server/plugins/router.js](../src/server/plugins/router.js).
 - Reusable view components go in `src/server/common/components/<name>/` with a `macro.njk`, `template.njk`, and a `template.test.js` using the helpers in [test-helpers/component-helpers.js](../test-helpers/component-helpers.js).
 - Use ES modules (`type: module`) and the `#/*` import alias instead of relative paths that cross top-level `src/` folders.
-- Formatting/linting are enforced by Prettier, ESLint (neostandard) and Stylelint — don't hand-fix style issues that `npm run format` / `lint:js:fix` already covers.
+- Formatting/linting are enforced by ESLint (neostandard, style rules on) and Stylelint; there is no Prettier — don't hand-fix style issues that `npm run lint:js:fix` already covers.
 
 ## Design and content standards
 
@@ -64,7 +64,7 @@ CDP (Core Delivery Platform) Node.js frontend template — Hapi server + Nunjuck
 
 ## Quality gates
 
-CI (`.github/workflows/check-pull-request.yml`) currently runs on every PR: `npm run security-audit`, `npm ci`, `npm run build:frontend`, `npm run format:check`, `npm run lint`, `npm test` (coverage), and a Docker image build test. All of these must pass before merging.
+CI (`.github/workflows/check-pull-request.yml`) currently runs on every PR: `npm run security-audit`, `npm ci`, `npm run build:frontend`, `npm run lint`, `npm test` (coverage), and a Docker image build test. All of these must pass before merging.
 
 - SonarCloud scan is active in `check-pull-request.yml`, `publish.yml` and `publish-hotfix.yml` (`GITHUB_TOKEN` and `SONAR_TOKEN` secrets configured).
 - Follow the Defra tiered coverage targets as the aspiration for any code you touch: ≥90% global, ≥95% for core business logic, 100% for error handling and security-critical paths — and never let coverage decrease from the current baseline.
@@ -77,7 +77,7 @@ This repo already complies with Defra's dependency guidance — keep it that way
 - Hapi, not Express/Fastify/Koa.
 - Standalone `joi`, not the deprecated `@hapi/joi`.
 - Native `fetch`/`undici`, not `request` or `axios`.
-- `neostandard`, not bare `eslint`/`prettier`/`standard` configs.
+- `neostandard` with its style rules on, not bare `eslint`/`prettier`/`standard` configs; there is no Prettier.
 - No TypeScript without an approved exception — vanilla JS with JSDoc.
 - No `lodash` or `moment` — use native JS methods and `date-fns` (already a dependency) instead.
 - No frontend JavaScript frameworks (React, Vue, Angular) — server-rendered Nunjucks only, progressive enhancement via `src/client/javascripts/application.js`.
@@ -108,7 +108,7 @@ This repo already complies with Defra's dependency guidance — keep it that way
 - Provide minimal diffs touching only the necessary files; do not refactor unrelated code.
 - The site is not live: build to the current design only, treating the `ai-platform-discovery-docs` design as authoritative. Never add legacy support, backwards-compatible fallbacks or old-and-new code paths; remove superseded code outright. Ask if unsure.
 - Always include or update tests for changed behaviour.
-- Before every commit or pull request, run `npm run format` then confirm `npm run format:check`, `npm run lint` and `npm test` pass. CI runs `format:check` over JS, JSON and Markdown (plans and instructions included), so a new or edited `.md` file fails the PR unless it has been through Prettier. Never skip the hook with `--no-verify`. `.gitattributes` and `core.autocrlf=input` keep Windows checkouts LF so a local `format:check` matches CI.
+- Before every commit or pull request, run `npm run lint:js:fix`, then confirm `npm run lint` and `npm test` pass. Never skip the hook with `--no-verify`. `.gitattributes` and `core.autocrlf=input` keep Windows checkouts LF so a local lint matches CI.
 - For any form or reusable UI pattern, propose or extend a Nunjucks macro/component using GOV.UK components.
 - After implementing any plan or feature, update `docs/plans/implemented/implemented-features.md` and then check `ai-platform-discovery-docs` `build-stories.md#status` for built state that is missing or stale, adding it in a separate pull request there. Follow [implemented-features.instructions.md](instructions/implemented-features.instructions.md); do not wait to be asked.
 - Whenever a plan under `docs/plans/` changes state, keep the layout in sync in the same change: built work lives in `docs/plans/implemented/` (one numbered file per category) and everything not built in the single file `docs/plans/remaining.md`; move an item across when it is built, update the tables in `docs/plans/README.md` and `docs/plans/implemented/implemented-features.md`, and repoint every link. Follow [route-plans.instructions.md](instructions/route-plans.instructions.md#whenever-you-touch-a-plan-keep-the-folders-and-the-readme-in-sync); do not wait to be asked.

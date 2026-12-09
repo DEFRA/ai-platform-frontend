@@ -41,7 +41,7 @@ stop and re-read "The shape the design requires" in the plan.
 - WCAG 2.2 AA. Use GOV.UK components; do not hand-roll a replacement for one.
 - On Windows run tests with `$env:TZ='UTC'` and `$env:AWS_EMF_ENVIRONMENT='Local'` then
   `npx vitest run`.
-- Before finishing: `npm run format`, then `format:check`, `lint` and `test` pass.
+- Before finishing: `npm run lint:js:fix`, then `lint` and `test` pass.
 
 ## Done when
 

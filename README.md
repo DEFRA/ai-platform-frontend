@@ -20,7 +20,7 @@ Core delivery platform Node.js Frontend Template.
   - [Npm scripts](#npm-scripts)
   - [Update dependencies](#update-dependencies)
   - [Formatting](#formatting)
-    - [Windows prettier issue](#windows-prettier-issue)
+    - [Windows line breaks](#windows-line-breaks)
 - [Docker](#docker)
   - [Development image](#development-image)
   - [Production image](#production-image)
@@ -243,9 +243,9 @@ ncu --interactive --format group
 
 ### Formatting
 
-#### Windows prettier issue
+#### Windows line breaks
 
-If you are having issues with formatting of line breaks on Windows update your global git config by running:
+If you are having issues with line breaks on Windows update your global git config by running:
 
 ```bash
 git config --global core.autocrlf false
