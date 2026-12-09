@@ -2,10 +2,6 @@ import { differenceInCalendarDays } from 'date-fns'
 
 import { credentialEnvironmentName } from '#/server/common/helpers/environment-names.js'
 import {
-  RESEARCH_CREDENTIAL_DAYS,
-  RESEARCH_RENEWAL_CAP
-} from '#/server/common/constants/research-access.js'
-import {
   progressBar,
   stackedBars
 } from '#/server/common/helpers/usage-charts.js'
@@ -86,7 +82,7 @@ function daysLeftText(days) {
 
 // The key's own time, from the backend's reading where there is one and from
 // the key row where there is not.
-function keyRowOf(row, usage) {
+function keyRowOf(row, usage, renewalCap, credentialDays) {
   const key = usage?.key
   const expiresAt = key?.expiresAt ?? row.expiresAt
 
@@ -94,9 +90,9 @@ function keyRowOf(row, usage) {
     return null
   }
 
-  const validDays = key?.validDays ?? RESEARCH_CREDENTIAL_DAYS
+  const validDays = key?.validDays ?? credentialDays
   const renewed = key?.renewalsUsed ?? row.renewalCount ?? 0
-  const cap = key?.renewalCap ?? RESEARCH_RENEWAL_CAP
+  const cap = key?.renewalCap ?? renewalCap
   const left = Math.max(
     differenceInCalendarDays(new Date(expiresAt), new Date()),
     0
@@ -166,8 +162,17 @@ function chartOf(usage, allowance, days) {
  * @param {object | null} usage - the backend's key usage, or null when it could not be read.
  * @param {{tokensPerDay?: number, requestsPerMinute?: number}} limits - the model's default limits.
  * @param {number} days - The period read.
+ * @param {number} renewalCap - The backend's renewal cap, for a key whose use could not be read.
+ * @param {number} credentialDays - The backend's key lifetime, for a key whose use could not be read.
  */
-export function keyUsageRowOf(row, usage, limits, days) {
+export function keyUsageRowOf(
+  row,
+  usage,
+  limits,
+  days,
+  renewalCap,
+  credentialDays
+) {
   return {
     id: row._id,
     modelDisplayName: row.modelDisplayName,
@@ -175,7 +180,7 @@ export function keyUsageRowOf(row, usage, limits, days) {
     isMock: usage?.source === 'mock',
     tokensRow: tokensRowOf(limits.tokensPerDay, usage),
     requestsRow: requestsRowOf(limits.requestsPerMinute),
-    keyRow: keyRowOf(row, usage),
+    keyRow: keyRowOf(row, usage, renewalCap, credentialDays),
     ...(usage ? chartOf(usage, limits.tokensPerDay, days) : {})
   }
 }
@@ -256,17 +261,26 @@ export function keySelectOf(working, selectedId) {
  * Personal access's "Your allowance and usage" section: the use of the key
  * chosen. With no key that still works, `row` is null and `empty` says why and
  * where to get one, so the section is always on the page.
- * @param {{keyRows: object[], selected: object | null, usage: object | null, limits: Record<string, {tokensPerDay?: number, requestsPerMinute?: number}>, days?: number}} options - `selected` is the key shown, `usage` its reading or null, `limits` the default limits by model slug.
+ * @param {{keyRows: object[], selected: object | null, usage: object | null, limits: Record<string, {tokensPerDay?: number, requestsPerMinute?: number}>, renewalCap: number, credentialDays: number, days?: number}} options - `selected` is the key shown, `usage` its reading or null, `limits` the default limits by model slug, `renewalCap` the backend's renewal cap.
  */
 export function keyUsageOf({
   keyRows,
   selected,
   usage,
   limits,
+  renewalCap,
+  credentialDays,
   days = KEY_USAGE_DAYS
 }) {
   const row = selected
-    ? keyUsageRowOf(selected, usage, limits[selected.modelSlug] ?? {}, days)
+    ? keyUsageRowOf(
+        selected,
+        usage,
+        limits[selected.modelSlug] ?? {},
+        days,
+        renewalCap,
+        credentialDays
+      )
     : null
 
   return {

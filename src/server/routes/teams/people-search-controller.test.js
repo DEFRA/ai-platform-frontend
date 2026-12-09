@@ -8,6 +8,7 @@ import {
   cookieHeader
 } from '#/test-helpers/oidc-session-helpers.js'
 import { sampleTeam } from '#/test-helpers/team-connect-helpers.js'
+import { getLimits } from '#/server/common/helpers/limits.js'
 
 vi.mock('#/server/common/helpers/oidc-client.js', () => ({
   getOidcConfig: vi.fn().mockResolvedValue('fake-oidc-config')
@@ -211,6 +212,18 @@ describe('#people search route', () => {
       message: 'Sign in to search for people'
     })
     expect(searchesMade()).toHaveLength(0)
+  })
+
+  test('answers 401 when signed out without reading the limits, because the backend refuses the app-only token there', async () => {
+    getLimits.mockClear()
+
+    const response = await search(
+      { search: 'sam' },
+      { jar: { crumb: cookies.crumb } }
+    )
+
+    expect(response.statusCode).toBe(statusCodes.unauthorized)
+    expect(getLimits).not.toHaveBeenCalled()
   })
 
   test.each([

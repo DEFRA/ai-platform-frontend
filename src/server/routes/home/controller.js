@@ -1,4 +1,4 @@
-import { RESEARCH_CREDENTIAL_DAYS } from '#/server/common/constants/research-access.js'
+import { getResearchDays } from '#/server/common/helpers/limits.js'
 import { getSessionUser } from '#/server/common/helpers/session.js'
 import { loadHomeView } from './home-view.js'
 
@@ -16,7 +16,7 @@ export const homeController = {
         pageTitle: 'Home',
         heading: HEADING,
         signedIn: false,
-        researchDays: RESEARCH_CREDENTIAL_DAYS
+        researchDays: await getResearchDays(request)
       })
     }
 

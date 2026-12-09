@@ -1,5 +1,10 @@
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { ApiError } from '#/server/common/helpers/api-client.js'
+import { getLimits } from '#/server/common/helpers/limits.js'
+import {
+  limitsExt,
+  validateWithLimits
+} from '#/server/common/helpers/limits-validation.js'
 import { setAccountNotification } from '#/server/common/helpers/session.js'
 import {
   carryAddKey,
@@ -17,8 +22,6 @@ import {
 import { addMemberSchema, isGuid, selectPerson } from './members-schemas.js'
 import {
   addTeamMember,
-  MAX_SEARCH_LENGTH,
-  MIN_SEARCH_LENGTH,
   personProblem,
   searchTeamPeople
 } from './team-people.js'
@@ -83,6 +86,7 @@ function addMemberView(
     team,
     backUrl: scope.listUrl(team),
     searchUrl: scope.searchUrl(team),
+    searchMin: h.request.app.limits.search.min,
     values,
     idempotencyKey,
     personItems: hasList ? personItems(people, values.oid) : null,
@@ -111,8 +115,9 @@ function submittedValues(payload) {
 
 async function findAgain(request, scope, team, search) {
   const query = search.trim()
+  const { min, max } = (await getLimits(request)).search
 
-  if (query.length < MIN_SEARCH_LENGTH || query.length > MAX_SEARCH_LENGTH) {
+  if (query.length < min || query.length > max) {
     return null
   }
 
@@ -268,6 +273,7 @@ async function addPerson(request, h, scope, team, values) {
 export function createAddMemberController(scope) {
   return {
     get: {
+      options: { ext: limitsExt },
       async handler(request, h) {
         const { loaded, page } = await scope.load(request, h, ADD_PEOPLE)
 
@@ -283,8 +289,9 @@ export function createAddMemberController(scope) {
     },
     post: {
       options: {
+        ext: limitsExt,
         validate: {
-          payload: addMemberSchema,
+          payload: validateWithLimits(addMemberSchema),
           async failAction(request, h, error) {
             const { loaded, page } = await scope.load(request, h, ADD_PEOPLE)
 

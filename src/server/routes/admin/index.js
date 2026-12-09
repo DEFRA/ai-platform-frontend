@@ -177,6 +177,7 @@ const routes = [
   {
     method: 'GET',
     path: `${team}/members/add`,
+    options: adminAddMemberController.get.options,
     handler: adminAddMemberController.get.handler
   },
   {

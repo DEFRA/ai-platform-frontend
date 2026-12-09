@@ -1,11 +1,11 @@
 import Joi from 'joi'
 
 import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { RESEARCH_CREDENTIAL_DAYS } from '#/server/common/constants/research-access.js'
 import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
 import { buildGatewayRequest } from '#/server/common/helpers/gateway-request.js'
 import { researchEnvironment } from '#/server/common/helpers/environment-names.js'
 import { pageOfRows } from '#/server/common/helpers/pagination.js'
+import { getResearchDays } from '#/server/common/helpers/limits.js'
 import { formatLabel } from '#/config/nunjucks/filters/format-label.js'
 import {
   SHOW_OPTIONS,
@@ -76,9 +76,9 @@ function forATeamText(model) {
     : teamAvailability(model)
 }
 
-function onYourOwnText(model) {
+function onYourOwnText(model, researchDays) {
   return canTry(model)
-    ? `A personal key for ${RESEARCH_CREDENTIAL_DAYS} days. Requests can be processed in the UK or the EU, so do not use OFFICIAL-SENSITIVE data.`
+    ? `A personal key for ${researchDays} days. Requests can be processed in the UK or the EU, so do not use OFFICIAL-SENSITIVE data.`
     : 'Not available to try on your own yet.'
 }
 
@@ -88,10 +88,13 @@ function versionText(model) {
   return model.version ? `${model.version}. ${pinned}` : pinned
 }
 
-function buildUseRows(model) {
+function buildUseRows(model, researchDays) {
   return [
     { key: { text: 'For a team' }, value: { text: forATeamText(model) } },
-    { key: { text: 'On your own' }, value: { text: onYourOwnText(model) } },
+    {
+      key: { text: 'On your own' },
+      value: { text: onYourOwnText(model, researchDays) }
+    },
     { key: { text: 'Version' }, value: { text: versionText(model) } }
   ]
 }
@@ -173,7 +176,7 @@ export const modelsController = {
         return h.view('models/index', {
           pageTitle: 'Model catalogue',
           heading: 'Model catalogue',
-          researchDays: RESEARCH_CREDENTIAL_DAYS,
+          researchDays: await getResearchDays(request),
           showItems: buildShowItems(show),
           models: modelsPage.rows,
           modelsPage,
@@ -232,7 +235,7 @@ export const modelsController = {
           addToTeamUrl: teamStartUrl(model.slug),
           canTry: canTry(tryable),
           tryUrl: sharedStartUrl(model.slug),
-          useRows: buildUseRows(tryable),
+          useRows: buildUseRows(tryable, await getResearchDays(request)),
           ...buildGatewayRequest(model, researchEnvironment())
         })
       }

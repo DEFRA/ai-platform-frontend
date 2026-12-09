@@ -256,6 +256,14 @@ export const config = convict({
     default: 'infradev',
     env: 'RESEARCH_ENVIRONMENT'
   },
+  limits: {
+    cacheMs: {
+      doc: 'How long the business limits read from the backend (GET /v1/limits) are kept before they are read again',
+      format: 'nat',
+      default: 60000,
+      env: 'LIMITS_CACHE_MS'
+    }
+  },
   gateway: {
     baseUrls: {
       doc: 'Public base URL of each environment\u2019s APIM gateway as JSON keyed by environment - not called by this frontend, only used to show the real request in code samples. Keep an environment here for as long as keys issued in it are still valid',

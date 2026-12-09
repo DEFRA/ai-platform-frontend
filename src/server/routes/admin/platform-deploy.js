@@ -9,6 +9,7 @@ import {
   setAccountNotification,
   setPendingPlatformDeploy
 } from '#/server/common/helpers/session.js'
+import { getLimits } from '#/server/common/helpers/limits.js'
 import { ADMIN_PLATFORM_URL } from './admin-page.js'
 import {
   checkContext,
@@ -18,6 +19,7 @@ import {
   reasonNeeded,
   reasonProblem,
   reasonRequiredText,
+  reasonTooLongText,
   releaseTooOldText,
   selectContext,
   settingsNotFoundText,
@@ -432,7 +434,7 @@ function refusedPage(request, h, error, context) {
                 releases,
                 context.settingsEntry
               )
-            : WORDS.reasonTooLong
+            : reasonTooLongText(context.reasonMax)
       }).code(statusCodes.badRequest)
     default:
       return null
@@ -442,6 +444,7 @@ function refusedPage(request, h, error, context) {
 async function deploy(request, h, context) {
   const { env, entry, settingsEntry, pending } = context
   const reason = request.payload.reason.trim()
+  const { reasonMax } = await getLimits(request)
   const needsReason = reasonNeeded(entry, context.releases, settingsEntry)
   // While the outcome of an earlier request is not known (its answer was
   // lost), the body is the one that was asked, whatever has been typed or
@@ -454,7 +457,14 @@ async function deploy(request, h, context) {
   const attempt = pending.attempt
   const problem =
     !attempt && needsReason
-      ? reasonProblem(env, entry, context.releases, reason, settingsEntry)
+      ? reasonProblem(
+          env,
+          entry,
+          context.releases,
+          reason,
+          reasonMax,
+          settingsEntry
+        )
       : null
 
   if (problem) {
@@ -506,7 +516,8 @@ async function deploy(request, h, context) {
     const page = await refusedPage(request, h, error, {
       ...context,
       key: pending.key,
-      reason
+      reason,
+      reasonMax
     })
 
     return page ?? platformRefusalView(request, h, error)

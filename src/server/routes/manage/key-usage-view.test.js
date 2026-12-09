@@ -164,6 +164,12 @@ describe('#keyUsageRowOf', () => {
     expect(view.chart).toBeUndefined()
   })
 
+  test('takes the renewal cap from the backend’s key list when there is no reading', () => {
+    const { keyRow } = keyUsageRowOf(row, null, limits, 7, 5)
+
+    expect(keyRow.note).toContain('of 5 times')
+  })
+
   test('has no key row for a key with no end', () => {
     expect(
       keyUsageRowOf({ ...row, expiresAt: undefined }, null, limits, 7).keyRow

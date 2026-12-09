@@ -9,6 +9,8 @@ import {
   mergeCookies,
   cookieHeader
 } from '#/test-helpers/oidc-session-helpers.js'
+import { getLimits } from '#/server/common/helpers/limits.js'
+import { limitsWith } from '#/test-helpers/limits.js'
 import { sampleTeam } from '#/test-helpers/team-connect-helpers.js'
 
 vi.mock('#/server/common/helpers/oidc-client.js', () => ({
@@ -251,7 +253,7 @@ describe('#details', () => {
       valid: ' xyz ',
       sent: 'xyz',
       invalid: 'TOO-LONG',
-      message: 'Service code must be 3 letters or numbers, for example FRM',
+      message: 'Enter your service code in the right format, for example FRM',
       banner: 'Service code updated.'
     },
     {
@@ -437,5 +439,21 @@ describe('#details', () => {
 
     expect(saved.statusCode).toBe(statusCodes.seeOther)
     expect(JSON.parse(writes().at(-1)[1].body)).toEqual({ description: '' })
+  })
+
+  test('takes the longest description from the backend limits', async () => {
+    backend('admin')
+    getLimits.mockResolvedValueOnce(
+      limitsWith({ team: { descriptionMax: 10 } })
+    )
+
+    const refused = await post(DESCRIPTION_URL, {
+      description: 'x'.repeat(11)
+    })
+
+    expect(refused.statusCode).toBe(statusCodes.badRequest)
+    expect(refused.result).toContain(
+      'What the team does must be 10 characters or fewer'
+    )
   })
 })

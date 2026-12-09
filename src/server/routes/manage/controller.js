@@ -20,9 +20,10 @@ import {
   revokeConfirmSchema
 } from '#/server/common/helpers/credential-schemas.js'
 import {
-  RESEARCH_CREDENTIAL_DAYS,
-  RESEARCH_RENEWAL_CAP
-} from '#/server/common/constants/research-access.js'
+  limitsExt,
+  validateWithLimits
+} from '#/server/common/helpers/limits-validation.js'
+import { getLimits } from '#/server/common/helpers/limits.js'
 import { readKeyUsage } from '#/server/routes/usage/usage-api.js'
 import {
   filterBarOf,
@@ -144,10 +145,12 @@ export const manageController = {
   list: {
     get: {
       async handler(request, h) {
-        const [{ items }, models] = await Promise.all([
+        const [{ items, renewalCap }, models, limits] = await Promise.all([
           apiClient(request).get('/v1/credentials'),
-          readModels(request)
+          readModels(request),
+          getLimits(request)
         ])
+        const { credentialDays } = limits.research
         const keyRows = buildKeyRows(items, models.names)
         const days = usageDaysOf(request.query.days, KEY_USAGE_DAYS)
         // Only a key that still works has use to show, so only those are in
@@ -163,14 +166,16 @@ export const manageController = {
         return h.view('manage/index', {
           pageTitle: 'Personal access',
           heading: 'Personal access',
-          researchDays: RESEARCH_CREDENTIAL_DAYS,
-          renewalCap: RESEARCH_RENEWAL_CAP,
+          researchDays: credentialDays,
+          renewalCap,
           keysPage,
           keyUsage: keyUsageOf({
             keyRows,
             selected,
             usage,
             limits: models.allowances,
+            renewalCap,
+            credentialDays,
             days
           }),
           filterBar: selected
@@ -375,8 +380,9 @@ export const manageController = {
 
     post: {
       options: {
+        ext: limitsExt,
         validate: {
-          payload: revealSchema,
+          payload: validateWithLimits(revealSchema),
           failAction: async (request, h, error) => {
             const credential = await findResearchCredential(
               request,

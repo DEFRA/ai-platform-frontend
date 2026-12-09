@@ -154,3 +154,19 @@ describe('#config research environment and gateway', () => {
     )
   })
 })
+
+describe('#config limits cache', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  test('defaults to a minute and reads LIMITS_CACHE_MS', async () => {
+    const { config } = await loadConfig({})
+
+    expect(config.get('limits.cacheMs')).toBe(60000)
+
+    const { config: set } = await loadConfig({ LIMITS_CACHE_MS: '5000' })
+
+    expect(set.get('limits.cacheMs')).toBe(5000)
+  })
+})

@@ -29,7 +29,7 @@
         {{ govukCharacterCount({
           id: "purpose",
           name: "purpose",
-          maxlength: 500,
+          maxlength: businessLimits.purposeMax,
           value: values.purpose,
           label: {
             text: heading,

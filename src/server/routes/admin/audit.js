@@ -1,6 +1,7 @@
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { ApiError, apiClient } from '#/server/common/helpers/api-client.js'
 import { environmentName } from '#/server/common/helpers/environment-names.js'
+import { useLimits } from '#/server/common/helpers/limits-validation.js'
 import { buildPagination } from '#/server/common/helpers/pagination.js'
 import { formatUkDateTime } from '#/server/common/helpers/uk-time.js'
 import {
@@ -227,7 +228,10 @@ async function invalidView(request, h, filters, errors) {
 }
 
 async function showAuditLog(request, h) {
-  const { filters, apiQuery, errors } = readAuditQuery(request.query)
+  const { filters, apiQuery, errors } = readAuditQuery(
+    request.query,
+    await useLimits(request)
+  )
 
   if (errors) {
     return invalidView(request, h, filters, errors)

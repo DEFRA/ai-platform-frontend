@@ -373,7 +373,7 @@ address on the gateway. It cannot change."; Service code, hint "Not checked yet"
 `/teams/{slug}/details/description` return here with a success banner.
 
 **16 `/teams/new`**: back link. H1 "Create a team". "Team name", hint "This also makes your team ID, which cannot be
-changed later." "Service code" (width 3), hint "3 letters or numbers, for example FRM. Your team's AI use is charged to
+changed later." "Service code" (width 3), hint "For example FRM. Your team's AI use is charged to
 this code." (format and existence only; codes may be shared). "What the team does (optional)", character count 500. Button
 "Continue".
 

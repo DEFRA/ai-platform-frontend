@@ -35,6 +35,8 @@ export function context(request) {
     currentPath: request?.path,
     navigation: buildNavigation(request),
     signedInUser,
+    // The backend's business limits, where the route read them (limitsExt).
+    businessLimits: request?.app?.limits,
     navUser: signedInUser,
     // The time left on each session limit, for the timeout warning; only a
     // signed-in session has one.

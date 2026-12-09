@@ -3,9 +3,7 @@ import { ADMIN_DEPLOYMENTS_URL } from './admin-page.js'
 import { CREDENTIAL_FILTERS, STATUS_FILTERS } from './deployment-labels.js'
 
 // What the backend accepts in the list's query, so the page can say which
-// part it refused before asking.
-export const MIN_SEARCH_LENGTH = 2
-export const MAX_SEARCH_LENGTH = 100
+// part it refused before asking. The search length is the backend's limit.
 const MAX_MODEL_LENGTH = 100
 const ENVIRONMENT_PATTERN = /^[a-z0-9-]{1,40}$/
 
@@ -31,44 +29,45 @@ function isChoice(choices, value) {
   return choices.some((choice) => choice.value === value)
 }
 
-const RULES = [
-  {
-    field: 'search',
-    text: `Search must be ${MIN_SEARCH_LENGTH} to ${MAX_SEARCH_LENGTH} characters`,
-    href: '#search',
-    valid: ({ length }) =>
-      length >= MIN_SEARCH_LENGTH && length <= MAX_SEARCH_LENGTH
-  },
-  {
-    field: 'model',
-    text: 'Choose a model from the list',
-    href: '#model',
-    valid: ({ length }) => length <= MAX_MODEL_LENGTH
-  },
-  {
-    field: 'status',
-    text: 'Choose a status from the list',
-    href: '#status',
-    valid: (value) => isChoice(STATUS_FILTERS, value)
-  },
-  {
-    field: 'credential',
-    text: 'Choose a credential from the list',
-    href: '#credential',
-    valid: (value) => isChoice(CREDENTIAL_FILTERS, value)
-  },
-  {
-    field: 'environment',
-    text: 'Choose an environment from the tabs',
-    href: FORM_ANCHOR,
-    onField: false,
-    valid: (value) => ENVIRONMENT_PATTERN.test(value)
-  }
-]
+function rulesFor({ min, max }) {
+  return [
+    {
+      field: 'search',
+      text: `Search must be ${min} to ${max} characters`,
+      href: '#search',
+      valid: ({ length }) => length >= min && length <= max
+    },
+    {
+      field: 'model',
+      text: 'Choose a model from the list',
+      href: '#model',
+      valid: ({ length }) => length <= MAX_MODEL_LENGTH
+    },
+    {
+      field: 'status',
+      text: 'Choose a status from the list',
+      href: '#status',
+      valid: (value) => isChoice(STATUS_FILTERS, value)
+    },
+    {
+      field: 'credential',
+      text: 'Choose a credential from the list',
+      href: '#credential',
+      valid: (value) => isChoice(CREDENTIAL_FILTERS, value)
+    },
+    {
+      field: 'environment',
+      text: 'Choose an environment from the tabs',
+      href: FORM_ANCHOR,
+      onField: false,
+      valid: (value) => ENVIRONMENT_PATTERN.test(value)
+    }
+  ]
+}
 
-function collectErrors(filters, page) {
+function collectErrors(filters, page, search) {
   const errors = [
-    ...RULES.filter(
+    ...rulesFor(search).filter(
       ({ field, valid }) => filters[field] && !valid(filters[field])
     ),
     ...(isBadPage(page)
@@ -97,18 +96,19 @@ function collectErrors(filters, page) {
  * backend still checks everything; this says which field is wrong before it
  * is asked, for what the page can tell.
  * @param {Record<string, unknown>} query - The request's query.
+ * @param {{search: {min: number, max: number}}} limits - The backend's limits.
  * @returns {{
  *   filters: Record<string, string>,
  *   apiQuery: string | null,
  *   errors: {errorSummary: object[], fieldErrors: object} | null
  * }}
  */
-export function readDeploymentsQuery(query) {
+export function readDeploymentsQuery(query, limits) {
   const filters = Object.fromEntries(
     FIELDS.map((name) => [name, single(query, name)])
   )
   const page = single(query, 'page') || undefined
-  const errors = collectErrors(filters, page)
+  const errors = collectErrors(filters, page, limits.search)
 
   if (errors) {
     return { filters, apiQuery: null, errors }

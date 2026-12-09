@@ -6,9 +6,6 @@ import {
   getSessionUser
 } from '#/server/common/helpers/session.js'
 
-// The most models one request can ask for: a team's file holds 20 deployments.
-export const MAX_MODELS_PER_REQUEST = 20
-
 // "Change" on the check page opens a step with `?change=check`; the step's
 // form posts back to that address, so it returns to the check page.
 const CHANGE_FROM_CHECK = 'check'

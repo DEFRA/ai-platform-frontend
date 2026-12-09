@@ -10,6 +10,10 @@ import {
   setAccountNotification,
   takeAccountNotification
 } from '#/server/common/helpers/session.js'
+import {
+  limitsExt,
+  validateWithLimits
+} from '#/server/common/helpers/limits-validation.js'
 import { lockContext } from '#/server/common/helpers/team-lock.js'
 import { adminRequiredView, loadAdminTeam } from './admin-team.js'
 import { descriptionField, serviceCodeField } from './team-fields.js'
@@ -29,14 +33,14 @@ const CHANGES = {
     heading: 'Change the service code',
     action: 'change the service code',
     success: 'Service code updated.',
-    schema: Joi.object({ serviceCode: serviceCodeField })
+    schema: (limits) => Joi.object({ serviceCode: serviceCodeField(limits) })
   },
   description: {
     path: 'description',
     heading: 'Change what the team does',
     action: 'change what the team does',
     success: 'What the team does has been updated.',
-    schema: Joi.object({ description: descriptionField })
+    schema: (limits) => Joi.object({ description: descriptionField(limits) })
   }
 }
 
@@ -119,6 +123,7 @@ function changeController(field) {
 
   return {
     get: {
+      options: { ext: limitsExt },
       async handler(request, h) {
         const { loaded, page } = await loadAdminTeam(
           request,
@@ -139,8 +144,9 @@ function changeController(field) {
     },
     post: {
       options: {
+        ext: limitsExt,
         validate: {
-          payload: schema,
+          payload: validateWithLimits(schema),
           failAction: (request, h, error) =>
             showChangeFailure(request, h, error, { field, action })
         }

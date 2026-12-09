@@ -119,11 +119,16 @@ describe('#manageController', () => {
       }
     }
 
-    async function getManage(items, models = [sampleModel], url = '/manage') {
+    async function getManage(
+      items,
+      models = [sampleModel],
+      url = '/manage',
+      renewalCap = 3
+    ) {
       const cookies = await signIn(server)
 
       fetchMock.resetMocks()
-      fetchMock.mockResponseOnce(JSON.stringify({ items }))
+      fetchMock.mockResponseOnce(JSON.stringify({ items, renewalCap }))
       fetchMock.mockResponseOnce(JSON.stringify({ items: models }))
 
       const response = await server.inject({
@@ -134,6 +139,14 @@ describe('#manageController', () => {
 
       return { ...response, $: load(response.result) }
     }
+
+    test('shows the renewal cap the backend returns, not a copy of its own', async () => {
+      const { $ } = await getManage([ownKey()], [sampleModel], '/manage', 5)
+
+      expect($('[data-testid="access-lead"]').text().trim()).toBe(
+        'Keys for trying models on your own. A key works for 7 days, and you can renew it up to 5 times.'
+      )
+    })
 
     test('redirects to /sign-in when signed out', async () => {
       const { statusCode, headers } = await server.inject({
@@ -928,7 +941,7 @@ describe('#manageController', () => {
       const cookies = await signIn(server)
 
       mockApi(fetchMock, {
-        'GET /v1/credentials': { items: [key] },
+        'GET /v1/credentials': { items: [key], renewalCap: 3 },
         'GET /v1/models': { items: [model] },
         ...routes
       })

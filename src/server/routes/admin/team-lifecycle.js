@@ -14,7 +14,8 @@ import {
   issueFormKey,
   teamDisableKey
 } from './credential-keys.js'
-import { readReason, REASON_CODES } from './credential-reason.js'
+import { useLimits } from '#/server/common/helpers/limits-validation.js'
+import { readReason, reasonCodeText } from './credential-reason.js'
 
 // The pages that disable a team (a reason, then one call to the backend) and
 // the button that enables it (one call). A team is environment-agnostic, so
@@ -114,8 +115,12 @@ function toTeam(h, team) {
 
 // What a refused Disable says that the admin can put right on the page.
 function reasonRefusal(h, team, error, form) {
-  if (error instanceof ApiError && REASON_CODES[error.code]) {
-    return reasonPageView(h, team, { ...form, error: REASON_CODES[error.code] })
+  const reasonText =
+    error instanceof ApiError &&
+    reasonCodeText(error.code, h.request.app.limits.reasonMax)
+
+  if (reasonText) {
+    return reasonPageView(h, team, { ...form, error: reasonText })
   }
 
   if (isCallFailure(error)) {
@@ -128,6 +133,7 @@ function reasonRefusal(h, team, error, form) {
 // Only an active team can be disabled; for any other the team page already
 // shows what it is, so the page goes there instead of asking for a reason.
 async function disableGet(request, h) {
+  await useLimits(request)
   const team = await loadTeam(request)
 
   return (team.status ?? ACTIVE) === ACTIVE
@@ -136,6 +142,7 @@ async function disableGet(request, h) {
 }
 
 async function disablePost(request, h) {
+  await useLimits(request)
   const team = await loadTeam(request)
 
   if ((team.status ?? ACTIVE) !== ACTIVE) {
@@ -143,7 +150,10 @@ async function disablePost(request, h) {
   }
 
   const formKey = carryFormKey(request.payload?.formKey)
-  const { reason, error, text } = readReason(request.payload?.reason)
+  const { reason, error, text } = readReason(
+    request.payload?.reason,
+    request.app.limits.reasonMax
+  )
   const form = { formKey, text }
 
   if (error) {

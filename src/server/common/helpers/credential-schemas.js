@@ -7,16 +7,11 @@ export const revokeConfirmSchema = Joi.object({
   })
 })
 
-const MAX_REASON_LENGTH = 500
-
-export const revealSchema = Joi.object({
-  reason: Joi.string()
-    .trim()
-    .min(1)
-    .max(MAX_REASON_LENGTH)
-    .required()
-    .messages({
+export function revealSchema({ reasonMax }) {
+  return Joi.object({
+    reason: Joi.string().trim().min(1).max(reasonMax).required().messages({
       'string.empty': 'Enter why you need to see this',
       'any.required': 'Enter why you need to see this'
     })
-})
+  })
+}

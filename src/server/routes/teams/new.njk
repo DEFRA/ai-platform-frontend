@@ -55,14 +55,14 @@
             text: "Service code",
             classes: "govuk-label--m"
           },
-          hint: { text: "3 letters or numbers, for example FRM. Your team’s AI use is charged to this code." },
+          hint: { text: "For example FRM. Your team’s AI use is charged to this code." },
           errorMessage: fieldErrors.serviceCode
         }) }}
 
         {{ govukCharacterCount({
           id: "description",
           name: "description",
-          maxlength: 500,
+          maxlength: businessLimits.team.descriptionMax,
           value: values.description,
           label: {
             text: "What the team does (optional)",

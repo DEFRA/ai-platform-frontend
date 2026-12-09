@@ -1,6 +1,7 @@
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { ApiError } from '#/server/common/helpers/api-client.js'
 import { environmentName } from '#/server/common/helpers/environment-names.js'
+import { useLimits } from '#/server/common/helpers/limits-validation.js'
 import { takeAccountNotification } from '#/server/common/helpers/session.js'
 import { teamStatusTag } from '#/server/common/helpers/team-status.js'
 import {
@@ -192,6 +193,7 @@ export const adminController = {
   teams: {
     async handler(request, h) {
       const query = listQuery(request.query)
+      const limits = await useLimits(request)
 
       try {
         return teamsView(h, {
@@ -200,9 +202,10 @@ export const adminController = {
         })
       } catch (error) {
         if (error instanceof ApiError && error.code === 'invalid-query') {
-          return teamsView(h, { query, errors: queryErrors(query) }).code(
-            statusCodes.badRequest
-          )
+          return teamsView(h, {
+            query,
+            errors: queryErrors(query, limits)
+          }).code(statusCodes.badRequest)
         }
 
         return adminRefusalView(request, h, error)

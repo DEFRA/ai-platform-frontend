@@ -310,7 +310,7 @@ describe('#teamsController', () => {
       )
       expect($('#serviceCode').hasClass('govuk-input--width-3')).toBe(true)
       expect($('#serviceCode-hint').text().trim()).toBe(
-        '3 letters or numbers, for example FRM. Your team’s AI use is charged to this code.'
+        'For example FRM. Your team’s AI use is charged to this code.'
       )
       expect($('label[for="description"]').text().trim()).toBe(
         'What the team does (optional)'
@@ -368,7 +368,7 @@ describe('#teamsController', () => {
 
       expect(statusCode).toBe(statusCodes.badRequest)
       expect(result).toContain(
-        'Service code must be 3 letters or numbers, for example FRM'
+        'Enter your service code in the right format, for example FRM'
       )
     })
 

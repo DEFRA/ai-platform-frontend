@@ -1,7 +1,5 @@
 import Joi from 'joi'
 
-import { MAX_SEARCH_LENGTH, MIN_SEARCH_LENGTH } from './team-people.js'
-
 // What the member pages accept in a form, and what they say when it is not
 // right.
 
@@ -29,16 +27,17 @@ function typedText() {
   return Joi.string().allow('').messages({ 'string.base': enterSearch })
 }
 
-function searchField() {
+function searchField({ min, max }) {
   return Joi.string()
     .trim()
-    .max(MAX_SEARCH_LENGTH)
+    .min(min)
+    .max(max)
     .messages({
       'string.base': enterSearch,
       'string.empty': enterSearch,
       'any.required': enterSearch,
-      'string.min': `Enter at least ${MIN_SEARCH_LENGTH} characters of their name or email address`,
-      'string.max': `Name or email address must be ${MAX_SEARCH_LENGTH} characters or fewer`
+      'string.min': `Enter at least ${min} characters of their name or email address`,
+      'string.max': `Name or email address must be ${max} characters or fewer`
     })
 }
 
@@ -49,32 +48,34 @@ function searchField() {
 // on `add` neither is checked: the person is the `oid`, not the text.
 // `idempotencyKey` is the key the form was issued for this add; one that is
 // not a key is no key (the page then makes one), never an error to show.
-export const addMemberSchema = Joi.object({
-  idempotencyKey: Joi.string().guid().failover(''),
-  action: Joi.string().valid('search', 'add').default('search'),
-  search: Joi.when('action', {
-    is: 'add',
-    then: typedText().default(''),
-    otherwise: searchField().min(MIN_SEARCH_LENGTH).required()
-  }),
-  query: Joi.when('action', {
-    is: 'add',
-    then: typedText(),
-    otherwise: Joi.any().strip()
-  }),
-  oid: Joi.when('action', {
-    is: 'add',
-    then: Joi.string().guid().required().messages({
-      'string.base': selectPerson,
-      'string.empty': selectPerson,
-      'string.guid': selectPerson,
-      'any.required': selectPerson
+export function addMemberSchema(limits) {
+  return Joi.object({
+    idempotencyKey: Joi.string().guid().failover(''),
+    action: Joi.string().valid('search', 'add').default('search'),
+    search: Joi.when('action', {
+      is: 'add',
+      then: typedText().default(''),
+      otherwise: searchField(limits.search).required()
     }),
-    otherwise: Joi.any().strip()
-  }),
-  role: Joi.when('action', {
-    is: 'add',
-    then: roleField.required(),
-    otherwise: roleField.default('user')
+    query: Joi.when('action', {
+      is: 'add',
+      then: typedText(),
+      otherwise: Joi.any().strip()
+    }),
+    oid: Joi.when('action', {
+      is: 'add',
+      then: Joi.string().guid().required().messages({
+        'string.base': selectPerson,
+        'string.empty': selectPerson,
+        'string.guid': selectPerson,
+        'any.required': selectPerson
+      }),
+      otherwise: Joi.any().strip()
+    }),
+    role: Joi.when('action', {
+      is: 'add',
+      then: roleField.required(),
+      otherwise: roleField.default('user')
+    })
   })
-})
+}
