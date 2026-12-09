@@ -1,7 +1,8 @@
 import createFetchMock from 'vitest-fetch-mock'
 
 import { config } from '../../../../../src/config/config.js'
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
@@ -130,79 +131,92 @@ describe('setting up an environment', () => {
     ['a team admin', 'admin'],
     ['a team member', 'user']
   ])('for %s', (_who, role) => {
-    test('asks which models they want in Test, with every ready model ticked', async () => {
-      backend({ role })
+    test(
+      'asks which models they want in Test, with every ready model ' + 'ticked',
+      async () => {
+        backend({ role })
 
-      const { statusCode, result } = await get(TEST_URL)
+        const { statusCode, result } = await get(TEST_URL)
 
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toMatch(
-        /govuk-caption-xl[^>]*>Flood Risk Team<\/span>[\s\S]*Which models do you want in Test\?/
-      )
-      expect(result).toContain(
-        'These are the models your team has in Development.'
-      )
-      expect(result).toMatch(/value="gpt-4o"[^>]*checked/)
-      expect(result).toMatch(/value="gpt-4-1-nano"[^>]*checked/)
-      expect(result.match(/Ready in Development/g)).toHaveLength(2)
-    })
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).toMatch(
+          new RegExp(
+            /govuk-caption-xl[^>]*>Flood Risk Team<\/span>/.source +
+              /[\s\S]*Which models do you want in Test\?/.source
+          )
+        )
+        expect(result).toContain(
+          'These are the models your team has in Development.'
+        )
+        expect(result).toMatch(/value="gpt-4o"[^>]*checked/)
+        expect(result).toMatch(/value="gpt-4-1-nano"[^>]*checked/)
+        expect(result.match(/Ready in Development/g)).toHaveLength(2)
+      }
+    )
 
-    test('leaves out a model Test cannot run, and one that is not ready yet', async () => {
-      backend({
-        role,
-        [`GET ${TEAM_PATH}/deployments`]: {
-          items: [
-            deployment(),
-            deployment({
-              _id: 'deployment-2',
-              modelSlug: 'gpt-4-1-nano',
-              status: 'deploying'
-            }),
-            deployment({ _id: 'deployment-3', modelSlug: 'cohere-command' }),
-            deployment({
-              _id: 'deployment-4',
-              modelSlug: 'gpt-4-1-nano',
-              status: 'checks-failed'
-            })
-          ]
-        }
-      })
+    test(
+      'leaves out a model Test cannot run, and one that is not ready ' + 'yet',
+      async () => {
+        backend({
+          role,
+          [`GET ${TEAM_PATH}/deployments`]: {
+            items: [
+              deployment(),
+              deployment({
+                _id: 'deployment-2',
+                modelSlug: 'gpt-4-1-nano',
+                status: 'deploying'
+              }),
+              deployment({ _id: 'deployment-3', modelSlug: 'cohere-command' }),
+              deployment({
+                _id: 'deployment-4',
+                modelSlug: 'gpt-4-1-nano',
+                status: 'checks-failed'
+              })
+            ]
+          }
+        })
 
-      const { result } = await get(TEST_URL)
+        const { result } = await get(TEST_URL)
 
-      expect(result).toContain('value="gpt-4o"')
-      expect(result).not.toContain('value="gpt-4-1-nano"')
-      expect(result).not.toContain('value="cohere-command"')
-    })
+        expect(result).toContain('value="gpt-4o"')
+        expect(result).not.toContain('value="gpt-4-1-nano"')
+        expect(result).not.toContain('value="cohere-command"')
+      }
+    )
 
-    test('leaves out a model the team already has in Test, unless it was removed', async () => {
-      backend({
-        role,
-        [`GET ${TEAM_PATH}/deployments`]: {
-          items: [
-            deployment(),
-            deployment({ _id: 'deployment-2', modelSlug: 'gpt-4-1-nano' }),
-            deployment({
-              _id: 'deployment-5',
-              modelSlug: 'gpt-4o',
-              environment: 'qa',
-              status: 'deploying'
-            }),
-            deployment({
-              _id: 'deployment-6',
-              modelSlug: 'gpt-4-1-nano',
-              environment: 'qa',
-              status: 'removed'
-            })
-          ]
-        }
-      })
+    test(
+      'leaves out a model the team already has in Test, unless it was ' +
+        'removed',
+      async () => {
+        backend({
+          role,
+          [`GET ${TEAM_PATH}/deployments`]: {
+            items: [
+              deployment(),
+              deployment({ _id: 'deployment-2', modelSlug: 'gpt-4-1-nano' }),
+              deployment({
+                _id: 'deployment-5',
+                modelSlug: 'gpt-4o',
+                environment: 'qa',
+                status: 'deploying'
+              }),
+              deployment({
+                _id: 'deployment-6',
+                modelSlug: 'gpt-4-1-nano',
+                environment: 'qa',
+                status: 'removed'
+              })
+            ]
+          }
+        })
 
-      const { result } = await get(TEST_URL)
+        const { result } = await get(TEST_URL)
 
-      expect(result).not.toContain('value="gpt-4o"')
-      expect(result).toContain('value="gpt-4-1-nano"')
-    })
+        expect(result).not.toContain('value="gpt-4o"')
+        expect(result).toContain('value="gpt-4-1-nano"')
+      }
+    )
 
     test('says what happens next and has a Continue button', async () => {
       backend({ role })
@@ -226,44 +240,54 @@ describe('setting up an environment', () => {
       )
     })
 
-    test('says so, with no button, when there is nothing to set up', async () => {
-      backend({
-        role,
-        [`GET ${TEAM_PATH}/deployments`]: { items: [] }
-      })
+    test(
+      'says so, with no button, when ' + 'there is nothing to set up',
+      async () => {
+        backend({
+          role,
+          [`GET ${TEAM_PATH}/deployments`]: { items: [] }
+        })
 
-      const { statusCode, result } = await get(TEST_URL)
+        const { statusCode, result } = await get(TEST_URL)
 
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('There are no models to set up in Test.')
-      expect(result).not.toMatch(/<button[^>]*>\s*Continue/)
-    })
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).toContain('There are no models to set up in Test.')
+        expect(result).not.toMatch(/<button[^>]*>\s*Continue/)
+      }
+    )
   })
 
   describe('for a person who is only signed in with their own keys', () => {
-    test('is told the team is not found, and nothing about its models is read', async () => {
-      backend({
-        [`GET ${TEAM_PATH}`]: reply(403, { code: 'forbidden', message: 'No' })
-      })
+    test(
+      'is told the team is not found, and nothing about its models is ' +
+        'read',
+      async () => {
+        backend({
+          [`GET ${TEAM_PATH}`]: reply(403, { code: 'forbidden', message: 'No' })
+        })
 
-      const { statusCode, result } = await get(TEST_URL)
+        const { statusCode, result } = await get(TEST_URL)
 
-      expect(statusCode).toBe(statusCodes.notFound)
-      expect(result).toContain('Team not found')
-      expect(
-        fetchMock.mock.calls.map(
-          ([request]) => new URL(request.url ?? request).pathname
-        )
-      ).not.toContain(`${TEAM_PATH}/deployments`)
-    })
+        expect(statusCode).toBe(statusCodes.notFound)
+        expect(result).toContain('Team not found')
+        expect(
+          fetchMock.mock.calls.map(
+            ([request]) => new URL(request.url ?? request).pathname
+          )
+        ).not.toContain(`${TEAM_PATH}/deployments`)
+      }
+    )
 
-    test('is told the same when the team is not theirs and does not exist', async () => {
-      backend({ [`GET ${TEAM_PATH}`]: reply(404, { code: 'not-found' }) })
+    test(
+      'is told the same when the team ' + 'is not theirs and does not exist',
+      async () => {
+        backend({ [`GET ${TEAM_PATH}`]: reply(404, { code: 'not-found' }) })
 
-      const { statusCode } = await get(TEST_URL)
+        const { statusCode } = await get(TEST_URL)
 
-      expect(statusCode).toBe(statusCodes.notFound)
-    })
+        expect(statusCode).toBe(statusCodes.notFound)
+      }
+    )
 
     test('cannot post a choice either', async () => {
       backend({ [`GET ${TEAM_PATH}`]: reply(404, { code: 'not-found' }) })
@@ -273,36 +297,44 @@ describe('setting up an environment', () => {
       expect(statusCode).toBe(statusCodes.notFound)
     })
 
-    test('a backend fault reading the team is a fault, not a not found page', async () => {
-      backend({ [`GET ${TEAM_PATH}`]: reply(500, { code: 'internal-error' }) })
+    test(
+      'a backend fault reading the team is a fault, not a not found ' + 'page',
+      async () => {
+        backend({
+          [`GET ${TEAM_PATH}`]: reply(500, { code: 'internal-error' })
+        })
 
-      const { statusCode } = await get(TEST_URL)
+        const { statusCode } = await get(TEST_URL)
 
-      expect(statusCode).toBe(statusCodes.internalServerError)
-    })
+        expect(statusCode).toBe(statusCodes.internalServerError)
+      }
+    )
   })
 
   describe('signed out, with a valid CSRF token', () => {
-    test('sends an invalid choice to sign in, without reading the team', async () => {
-      backend()
+    test(
+      'sends an invalid choice to sign ' + 'in, without reading the team',
+      async () => {
+        backend()
 
-      const { statusCode, headers } = await server.inject({
-        method: 'POST',
-        url: TEST_URL,
-        headers: { cookie: cookieHeader({ crumb: cookies.crumb }) },
-        payload: { crumb: cookies.crumb }
-      })
+        const { statusCode, headers } = await server.inject({
+          method: 'POST',
+          url: TEST_URL,
+          headers: { cookie: cookieHeader({ crumb: cookies.crumb }) },
+          payload: { crumb: cookies.crumb }
+        })
 
-      expect(statusCode).toBe(statusCodes.found)
-      expect(headers.location).toBe(
-        `/sign-in?returnTo=${encodeURIComponent(TEST_URL)}`
-      )
-      expect(
-        fetchMock.mock.calls.filter(([target]) =>
-          (target.url ?? target).includes('/v1/teams')
+        expect(statusCode).toBe(statusCodes.found)
+        expect(headers.location).toBe(
+          `/sign-in?returnTo=${encodeURIComponent(TEST_URL)}`
         )
-      ).toHaveLength(0)
-    })
+        expect(
+          fetchMock.mock.calls.filter(([target]) =>
+            (target.url ?? target).includes('/v1/teams')
+          )
+        ).toHaveLength(0)
+      }
+    )
   })
 
   describe('which environments it answers for', () => {
@@ -330,14 +362,17 @@ describe('setting up an environment', () => {
       expect(statusCode).toBe(statusCodes.notFound)
     })
 
-    test('returns 404 for Test itself when Test is not configured', async () => {
-      config.set('teamEnvironments', ['infradev'])
-      backend()
+    test(
+      'returns 404 for Test itself ' + 'when Test is not configured',
+      async () => {
+        config.set('teamEnvironments', ['infradev'])
+        backend()
 
-      const { statusCode } = await get(TEST_URL)
+        const { statusCode } = await get(TEST_URL)
 
-      expect(statusCode).toBe(statusCodes.notFound)
-    })
+        expect(statusCode).toBe(statusCodes.notFound)
+      }
+    )
 
     test('answers for any available environment by its code', async () => {
       config.set('teamEnvironments', ['infradev', 'qa', 'preprod'])
@@ -356,33 +391,41 @@ describe('setting up an environment', () => {
       )
     })
 
-    test('sends the first environment to the request journey with the team and environment chosen, which is where a team starts', async () => {
-      backend()
+    test(
+      'sends the first environment to the request journey with the ' +
+        'team and environment chosen, which is where a team starts',
+      async () => {
+        backend()
 
-      const response = await get(
-        `/environments/${sampleTeam.slug}/infradev/set-up`
-      )
+        const response = await get(
+          `/environments/${sampleTeam.slug}/infradev/set-up`
+        )
 
-      expect(response.statusCode).toBe(statusCodes.seeOther)
-      expect(response.headers.location).toBe(
-        `/connect/team/start?teamId=${sampleTeam.slug}&environment=infradev`
-      )
-    })
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(response.headers.location).toBe(
+          `/connect/team/start?teamId=${sampleTeam.slug}&environment=infradev`
+        )
+      }
+    )
 
-    test('redirects the old address, which named the environment, to the new one', async () => {
-      backend()
+    test(
+      'redirects the old address, which named the environment, to the ' +
+        'new one',
+      async () => {
+        backend()
 
-      const old = await get(`/teams/${sampleTeam.slug}/test`)
+        const old = await get(`/teams/${sampleTeam.slug}/test`)
 
-      expect(old.statusCode).toBe(statusCodes.movedPermanently)
-      expect(old.headers.location).toBe(
-        `/environments/${sampleTeam.slug}/qa/set-up`
-      )
+        expect(old.statusCode).toBe(statusCodes.movedPermanently)
+        expect(old.headers.location).toBe(
+          `/environments/${sampleTeam.slug}/qa/set-up`
+        )
 
-      const unknown = await get(`/teams/${sampleTeam.slug}/nowhere`)
+        const unknown = await get(`/teams/${sampleTeam.slug}/nowhere`)
 
-      expect(unknown.statusCode).toBe(statusCodes.notFound)
-    })
+        expect(unknown.statusCode).toBe(statusCodes.notFound)
+      }
+    )
   })
 
   describe('choosing models', () => {
@@ -411,21 +454,24 @@ describe('setting up an environment', () => {
       expect(result).toMatch(/value="gpt-4o"[^>]*checked/)
     })
 
-    test('hands the choice to the check page for Test, with nothing sent yet', async () => {
-      backend()
+    test(
+      'hands the choice to the check page for Test, with nothing sent ' + 'yet',
+      async () => {
+        backend()
 
-      const response = await post({ modelSlugs: ['gpt-4o', 'gpt-4-1-nano'] })
+        const response = await post({ modelSlugs: ['gpt-4o', 'gpt-4-1-nano'] })
 
-      expect(response.statusCode).toBe(statusCodes.seeOther)
-      expect(response.headers.location).toBe('/connect/team/check')
-      expect(
-        fetchMock.mock.calls.some(
-          ([request]) =>
-            request.method === 'POST' &&
-            String(request.url).includes('/deployments')
-        )
-      ).toBe(false)
-    })
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(response.headers.location).toBe('/connect/team/check')
+        expect(
+          fetchMock.mock.calls.some(
+            ([request]) =>
+              request.method === 'POST' &&
+              String(request.url).includes('/deployments')
+          )
+        ).toBe(false)
+      }
+    )
 
     test('accepts one ticked model, which posts as a string', async () => {
       backend()
@@ -443,16 +489,19 @@ describe('setting up an environment', () => {
       return mergeCookies(cookies, chosen)
     }
 
-    test('keeps what was ticked, so Back and Continue add only those', async () => {
-      backend()
+    test(
+      'keeps what was ticked, so Back ' + 'and Continue add only those',
+      async () => {
+        backend()
 
-      const jar = await toCheck({ modelSlugs: 'gpt-4o' })
-      const { result } = await get(TEST_URL, jar)
+        const jar = await toCheck({ modelSlugs: 'gpt-4o' })
+        const { result } = await get(TEST_URL, jar)
 
-      expect(result).toMatch(/value="gpt-4o"[^>]*checked/)
-      expect(result).toContain('value="gpt-4-1-nano"')
-      expect(result).not.toMatch(/value="gpt-4-1-nano"[^>]*checked/)
-    })
+        expect(result).toMatch(/value="gpt-4o"[^>]*checked/)
+        expect(result).toContain('value="gpt-4-1-nano"')
+        expect(result).not.toMatch(/value="gpt-4-1-nano"[^>]*checked/)
+      }
+    )
 
     test('keeps the purpose entered on the check page', async () => {
       backend({ 'GET /v1/models/gpt-4o': sampleModel })
@@ -473,164 +522,186 @@ describe('setting up an environment', () => {
       expect(check.result).toContain('Testing flood alerts')
     })
 
-    test('starts with every model ticked and no purpose for a journey for another team or environment', async () => {
-      backend()
+    test(
+      'starts with every model ticked and no purpose for a journey for ' +
+        'another team or environment',
+      async () => {
+        backend()
 
-      const jar = await toCheck({ modelSlugs: 'gpt-4o' })
+        const jar = await toCheck({ modelSlugs: 'gpt-4o' })
 
-      config.set('teamEnvironments', ['infradev', 'qa', 'preprod'])
-      backend({
-        'GET /v1/models?tier=team&environment=preprod': {
-          items: [sampleModel, nanoModel]
-        }
-      })
+        config.set('teamEnvironments', ['infradev', 'qa', 'preprod'])
+        backend({
+          'GET /v1/models?tier=team&environment=preprod': {
+            items: [sampleModel, nanoModel]
+          }
+        })
 
-      const { result } = await get(
-        `/environments/${sampleTeam.slug}/preprod/set-up`,
-        jar
-      )
+        const { result } = await get(
+          `/environments/${sampleTeam.slug}/preprod/set-up`,
+          jar
+        )
 
-      expect(result).toMatch(/value="gpt-4-1-nano"[^>]*checked/)
-    })
+        expect(result).toMatch(/value="gpt-4-1-nano"[^>]*checked/)
+      }
+    )
 
-    test('offers only what is ready in Development when the models are changed from the check page', async () => {
-      backend({
-        [`GET ${TEST_MODELS_PATH}`]: {
-          items: [sampleModel, nanoModel, cohereModel]
-        },
-        [`GET ${TEAM_PATH}/deployments`]: {
-          items: [
-            deployment(),
-            deployment({
-              _id: 'deployment-2',
-              modelSlug: 'gpt-4-1-nano',
-              status: 'deploying'
-            })
-          ]
-        }
-      })
-
-      const jar = await toCheck({ modelSlugs: 'gpt-4o' })
-      const { result } = await get('/connect/team/model?change=check', jar)
-
-      expect(result).toContain('value="gpt-4o"')
-      expect(result).not.toContain('value="gpt-4-1-nano"')
-      expect(result).not.toContain('value="cohere-command"')
-    })
-
-    test('refuses a model that is not ready in Development when it is posted from the change page', async () => {
-      backend({
-        [`GET ${TEST_MODELS_PATH}`]: { items: [sampleModel, nanoModel] },
-        [`GET ${TEAM_PATH}/deployments`]: { items: [deployment()] }
-      })
-
-      const jar = await toCheck({ modelSlugs: 'gpt-4o' })
-      const { statusCode, result } = await server.inject({
-        method: 'POST',
-        url: '/connect/team/model?change=check',
-        headers: { cookie: cookieHeader(jar) },
-        payload: { crumb: jar.crumb, modelSlugs: ['gpt-4-1-nano'] }
-      })
-
-      expect(statusCode).toBe(statusCodes.badRequest)
-      expect(result).toContain('Select models from the list')
-    })
-  })
-  describe('from the check page to the models being set up in Test', () => {
-    test('checks the answers for Test, requests them for qa, then follows the set-up in Test', async () => {
-      let requested
-      backend({
-        [`POST ${TEAM_PATH}/deployments`]: async (request) => {
-          requested = await request.json()
-
-          return {
-            deployments: [
+    test(
+      'offers only what is ready in Development when the models are ' +
+        'changed from the check page',
+      async () => {
+        backend({
+          [`GET ${TEST_MODELS_PATH}`]: {
+            items: [sampleModel, nanoModel, cohereModel]
+          },
+          [`GET ${TEAM_PATH}/deployments`]: {
+            items: [
+              deployment(),
               deployment({
-                _id: 'deployment-9',
-                environment: 'qa',
-                status: 'requested'
+                _id: 'deployment-2',
+                modelSlug: 'gpt-4-1-nano',
+                status: 'deploying'
               })
             ]
           }
-        },
-        'GET /v1/models/gpt-4o': sampleModel,
-        'GET /v1/models?includeIneligible=true': { items: [sampleModel] }
-      })
+        })
 
-      const chosen = await post({ modelSlugs: 'gpt-4o' })
-      const jar = mergeCookies(cookies, chosen)
-      const check = await get('/connect/team/check', jar)
+        const jar = await toCheck({ modelSlugs: 'gpt-4o' })
+        const { result } = await get('/connect/team/model?change=check', jar)
 
-      expect(check.statusCode).toBe(statusCodes.ok)
-      expect(check.result).toMatch(
-        /Environment\s*<\/dt>\s*<dd[^>]*>\s*Test\s*<\/dd>/
-      )
-      expect(check.result).toContain('Flood Risk Team')
-      expect(check.result).toContain('GPT-4o')
-      expect(check.result).toMatch(
-        /href="\/environments\/flood-risk-team\/qa\/set-up"[^>]*>\s*Back/
-      )
+        expect(result).toContain('value="gpt-4o"')
+        expect(result).not.toContain('value="gpt-4-1-nano"')
+        expect(result).not.toContain('value="cohere-command"')
+      }
+    )
 
-      const confirmed = await server.inject({
-        method: 'POST',
-        url: '/connect/team/check',
-        headers: { cookie: cookieHeader(jar) },
-        payload: { crumb: jar.crumb }
-      })
+    test(
+      'refuses a model that is not ready in Development when it is ' +
+        'posted from the change page',
+      async () => {
+        backend({
+          [`GET ${TEST_MODELS_PATH}`]: { items: [sampleModel, nanoModel] },
+          [`GET ${TEAM_PATH}/deployments`]: { items: [deployment()] }
+        })
 
-      expect(confirmed.statusCode).toBe(statusCodes.seeOther)
-      expect(requested).toEqual({ modelSlugs: ['gpt-4o'], environment: 'qa' })
-      expect(confirmed.headers.location).toBe(
-        '/connect/team/request/flood-risk-team/deployment-9'
-      )
+        const jar = await toCheck({ modelSlugs: 'gpt-4o' })
+        const { statusCode, result } = await server.inject({
+          method: 'POST',
+          url: '/connect/team/model?change=check',
+          headers: { cookie: cookieHeader(jar) },
+          payload: { crumb: jar.crumb, modelSlugs: ['gpt-4-1-nano'] }
+        })
 
-      mockApi(fetchMock, {
-        [`GET ${TEAM_PATH}`]: { ...teamWithMembers('admin'), environments: [] },
-        [`GET ${TEAM_PATH}/deployments`]: {
-          items: [
-            deployment({
-              _id: 'deployment-9',
-              environment: 'qa',
-              status: 'deploying'
-            })
-          ]
-        },
-        'GET /v1/models?includeIneligible=true': { items: [sampleModel] }
-      })
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expect(result).toContain('Select models from the list')
+      }
+    )
+  })
+  describe('from the check page to the models being set up in Test', () => {
+    test(
+      'checks the answers for Test, requests them for qa, then follows ' +
+        'the set-up in Test',
+      async () => {
+        let requested
+        backend({
+          [`POST ${TEAM_PATH}/deployments`]: async (request) => {
+            requested = await request.json()
 
-      const waiting = await get(
-        confirmed.headers.location,
-        mergeCookies(jar, confirmed)
-      )
+            return {
+              deployments: [
+                deployment({
+                  _id: 'deployment-9',
+                  environment: 'qa',
+                  status: 'requested'
+                })
+              ]
+            }
+          },
+          'GET /v1/models/gpt-4o': sampleModel,
+          'GET /v1/models?includeIneligible=true': { items: [sampleModel] }
+        })
 
-      expect(waiting.statusCode).toBe(statusCodes.ok)
-      expect(waiting.result).toContain('Setting up GPT-4o in Test')
-    })
+        const chosen = await post({ modelSlugs: 'gpt-4o' })
+        const jar = mergeCookies(cookies, chosen)
+        const check = await get('/connect/team/check', jar)
 
-    test('keeps Test when what it is for is changed from the check page', async () => {
-      backend({ 'GET /v1/models/gpt-4o': sampleModel })
+        expect(check.statusCode).toBe(statusCodes.ok)
+        expect(check.result).toMatch(
+          /Environment\s*<\/dt>\s*<dd[^>]*>\s*Test\s*<\/dd>/
+        )
+        expect(check.result).toContain('Flood Risk Team')
+        expect(check.result).toContain('GPT-4o')
+        expect(check.result).toMatch(
+          /href="\/environments\/flood-risk-team\/qa\/set-up"[^>]*>\s*Back/
+        )
 
-      const chosen = await post({ modelSlugs: 'gpt-4o' })
-      const jar = mergeCookies(cookies, chosen)
-      const details = await get('/connect/team/details?change=check', jar)
+        const confirmed = await server.inject({
+          method: 'POST',
+          url: '/connect/team/check',
+          headers: { cookie: cookieHeader(jar) },
+          payload: { crumb: jar.crumb }
+        })
 
-      expect(details.result).toContain('It will be set up in Test.')
+        expect(confirmed.statusCode).toBe(statusCodes.seeOther)
+        expect(requested).toEqual({ modelSlugs: ['gpt-4o'], environment: 'qa' })
+        expect(confirmed.headers.location).toBe(
+          '/connect/team/request/flood-risk-team/deployment-9'
+        )
 
-      const saved = await server.inject({
-        method: 'POST',
-        url: '/connect/team/details?change=check',
-        headers: { cookie: cookieHeader(jar) },
-        payload: { crumb: jar.crumb, purpose: 'Testing flood alerts' }
-      })
+        mockApi(fetchMock, {
+          [`GET ${TEAM_PATH}`]: {
+            ...teamWithMembers('admin'),
+            environments: []
+          },
+          [`GET ${TEAM_PATH}/deployments`]: {
+            items: [
+              deployment({
+                _id: 'deployment-9',
+                environment: 'qa',
+                status: 'deploying'
+              })
+            ]
+          },
+          'GET /v1/models?includeIneligible=true': { items: [sampleModel] }
+        })
 
-      expect(saved.headers.location).toBe('/connect/team/check')
+        const waiting = await get(
+          confirmed.headers.location,
+          mergeCookies(jar, confirmed)
+        )
 
-      const check = await get('/connect/team/check', mergeCookies(jar, saved))
+        expect(waiting.statusCode).toBe(statusCodes.ok)
+        expect(waiting.result).toContain('Setting up GPT-4o in Test')
+      }
+    )
 
-      expect(check.result).toMatch(
-        /Environment\s*<\/dt>\s*<dd[^>]*>\s*Test\s*<\/dd>/
-      )
-      expect(check.result).toContain('Testing flood alerts')
-    })
+    test(
+      'keeps Test when what it is for ' + 'is changed from the check page',
+      async () => {
+        backend({ 'GET /v1/models/gpt-4o': sampleModel })
+
+        const chosen = await post({ modelSlugs: 'gpt-4o' })
+        const jar = mergeCookies(cookies, chosen)
+        const details = await get('/connect/team/details?change=check', jar)
+
+        expect(details.result).toContain('It will be set up in Test.')
+
+        const saved = await server.inject({
+          method: 'POST',
+          url: '/connect/team/details?change=check',
+          headers: { cookie: cookieHeader(jar) },
+          payload: { crumb: jar.crumb, purpose: 'Testing flood alerts' }
+        })
+
+        expect(saved.headers.location).toBe('/connect/team/check')
+
+        const check = await get('/connect/team/check', mergeCookies(jar, saved))
+
+        expect(check.result).toMatch(
+          /Environment\s*<\/dt>\s*<dd[^>]*>\s*Test\s*<\/dd>/
+        )
+        expect(check.result).toContain('Testing flood alerts')
+      }
+    )
   })
 })

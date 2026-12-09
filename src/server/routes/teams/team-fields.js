@@ -22,7 +22,9 @@ function descriptionField (limits) {
     .allow('')
     .default('')
     .messages({
-      'string.max': `What the team does must be ${limits.team.descriptionMax} characters or fewer`
+      'string.max':
+        `What the team does must be ${limits.team.descriptionMax} ` +
+        'characters or fewer'
     })
 }
 

@@ -1,7 +1,8 @@
 import * as cheerio from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import {
   signInViaOidc,
@@ -105,12 +106,15 @@ describe('the signed out page', () => {
     expect(response.statusCode).toBe(statusCodes.badRequest)
   })
 
-  test('is open to a signed-out visitor and does not show a signed-in name', async () => {
-    const { $ } = await page('?reason=idle')
+  test(
+    'is open to a signed-out visitor ' + 'and does not show a signed-in name',
+    async () => {
+      const { $ } = await page('?reason=idle')
 
-    expect($('.app-sign-in-out').text()).toContain('Sign in')
-    expect($('.app-sign-in-out').text()).not.toContain('Signed in as')
-  })
+      expect($('.app-sign-in-out').text()).toContain('Sign in')
+      expect($('.app-sign-in-out').text()).not.toContain('Signed in as')
+    }
+  )
 
   // The script goes here when time is up by its own clock and it could not
   // confirm with the server (for example a 503), even though another tab may
@@ -145,46 +149,58 @@ describe('the signed out page', () => {
 
     // Not a redirect: the next hop would be a request nobody made, and it
     // would restart the idle time. The person chooses to go on instead.
-    test('does not claim a sign-out and does not redirect: it offers Continue to the page they were on', async () => {
-      const { response, $ } = await continuePage(
-        '?reason=idle&returnTo=%2Fmanage%3Ftab%3Dmodels'
-      )
+    test(
+      'does not claim a sign-out and does not redirect: it offers ' +
+        'Continue to the page they were on',
+      async () => {
+        const { response, $ } = await continuePage(
+          '?reason=idle&returnTo=%2Fmanage%3Ftab%3Dmodels'
+        )
 
-      expect(response.statusCode).toBe(statusCodes.ok)
-      expect(response.headers.location).toBeUndefined()
-      expect($('h1').text().trim()).toBe('You are still signed in')
-      expect($('main').text()).not.toContain('signed out')
-      expect($('main a.govuk-button').text().trim()).toBe('Continue')
-      expect($('main a.govuk-button').attr('href')).toBe('/manage?tab=models')
-    })
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect(response.headers.location).toBeUndefined()
+        expect($('h1').text().trim()).toBe('You are still signed in')
+        expect($('main').text()).not.toContain('signed out')
+        expect($('main a.govuk-button').text().trim()).toBe('Continue')
+        expect($('main a.govuk-button').attr('href')).toBe('/manage?tab=models')
+      }
+    )
 
-    test('offers Continue to the home page when there is no page to return to, or one that leaves the site', async () => {
-      const bare = await continuePage('?reason=idle')
-      const offSite = await continuePage(
-        '?reason=idle&returnTo=https%3A%2F%2Fattacker.example'
-      )
+    test(
+      'offers Continue to the home page when there is no page to ' +
+        'return to, or one that leaves the site',
+      async () => {
+        const bare = await continuePage('?reason=idle')
+        const offSite = await continuePage(
+          '?reason=idle&returnTo=https%3A%2F%2Fattacker.example'
+        )
 
-      expect(bare.$('main a.govuk-button').attr('href')).toBe('/')
-      expect(offSite.$('main a.govuk-button').attr('href')).toBe('/')
-    })
+        expect(bare.$('main a.govuk-button').attr('href')).toBe('/')
+        expect(offSite.$('main a.govuk-button').attr('href')).toBe('/')
+      }
+    )
 
-    test('leaves the idle clock alone until the person chooses Continue', async () => {
-      vi.setSystemTime(START + 20 * MINUTE)
+    test(
+      'leaves the idle clock alone ' + 'until the person chooses Continue',
+      async () => {
+        vi.setSystemTime(START + 20 * MINUTE)
 
-      const { response } = await continuePage(
-        '?reason=idle&returnTo=%2Fsession%2Fstatus'
-      )
-      // Nothing automatic follows: a redirect would be the hop that renews it.
-      expect(response.statusCode).toBe(statusCodes.ok)
-      expect(response.headers.location).toBeUndefined()
+        const { response } = await continuePage(
+          '?reason=idle&returnTo=%2Fsession%2Fstatus'
+        )
+        // Nothing automatic follows: a redirect would be the hop that renews
+        // it.
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect(response.headers.location).toBeUndefined()
 
-      const status = await server.inject({
-        method: 'GET',
-        url: '/session/status',
-        headers: { cookie: cookieHeader(cookies) }
-      })
-      expect(status.result.idleSeconds).toBe(10 * 60)
-    })
+        const status = await server.inject({
+          method: 'GET',
+          url: '/session/status',
+          headers: { cookie: cookieHeader(cookies) }
+        })
+        expect(status.result.idleSeconds).toBe(10 * 60)
+      }
+    )
 
     test('still shows the page once the session has really ended', async () => {
       vi.setSystemTime(START + 31 * MINUTE)

@@ -113,33 +113,41 @@ describe('describeChange', () => {
     })
   })
 
-  test('describes a federation change by its application, and falls back to applications when none is named', () => {
-    const describeFederation = (change, application) =>
-      describeChange(
-        operation({
-          kind: 'federation',
-          changes: [{ kind: 'federation', change, application }]
-        }),
-        modelNames
-      )
-    const application = { name: 'flood-api', host: 'cdp', service: 'flood-api' }
+  test(
+    'describes a federation change by its application, and falls back ' +
+      'to applications when none is named',
+    () => {
+      const describeFederation = (change, application) =>
+        describeChange(
+          operation({
+            kind: 'federation',
+            changes: [{ kind: 'federation', change, application }]
+          }),
+          modelNames
+        )
+      const application = {
+        name: 'flood-api',
+        host: 'cdp',
+        service: 'flood-api'
+      }
 
-    expect(describeFederation('add', application)).toEqual({
-      plain: 'Create a passwordless credential for flood-api',
-      progressive: 'Creating a passwordless credential for flood-api'
-    })
-    expect(describeFederation('change', application)).toEqual({
-      plain: 'Change flood-api',
-      progressive: 'Changing flood-api'
-    })
-    expect(describeFederation('remove', application)).toEqual({
-      plain: 'Remove flood-api',
-      progressive: 'Removing flood-api'
-    })
-    expect(describeFederation('remove', undefined).plain).toBe(
-      'Change applications'
-    )
-  })
+      expect(describeFederation('add', application)).toEqual({
+        plain: 'Create a passwordless credential for flood-api',
+        progressive: 'Creating a passwordless credential for flood-api'
+      })
+      expect(describeFederation('change', application)).toEqual({
+        plain: 'Change flood-api',
+        progressive: 'Changing flood-api'
+      })
+      expect(describeFederation('remove', application)).toEqual({
+        plain: 'Remove flood-api',
+        progressive: 'Removing flood-api'
+      })
+      expect(describeFederation('remove', undefined).plain).toBe(
+        'Change applications'
+      )
+    }
+  )
 
   test('joins a mixed change and names an unknown kind plainly', () => {
     expect(
@@ -264,27 +272,34 @@ describe('buildOperationItem', () => {
     expect(item.failed).toBe(false)
   })
 
-  test('shows why a step failed, with the run to follow and the reference to quote', () => {
-    const item = buildOperationItem(
-      operation({
-        open: false,
-        state: 'checks-failed',
-        steps: steps(['done', 'failed', 'todo', 'todo', 'todo']),
-        failureReason: 'The checks refused the change.',
-        runUrl: 'https://github.com/DEFRA/ai-platform-tenants/actions/runs/1',
-        supportReference: 'AIP-34567'
-      }),
-      { modelNames }
-    )
+  test(
+    'shows why a step failed, with the run to follow and the reference ' +
+      'to quote',
+    () => {
+      const item = buildOperationItem(
+        operation({
+          open: false,
+          state: 'checks-failed',
+          steps: steps(['done', 'failed', 'todo', 'todo', 'todo']),
+          failureReason: 'The checks refused the change.',
+          runUrl: 'https://github.com/DEFRA/ai-platform-tenants/actions/runs/1',
+          supportReference: 'AIP-34567'
+        }),
+        { modelNames }
+      )
 
-    expect(item.result).toEqual({ text: 'Failed', tagClass: 'govuk-tag--red' })
-    expect(item.failed).toBe(true)
-    expect(item.failure).toEqual({
-      reason: 'The checks refused the change.',
-      runUrl: 'https://github.com/DEFRA/ai-platform-tenants/actions/runs/1',
-      reference: 'AIP-34567'
-    })
-  })
+      expect(item.result).toEqual({
+        text: 'Failed',
+        tagClass: 'govuk-tag--red'
+      })
+      expect(item.failed).toBe(true)
+      expect(item.failure).toEqual({
+        reason: 'The checks refused the change.',
+        runUrl: 'https://github.com/DEFRA/ai-platform-tenants/actions/runs/1',
+        reference: 'AIP-34567'
+      })
+    }
+  )
 
   test('shows only an https run link', () => {
     const item = buildOperationItem(
@@ -307,21 +322,25 @@ describe('buildOperationItem', () => {
     ).toBe('Asked for at 10:41')
   })
 
-  test('says an ended change that neither failed nor finished was not applied', () => {
-    const item = buildOperationItem(
-      operation({
-        open: false,
-        state: 'merged',
-        steps: steps(['done', 'todo', 'todo', 'todo', 'todo'])
-      }),
-      { modelNames }
-    )
+  test(
+    'says an ended change that neither failed nor finished was not ' +
+      'applied',
+    () => {
+      const item = buildOperationItem(
+        operation({
+          open: false,
+          state: 'merged',
+          steps: steps(['done', 'todo', 'todo', 'todo', 'todo'])
+        }),
+        { modelNames }
+      )
 
-    expect(item.result).toEqual({
-      text: 'Not applied',
-      tagClass: 'govuk-tag--grey'
-    })
-  })
+      expect(item.result).toEqual({
+        text: 'Not applied',
+        tagClass: 'govuk-tag--grey'
+      })
+    }
+  )
 
   test('names an environment the registry does not know by its code', () => {
     expect(
@@ -330,37 +349,44 @@ describe('buildOperationItem', () => {
     ).toBe('QA')
   })
 
-  test('masks a requester whose name is an email address, as the Members tab does', () => {
-    const item = buildOperationItem(
-      operation({ requestedBy: { name: 'jo.bloggs@defra.gov.uk' } }),
-      { modelNames }
-    )
+  test(
+    'masks a requester whose name is an email address, as the Members ' +
+      'tab does',
+    () => {
+      const item = buildOperationItem(
+        operation({ requestedBy: { name: 'jo.bloggs@defra.gov.uk' } }),
+        { modelNames }
+      )
 
-    expect(item.askedBy).toBe('Asked for by j********@defra.gov.uk at 10:41')
-    expect(item.askedBy).not.toContain('jo.bloggs')
-  })
+      expect(item.askedBy).toBe('Asked for by j********@defra.gov.uk at 10:41')
+      expect(item.askedBy).not.toContain('jo.bloggs')
+    }
+  )
 
-  test('copes with a change that carries no changes, steps, time or reason', () => {
-    const bare = buildOperationItem(
-      {
-        id: 'op-bare',
-        environment: 'infradev',
-        kind: 'model',
-        open: false,
-        requestedBy: null
-      },
-      { modelNames }
-    )
+  test(
+    'copes with a change that carries ' + 'no changes, steps, time or reason',
+    () => {
+      const bare = buildOperationItem(
+        {
+          id: 'op-bare',
+          environment: 'infradev',
+          kind: 'model',
+          open: false,
+          requestedBy: null
+        },
+        { modelNames }
+      )
 
-    expect(bare).toMatchObject({
-      change: 'Change this environment',
-      askedBy: 'Asked for',
-      steps: [],
-      stepText: null,
-      failed: false,
-      result: { text: 'Not applied' }
-    })
-  })
+      expect(bare).toMatchObject({
+        change: 'Change this environment',
+        askedBy: 'Asked for',
+        steps: [],
+        stepText: null,
+        failed: false,
+        result: { text: 'Not applied' }
+      })
+    }
+  )
 
   test('says a failed change has no reason when the backend gave none', () => {
     expect(
@@ -376,32 +402,40 @@ describe('buildOperationItem', () => {
     ).toEqual({ reason: null, runUrl: null, reference: null })
   })
 
-  test('says a change to a kind of thing it does not know, and a change of a model it has no verb for, plainly', () => {
-    expect(
-      describeChange(
-        operation({
-          changes: [{ kind: 'model', change: 'pause', modelSlug: 'gpt-4o' }]
-        }),
-        modelNames
-      )
-    ).toEqual({ plain: 'Change GPT-4o', progressive: 'Changing GPT-4o' })
-    expect(
-      describeChange(operation({ kind: 'model', changes: [] }), modelNames)
-        .plain
-    ).toBe('Change this environment')
-  })
+  test(
+    'says a change to a kind of thing it does not know, and a change ' +
+      'of a model it has no verb for, plainly',
+    () => {
+      expect(
+        describeChange(
+          operation({
+            changes: [{ kind: 'model', change: 'pause', modelSlug: 'gpt-4o' }]
+          }),
+          modelNames
+        )
+      ).toEqual({ plain: 'Change GPT-4o', progressive: 'Changing GPT-4o' })
+      expect(
+        describeChange(operation({ kind: 'model', changes: [] }), modelNames)
+          .plain
+      ).toBe('Change this environment')
+    }
+  )
 
-  test('has a step number only for a change that is open and has a step in progress', () => {
-    expect(
-      buildOperationItem(
-        operation({
-          open: true,
-          steps: steps(['done', 'todo', 'todo', 'todo', 'todo'])
-        }),
-        { modelNames }
-      ).stepText
-    ).toBeNull()
-  })
+  test(
+    'has a step number only for a change that is open and has a step ' +
+      'in progress',
+    () => {
+      expect(
+        buildOperationItem(
+          operation({
+            open: true,
+            steps: steps(['done', 'todo', 'todo', 'todo', 'todo'])
+          }),
+          { modelNames }
+        ).stepText
+      ).toBeNull()
+    }
+  )
 })
 
 describe('askedByText', () => {

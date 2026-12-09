@@ -159,8 +159,11 @@ function checkView (h, { team, pending, errorMessage }) {
       ? `Now create a passwordless credential for ${name}`
       : `Now change ${target.name}`,
     nowText: isAdd
-      ? `${name} will get ${team.name}’s access to every model in ${environments}.`
-      : `This replaces ${target.name}’s passwordless credential in ${environments}. Its client ID and your team’s access stay the same.`,
+      ? `${name} will get ${team.name}’s access to every model in ` +
+        `${environments}.`
+      : `This replaces ${target.name}’s passwordless credential in ` +
+        `${environments}. Its client ID and your team’s access stay ` +
+        'the same.',
     buttonText: isAdd
       ? 'Create Passwordless Credential'
       : `Change ${target.name}`
@@ -201,7 +204,8 @@ function changeNotification (pending) {
     type: 'success',
     heading: `${pending.target.name} is being changed in ${environment}`,
     message:
-      'This usually takes a few minutes. You can follow it under Changes in progress.'
+      'This usually takes a few minutes. You can follow it under ' +
+      'Changes in progress.'
   }
 }
 
@@ -250,7 +254,9 @@ function refusedChange (h, error, { team, pending }) {
   const environmentName = environmentRegistryName(pending.target.environment)
   const name = applicationNameOf(pending)
   const messages = {
-    'federation-unchanged': `These are the same as ${pending.target.name} has now. Change them, or go back.`,
+    'federation-unchanged':
+      `These are the same as ${pending.target.name} has now. Change ` +
+      'them, or go back.',
     'federation-exists': refusalText(error.code, { name, environmentName }),
     'federation-trusted-elsewhere': refusalText(error.code, {
       name,
@@ -288,7 +294,8 @@ async function failed (request, h, error, { team, pending }) {
       team,
       pending,
       errorMessage:
-        'We could not make this change just now. Check your answers and try again.'
+        'We could not make this change just now. Check your answers ' +
+        'and try again.'
     }).code(statusCodes.serviceUnavailable)
   }
 
@@ -321,7 +328,8 @@ function otherRefusal (request, h, error, { team, pending }) {
       status: statusCodes.conflict,
       heading: 'Check your answers again',
       message:
-        'Something changed since you checked these answers. Check your answers again.',
+        'Something changed since you checked these answers. Check ' +
+        'your answers again.',
       back: { href: federateUrl(team.slug), text: 'Start again' }
     })
   }
@@ -336,13 +344,15 @@ function otherRefusal (request, h, error, { team, pending }) {
       status: statusCodes.conflict,
       heading: 'This application is still changing',
       message:
-        'It is being set up or removed. Wait for that to finish, then try again.'
+        'It is being set up or removed. Wait for that to finish, ' +
+        'then try again.'
     },
     'environment-not-set-up': {
       status: statusCodes.conflict,
       heading: 'This environment is not set up yet',
       message:
-        'Deploy a model in the environment first, so it has a registration to add the application to.'
+        'Deploy a model in the environment first, so it has a ' +
+        'registration to add the application to.'
     }
   }
 
@@ -410,7 +420,8 @@ const federateCheck = {
                 team: context.team,
                 pending,
                 errorMessage:
-                    'We could not read your answers. Check the answers shown, then try again.'
+                    'We could not read your answers. Check the ' +
+                    'answers shown, then try again.'
               }).code(statusCodes.badRequest)
               : redirectTo(h, federateUrl(context.team.slug))
           ).takeover()
@@ -438,7 +449,8 @@ const federateCheck = {
           team,
           pending,
           errorMessage:
-            'Your answers changed in another window. Check the answers shown now, then try again.'
+            'Your answers changed in another window. Check the ' +
+            'answers shown now, then try again.'
         }).code(statusCodes.conflict)
       }
 

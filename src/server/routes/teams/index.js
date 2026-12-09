@@ -185,8 +185,12 @@ const routes = [
 
 /**
  * Sets up the routes for a person's teams (B08): the list, creating a team,
- * a team's Overview, Members and Details tabs, adding, changing and removing its members, changing its service code and description, removing one of its models, its client secrets, and the permanent redirects from the addresses that now belong to the Environments and deployments section.
- * Protected by the global sign-in gate (src/server/plugins/require-sign-in-globally.js).
+ * a team's Overview, Members and Details tabs, adding, changing and removing
+ * its members, changing its service code and description, removing one of its
+ * models, its client secrets, and the permanent redirects from the addresses
+ * that now belong to the Environments and deployments section.
+ * Protected by the global sign-in gate
+ * (src/server/plugins/require-sign-in-globally.js).
  * These routes are registered in src/server/plugins/router.js.
  */
 const teams = {

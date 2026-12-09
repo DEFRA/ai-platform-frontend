@@ -7,7 +7,8 @@ import {
   environmentFromAddress,
   environmentPageUrl
 } from '../../common/helpers/environment-names.js'
-import { isPlaceholderCredential } from '../../common/helpers/placeholder-credential.js'
+import { isPlaceholderCredential } from
+  '../../common/helpers/placeholder-credential.js'
 import {
   clearPendingClientSecret,
   getPendingClientSecret,
@@ -36,7 +37,8 @@ const LIMIT_REACHED = 'credential-limit-reached'
 const MAX_NAME_LENGTH = 30
 const NAME_FIELD = 'name'
 const NAME_CHARACTERS_MESSAGE =
-  'Name must only include letters, numbers, spaces, hyphens, underscores and full stops'
+  'Name must only include letters, numbers, spaces, hyphens, ' +
+  'underscores and full stops'
 
 // The form carries the key its page was shown with, so submitting it again
 // (a double click, a retry after a timeout) is the same request to the
@@ -63,15 +65,21 @@ const addSchema = Joi.object({
 const REFUSALS = {
   'client-secrets-not-allowed': (name) => ({
     heading: `You cannot add a client secret in ${name}`,
-    message: `Client secrets are not available in ${name}. Applications there use a passwordless credential.`
+    message:
+      `Client secrets are not available in ${name}. Applications there ` +
+      'use a passwordless credential.'
   }),
   'environment-not-set-up': (name) => ({
     heading: `${name} is not set up yet`,
-    message: `Deploy a model in ${name} first. You can add a client secret once it is set up.`
+    message:
+      `Deploy a model in ${name} first. You can add a client secret ` +
+      'once it is set up.'
   }),
   'credential-limit-reached': (name) => ({
     heading: `${name} has the most client secrets it can`,
-    message: `Your team already has the most client secrets it can in ${name}. Revoke one, or wait for one to expire, to add another.`
+    message:
+      'Your team already has the most client secrets it can in ' +
+      `${name}. Revoke one, or wait for one to expire, to add another.`
   }),
   'admin-required': (name) => ({
     heading: 'You cannot add a client secret',
@@ -79,11 +87,15 @@ const REFUSALS = {
   }),
   'credentials-disabled': (name) => ({
     heading: `Credentials are disabled in ${name}`,
-    message: `You cannot add a client secret in ${name} while your team’s credentials are disabled there.`
+    message:
+      `You cannot add a client secret in ${name} while your team’s ` +
+      'credentials are disabled there.'
   }),
   'idempotency-key-reused': (name) => ({
     heading: 'Try adding the client secret again',
-    message: `That request could not be used to add a client secret in ${name}. Try adding it again.`
+    message:
+      'That request could not be used to add a client secret in ' +
+      `${name}. Try adding it again.`
   })
 }
 
@@ -102,7 +114,9 @@ function unavailable (h, { slug, environment, retryUrl }) {
   return errorPage(h, {
     status: statusCodes.serviceUnavailable,
     heading: 'Client secrets are not available just now',
-    message: `We could not read ${environment.registryName} just now. Try again in a moment.`,
+    message:
+      `We could not read ${environment.registryName} just now. Try ` +
+      'again in a moment.',
     back: {
       href: retryUrl ?? backTo(slug, environment).href,
       text: 'Try again'
@@ -467,7 +481,9 @@ const clientSecretAddController = {
           setAccountNotification(request, {
             type: 'info',
             message:
-              'A client secret is shown once, when it is added. If you did not copy it, use View on its row to see it again.'
+              'A client secret is shown once, when it is added. If ' +
+              'you did not copy it, use View on its row to see it ' +
+              'again.'
           })
 
           return redirectTo(h, backTo(slug, environment).href)

@@ -1,10 +1,8 @@
 import { differenceInCalendarDays } from 'date-fns'
 
-import { credentialEnvironmentName } from '../../common/helpers/environment-names.js'
-import {
-  progressBar,
-  stackedBars
-} from '../../common/helpers/usage-charts.js'
+import { credentialEnvironmentName } from
+  '../../common/helpers/environment-names.js'
+import { progressBar, stackedBars } from '../../common/helpers/usage-charts.js'
 import {
   formatCount,
   formatDay,
@@ -61,7 +59,9 @@ function tokensRowOf (allowance, usage) {
     usedToday: formatCount(used),
     usedShare: formatPercent(share),
     bar: progressBar({
-      label: `${formatCount(used)} of ${formatCount(allowance)} tokens used today`,
+      label:
+        `${formatCount(used)} of ${formatCount(allowance)} tokens used ` +
+        'today',
       share,
       series: status.series
     })
@@ -105,7 +105,9 @@ function keyRowOf (row, usage, renewalCap, credentialDays) {
       share: (validDays - left) / validDays,
       className: 'app-bar__time'
     }),
-    note: `A key works for ${validDays} days. Renewed ${renewed} of ${cap} times.`
+    note:
+      `A key works for ${validDays} days. Renewed ${renewed} of ${cap} ` +
+      'times.'
   }
 }
 
@@ -158,21 +160,19 @@ function chartOf (usage, allowance, days) {
  * that, how long the key has left, and the tokens used each day. Without a
  * reading of the use, the limits and the key's time still show and the page
  * says the use could not be checked.
- * @param {{_id: string, modelDisplayName: string, expiresAt?: string, renewalCount?: number}} row - a key row.
- * @param {object | null} usage - the backend's key usage, or null when it could not be read.
- * @param {{tokensPerDay?: number, requestsPerMinute?: number}} limits - the model's default limits.
+ * @param {{_id: string, modelDisplayName: string, expiresAt?: string,
+ *   renewalCount?: number}} row - a key row.
+ * @param {object | null} usage - the backend's key usage, or null when it
+ *   could not be read.
+ * @param {{tokensPerDay?: number, requestsPerMinute?: number}} limits - the
+ *   model's default limits.
  * @param {number} days - The period read.
- * @param {number} renewalCap - The backend's renewal cap, for a key whose use could not be read.
- * @param {number} credentialDays - The backend's key lifetime, for a key whose use could not be read.
+ * @param {number} renewalCap - The backend's renewal cap, for a key whose use
+ *   could not be read.
+ * @param {number} credentialDays - The backend's key lifetime, for a key
+ *   whose use could not be read.
  */
-function keyUsageRowOf (
-  row,
-  usage,
-  limits,
-  days,
-  renewalCap,
-  credentialDays
-) {
+function keyUsageRowOf (row, usage, limits, days, renewalCap, credentialDays) {
   return {
     id: row._id,
     modelDisplayName: row.modelDisplayName,
@@ -261,7 +261,12 @@ function keySelectOf (working, selectedId) {
  * Personal access's "Your allowance and usage" section: the use of the key
  * chosen. With no key that still works, `row` is null and `empty` says why and
  * where to get one, so the section is always on the page.
- * @param {{keyRows: object[], selected: object | null, usage: object | null, limits: Record<string, {tokensPerDay?: number, requestsPerMinute?: number}>, renewalCap: number, credentialDays: number, days?: number}} options - `selected` is the key shown, `usage` its reading or null, `limits` the default limits by model slug, `renewalCap` the backend's renewal cap.
+ * @param {{keyRows: object[], selected: object | null, usage: object | null,
+ *   limits: Record<string, {tokensPerDay?: number, requestsPerMinute?:
+ *   number}>, renewalCap: number, credentialDays: number, days?: number}}
+ *   options - `selected` is the key shown, `usage` its reading or null,
+ *   `limits` the default limits by model slug, `renewalCap` the backend's
+ *   renewal cap.
  */
 function keyUsageOf ({
   keyRows,
@@ -295,8 +300,10 @@ function emptyOf (keyRows) {
   return {
     text:
       keyRows.length === 0
-        ? 'You do not have a key yet. Once you have one, its allowance and usage show here.'
-        : 'Your key has expired. Once you have a new one, its allowance and usage show here.',
+        ? 'You do not have a key yet. Once you have one, its allowance ' +
+          'and usage show here.'
+        : 'Your key has expired. Once you have a new one, its ' +
+          'allowance and usage show here.',
     linkText: 'Try a model on your own',
     href: '/connect/shared/start'
   }

@@ -42,7 +42,8 @@ function teamSelectOf (teams, currentSlug) {
  * What the filter bar partial shows: the selectors of a page in one form that
  * asks `action` again with the new choice. `hidden` keeps the page's other
  * choices (a tab, an environment) when a selector changes.
- * @param {{action: string, selects: object[], hidden?: Array<{name: string, value: string}>, hint?: string}} options
+ * @param {{action: string, selects: object[], hidden?: Array<{name: string,
+ *   value: string}>, hint?: string}} options
  */
 function filterBarOf ({ action, selects, hidden = [], hint }) {
   return {
@@ -51,7 +52,8 @@ function filterBarOf ({ action, selects, hidden = [], hint }) {
     selects,
     hint:
       hint ??
-      'Choosing an option updates the page. With a keyboard, press Enter after choosing.'
+      'Choosing an option updates the page. With a keyboard, press ' +
+        'Enter after choosing.'
   }
 }
 

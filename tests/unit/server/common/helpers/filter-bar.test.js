@@ -1,4 +1,8 @@
-import { filterBarOf, periodSelectOf, teamSelectOf } from '../../../../../src/server/common/helpers/filter-bar.js'
+import {
+  filterBarOf,
+  periodSelectOf,
+  teamSelectOf
+} from '../../../../../src/server/common/helpers/filter-bar.js'
 
 describe('the period select', () => {
   test('offers 7, 30 and 90 days with the current one selected', () => {

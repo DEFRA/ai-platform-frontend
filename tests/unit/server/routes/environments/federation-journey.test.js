@@ -15,35 +15,50 @@ const changeAzure = { kind: KIND.change, host: 'azure' }
 
 describe('federation journey order', () => {
   describe('the step after', () => {
-    test('asks which environments straight after where the application runs', () => {
-      expect(stepAfter(cdp, STEP.where)).toBe(STEP.environments)
-      expect(stepAfter(azure, STEP.where)).toBe(STEP.environments)
-    })
+    test(
+      'asks which environments straight after where the application ' + 'runs',
+      () => {
+        expect(stepAfter(cdp, STEP.where)).toBe(STEP.environments)
+        expect(stepAfter(azure, STEP.where)).toBe(STEP.environments)
+      }
+    )
 
-    test('goes from the environments to the CDP service, or to the Azure principal ID', () => {
-      expect(stepAfter(cdp, STEP.environments)).toBe(STEP.service)
-      expect(stepAfter(azure, STEP.environments)).toBe(STEP.principalId)
-    })
+    test(
+      'goes from the environments to the CDP service, or to the Azure ' +
+        'principal ID',
+      () => {
+        expect(stepAfter(cdp, STEP.environments)).toBe(STEP.service)
+        expect(stepAfter(azure, STEP.environments)).toBe(STEP.principalId)
+      }
+    )
 
-    test('goes from the environments straight to the check when every answer is already held', () => {
-      expect(
-        stepAfter(
-          { ...cdp, service: 'a', environments: ['qa'] },
-          STEP.environments
-        )
-      ).toBe(STEP.check)
-    })
+    test(
+      'goes from the environments straight to the check when every ' +
+        'answer is already held',
+      () => {
+        expect(
+          stepAfter(
+            { ...cdp, service: 'a', environments: ['qa'] },
+            STEP.environments
+          )
+        ).toBe(STEP.check)
+      }
+    )
 
     test('asks for an Azure application’s name after its principal ID', () => {
       expect(stepAfter(azure, STEP.principalId)).toBe(STEP.name)
     })
 
-    test('checks the answers after the last question, of an addition or a change', () => {
-      expect(stepAfter(cdp, STEP.service)).toBe(STEP.check)
-      expect(stepAfter(azure, STEP.name)).toBe(STEP.check)
-      expect(stepAfter(changeCdp, STEP.service)).toBe(STEP.check)
-      expect(stepAfter(changeAzure, STEP.name)).toBe(STEP.check)
-    })
+    test(
+      'checks the answers after the last question, of an addition or a ' +
+        'change',
+      () => {
+        expect(stepAfter(cdp, STEP.service)).toBe(STEP.check)
+        expect(stepAfter(azure, STEP.name)).toBe(STEP.check)
+        expect(stepAfter(changeCdp, STEP.service)).toBe(STEP.check)
+        expect(stepAfter(changeAzure, STEP.name)).toBe(STEP.check)
+      }
+    )
   })
 
   describe('the step before', () => {
@@ -55,12 +70,16 @@ describe('federation journey order', () => {
       expect(stepBefore(cdp, STEP.environments)).toBe(STEP.where)
     })
 
-    test('goes back from the CDP service or the principal ID to the environments, for an addition only', () => {
-      expect(stepBefore(cdp, STEP.service)).toBe(STEP.environments)
-      expect(stepBefore(azure, STEP.principalId)).toBe(STEP.environments)
-      expect(stepBefore(changeCdp, STEP.service)).toBeNull()
-      expect(stepBefore(changeAzure, STEP.principalId)).toBeNull()
-    })
+    test(
+      'goes back from the CDP service or the principal ID to the ' +
+        'environments, for an addition only',
+      () => {
+        expect(stepBefore(cdp, STEP.service)).toBe(STEP.environments)
+        expect(stepBefore(azure, STEP.principalId)).toBe(STEP.environments)
+        expect(stepBefore(changeCdp, STEP.service)).toBeNull()
+        expect(stepBefore(changeAzure, STEP.principalId)).toBeNull()
+      }
+    )
 
     test('goes back from the name to the principal ID', () => {
       expect(stepBefore(azure, STEP.name)).toBe(STEP.principalId)
@@ -83,11 +102,14 @@ describe('federation journey order', () => {
       )
     })
 
-    test('is the environment a journey started from, from its first page', () => {
-      expect(backUrl(team, { ...cdp, start: 'infradev' }, STEP.where)).toBe(
-        '/environments/flood-risk-team/infradev'
-      )
-    })
+    test(
+      'is the environment a journey ' + 'started from, from its first page',
+      () => {
+        expect(backUrl(team, { ...cdp, start: 'infradev' }, STEP.where)).toBe(
+          '/environments/flood-risk-team/infradev'
+        )
+      }
+    )
 
     test('is the overview when it started there', () => {
       expect(backUrl(team, cdp, STEP.where)).toBe(

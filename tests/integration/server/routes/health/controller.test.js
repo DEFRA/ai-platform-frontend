@@ -1,4 +1,5 @@
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 
 describe('the health check', () => {

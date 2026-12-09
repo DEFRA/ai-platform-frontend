@@ -13,18 +13,22 @@ describe('Copy value component', () => {
     )
   })
 
-  test('gives a Copy button that is hidden until the script reveals it, and points at the value', () => {
-    const $copy = renderComponent('copy-value', {
-      id: 'client-id',
-      value: 'abc',
-      label: 'client ID'
-    })
-    const $button = $copy('button')
+  test(
+    'gives a Copy button that is hidden until the script reveals it, ' +
+      'and points at the value',
+    () => {
+      const $copy = renderComponent('copy-value', {
+        id: 'client-id',
+        value: 'abc',
+        label: 'client ID'
+      })
+      const $button = $copy('button')
 
-    expect($button.attr('type')).toBe('button')
-    expect($button.attr('hidden')).toBeDefined()
-    expect($button.attr('data-copy-target')).toBe('client-id')
-  })
+      expect($button.attr('type')).toBe('button')
+      expect($button.attr('hidden')).toBeDefined()
+      expect($button.attr('data-copy-target')).toBe('client-id')
+    }
+  )
 
   test('names what is copied for a screen reader', () => {
     const $copy = renderComponent('copy-value', {

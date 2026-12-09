@@ -1,8 +1,10 @@
 // jsdom is loaded by this file rather than as the Vitest environment, so a
-// slow first load of it cannot hit the pool's fixed 60 second worker start limit.
+// slow first load of it cannot hit the pool's fixed 60 second worker start
+// limit.
 import { JSDOM } from 'jsdom'
 
-import { initTeamSwitcher } from '../../../../src/client/javascripts/team-switcher.js'
+import { initTeamSwitcher } from
+  '../../../../src/client/javascripts/team-switcher.js'
 
 const { window } = new JSDOM('<!doctype html><html><body></body></html>', {
   url: 'http://localhost/'
@@ -59,29 +61,37 @@ describe('the team switcher', () => {
     expect(submitted).toHaveBeenCalledTimes(1)
   })
 
-  test('waits for Enter after typing the start of a team’s name, which also changes the choice', () => {
-    const { select, submitted } = page()
+  test(
+    'waits for Enter after typing the start of a team’s name, which ' +
+      'also changes the choice',
+    () => {
+      const { select, submitted } = page()
 
-    key(select, 'c')
-    choose(select, 'coastal-team')
+      key(select, 'c')
+      choose(select, 'coastal-team')
 
-    expect(submitted).not.toHaveBeenCalled()
+      expect(submitted).not.toHaveBeenCalled()
 
-    key(select, 'Enter')
+      key(select, 'Enter')
 
-    expect(submitted).toHaveBeenCalledTimes(1)
-  })
+      expect(submitted).toHaveBeenCalledTimes(1)
+    }
+  )
 
-  test('does not treat a shortcut, such as Ctrl+A, as moving through the list', () => {
-    const { select, submitted } = page()
+  test(
+    'does not treat a shortcut, such as Ctrl+A, as moving through the ' +
+      'list',
+    () => {
+      const { select, submitted } = page()
 
-    select.dispatchEvent(
-      new window.KeyboardEvent('keydown', { key: 'a', ctrlKey: true })
-    )
-    choose(select, 'coastal-team')
+      select.dispatchEvent(
+        new window.KeyboardEvent('keydown', { key: 'a', ctrlKey: true })
+      )
+      choose(select, 'coastal-team')
 
-    expect(submitted).toHaveBeenCalledTimes(1)
-  })
+      expect(submitted).toHaveBeenCalledTimes(1)
+    }
+  )
 
   test('does nothing when the team chosen is the one already shown', () => {
     const { select, submitted } = page()
@@ -91,19 +101,23 @@ describe('the team switcher', () => {
     expect(submitted).not.toHaveBeenCalled()
   })
 
-  test('waits for Enter after the arrow keys, so passing through the list does not move the person', () => {
-    const { select, submitted } = page()
+  test(
+    'waits for Enter after the arrow keys, so passing through the list ' +
+      'does not move the person',
+    () => {
+      const { select, submitted } = page()
 
-    key(select, 'ArrowDown')
-    choose(select, 'coastal-team')
+      key(select, 'ArrowDown')
+      choose(select, 'coastal-team')
 
-    expect(submitted).not.toHaveBeenCalled()
+      expect(submitted).not.toHaveBeenCalled()
 
-    const enter = key(select, 'Enter')
+      const enter = key(select, 'Enter')
 
-    expect(enter.defaultPrevented).toBe(true)
-    expect(submitted).toHaveBeenCalledTimes(1)
-  })
+      expect(enter.defaultPrevented).toBe(true)
+      expect(submitted).toHaveBeenCalledTimes(1)
+    }
+  )
 
   test('does not switch on Enter when no other team was chosen', () => {
     const { select, submitted } = page()
@@ -113,21 +127,25 @@ describe('the team switcher', () => {
     expect(submitted).not.toHaveBeenCalled()
   })
 
-  test('tells assistive technology how it works, adding to what already describes the select', () => {
-    document.body.innerHTML = `
+  test(
+    'tells assistive technology how it works, adding to what already ' +
+      'describes the select',
+    () => {
+      document.body.innerHTML = `
       <form data-team-switcher><select id="team" aria-describedby="existing">
         <option value="a" selected>A</option></select></form>`
-    initTeamSwitcher(document)
+      initTeamSwitcher(document)
 
-    const select = document.getElementById('team')
-    const hint = document.getElementById('team-switch-hint')
+      const select = document.getElementById('team')
+      const hint = document.getElementById('team-switch-hint')
 
-    expect(select.getAttribute('aria-describedby')).toBe(
-      'existing team-switch-hint'
-    )
-    expect(hint.className).toBe('govuk-visually-hidden')
-    expect(hint.textContent).toContain('press Enter')
-  })
+      expect(select.getAttribute('aria-describedby')).toBe(
+        'existing team-switch-hint'
+      )
+      expect(hint.className).toBe('govuk-visually-hidden')
+      expect(hint.textContent).toContain('press Enter')
+    }
+  )
 
   test('leaves a form with no select alone', () => {
     document.body.innerHTML = '<form data-team-switcher></form>'
@@ -135,24 +153,30 @@ describe('the team switcher', () => {
     expect(() => initTeamSwitcher(document)).not.toThrow()
   })
 
-  test('applies each select of a data-auto-submit form, with the form’s own hint', () => {
-    document.body.innerHTML = `
+  test(
+    'applies each select of a data-auto-submit form, with the form’s ' +
+      'own hint',
+    () => {
+      document.body.innerHTML = `
       <form data-auto-submit data-switch-hint="Choosing applies it.">
-        <select id="team"><option value="a" selected>A</option><option value="b">B</option></select>
-        <select id="days"><option value="7" selected>7</option><option value="30">30</option></select>
+        <select id="team"><option value="a" selected>A</option>
+          <option value="b">B</option></select>
+        <select id="days"><option value="7" selected>7</option>
+          <option value="30">30</option></select>
       </form>`
 
-    const form = document.querySelector('form')
-    const submitted = vi.fn((event) => event.preventDefault())
+      const form = document.querySelector('form')
+      const submitted = vi.fn((event) => event.preventDefault())
 
-    form.addEventListener('submit', submitted)
-    initTeamSwitcher(document)
-    choose(document.getElementById('days'), '30')
+      form.addEventListener('submit', submitted)
+      initTeamSwitcher(document)
+      choose(document.getElementById('days'), '30')
 
-    expect(submitted).toHaveBeenCalledTimes(1)
-    expect(document.getElementById('team-switch-hint').textContent).toBe(
-      'Choosing applies it.'
-    )
-    expect(document.getElementById('days-switch-hint')).not.toBeNull()
-  })
+      expect(submitted).toHaveBeenCalledTimes(1)
+      expect(document.getElementById('team-switch-hint').textContent).toBe(
+        'Choosing applies it.'
+      )
+      expect(document.getElementById('days-switch-hint')).not.toBeNull()
+    }
+  )
 })

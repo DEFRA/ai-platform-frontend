@@ -1,9 +1,11 @@
-import { revealSchema } from '../../../../../src/server/common/helpers/credential-schemas.js'
+import { revealSchema } from
+  '../../../../../src/server/common/helpers/credential-schemas.js'
 import {
   detailsSchema,
   selectModelsSchema
 } from '../../../../../src/server/routes/connect/team-schemas.js'
-import { addMemberSchema } from '../../../../../src/server/routes/teams/members-schemas.js'
+import { addMemberSchema } from
+  '../../../../../src/server/routes/teams/members-schemas.js'
 import {
   descriptionField,
   serviceCodeField

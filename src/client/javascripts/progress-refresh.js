@@ -264,7 +264,8 @@ function watch (region) {
 /**
  * Starts following the page's status when it is in progress.
  * @param {ParentNode} [root]
- * @returns {(() => void) | null} Stops following, or null when there is nothing to follow.
+ * @returns {(() => void) | null} Stops following, or null when there is
+ *   nothing to follow.
  */
 function initProgressRefresh (root = document) {
   const region = root.querySelector(REGION_SELECTOR)

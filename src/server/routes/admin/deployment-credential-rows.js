@@ -14,7 +14,10 @@ import { credentialTag } from './deployment-labels.js'
 const EXPIRED_TAG = { text: 'Expired', classes: 'govuk-tag--grey' }
 const ACTIVE = 'active'
 
-/** The states of an application an admin can remove: not one being set up or removed. */
+/**
+ * The states of an application an admin can remove: not one being set up or
+ * removed.
+ */
 const REMOVABLE_STATUSES = new Set(['ready', 'failed'])
 
 function secretTag (status) {
@@ -23,7 +26,8 @@ function secretTag (status) {
 
 /**
  * The client secrets table, or null when the team holds none to list.
- * @param {{team: {id: string}, environment: string, clientSecrets?: {used: number, limit: number, items?: object[]}}} deployment
+ * @param {{team: {id: string}, environment: string, clientSecrets?: {used:
+ *   number, limit: number, items?: object[]}}} deployment
  * @returns {{countText: string, rows: object[]} | null}
  */
 function clientSecretsSection ({ team, environment, clientSecrets }) {
@@ -54,7 +58,8 @@ function clientSecretsSection ({ team, environment, clientSecrets }) {
  * The federated credentials table rows, none when the team has none. Retry is
  * offered when the backend says the application's change can be retried;
  * Reconcile also beside one that failed.
- * @param {{team: {id: string}, environment: string, federations?: object[]}} deployment
+ * @param {{team: {id: string}, environment: string, federations?: object[]}}
+ *   deployment
  * @returns {object[]}
  */
 function federationRows ({ team, environment, federations = [] }) {

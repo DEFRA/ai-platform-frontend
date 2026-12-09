@@ -10,7 +10,9 @@ const PROBLEMS = {
   },
   'person-not-eligible': {
     statusCode: statusCodes.unprocessableEntity,
-    text: 'This person cannot be added to a team. Search again and choose someone else'
+    text:
+      'This person cannot be added to a team. Search again and choose ' +
+      'someone else'
   },
   'directory-unavailable': {
     statusCode: statusCodes.serviceUnavailable,
@@ -20,13 +22,17 @@ const PROBLEMS = {
   // exists already, so not "already a member".
   'idempotency-key-reused': {
     statusCode: statusCodes.conflict,
-    text: 'We could not add this person. Check the person and role, then select Add again'
+    text:
+      'We could not add this person. Check the person and role, then ' +
+      'select Add again'
   },
   // A Platform Admin adding themselves: the backend refuses, and the admin
   // is told, since there is nothing else on the page they can do about it.
   'self-add-refused': {
     statusCode: statusCodes.forbidden,
-    text: 'You cannot add yourself to a team. Ask another Platform Admin to add you'
+    text:
+      'You cannot add yourself to a team. Ask another Platform Admin ' +
+      'to add you'
   }
 }
 
@@ -53,17 +59,14 @@ function adminTeamPath (teamId) {
  * Searches the directory for people an admin of the team could add: eligible
  * people who are not already members.
  * @param {import('@hapi/hapi').Request} request
- * @param {string} teamRef - The team's slug, or its id with `pathOf` for admins.
+ * @param {string} teamRef - The team's slug, or its id with `pathOf` for
+ *   admins.
  * @param {string} search - A name or email address, within the search limits.
- * @param {(teamRef: string) => string} [pathOf] - The team's address on the backend.
+ * @param {(teamRef: string) => string} [pathOf] - The team's address on the
+ *   backend.
  * @returns {Promise<Array<{oid: string, displayName: string, email: string}>>}
  */
-async function searchTeamPeople (
-  request,
-  teamRef,
-  search,
-  pathOf = teamPath
-) {
+async function searchTeamPeople (request, teamRef, search, pathOf = teamPath) {
   const { items } = await apiClient(request).post(
     `${pathOf(teamRef)}/people/search`,
     { search }
@@ -75,10 +78,13 @@ async function searchTeamPeople (
 /**
  * Adds a person from the directory to the team, by their `oid`.
  * @param {import('@hapi/hapi').Request} request
- * @param {string} teamRef - The team's slug, or its id with `pathOf` for admins.
+ * @param {string} teamRef - The team's slug, or its id with `pathOf` for
+ *   admins.
  * @param {{oid: string, role: 'admin' | 'user'}} person
- * @param {string} idempotencyKey - The same key for the same add, so a retry adds once.
- * @param {(teamRef: string) => string} [pathOf] - The team's address on the backend.
+ * @param {string} idempotencyKey - The same key for the same add, so a retry
+ *   adds once.
+ * @param {(teamRef: string) => string} [pathOf] - The team's address on the
+ *   backend.
  * @returns {Promise<{displayName: string}>}
  */
 async function addTeamMember (

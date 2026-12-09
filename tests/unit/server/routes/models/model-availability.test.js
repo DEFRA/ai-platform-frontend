@@ -31,13 +31,20 @@ function model (fields = {}) {
 
 describe('model-availability', () => {
   describe('canTry', () => {
-    test('is true for an eligible model the backend says is research available', () => {
-      expect(canTry(model())).toBe(true)
-    })
+    test(
+      'is true for an eligible model the backend says is research ' +
+        'available',
+      () => {
+        expect(canTry(model())).toBe(true)
+      }
+    )
 
-    test('is true when the catalogue does not say whether it is eligible', () => {
-      expect(canTry(model({ eligible: undefined }))).toBe(true)
-    })
+    test(
+      'is true when the catalogue does ' + 'not say whether it is eligible',
+      () => {
+        expect(canTry(model({ eligible: undefined }))).toBe(true)
+      }
+    )
 
     test.each([
       ['is not deployed in research', { researchAvailable: false }],
@@ -49,17 +56,21 @@ describe('model-availability', () => {
       expect(canTry(model(fields))).toBe(false)
     })
 
-    test('is false for a catalogue-eligible model with research SKUs that research has not deployed', () => {
-      expect(
-        canTry(
-          model({
-            tiers: ['research'],
-            skus: [RESEARCH_SKU],
-            researchAvailable: false
-          })
-        )
-      ).toBe(false)
-    })
+    test(
+      'is false for a catalogue-eligible model with research SKUs that ' +
+        'research has not deployed',
+      () => {
+        expect(
+          canTry(
+            model({
+              tiers: ['research'],
+              skus: [RESEARCH_SKU],
+              researchAvailable: false
+            })
+          )
+        ).toBe(false)
+      }
+    )
 
     test('trusts the backend rather than the catalogue SKUs and tiers', () => {
       expect(canTry(model({ tiers: [], skus: [], regions: [] }))).toBe(true)
@@ -67,18 +78,26 @@ describe('model-availability', () => {
   })
 
   describe('teamAvailability', () => {
-    test('says "Runs in the UK or EU" for a team SKU that takes the model’s UK regions', () => {
-      expect(teamAvailability(model())).toBe(TEAM_AVAILABILITY.inRegions)
-      expect(TEAM_AVAILABILITY.inRegions).toBe('Runs in the UK or EU')
-    })
+    test(
+      'says "Runs in the UK or EU" for a team SKU that takes the ' +
+        'model’s UK regions',
+      () => {
+        expect(teamAvailability(model())).toBe(TEAM_AVAILABILITY.inRegions)
+        expect(TEAM_AVAILABILITY.inRegions).toBe('Runs in the UK or EU')
+      }
+    )
 
-    test('says "Runs in the UK or EU" for a team SKU whose own regions are all allowed, in any case', () => {
-      const skus = [{ ...UK_TEAM_SKU, regions: ['UKSouth', 'ukwest'] }]
+    test(
+      'says "Runs in the UK or EU" for a team SKU whose own regions ' +
+        'are all allowed, in any case',
+      () => {
+        const skus = [{ ...UK_TEAM_SKU, regions: ['UKSouth', 'ukwest'] }]
 
-      expect(teamAvailability(model({ skus, regions: ['eastus'] }))).toBe(
-        TEAM_AVAILABILITY.inRegions
-      )
-    })
+        expect(teamAvailability(model({ skus, regions: ['eastus'] }))).toBe(
+          TEAM_AVAILABILITY.inRegions
+        )
+      }
+    )
 
     test.each(['swedencentral', 'northeurope', 'westeurope'])(
       'says "Runs in the UK or EU" for a team SKU in %s',
@@ -111,22 +130,30 @@ describe('model-availability', () => {
       expect(TEAM_AVAILABILITY.notInRegions).toBe('Not in the UK or EU yet')
     })
 
-    test('says "Not in the UK or EU yet" when a team SKU mixes allowed and other regions', () => {
-      const skus = [{ ...UK_TEAM_SKU, regions: ['uksouth', 'eastus'] }]
+    test(
+      'says "Not in the UK or EU yet" when a team SKU mixes allowed ' +
+        'and other regions',
+      () => {
+        const skus = [{ ...UK_TEAM_SKU, regions: ['uksouth', 'eastus'] }]
 
-      expect(teamAvailability(model({ skus }))).toBe(
-        TEAM_AVAILABILITY.notInRegions
-      )
-    })
+        expect(teamAvailability(model({ skus }))).toBe(
+          TEAM_AVAILABILITY.notInRegions
+        )
+      }
+    )
 
-    test('says "Not in the UK or EU yet" when a team SKU has no regions anywhere', () => {
-      expect(teamAvailability(model({ regions: undefined }))).toBe(
-        TEAM_AVAILABILITY.notInRegions
-      )
-      expect(teamAvailability(model({ regions: [] }))).toBe(
-        TEAM_AVAILABILITY.notInRegions
-      )
-    })
+    test(
+      'says "Not in the UK or EU yet" when a team SKU has no regions ' +
+        'anywhere',
+      () => {
+        expect(teamAvailability(model({ regions: undefined }))).toBe(
+          TEAM_AVAILABILITY.notInRegions
+        )
+        expect(teamAvailability(model({ regions: [] }))).toBe(
+          TEAM_AVAILABILITY.notInRegions
+        )
+      }
+    )
 
     test.each(['globalstandard', 'GLOBALStandard', 'GlobalBatch'])(
       'never counts a worldwide SKU named %s, in any case',
@@ -194,28 +221,36 @@ describe('model-availability', () => {
       expect(notAvailable).toEqual([])
     })
 
-    test('says whether each available model can be tried and what teams are told', () => {
-      const nano = model({
-        slug: 'gpt-4-1-nano',
-        researchAvailable: false,
-        tiers: ['team'],
-        skus: [{ ...UK_TEAM_SKU, regions: ['eastus'] }]
-      })
-      const worldwideOnly = model({
-        slug: 'gpt-5-nano',
-        researchAvailable: false,
-        skus: [{ ...WORLDWIDE_SKU, regions: ['uksouth'] }]
-      })
-      const { available } = groupModels([model(), nano, worldwideOnly])
+    test(
+      'says whether each available model can be tried and what teams ' +
+        'are told',
+      () => {
+        const nano = model({
+          slug: 'gpt-4-1-nano',
+          researchAvailable: false,
+          tiers: ['team'],
+          skus: [{ ...UK_TEAM_SKU, regions: ['eastus'] }]
+        })
+        const worldwideOnly = model({
+          slug: 'gpt-5-nano',
+          researchAvailable: false,
+          skus: [{ ...WORLDWIDE_SKU, regions: ['uksouth'] }]
+        })
+        const { available } = groupModels([model(), nano, worldwideOnly])
 
-      expect(
-        available.map((item) => [item.slug, item.canTry, item.teamAvailability])
-      ).toEqual([
-        ['gpt-4o', true, 'Runs in the UK or EU'],
-        ['gpt-4-1-nano', false, 'Not in the UK or EU yet'],
-        ['gpt-5-nano', false, 'Not in the UK or EU yet']
-      ])
-    })
+        expect(
+          available.map((item) => [
+            item.slug,
+            item.canTry,
+            item.teamAvailability
+          ])
+        ).toEqual([
+          ['gpt-4o', true, 'Runs in the UK or EU'],
+          ['gpt-4-1-nano', false, 'Not in the UK or EU yet'],
+          ['gpt-5-nano', false, 'Not in the UK or EU yet']
+        ])
+      }
+    )
 
     test('puts ineligible models under not available with their reason', () => {
       const { available, notAvailable } = groupModels([model(), embeddings])
@@ -246,15 +281,19 @@ describe('model-availability', () => {
       expect(isEligible(model({ eligible: false }))).toBe(false)
     })
 
-    test('gives the catalogue reason, else Retired for a retired model, else a plain one', () => {
-      expect(unavailableReason({ eligibilityReason: 'Not yet' })).toBe(
-        'Not yet'
-      )
-      expect(unavailableReason({ lifecycle: { status: 'retired' } })).toBe(
-        'Retired'
-      )
-      expect(unavailableReason({})).toBe('Not approved yet')
-    })
+    test(
+      'gives the catalogue reason, else Retired for a retired model, ' +
+        'else a plain one',
+      () => {
+        expect(unavailableReason({ eligibilityReason: 'Not yet' })).toBe(
+          'Not yet'
+        )
+        expect(unavailableReason({ lifecycle: { status: 'retired' } })).toBe(
+          'Retired'
+        )
+        expect(unavailableReason({})).toBe('Not approved yet')
+      }
+    )
   })
 
   describe('teamRegion', () => {
@@ -268,19 +307,22 @@ describe('model-availability', () => {
       expect(teamRegion(model({ skus }))).toBe('swedencentral')
     })
 
-    test('skips a team SKU that does not qualify and finds one that does', () => {
-      const skus = [
-        { ...UK_TEAM_SKU, regions: ['eastus'] },
-        { ...WORLDWIDE_SKU, regions: ['uksouth'] },
-        {
-          name: 'Other',
-          tiers: ['team'],
-          regions: ['westeurope', 'northeurope']
-        }
-      ]
+    test(
+      'skips a team SKU that does not ' + 'qualify and finds one that does',
+      () => {
+        const skus = [
+          { ...UK_TEAM_SKU, regions: ['eastus'] },
+          { ...WORLDWIDE_SKU, regions: ['uksouth'] },
+          {
+            name: 'Other',
+            tiers: ['team'],
+            regions: ['westeurope', 'northeurope']
+          }
+        ]
 
-      expect(teamRegion(model({ skus }))).toBe('westeurope')
-    })
+        expect(teamRegion(model({ skus }))).toBe('westeurope')
+      }
+    )
 
     test.each(['globalstandard', 'GLOBALStandard'])(
       'is undefined for a worldwide SKU named %s',

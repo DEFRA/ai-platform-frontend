@@ -1,4 +1,5 @@
-import { safeReturnTo } from '../../../../../src/server/common/helpers/safe-redirect.js'
+import { safeReturnTo } from
+  '../../../../../src/server/common/helpers/safe-redirect.js'
 
 describe('a safe return address', () => {
   test('keeps a same-origin path', () => {
@@ -35,9 +36,12 @@ describe('a safe return address', () => {
     expect(safeReturnTo(value, '/manage')).toBe('/manage')
   })
 
-  test('keeps a path that merely has a double slash after the first segment', () => {
-    expect(safeReturnTo('/models//x')).toBe('/models//x')
-  })
+  test(
+    'keeps a path that merely has a double slash after the first ' + 'segment',
+    () => {
+      expect(safeReturnTo('/models//x')).toBe('/models//x')
+    }
+  )
 
   test('defaults the fallback to the root path', () => {
     expect(safeReturnTo('https://attacker.example')).toBe('/')

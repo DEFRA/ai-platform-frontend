@@ -1,4 +1,7 @@
-import { buildTeamRow, summariseModels } from '../../../../../src/server/routes/teams/team-list.js'
+import {
+  buildTeamRow,
+  summariseModels
+} from '../../../../../src/server/routes/teams/team-list.js'
 
 const modelNames = { 'gpt-4o': 'GPT-4o', 'gpt-4-1-nano': 'GPT-4.1 nano' }
 
@@ -37,29 +40,33 @@ describe('summarising models', () => {
     ).toEqual([])
   })
 
-  test('reads a model in two environments as the worse of the two, whichever comes first', () => {
-    const states = [
-      deployment('gpt-4o', 'active'),
-      deployment('gpt-4o', 'deploying', 'qa'),
-      deployment('gpt-4o', 'deploy-failed', 'prod')
-    ]
+  test(
+    'reads a model in two environments as the worse of the two, ' +
+      'whichever comes first',
+    () => {
+      const states = [
+        deployment('gpt-4o', 'active'),
+        deployment('gpt-4o', 'deploying', 'qa'),
+        deployment('gpt-4o', 'deploy-failed', 'prod')
+      ]
 
-    expect(summariseModels(states, modelNames)).toEqual([
-      { name: 'GPT-4o', suffix: 'could not be set up', failed: true }
-    ])
-    expect(summariseModels([...states].reverse(), modelNames)).toEqual([
-      { name: 'GPT-4o', suffix: 'could not be set up', failed: true }
-    ])
-    expect(
-      summariseModels(
-        [
-          deployment('gpt-4o', 'removing'),
-          deployment('gpt-4o', 'active', 'qa')
-        ],
-        modelNames
-      )
-    ).toEqual([{ name: 'GPT-4o', suffix: 'being removed', failed: false }])
-  })
+      expect(summariseModels(states, modelNames)).toEqual([
+        { name: 'GPT-4o', suffix: 'could not be set up', failed: true }
+      ])
+      expect(summariseModels([...states].reverse(), modelNames)).toEqual([
+        { name: 'GPT-4o', suffix: 'could not be set up', failed: true }
+      ])
+      expect(
+        summariseModels(
+          [
+            deployment('gpt-4o', 'removing'),
+            deployment('gpt-4o', 'active', 'qa')
+          ],
+          modelNames
+        )
+      ).toEqual([{ name: 'GPT-4o', suffix: 'being removed', failed: false }])
+    }
+  )
 
   test('names a model by its slug when the catalogue does not list it', () => {
     expect(summariseModels([deployment('retired', 'active')], {})[0].name).toBe(

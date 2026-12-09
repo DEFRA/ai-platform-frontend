@@ -1,7 +1,8 @@
 import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
@@ -154,7 +155,8 @@ describe('admin Retry and Reconcile a change by its operation', () => {
         'Reconcile of the limits change',
         'reconcile',
         'op-l1',
-        'Reconcile requested for the limits change. The table shows where it is.'
+        'Reconcile requested for the limits change. The table shows ' +
+          'where it is.'
       ]
     ])(
       '%s calls the backend for the operation, returns to the page and says so',
@@ -182,107 +184,129 @@ describe('admin Retry and Reconcile a change by its operation', () => {
       }
     )
 
-    test('does not call the backend for an operation that is not one of the page’s, whatever the address says', async () => {
-      mockApi(fetchMock, { [`GET ${DETAIL}`]: detail() })
+    test(
+      'does not call the backend for an operation that is not one of ' +
+        'the page’s, whatever the address says',
+      async () => {
+        mockApi(fetchMock, { [`GET ${DETAIL}`]: detail() })
 
-      const { statusCode, result } = await post(
-        `${PAGE}/operations/op-99/reconcile`
-      )
+        const { statusCode, result } = await post(
+          `${PAGE}/operations/op-99/reconcile`
+        )
 
-      expect(statusCode).toBe(statusCodes.notFound)
-      expect(load(result)('h1').text()).toBe('Deployment not found')
-      expect(writes()).toEqual([])
-    })
+        expect(statusCode).toBe(statusCodes.notFound)
+        expect(load(result)('h1').text()).toBe('Deployment not found')
+        expect(writes()).toEqual([])
+      }
+    )
   })
 
   describe('what the backend refuses or cannot do', () => {
-    test('says on the page, with a link to the application, that a change that cannot be retried cannot be', async () => {
-      mockApi(fetchMock, {
-        [`GET ${DETAIL}`]: detail(),
-        'POST /v1/admin/operations/op-f1/retry': answer(
-          409,
-          'operation-not-retryable'
+    test(
+      'says on the page, with a link to the application, that a change ' +
+        'that cannot be retried cannot be',
+      async () => {
+        mockApi(fetchMock, {
+          [`GET ${DETAIL}`]: detail(),
+          'POST /v1/admin/operations/op-f1/retry': answer(
+            409,
+            'operation-not-retryable'
+          )
+        })
+
+        const { statusCode, result } = await post(
+          `${PAGE}/operations/op-f1/retry`
         )
-      })
+        const $ = load(result)
 
-      const { statusCode, result } = await post(
-        `${PAGE}/operations/op-f1/retry`
-      )
-      const $ = load(result)
-
-      expect(statusCode).toBe(statusCodes.conflict)
-      expect($('title').text()).toContain(
-        'Error: Flood Risk Team in Development'
-      )
-      expect($('.govuk-error-summary a').text()).toBe(
-        'beta-api cannot be retried in its current state'
-      )
-      expect($('.govuk-error-summary a').attr('href')).toBe(
-        '#federated-credentials'
-      )
-      expect($('h1').text()).toBe('Flood Risk Team')
-    })
-
-    test('says the same for the limits change, with a link to the health table', async () => {
-      mockApi(fetchMock, {
-        [`GET ${DETAIL}`]: detail(),
-        'POST /v1/admin/operations/op-l1/retry': answer(
-          409,
-          'operation-not-retryable'
+        expect(statusCode).toBe(statusCodes.conflict)
+        expect($('title').text()).toContain(
+          'Error: Flood Risk Team in Development'
         )
-      })
-
-      const { statusCode, result } = await post(
-        `${PAGE}/operations/op-l1/retry`
-      )
-      const $ = load(result)
-
-      expect(statusCode).toBe(statusCodes.conflict)
-      expect($('.govuk-error-summary a').text()).toBe(
-        'The limits change cannot be retried in its current state'
-      )
-      expect($('.govuk-error-summary a').attr('href')).toBe('#health')
-    })
-
-    test('says a change the backend no longer finds could not be done, on the page', async () => {
-      mockApi(fetchMock, {
-        [`GET ${DETAIL}`]: detail(),
-        'POST /v1/admin/operations/op-f1/reconcile': answer(
-          404,
-          'operation-not-found'
+        expect($('.govuk-error-summary a').text()).toBe(
+          'beta-api cannot be retried in its current state'
         )
-      })
+        expect($('.govuk-error-summary a').attr('href')).toBe(
+          '#federated-credentials'
+        )
+        expect($('h1').text()).toBe('Flood Risk Team')
+      }
+    )
 
-      const { statusCode, result } = await post(
-        `${PAGE}/operations/op-f1/reconcile`
-      )
-      const $ = load(result)
+    test(
+      'says the same for the limits change, with a link to the health ' +
+        'table',
+      async () => {
+        mockApi(fetchMock, {
+          [`GET ${DETAIL}`]: detail(),
+          'POST /v1/admin/operations/op-l1/retry': answer(
+            409,
+            'operation-not-retryable'
+          )
+        })
 
-      expect(statusCode).toBe(statusCodes.notFound)
-      expect($('.govuk-error-summary a').text()).toBe(
-        'Reconcile could not be done for beta-api: its change is no longer there. Check the table and try again'
-      )
-      expect($('h1').text()).toBe('Flood Risk Team')
-    })
+        const { statusCode, result } = await post(
+          `${PAGE}/operations/op-l1/retry`
+        )
+        const $ = load(result)
 
-    test('says another refusal could not be done in its current state', async () => {
-      mockApi(fetchMock, {
-        [`GET ${DETAIL}`]: detail(),
-        'POST /v1/admin/operations/op-f1/reconcile': answer(409, 'busy')
-      })
+        expect(statusCode).toBe(statusCodes.conflict)
+        expect($('.govuk-error-summary a').text()).toBe(
+          'The limits change cannot be retried in its current state'
+        )
+        expect($('.govuk-error-summary a').attr('href')).toBe('#health')
+      }
+    )
 
-      const { statusCode, result } = await post(
-        `${PAGE}/operations/op-f1/reconcile`
-      )
+    test(
+      'says a change the backend no longer finds could not be done, on ' +
+        'the page',
+      async () => {
+        mockApi(fetchMock, {
+          [`GET ${DETAIL}`]: detail(),
+          'POST /v1/admin/operations/op-f1/reconcile': answer(
+            404,
+            'operation-not-found'
+          )
+        })
 
-      expect(statusCode).toBe(statusCodes.conflict)
-      expect(load(result)('.govuk-error-summary a').text()).toBe(
-        'Reconcile could not be done for beta-api in its current state. Check the table and try again'
-      )
-    })
+        const { statusCode, result } = await post(
+          `${PAGE}/operations/op-f1/reconcile`
+        )
+        const $ = load(result)
+
+        expect(statusCode).toBe(statusCodes.notFound)
+        expect($('.govuk-error-summary a').text()).toBe(
+          'Reconcile could not be done for beta-api: its change is no ' +
+            'longer there. Check the table and try again'
+        )
+        expect($('h1').text()).toBe('Flood Risk Team')
+      }
+    )
+
+    test(
+      'says another refusal could not ' + 'be done in its current state',
+      async () => {
+        mockApi(fetchMock, {
+          [`GET ${DETAIL}`]: detail(),
+          'POST /v1/admin/operations/op-f1/reconcile': answer(409, 'busy')
+        })
+
+        const { statusCode, result } = await post(
+          `${PAGE}/operations/op-f1/reconcile`
+        )
+
+        expect(statusCode).toBe(statusCodes.conflict)
+        expect(load(result)('.govuk-error-summary a').text()).toBe(
+          'Reconcile could not be done for beta-api in its current ' +
+            'state. Check the table and try again'
+        )
+      }
+    )
 
     test.each(['retry', 'reconcile'])(
-      'shows an error page for %s when the dispatch fails, linking back to the deployment page, not to the POST-only address',
+      'shows an error page for %s when the dispatch fails, linking ' +
+        'back to the deployment page, not to the POST-only address',
       async (action) => {
         mockApi(fetchMock, {
           [`GET ${DETAIL}`]: detail(),
@@ -306,16 +330,20 @@ describe('admin Retry and Reconcile a change by its operation', () => {
       }
     )
 
-    test('shows the 403 page for a person who is not a Platform Admin, and calls nothing', async () => {
-      mockApi(fetchMock, {
-        [`GET ${DETAIL}`]: answer(403, 'platform-admin-required')
-      })
+    test(
+      'shows the 403 page for a person who is not a Platform Admin, ' +
+        'and calls nothing',
+      async () => {
+        mockApi(fetchMock, {
+          [`GET ${DETAIL}`]: answer(403, 'platform-admin-required')
+        })
 
-      const { statusCode } = await post(`${PAGE}/operations/op-f1/retry`)
+        const { statusCode } = await post(`${PAGE}/operations/op-f1/retry`)
 
-      expect(statusCode).toBe(statusCodes.forbidden)
-      expect(writes()).toEqual([])
-    })
+        expect(statusCode).toBe(statusCodes.forbidden)
+        expect(writes()).toEqual([])
+      }
+    )
 
     test('refuses a post with no crumb', async () => {
       mockApi(fetchMock, { [`GET ${DETAIL}`]: detail() })

@@ -15,7 +15,8 @@ const isFederated = () => config.get('azureAd.authMethod') === 'federated'
 // The one way this frontend proves itself to Entra when it federates (design
 // E #portal): a client assertion, the CDP Web Identity token, sent with the
 // code, refresh and client-credentials grants alike. The library's hook is
-// synchronous, so the assertion is fetched by getOidcConfig({ authenticateClient: true }) just before a
+// synchronous, so the assertion is fetched by getOidcConfig({
+// authenticateClient: true }) just before a
 // grant and read here.
 function federatedClientAuthentication (_server, clientMetadata, body) {
   body.set('client_id', clientMetadata.client_id)
@@ -51,7 +52,8 @@ function discover () {
   if (!tenantId || !clientId || !config.get('azureAd.apiClientId')) {
     return Promise.reject(
       new Error(
-        'Entra ID sign-in is not configured (set AZURE_TENANT_ID, AZURE_CLIENT_ID and AZURE_API_CLIENT_ID)'
+        'Entra ID sign-in is not configured (set AZURE_TENANT_ID, ' +
+          'AZURE_CLIENT_ID and AZURE_API_CLIENT_ID)'
       )
     )
   }
@@ -75,7 +77,8 @@ function discover () {
       clientId,
       clientSecret,
       clientAuthentication,
-      { execute: [client.allowInsecureRequests] } // NOSONAR: deprecated only to flag it as unsafe; local development only
+      // Deprecated only to flag it as unsafe; local development only
+      { execute: [client.allowInsecureRequests] } // NOSONAR
     )
   }
 
@@ -112,7 +115,8 @@ async function getOidcConfig ({ authenticateClient = false } = {}) {
 }
 
 /**
- * Test-only: clears the memoized discovery and assertion so config changes take effect.
+ * Test-only: clears the memoized discovery and assertion so config changes take
+ * effect.
  */
 function resetOidcConfig () {
   discoveryPromise = null

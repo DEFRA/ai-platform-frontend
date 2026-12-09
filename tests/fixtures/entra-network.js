@@ -57,7 +57,8 @@ export function entraMetadata (issuer = `${LOGIN_HOST}/${TENANT}/v2.0`) {
 
 /**
  * Answers the discovery request, or fails it. Every request is kept.
- * @param {{ host?: string, path?: string, answer?: [number, object] }} [options]
+ * @param {{ host?: string, path?: string, answer?: [number, object] }}
+ *   [options]
  */
 export function interceptDiscovery ({
   host = LOGIN_HOST,
@@ -117,7 +118,8 @@ export function webIdentityToken ({ expiresAt, subject = 'cdp-frontend' }) {
 function webIdentityAnswer (token) {
   return [
     200,
-    `<GetWebIdentityTokenResponse xmlns="https://sts.amazonaws.com/doc/2011-06-15/"><GetWebIdentityTokenResult><WebIdentityToken>${token}</WebIdentityToken><Expiration>2099-01-01T00:00:00Z</Expiration></GetWebIdentityTokenResult><ResponseMetadata><RequestId>request-1</RequestId></ResponseMetadata></GetWebIdentityTokenResponse>`
+    '<GetWebIdentityTokenResponse ' +
+      `xmlns="https://sts.amazonaws.com/doc/2011-06-15/"><GetWebIdentityTokenResult><WebIdentityToken>${token}</WebIdentityToken><Expiration>2099-01-01T00:00:00Z</Expiration></GetWebIdentityTokenResult><ResponseMetadata><RequestId>request-1</RequestId></ResponseMetadata></GetWebIdentityTokenResponse>`
   ]
 }
 
@@ -128,14 +130,18 @@ export const webIdentityGives = webIdentityAnswer
 export function webIdentityRefuses () {
   return [
     403,
-    '<ErrorResponse xmlns="https://sts.amazonaws.com/doc/2011-06-15/"><Error><Type>Sender</Type><Code>AccessDenied</Code><Message>Not allowed</Message></Error><RequestId>request-1</RequestId></ErrorResponse>'
+    '<ErrorResponse ' +
+      'xmlns="https://sts.amazonaws.com/doc/2011-06-15/"><Error><Type>Sender</Type><Code>AccessDenied</Code><Message>Not ' +
+      ('allowed</Message></Error><RequestId>request-1</RequestId></' +
+        'ErrorResponse>')
   ]
 }
 
 /**
  * Answers the requests for a Web Identity token in order, keeping the form
  * each one sent.
- * @param {...[number, string]} answers from `webIdentityGives` or `webIdentityRefuses`
+ * @param {...[number, string]} answers from `webIdentityGives` or
+ *   `webIdentityRefuses`
  */
 export function interceptWebIdentity (...answers) {
   return interceptInOrder(STS_HOST, '/', answers)

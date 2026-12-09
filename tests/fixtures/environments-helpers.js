@@ -2,7 +2,8 @@ import { sampleTeam } from './team-connect-helpers.js'
 
 /**
  * Fixtures for the Environments and deployments pages: what the backend's
- * team routes return (`GET /v1/teams/{team}/environments`, `.../environments/{env}`
+ * team routes return (`GET /v1/teams/{team}/environments`,
+ * `.../environments/{env}`
  * and `.../operations`), so a test builds one and changes what it is about.
  */
 
@@ -138,7 +139,10 @@ export function detail (overrides = {}) {
   }
 }
 
-/** One client secret as `clientSecrets.items` lists it: active, with its key hint. */
+/**
+ * One client secret as `clientSecrets.items` lists it: active, with its key
+ * hint.
+ */
 export function clientSecretItem (overrides = {}) {
   return {
     id: 'cred-1',
@@ -218,7 +222,9 @@ export function operationsAnswer ({ open = [], recent = [] } = {}) {
   }
 }
 
-/** The team's own credential for Infradev, as `GET /v1/credentials` lists it. */
+/**
+ * The team's own credential for Infradev, as `GET /v1/credentials` lists it.
+ */
 export const teamCredential = {
   _id: 'cred-1',
   tier: 'team',

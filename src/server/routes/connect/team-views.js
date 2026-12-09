@@ -60,7 +60,8 @@ function environmentUnavailableView (h) {
       pageTitle: 'No environment is available yet',
       heading: 'No environment is available yet',
       message:
-        'Models cannot be set up for a team in any environment yet. Try again later.',
+        'Models cannot be set up for a team in any environment yet. ' +
+        'Try again later.',
       actionHref: '/models',
       actionText: 'Browse models'
     })
@@ -140,10 +141,7 @@ function modelStepView (
   })
 }
 
-function detailsView (
-  h,
-  { pendingAccess, change, values, problem = {} }
-) {
+function detailsView (h, { pendingAccess, change, values, problem = {} }) {
   return h.view('connect/team/details', {
     pageTitle: `${problem.errorSummary ? 'Error: ' : ''}${DETAILS_HEADING}`,
     heading: DETAILS_HEADING,
@@ -158,12 +156,7 @@ function detailsView (
   })
 }
 
-async function checkAnswersView (
-  request,
-  h,
-  pendingAccess,
-  problem = {}
-) {
+async function checkAnswersView (request, h, pendingAccess, problem = {}) {
   const models = await Promise.all(
     pendingAccess.modelSlugs.map((slug) =>
       apiClient(request).get(`/v1/models/${slug}`)

@@ -77,7 +77,9 @@ function keyAttention (keyRows) {
           RENEWAL_WARNING_DAYS
     )
     .map((key) => ({
-      text: `Your key for ${key.modelDisplayName} runs out on ${formatDate(key.expiresAt)}.`,
+      text:
+        `Your key for ${key.modelDisplayName} runs out on ` +
+        `${formatDate(key.expiresAt)}.`,
       linkText: 'Renew it',
       href: `/manage/credentials/${encodeURIComponent(key._id)}`
     }))
@@ -87,7 +89,8 @@ function keyAttention (keyRows) {
  * What needs the person's attention, worst first: a model that could not be
  * set up, a model being set up, then a personal key close to running out. Each
  * is a sentence and the link that follows it. Empty when nothing does.
- * @param {Array<{team: object, deployments: object[]}>} teamReads - Each of the person's teams with its deployments.
+ * @param {Array<{team: object, deployments: object[]}>} teamReads - Each of
+ *   the person's teams with its deployments.
  * @param {object[]} keyRows - The person's own keys, as on Personal access.
  * @param {Record<string, string>} modelNames - Display names by slug.
  * @returns {Array<{text: string, linkText: string, href: string}>}
@@ -241,7 +244,8 @@ function teamsPageOf (request, teams, teamReads, modelNames) {
  * names. Each part is best-effort: one that cannot be read says so, and the
  * rest still shows, so a backend hiccup never takes the front door down.
  * @param {import('@hapi/hapi').Request} request
- * @returns {Promise<{attention: object[], teams: object[] | null, keys: {text: string, hasKeys: boolean} | null}>}
+ * @returns {Promise<{attention: object[], teams: object[] | null, keys:
+ *   {text: string, hasKeys: boolean} | null}>}
  */
 async function loadHomeView (request) {
   const client = apiClient(request)

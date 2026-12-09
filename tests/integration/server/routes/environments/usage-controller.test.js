@@ -2,10 +2,14 @@ import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
 import { config } from '../../../../../src/config/config.js'
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
-import { INFRADEV_URL, TEAM_PATH } from '../../../../fixtures/environments-helpers.js'
+import {
+  INFRADEV_URL,
+  TEAM_PATH
+} from '../../../../fixtures/environments-helpers.js'
 import {
   signInViaOidc,
   cookieHeader
@@ -172,44 +176,51 @@ describe('the usage page', () => {
     ).toHaveLength(0)
   })
 
-  test('says "Not available" for a cost with no price, never 0, and names the model', async () => {
-    backend({
-      [`GET ${USAGE_PATH}?days=30`]: usage({
-        totals: { ...usage().totals, estimatedCost: null },
-        byModel: [{ ...usage().byModel[0], estimatedCost: null }],
-        unpricedModels: ['gpt-4o']
+  test(
+    'says "Not available" for a cost with no price, never 0, and names ' +
+      'the model',
+    async () => {
+      backend({
+        [`GET ${USAGE_PATH}?days=30`]: usage({
+          totals: { ...usage().totals, estimatedCost: null },
+          byModel: [{ ...usage().byModel[0], estimatedCost: null }],
+          unpricedModels: ['gpt-4o']
+        })
       })
-    })
 
-    const $ = load((await get()).result)
+      const $ = load((await get()).result)
 
-    expect(text($, '[data-testid="usage-cards"]')).toContain('Not available')
-    expect(text($, '[data-testid="usage-unpriced"]')).toContain('gpt-4o')
-    expect(text($, '[data-testid="usage-unpriced"]')).toContain(
-      'the total estimated cost is not available'
-    )
-  })
+      expect(text($, '[data-testid="usage-cards"]')).toContain('Not available')
+      expect(text($, '[data-testid="usage-unpriced"]')).toContain('gpt-4o')
+      expect(text($, '[data-testid="usage-unpriced"]')).toContain(
+        'the total estimated cost is not available'
+      )
+    }
+  )
 
-  test('says there were no requests, and shows no tables, for a quiet team', async () => {
-    backend({
-      [`GET ${USAGE_PATH}?days=30`]: usage({
-        totals: {
-          requests: 0,
-          promptTokens: 0,
-          completionTokens: 0,
-          totalTokens: 0,
-          estimatedCost: 0
-        },
-        byModel: [],
-        byDay: []
+  test(
+    'says there were no requests, and ' + 'shows no tables, for a quiet team',
+    async () => {
+      backend({
+        [`GET ${USAGE_PATH}?days=30`]: usage({
+          totals: {
+            requests: 0,
+            promptTokens: 0,
+            completionTokens: 0,
+            totalTokens: 0,
+            estimatedCost: 0
+          },
+          byModel: [],
+          byDay: []
+        })
       })
-    })
 
-    const $ = load((await get()).result)
+      const $ = load((await get()).result)
 
-    expect(text($, '[data-testid="usage-empty"]')).toContain('no requests')
-    expect($('[data-testid="usage-by-model"]')).toHaveLength(0)
-  })
+      expect(text($, '[data-testid="usage-empty"]')).toContain('no requests')
+      expect($('[data-testid="usage-by-model"]')).toHaveLength(0)
+    }
+  )
 
   test.each([
     ['?days=7', 7],
@@ -257,124 +268,163 @@ describe('the usage page', () => {
     ])
   })
 
-  test('puts By model and By day in collapsible cards, open to start with', async () => {
-    backend()
+  test(
+    'puts By model and By day in ' + 'collapsible cards, open to start with',
+    async () => {
+      backend()
 
-    const $ = load((await get()).result)
+      const $ = load((await get()).result)
 
-    for (const testId of ['section-usage-by-model', 'section-usage-by-day']) {
-      const card = $(`[data-testid="${testId}"]`)
+      for (const testId of ['section-usage-by-model', 'section-usage-by-day']) {
+        const card = $(`[data-testid="${testId}"]`)
 
-      expect(card.hasClass('govuk-summary-card')).toBe(true)
-      expect(card.find('details[open] > summary')).toHaveLength(1)
+        expect(card.hasClass('govuk-summary-card')).toBe(true)
+        expect(card.find('details[open] > summary')).toHaveLength(1)
+      }
     }
-  })
+  )
 
-  test('offers the period as a titled drop-down, with the one shown selected', async () => {
-    backend()
+  test(
+    'offers the period as a titled drop-down, with the one shown ' + 'selected',
+    async () => {
+      backend()
 
-    const $ = load((await get()).result)
-    const form = $('[data-testid="filter-bar"]')
+      const $ = load((await get()).result)
+      const form = $('[data-testid="filter-bar"]')
 
-    expect(form.attr('action')).toBe(USAGE_URL)
-    expect(form.find('label[for="days"]').text().trim()).toBe('Period')
-    expect(
-      form
-        .find('option')
-        .map((_, option) => $(option).text())
-        .get()
-    ).toEqual(['Last 7 days', 'Last 30 days', 'Last 90 days'])
-    expect(form.find('option[selected]').text()).toBe('Last 30 days')
-  })
-
-  test('gives a table beside every bar, and hides the bar from a screen reader', async () => {
-    backend()
-
-    const $ = load((await get()).result)
-
-    expect($('[data-testid="usage-by-day"] meter').attr('aria-hidden')).toBe(
-      'true'
-    )
-    expect($('[data-testid="usage-by-day"] td').first().text().trim()).toBe('4')
-  })
-
-  test('keeps each table in a labelled, focusable region that scrolls on its own', async () => {
-    backend()
-
-    const $ = load((await get()).result)
-
-    for (const testId of ['usage-by-model', 'usage-by-day']) {
-      const region = $(`[data-testid="${testId}"]`).closest('.app-table-scroll')
-
-      expect(region).toHaveLength(1)
-      expect(region.attr('role')).toBe('region')
-      expect(region.attr('tabindex')).toBe('0')
-      expect(region.attr('aria-label')).toBeTruthy()
+      expect(form.attr('action')).toBe(USAGE_URL)
+      expect(form.find('label[for="days"]').text().trim()).toBe('Period')
+      expect(
+        form
+          .find('option')
+          .map((_, option) => $(option).text())
+          .get()
+      ).toEqual(['Last 7 days', 'Last 30 days', 'Last 90 days'])
+      expect(form.find('option[selected]').text()).toBe('Last 30 days')
     }
-  })
+  )
 
-  test('is the same 404 for a team that is not the persons as for one that does not exist', async () => {
-    backend({
-      [`GET ${TEAM_PATH}`]: reply(404, { code: 'not-a-member' }),
-      [`GET ${USAGE_PATH}?days=30`]: reply(404, { code: 'not-a-member' })
-    })
+  test(
+    'gives a table beside every bar, and hides the bar from a screen ' +
+      'reader',
+    async () => {
+      backend()
 
-    const response = await get()
+      const $ = load((await get()).result)
 
-    expect(response.statusCode).toBe(statusCodes.notFound)
-    expect(load(response.result)('h1').text()).toContain('Team not found')
-  })
+      expect($('[data-testid="usage-by-day"] meter').attr('aria-hidden')).toBe(
+        'true'
+      )
+      expect($('[data-testid="usage-by-day"] td').first().text().trim()).toBe(
+        '4'
+      )
+    }
+  )
 
-  test('says usage is not available for an environment with no source', async () => {
-    backend({
-      [`GET ${USAGE_PATH}?days=30`]: reply(404, { code: 'usage-not-available' })
-    })
+  test(
+    'keeps each table in a labelled, focusable region that scrolls on ' +
+      'its own',
+    async () => {
+      backend()
 
-    const response = await get()
+      const $ = load((await get()).result)
 
-    expect(response.statusCode).toBe(statusCodes.notFound)
-    expect(load(response.result)('h1').text()).toContain(
-      'Usage is not available in Infradev yet'
-    )
-  })
+      for (const testId of ['usage-by-model', 'usage-by-day']) {
+        const region = $(`[data-testid="${testId}"]`).closest(
+          '.app-table-scroll'
+        )
 
-  test('says the environment is not found when the backend does not offer it', async () => {
-    backend({
-      [`GET ${USAGE_PATH}?days=30`]: reply(404, {
-        code: 'environment-not-available'
+        expect(region).toHaveLength(1)
+        expect(region.attr('role')).toBe('region')
+        expect(region.attr('tabindex')).toBe('0')
+        expect(region.attr('aria-label')).toBeTruthy()
+      }
+    }
+  )
+
+  test(
+    'is the same 404 for a team that is not the persons as for one ' +
+      'that does not exist',
+    async () => {
+      backend({
+        [`GET ${TEAM_PATH}`]: reply(404, { code: 'not-a-member' }),
+        [`GET ${USAGE_PATH}?days=30`]: reply(404, { code: 'not-a-member' })
       })
-    })
 
-    const response = await get()
+      const response = await get()
 
-    expect(response.statusCode).toBe(statusCodes.notFound)
-    expect(load(response.result)('h1').text()).toContain(
-      'Environment not found'
-    )
-  })
+      expect(response.statusCode).toBe(statusCodes.notFound)
+      expect(load(response.result)('h1').text()).toContain('Team not found')
+    }
+  )
 
-  test('says usage is not available just now when the backend fails, with a way to try again', async () => {
-    backend({
-      [`GET ${USAGE_PATH}?days=30`]: reply(502, {
-        code: 'upstream-unavailable'
+  test(
+    'says usage is not available for ' + 'an environment with no source',
+    async () => {
+      backend({
+        [`GET ${USAGE_PATH}?days=30`]: reply(404, {
+          code: 'usage-not-available'
+        })
       })
-    })
 
-    const response = await get()
-    const $ = load(response.result)
+      const response = await get()
 
-    expect(response.statusCode).toBe(statusCodes.serviceUnavailable)
-    expect($('h1').text()).toContain('not available just now')
-    expect($('a.govuk-button').attr('href')).toBe(`${USAGE_URL}?days=30`)
-  })
+      expect(response.statusCode).toBe(statusCodes.notFound)
+      expect(load(response.result)('h1').text()).toContain(
+        'Usage is not available in Infradev yet'
+      )
+    }
+  )
 
-  test('is not found for an environment this instance does not know', async () => {
-    backend()
+  test(
+    'says the environment is not found when the backend does not offer ' + 'it',
+    async () => {
+      backend({
+        [`GET ${USAGE_PATH}?days=30`]: reply(404, {
+          code: 'environment-not-available'
+        })
+      })
 
-    const response = await get('/environments/flood-risk-mapping/nowhere/usage')
+      const response = await get()
 
-    expect(response.statusCode).toBe(statusCodes.notFound)
-  })
+      expect(response.statusCode).toBe(statusCodes.notFound)
+      expect(load(response.result)('h1').text()).toContain(
+        'Environment not found'
+      )
+    }
+  )
+
+  test(
+    'says usage is not available just now when the backend fails, with ' +
+      'a way to try again',
+    async () => {
+      backend({
+        [`GET ${USAGE_PATH}?days=30`]: reply(502, {
+          code: 'upstream-unavailable'
+        })
+      })
+
+      const response = await get()
+      const $ = load(response.result)
+
+      expect(response.statusCode).toBe(statusCodes.serviceUnavailable)
+      expect($('h1').text()).toContain('not available just now')
+      expect($('a.govuk-button').attr('href')).toBe(`${USAGE_URL}?days=30`)
+    }
+  )
+
+  test(
+    'is not found for an environment ' + 'this instance does not know',
+    async () => {
+      backend()
+
+      const response = await get(
+        '/environments/flood-risk-mapping/nowhere/usage'
+      )
+
+      expect(response.statusCode).toBe(statusCodes.notFound)
+    }
+  )
 
   test('needs a signed-in person', async () => {
     const response = await server.inject({ method: 'GET', url: USAGE_URL })

@@ -1,6 +1,7 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { ApiError } from '../../common/helpers/api-client.js'
-import { environmentRegistryName } from '../../common/helpers/environment-names.js'
+import { environmentRegistryName } from
+  '../../common/helpers/environment-names.js'
 import { postTeamFederations, readTeamEnvironment } from './environments-api.js'
 import { HOSTS, refusalText } from './federation-answers.js'
 
@@ -28,10 +29,7 @@ function servicesIn (detail, statuses) {
  * @param {{teamSlug: string, source: string, target: string}} environments
  * @returns {Promise<string[]>}
  */
-async function loadFederableServices (
-  request,
-  { teamSlug, source, target }
-) {
+async function loadFederableServices (request, { teamSlug, source, target }) {
   try {
     const [from, to] = await Promise.all([
       readTeamEnvironment(request, teamSlug, source),
@@ -111,7 +109,11 @@ function joinServices (services) {
 
 function refusalSentence ({ service, code }, environmentName) {
   if (code === 'environment-not-set-up') {
-    return `${service} cannot be added until ${environmentName} is set up. Federate it from the ${environmentName} page once your models are ready.`
+    return (
+      `${service} cannot be added until ${environmentName} is set up. ` +
+      `Federate it from the ${environmentName} page once your models ` +
+      'are ready.'
+    )
   }
 
   const reason = refusalText(code, { name: service, environmentName })
@@ -123,14 +125,20 @@ function unknownSentence (unknown, environmentName) {
   const services = unknown.map(({ service }) => service)
   const verb = services.length > 1 ? 'were' : 'was'
 
-  return `We could not confirm whether ${joinServices(services)} ${verb} added to ${environmentName}: they may already be queued. Check Changes in progress, or select Request access again on the Check your answers page to ask again: repeating the request is safe.`
+  return (
+    `We could not confirm whether ${joinServices(services)} ${verb} ` +
+    `added to ${environmentName}: they may already be queued. Check ` +
+    'Changes in progress, or select Request access again on the Check ' +
+    'your answers page to ask again: repeating the request is safe.'
+  )
 }
 
 /**
  * The banner for the services a team confirmed with its request: that they
  * will be federated, why one could not be added yet, or that the outcome of
  * one is not known (which is not a refusal).
- * @param {Array<{service: string, queued?: boolean, unknown?: boolean, code?: string}>} outcomes
+ * @param {Array<{service: string, queued?: boolean, unknown?: boolean, code?:
+ *   string}>} outcomes
  * @param {string} environment - The environment code.
  * @returns {{type: string, heading: string, message: string} | null}
  */
@@ -149,9 +157,12 @@ function followUpNotification (outcomes, environment) {
   if (refused.length === 0 && unknown.length === 0) {
     return {
       type: 'success',
-      heading: `${joinServices(queued.map(({ service }) => service))} will be federated in ${name}`,
+      heading:
+        `${joinServices(queued.map(({ service }) => service))} will be ` +
+        `federated in ${name}`,
       message:
-        'This follows your models being set up. You can follow it under Changes in progress.'
+        'This follows your models being set up. You can follow it ' +
+        'under Changes in progress.'
     }
   }
 
@@ -173,8 +184,10 @@ function followUpNotification (outcomes, environment) {
  * answers and the keys of the requests: asking again with the same keys is
  * replayed by the backend, never made twice.
  * @param {import('@hapi/hapi').Request} request
- * @param {{teamSlug: string, environment: string, services: Array<{service: string, key: string}>}} params
- * @returns {Promise<{notification: ReturnType<typeof followUpNotification>, unresolved: boolean}>}
+ * @param {{teamSlug: string, environment: string, services: Array<{service:
+ *   string, key: string}>}} params
+ * @returns {Promise<{notification: ReturnType<typeof followUpNotification>,
+ *   unresolved: boolean}>}
  */
 async function federateAfterRequest (
   request,

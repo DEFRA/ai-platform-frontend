@@ -1,5 +1,6 @@
 // Progressive enhancement for the session limits (design E #portal): a session
-// ends after 30 minutes without a request or 8 hours after sign-in, and a person
+// ends after 30 minutes without a request or 8 hours after sign-in, and a
+// person
 // is warned shortly before (WCAG 2.2 SC 2.2.1 Timing Adjustable). The server
 // renders a closed <dialog data-module="app-session-timeout"> on every
 // signed-in page, with how long is left on each limit. Without script it stays

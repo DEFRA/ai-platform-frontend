@@ -1,6 +1,7 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient, ApiError } from '../../common/helpers/api-client.js'
-import { DEPLOYMENT_REMOVED_STATUS } from '../../common/helpers/deployment-status.js'
+import { DEPLOYMENT_REMOVED_STATUS } from
+  '../../common/helpers/deployment-status.js'
 import {
   environmentName,
   environmentPageUrl,
@@ -22,7 +23,10 @@ function removeModelErrorMessage (error) {
   }
 
   if (error.code === 'team-file-busy') {
-    return 'Another change to this team is in progress. Try again in a few minutes.'
+    return (
+      'Another change to this team is in progress. Try again in a few ' +
+      'minutes.'
+    )
   }
 
   if (error.code === 'admin-required') {
@@ -38,7 +42,8 @@ function modelNotFound (h, teamRef) {
       pageTitle: 'Model not found',
       heading: 'Model not found',
       message:
-        'This model is not one of this team’s, or you are not an admin of the team.',
+        'This model is not one of this team’s, or you are not an ' +
+        'admin of the team.',
       actionHref: teamEnvironmentsUrl(teamRef),
       actionText: 'Back to all environments'
     })
@@ -69,7 +74,8 @@ function isRemovable (deployment) {
 async function findDeployment (request, slug, deploymentId) {
   try {
     const { deployment } = await apiClient(request).get(
-      `/v1/teams/${encodeURIComponent(slug)}/deployments/${encodeURIComponent(deploymentId)}`
+      `/v1/teams/${encodeURIComponent(slug)}/deployments/` +
+        `${encodeURIComponent(deploymentId)}`
     )
 
     return deployment
@@ -96,7 +102,8 @@ function removalNotification (deployment, { name, environment }) {
     type: 'success',
     heading: `${name} is being removed from ${environment}`,
     message:
-      'Apps using it through your team’s address will stop working once it has gone. This takes a few minutes.'
+      'Apps using it through your team’s address will stop working ' +
+      'once it has gone. This takes a few minutes.'
   }
 }
 
@@ -131,7 +138,9 @@ const removeModelController = {
         environment: deployment.environment,
         back: {
           href: environmentPageUrl(loaded.team.slug, deployment.environment),
-          text: `Back to the ${environmentRegistryName(deployment.environment)} page`
+          text:
+            'Back to the ' +
+            `${environmentRegistryName(deployment.environment)} page`
         }
       })
 
@@ -148,7 +157,10 @@ const removeModelController = {
         team: loaded.team,
         backUrl: environmentPageUrl(loaded.team.slug, deployment.environment),
         modelName: name,
-        warning: `Anything using ${name} through your team’s address will stop working as soon as it has been removed. Your team’s other models and its client secret are not affected.`
+        warning:
+          `Anything using ${name} through your team’s address will ` +
+          'stop working as soon as it has been removed. Your team’s ' +
+          'other models and its client secret are not affected.'
       })
     }
   },
@@ -166,7 +178,8 @@ const removeModelController = {
 
       try {
         const { deployment } = await apiClient(request).del(
-          `/v1/teams/${encodeURIComponent(slug)}/deployments/${encodeURIComponent(deploymentId)}`
+          `/v1/teams/${encodeURIComponent(slug)}/deployments/` +
+            `${encodeURIComponent(deploymentId)}`
         )
 
         setAccountNotification(

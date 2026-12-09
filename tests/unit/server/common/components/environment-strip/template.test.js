@@ -25,41 +25,52 @@ const items = [
 ]
 
 describe('Environment strip component', () => {
-  test('renders a labelled navigation with a list item for each environment, in order', () => {
-    const $strip = renderComponent('environment-strip', { items })
+  test(
+    'renders a labelled navigation with a list item for each ' +
+      'environment, in order',
+    () => {
+      const $strip = renderComponent('environment-strip', { items })
 
-    expect($strip('nav').attr('aria-label')).toBe('Environments')
-    expect($strip('li')).toHaveLength(3)
-    expect(
-      $strip('.app-environment-strip__name')
-        .map((_, name) => $strip(name).text())
-        .get()
-    ).toEqual(['Infradev', 'QA', 'PROD'])
-  })
+      expect($strip('nav').attr('aria-label')).toBe('Environments')
+      expect($strip('li')).toHaveLength(3)
+      expect(
+        $strip('.app-environment-strip__name')
+          .map((_, name) => $strip(name).text())
+          .get()
+      ).toEqual(['Infradev', 'QA', 'PROD'])
+    }
+  )
 
-  test('marks only the current environment with aria-current and its look', () => {
-    const $strip = renderComponent('environment-strip', { items })
+  test(
+    'marks only the current environment ' + 'with aria-current and its look',
+    () => {
+      const $strip = renderComponent('environment-strip', { items })
 
-    expect($strip('[aria-current="page"]')).toHaveLength(1)
-    expect($strip('[aria-current="page"]').attr('href')).toBe(
-      '/environments/flood/infradev'
-    )
-    expect(
-      $strip('li').first().hasClass('app-environment-strip__item--current')
-    ).toBe(true)
-  })
+      expect($strip('[aria-current="page"]')).toHaveLength(1)
+      expect($strip('[aria-current="page"]').attr('href')).toBe(
+        '/environments/flood/infradev'
+      )
+      expect(
+        $strip('li').first().hasClass('app-environment-strip__item--current')
+      ).toBe(true)
+    }
+  )
 
-  test('links an available environment and gives one that is not available yet no link, saying so', () => {
-    const $strip = renderComponent('environment-strip', { items })
-    const $unavailable = $strip('li').eq(1)
+  test(
+    'links an available environment and gives one that is not ' +
+      'available yet no link, saying so',
+    () => {
+      const $strip = renderComponent('environment-strip', { items })
+      const $unavailable = $strip('li').eq(1)
 
-    expect($strip('a')).toHaveLength(2)
-    expect($unavailable.find('a')).toHaveLength(0)
-    expect(
-      $unavailable.hasClass('app-environment-strip__item--unavailable')
-    ).toBe(true)
-    expect($unavailable.text()).toContain('Not available yet')
-  })
+      expect($strip('a')).toHaveLength(2)
+      expect($unavailable.find('a')).toHaveLength(0)
+      expect(
+        $unavailable.hasClass('app-environment-strip__item--unavailable')
+      ).toBe(true)
+      expect($unavailable.text()).toContain('Not available yet')
+    }
+  )
 
   test('shows the portal name under the registry name', () => {
     const $strip = renderComponent('environment-strip', { items })

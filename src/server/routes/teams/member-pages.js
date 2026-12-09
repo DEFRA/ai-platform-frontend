@@ -28,7 +28,9 @@ function memberNotFoundView (h, team, backUrl = membersUrl(team)) {
     .view('error/index', {
       pageTitle: 'Member not found',
       heading: 'Member not found',
-      message: `This person is not a member of ${team.name}, or has already been removed.`,
+      message:
+        `This person is not a member of ${team.name}, or has already ` +
+        'been removed.',
       actionHref: backUrl,
       actionText: 'Back to the members'
     })
@@ -78,7 +80,8 @@ function noErrors () {
  * @param {string} page.backUrl - Where Back goes.
  * @param {string} page.cancelUrl - Where Cancel goes.
  * @param {string} page.warningText - What removing them leaves undone.
- * @param {{text: string, href: string}} [page.warningLink] - A link under the warning.
+ * @param {{text: string, href: string}} [page.warningLink] - A link under the
+ *   warning.
  * @param {{errorSummary: object[] | null, fieldErrors: object}} [page.errors]
  * @returns {import('@hapi/hapi').ResponseObject}
  */
@@ -114,7 +117,8 @@ function removeMemberView (
 function lastAdminMessage (member, change) {
   return member.isYou
     ? `You are the only admin. Add another admin before you ${change.you}.`
-    : `A team must keep at least one admin. Add another admin before you ${change.other(member.displayName)}.`
+    : 'A team must keep at least one admin. Add another admin before ' +
+        `you ${change.other(member.displayName)}.`
 }
 
 const REMOVE_CHANGE = {
@@ -133,14 +137,21 @@ function joiErrors (error) {
  * Where the add-member pages run, so a team's own pages and a Platform
  * Admin's share one controller.
  * @typedef {object} MemberScope
- * @property {(request: object, h: object, action: string) => Promise<{page: object} | {loaded: {team: object}}>} load
+ * @property {(request: object, h: object, action: string) => Promise<{page:
+ *   object} | {loaded: {team: object}}>} load
  *   The team for the page, or the page to show instead (a refusal).
- * @property {(team: object) => string} ref - What names the team to the backend and to the add keys.
- * @property {(teamRef: string) => string} pathOf - The team's address on the backend.
- * @property {(team: object) => string} listUrl - The members, where Back and a done add go.
- * @property {(team: object) => string} searchUrl - Where the page's script searches the directory.
- * @property {(request: object, h: object, team: object, error: unknown, action: string) => object} refusalView
- *   The page for a refusal the person cannot fix on the page, or it throws the error.
+ * @property {(team: object) => string} ref - What names the team to the
+ *   backend and to the add keys.
+ * @property {(teamRef: string) => string} pathOf - The team's address on the
+ *   backend.
+ * @property {(team: object) => string} listUrl - The members, where Back and
+ *   a done add go.
+ * @property {(team: object) => string} searchUrl - Where the page's script
+ *   searches the directory.
+ * @property {(request: object, h: object, team: object, error: unknown,
+ *   action: string) => object} refusalView
+ * The page for a refusal the person cannot fix on the page, or it throws the
+ * error.
  */
 
 /** A team's own pages, for its admins. @type {MemberScope} */

@@ -63,7 +63,8 @@ describe('federation answers', () => {
       'flood api'
     ])('refuses %s as a name CDP would not accept', (service) => {
       expect(messageOf(serviceSchema, { service })).toBe(
-        'The CDP service name must use only lower-case letters, numbers and single hyphens'
+        'The CDP service name must use only lower-case letters, ' +
+          'numbers and single hyphens'
       )
     })
 
@@ -81,14 +82,21 @@ describe('federation answers', () => {
       ).toBeUndefined()
     })
 
-    test('asks for one when there is none, and refuses one that is not a GUID', () => {
-      expect(messageOf(principalIdSchema, { principalId: '' })).toBe(
-        'Enter the managed identity’s principal ID'
-      )
-      expect(messageOf(principalIdSchema, { principalId: 'not-a-guid' })).toBe(
-        'The principal ID must be a GUID, like 00000000-0000-0000-0000-000000000000'
-      )
-    })
+    test(
+      'asks for one when there is none, and refuses one that is not a ' +
+        'GUID',
+      () => {
+        expect(messageOf(principalIdSchema, { principalId: '' })).toBe(
+          'Enter the managed identity’s principal ID'
+        )
+        expect(
+          messageOf(principalIdSchema, { principalId: 'not-a-guid' })
+        ).toBe(
+          'The principal ID must be a GUID, like ' +
+            '00000000-0000-0000-0000-000000000000'
+        )
+      }
+    )
   })
 
   describe('the Azure application name', () => {
@@ -109,7 +117,9 @@ describe('federation answers', () => {
       'refuses %s',
       (name) => {
         expect(messageOf(nameSchema, { name })).toBe(
-          'The name must use only lower-case letters, numbers and hyphens, start with a letter or number, and be 63 characters or fewer'
+          'The name must use only lower-case letters, numbers and ' +
+            'hyphens, start with a letter or number, and be 63 ' +
+            'characters or fewer'
         )
       }
     )
@@ -134,14 +144,17 @@ describe('federation answers', () => {
       )
     })
 
-    test('refuses the same environment twice and names that are not codes', () => {
-      expect(
-        messageOf(environmentsSchema, { environments: ['qa', 'qa'] })
-      ).toBe('Select each environment only once')
-      expect(messageOf(environmentsSchema, { environments: ['Q A'] })).toBe(
-        'Select environments from the list'
-      )
-    })
+    test(
+      'refuses the same environment ' + 'twice and names that are not codes',
+      () => {
+        expect(
+          messageOf(environmentsSchema, { environments: ['qa', 'qa'] })
+        ).toBe('Select each environment only once')
+        expect(messageOf(environmentsSchema, { environments: ['Q A'] })).toBe(
+          'Select environments from the list'
+        )
+      }
+    )
   })
 
   describe('the confirmation', () => {
@@ -186,7 +199,8 @@ describe('federation answers', () => {
     test.each([
       [
         'federation-exists',
-        'Infradev: your team already has a passwordless credential for flood-api there'
+        'Infradev: your team already has a passwordless credential ' +
+          'for flood-api there'
       ],
       [
         'federation-trusted-elsewhere',
@@ -204,7 +218,8 @@ describe('federation answers', () => {
       ],
       [
         'credentials-disabled',
-        'Infradev: credentials are disabled, so you cannot create a passwordless credential there'
+        'Infradev: credentials are disabled, so you cannot create a ' +
+          'passwordless credential there'
       ]
     ])('says what %s means for an environment', (code, expected) => {
       expect(refusalText(code, context)).toBe(expected)

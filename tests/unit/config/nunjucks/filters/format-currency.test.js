@@ -1,4 +1,5 @@
-import { formatCurrency } from '../../../../../src/config/nunjucks/filters/format-currency.js'
+import { formatCurrency } from
+  '../../../../../src/config/nunjucks/filters/format-currency.js'
 
 describe('formatting a currency amount', () => {
   describe('with defaults', () => {

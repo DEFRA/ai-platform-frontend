@@ -18,7 +18,8 @@ import {
   limitsExt,
   validateWithLimits
 } from '../../common/helpers/limits-validation.js'
-import { isPlaceholderCredential } from '../../common/helpers/placeholder-credential.js'
+import { isPlaceholderCredential } from
+  '../../common/helpers/placeholder-credential.js'
 import {
   setAccountNotification,
   setIssuedCredential,
@@ -56,7 +57,8 @@ function clientSecretNotFound (h, slug) {
       pageTitle: 'Client secret not found',
       heading: 'Client secret not found',
       message:
-        'This client secret is not one of this team’s, or you are not an admin of the team.',
+        'This client secret is not one of this team’s, or you are ' +
+        'not an admin of the team.',
       actionHref: teamEnvironmentsUrl(slug),
       actionText: 'Back to all environments'
     })
@@ -64,7 +66,10 @@ function clientSecretNotFound (h, slug) {
 }
 
 function secretUrl (slug, credentialId, step) {
-  return `${teamUrl({ slug })}/client-secrets/${encodeURIComponent(credentialId)}/${step}`
+  return (
+    `${teamUrl({ slug })}/client-secrets/` +
+    `${encodeURIComponent(credentialId)}/${step}`
+  )
 }
 
 // The team and its client secret, when the secret is the team's and the
@@ -186,7 +191,9 @@ async function revealView (request, h, { error, values } = {}) {
     return locked
   }
 
-  const heading = `View the ${credentialEnvironmentName(page.credential)} ${SECRET_NAME} for ${page.team.name}`
+  const heading =
+    `View the ${credentialEnvironmentName(page.credential)} ` +
+    `${SECRET_NAME} for ${page.team.name}`
 
   return h.view('manage/reveal', {
     pageTitle: `${error ? 'Error: ' : ''}${heading}`,
@@ -208,14 +215,19 @@ async function revokeView (request, h, error) {
 
   const models = await coveredModelNames(request, page.credential)
   const environment = credentialEnvironmentName(page.credential)
-  const heading = `Are you sure you want to revoke the ${page.team.name} ${SECRET_NAME}?`
+  const heading =
+    `Are you sure you want to revoke the ${page.team.name} ` + `${SECRET_NAME}?`
 
   return h.view('manage/revoke', {
     pageTitle: `${error ? 'Error: ' : ''}Confirm revoke`,
     heading,
     backHref: backUrlFor(page.team.slug, page.credential),
-    warning: `Revoking the ${environment} ${SECRET_NAME} cannot be undone. Anything using it to reach ${models} stops working straight away.`,
-    legend: `Are you sure you want to revoke the ${environment} ${SECRET_NAME}?`,
+    warning:
+      `Revoking the ${environment} ${SECRET_NAME} cannot be undone. ` +
+      `Anything using it to reach ${models} stops working straight ` +
+      'away.',
+    legend:
+      `Are you sure you want to revoke the ${environment} ` + `${SECRET_NAME}?`,
     yesText: `Yes, revoke the ${SECRET_NAME}`,
     noText: `No, take me back to ${page.team.name}`,
     errorSummary: error ? buildErrorSummary(error) : null,
@@ -343,7 +355,9 @@ const clientSecretsController = {
 
         return h.view('teams/rotate', {
           pageTitle: 'Confirm rotate',
-          heading: `Are you sure you want to rotate the ${page.team.name} client secret?`,
+          heading:
+            `Are you sure you want to rotate the ${page.team.name} ` +
+            'client secret?',
           backUrl: backUrlFor(page.team.slug, page.credential),
           teamName: page.team.name,
           credential: page.credential,

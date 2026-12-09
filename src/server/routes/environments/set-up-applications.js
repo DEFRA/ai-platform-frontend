@@ -118,7 +118,10 @@ function applicationsView (
     heading,
     teamName: team.name,
     backLink: environmentSetUpUrl(team.slug, target.environment),
-    hintText: `These are the CDP services your team federated in ${source.name}. Each one is added to ${target.name} once your models are set up.`,
+    hintText:
+      'These are the CDP services your team federated in ' +
+      `${source.name}. Each one is added to ${target.name} once your ` +
+      'models are set up.',
     items: offered.map((service) => ({
       value: service,
       text: service,

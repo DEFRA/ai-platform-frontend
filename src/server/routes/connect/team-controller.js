@@ -476,7 +476,8 @@ const teamConnectController = {
 
           return h
             .redirect(
-              `/connect/team/request/${encodeURIComponent(teamSlug)}/${deployments[0]._id}`
+              `/connect/team/request/${encodeURIComponent(teamSlug)}/` +
+                `${deployments[0]._id}`
             )
             .code(statusCodes.seeOther)
         } catch (error) {
@@ -484,7 +485,8 @@ const teamConnectController = {
           if (error instanceof ApiError && !isTeamDisabledError(error)) {
             const existingRequestUrl =
               error.code === 'deployment-exists' && error.existingId
-                ? `/connect/team/request/${encodeURIComponent(teamSlug)}/${error.existingId}`
+                ? '/connect/team/request/' +
+                  `${encodeURIComponent(teamSlug)}/${error.existingId}`
                 : null
 
             return (

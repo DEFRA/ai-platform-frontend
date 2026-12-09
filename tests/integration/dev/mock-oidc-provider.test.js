@@ -1,14 +1,18 @@
 import { createHash, createPublicKey, randomBytes, verify } from 'node:crypto'
 import net from 'node:net'
 
-import { createMockProvider, settingsFromEnv } from '../../../dev/mock-oidc-provider.js'
+import {
+  createMockProvider,
+  settingsFromEnv
+} from '../../../dev/mock-oidc-provider.js'
 
 const API = '44444444-4444-4444-8444-444444444444'
 const TENANT = '22222222-2222-4222-8222-222222222222'
 const CLIENT = '33333333-3333-4333-8333-333333333333'
 const OID = '11111111-1111-4111-8111-111111111111'
 const REDIRECT = 'http://localhost:3000/auth/callback'
-const USER_SCOPE = `openid profile email offline_access api://${API}/Portal.Access`
+const USER_SCOPE =
+  'openid profile email offline_access ' + `api://${API}/Portal.Access`
 
 function freePort () {
   return new Promise((resolve) => {
@@ -132,31 +136,41 @@ describe('the mock OIDC provider', () => {
       access = decodeJwt(tokens.access_token)
     })
 
-    test('gets an access token that is a v2 JWT for the API, signed with the keys at /jwks', async () => {
-      expect(access.header.alg).toBe('RS256')
-      expect(access.payload).toMatchObject({
-        iss: issuer,
-        aud: API,
-        ver: '2.0',
-        tid: TENANT
-      })
-      await expect(signingKeyVerifies(tokens.access_token)).resolves.toBe(true)
-    })
+    test(
+      'gets an access token that is a v2 JWT for the API, signed with ' +
+        'the keys at /jwks',
+      async () => {
+        expect(access.header.alg).toBe('RS256')
+        expect(access.payload).toMatchObject({
+          iss: issuer,
+          aud: API,
+          ver: '2.0',
+          tid: TENANT
+        })
+        await expect(signingKeyVerifies(tokens.access_token)).resolves.toBe(
+          true
+        )
+      }
+    )
 
-    test('has the claims the backend checks for a delegated token: user type, Portal.Access, a member account', () => {
-      expect(access.payload).toMatchObject({
-        idtyp: 'user',
-        scp: 'Portal.Access',
-        acct: 0,
-        azp: CLIENT,
-        azpacr: '1',
-        oid: OID,
-        email: 'dev.user@defra.gov.uk',
-        name: 'Dev User'
-      })
-      expect(access.payload.uti).toEqual(expect.any(String))
-      expect(access.payload.nbf).toBeLessThanOrEqual(access.payload.iat)
-    })
+    test(
+      'has the claims the backend checks for a delegated token: user ' +
+        'type, Portal.Access, a member account',
+      () => {
+        expect(access.payload).toMatchObject({
+          idtyp: 'user',
+          scp: 'Portal.Access',
+          acct: 0,
+          azp: CLIENT,
+          azpacr: '1',
+          oid: OID,
+          email: 'dev.user@defra.gov.uk',
+          name: 'Dev User'
+        })
+        expect(access.payload.uti).toEqual(expect.any(String))
+        expect(access.payload.nbf).toBeLessThanOrEqual(access.payload.iat)
+      }
+    )
 
     test('lives for no more than the 2 hours the backend allows', () => {
       expect(access.payload.exp - access.payload.iat).toBeLessThanOrEqual(
@@ -164,35 +178,42 @@ describe('the mock OIDC provider', () => {
       )
     })
 
-    test('also gets an ID token for the frontend (not the API) and a refresh token', () => {
-      const id = decodeJwt(tokens.id_token)
+    test(
+      'also gets an ID token for the frontend (not the API) and a ' +
+        'refresh token',
+      () => {
+        const id = decodeJwt(tokens.id_token)
 
-      expect(id.payload.aud).toBe(CLIENT)
-      expect(id.payload.nonce).toBe('nonce-1')
-      expect(tokens.refresh_token).toEqual(expect.any(String))
-    })
+        expect(id.payload.aud).toBe(CLIENT)
+        expect(id.payload.nonce).toBe('nonce-1')
+        expect(tokens.refresh_token).toEqual(expect.any(String))
+      }
+    )
 
-    test('a refresh gives a new access token with the same claims', async () => {
-      const refreshed = await (
-        await fetch(`${issuer}/token`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({
-            ...clientSecretPost,
-            grant_type: 'refresh_token',
-            refresh_token: tokens.refresh_token,
-            scope: USER_SCOPE
+    test(
+      'a refresh gives a new access ' + 'token with the same claims',
+      async () => {
+        const refreshed = await (
+          await fetch(`${issuer}/token`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+              ...clientSecretPost,
+              grant_type: 'refresh_token',
+              refresh_token: tokens.refresh_token,
+              scope: USER_SCOPE
+            })
           })
-        })
-      ).json()
+        ).json()
 
-      expect(decodeJwt(refreshed.access_token).payload).toMatchObject({
-        idtyp: 'user',
-        scp: 'Portal.Access',
-        oid: OID,
-        aud: API
-      })
-    })
+        expect(decodeJwt(refreshed.access_token).payload).toMatchObject({
+          idtyp: 'user',
+          scp: 'Portal.Access',
+          oid: OID,
+          aud: API
+        })
+      }
+    )
   })
 
   describe('the frontend asking for its own token (client credentials)', () => {
@@ -214,21 +235,26 @@ describe('the mock OIDC provider', () => {
       access = decodeJwt(tokens.access_token)
     })
 
-    test('is an app-only v2 JWT for the API with no scp and no acct', async () => {
-      expect(access.payload).toMatchObject({
-        iss: issuer,
-        aud: API,
-        ver: '2.0',
-        tid: TENANT,
-        idtyp: 'app',
-        azp: CLIENT,
-        azpacr: '1'
-      })
-      expect(access.payload).not.toHaveProperty('scp')
-      expect(access.payload).not.toHaveProperty('acct')
-      expect(access.payload).not.toHaveProperty('email')
-      await expect(signingKeyVerifies(tokens.access_token)).resolves.toBe(true)
-    })
+    test(
+      'is an app-only v2 JWT for the ' + 'API with no scp and no acct',
+      async () => {
+        expect(access.payload).toMatchObject({
+          iss: issuer,
+          aud: API,
+          ver: '2.0',
+          tid: TENANT,
+          idtyp: 'app',
+          azp: CLIENT,
+          azpacr: '1'
+        })
+        expect(access.payload).not.toHaveProperty('scp')
+        expect(access.payload).not.toHaveProperty('acct')
+        expect(access.payload).not.toHaveProperty('email')
+        await expect(signingKeyVerifies(tokens.access_token)).resolves.toBe(
+          true
+        )
+      }
+    )
 
     test('gets no refresh or ID token', () => {
       expect(tokens).not.toHaveProperty('refresh_token')
@@ -254,13 +280,18 @@ describe('the mock OIDC provider', () => {
   // oidc-provider 9.12 accepts a client secret in the body or in a Basic
   // header whichever way the client is registered, so a wrong registration
   // would not fail here: a stricter provider (or a later version) would answer
-  // the frontend's secret in the body with invalid_client. Pin the registration.
-  test('registers the client for the secret in the body, the method the frontend uses', async () => {
-    const provider = createMockProvider(settingsFromEnv({}))
-    const registered = await provider.Client.find(CLIENT)
+  // the frontend's secret in the body with invalid_client. Pin the
+  // registration.
+  test(
+    'registers the client for the secret in the body, the method the ' +
+      'frontend uses',
+    async () => {
+      const provider = createMockProvider(settingsFromEnv({}))
+      const registered = await provider.Client.find(CLIENT)
 
-    expect(registered.clientAuthMethod).toBe('client_secret_post')
-  })
+      expect(registered.clientAuthMethod).toBe('client_secret_post')
+    }
+  )
 
   describe('the tenant in the access token', () => {
     const CUSTOM_TENANT = '55555555-5555-4555-8555-555555555555'
@@ -302,70 +333,81 @@ describe('the mock OIDC provider', () => {
       ).resolves.toBe(CUSTOM_TENANT)
     })
 
-    test('is MOCK_OIDC_TID when that is set too, as the explicit override', async () => {
-      const env = {
-        AZURE_TENANT_ID: CUSTOM_TENANT,
-        MOCK_OIDC_TID: OVERRIDE_TENANT
-      }
+    test(
+      'is MOCK_OIDC_TID when that is ' + 'set too, as the explicit override',
+      async () => {
+        const env = {
+          AZURE_TENANT_ID: CUSTOM_TENANT,
+          MOCK_OIDC_TID: OVERRIDE_TENANT
+        }
 
-      expect(settingsFromEnv(env).tenantId).toBe(OVERRIDE_TENANT)
-      await expect(appTokenTenant(env)).resolves.toBe(OVERRIDE_TENANT)
-    })
+        expect(settingsFromEnv(env).tenantId).toBe(OVERRIDE_TENANT)
+        await expect(appTokenTenant(env)).resolves.toBe(OVERRIDE_TENANT)
+      }
+    )
 
     test('is the default when neither is set', () => {
       expect(settingsFromEnv({}).tenantId).toBe(TENANT)
     })
   })
 
-  test('takes its settings from the environment, with GUID defaults the backend accepts', () => {
-    expect(settingsFromEnv({})).toMatchObject({
-      port: 3100,
-      tenantId: TENANT,
-      clientId: CLIENT,
-      apiClientId: API,
-      oid: OID,
-      accessTokenTtlSeconds: 3600
-    })
-    expect(
-      settingsFromEnv({
-        AZURE_API_CLIENT_ID: 'x',
-        MOCK_OIDC_PORT: '4000',
+  test(
+    'takes its settings from the environment, with GUID defaults the ' +
+      'backend accepts',
+    () => {
+      expect(settingsFromEnv({})).toMatchObject({
+        port: 3100,
+        tenantId: TENANT,
+        clientId: CLIENT,
+        apiClientId: API,
+        oid: OID,
+        accessTokenTtlSeconds: 3600
+      })
+      expect(
+        settingsFromEnv({
+          AZURE_API_CLIENT_ID: 'x',
+          MOCK_OIDC_PORT: '4000',
+          MOCK_OIDC_ACCESS_TOKEN_TTL_SECONDS: '150'
+        })
+      ).toMatchObject({
+        apiClientId: 'x',
+        port: 4000,
+        issuer: 'http://localhost:4000',
+        accessTokenTtlSeconds: 150
+      })
+    }
+  )
+
+  test(
+    'issues an access token that ' + 'lives as long as it is set to',
+    async () => {
+      const port = await freePort()
+      const settings = settingsFromEnv({
+        MOCK_OIDC_PORT: String(port),
         MOCK_OIDC_ACCESS_TOKEN_TTL_SECONDS: '150'
       })
-    ).toMatchObject({
-      apiClientId: 'x',
-      port: 4000,
-      issuer: 'http://localhost:4000',
-      accessTokenTtlSeconds: 150
-    })
-  })
-
-  test('issues an access token that lives as long as it is set to', async () => {
-    const port = await freePort()
-    const settings = settingsFromEnv({
-      MOCK_OIDC_PORT: String(port),
-      MOCK_OIDC_ACCESS_TOKEN_TTL_SECONDS: '150'
-    })
-    const short = await new Promise((resolve) => {
-      const listening = createMockProvider(settings).listen(port, () =>
-        resolve(listening)
-      )
-    })
-
-    const response = await fetch(`${settings.issuer}/token`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        ...clientSecretPost,
-        grant_type: 'client_credentials',
-        scope: `api://${API}/.default`
+      const short = await new Promise((resolve) => {
+        const listening = createMockProvider(settings).listen(port, () =>
+          resolve(listening)
+        )
       })
-    })
-    const { access_token: token, expires_in: expiresIn } = await response.json()
-    await new Promise((resolve) => short.close(resolve))
 
-    expect(expiresIn).toBe(150)
-    const { payload } = decodeJwt(token)
-    expect(payload.exp - payload.iat).toBe(150)
-  })
+      const response = await fetch(`${settings.issuer}/token`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          ...clientSecretPost,
+          grant_type: 'client_credentials',
+          scope: `api://${API}/.default`
+        })
+      })
+      const { access_token: token, expires_in: expiresIn } =
+        await response.json()
+      await new Promise((resolve) => short.close(resolve))
+
+      expect(expiresIn).toBe(150)
+      const { payload } = decodeJwt(token)
+      expect(payload.exp - payload.iat).toBe(150)
+    }
+  )
 })

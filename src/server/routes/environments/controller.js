@@ -17,10 +17,7 @@ import {
   statusFragmentUrl,
   wantsStatusFragment
 } from '../../common/helpers/status-fragment.js'
-import {
-  isDeployLocked,
-  lockContext
-} from '../../common/helpers/team-lock.js'
+import { isDeployLocked, lockContext } from '../../common/helpers/team-lock.js'
 import { loadTeamForView, isNotFound } from '../teams/team-view.js'
 import {
   buildCards,

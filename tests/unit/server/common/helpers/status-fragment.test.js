@@ -1,4 +1,7 @@
-import { statusFragmentUrl, wantsStatusFragment } from '../../../../../src/server/common/helpers/status-fragment.js'
+import {
+  statusFragmentUrl,
+  wantsStatusFragment
+} from '../../../../../src/server/common/helpers/status-fragment.js'
 
 describe('status-fragment', () => {
   describe('wantsStatusFragment', () => {

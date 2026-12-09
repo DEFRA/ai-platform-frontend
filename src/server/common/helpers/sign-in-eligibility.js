@@ -3,8 +3,12 @@ import { isEligible } from './eligibility-rule.js'
 
 // The issuer of an account's tenant as the `idp` claim gives it: the v1.0
 // STS address, or the v2.0 login address, with the tenant ID in it.
-const TENANT_ISSUER =
-  /^https:\/\/(?:sts\.windows\.net|login\.microsoftonline\.com)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i
+const GUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+const ISSUER_HOSTS = 'sts\\.windows\\.net|login\\.microsoftonline\\.com'
+const TENANT_ISSUER = new RegExp(
+  `^https://(?:${ISSUER_HOSTS})/(${GUID})(?:/|$)`,
+  'i'
+)
 
 /**
  * @returns {string[]} The email domains that may sign in, in lower case, from

@@ -9,7 +9,8 @@ import {
   REMOVE_CHANGE,
   removeMemberView
 } from '../teams/member-pages.js'
-import { createPeopleSearchController } from '../teams/people-search-controller.js'
+import { createPeopleSearchController } from
+  '../teams/people-search-controller.js'
 import { adminTeamPath } from '../teams/team-people.js'
 import {
   adminDeploymentUrl,
@@ -26,10 +27,15 @@ import {
 // Says what is true now (plan D13): the credentials stay as they are, and a
 // Platform Admin cannot rotate a team's secrets, so revoking the secret the
 // person had is the way to stop it making new tokens. A token already issued
-// works until it expires, up to 2 hours; Disable credentials stops calls at once (design
+// works until it expires, up to 2 hours; Disable credentials stops calls at
+// once (design
 // F, "When it bites"). The deployments are where to do either.
 const REMOVE_WARNING =
-  'Removing someone does not change the team’s credentials. If this person had a copy of a client secret, revoke that secret on the team’s deployment. That stops new tokens only: one already issued works until it expires, up to 2 hours, and Disable credentials stops calls now. A Platform Admin cannot rotate a secret.'
+  'Removing someone does not change the team’s credentials. If this ' +
+  'person had a copy of a client secret, revoke that secret on the ' +
+  'team’s deployment. That stops new tokens only: one already issued ' +
+  'works until it expires, up to 2 hours, and Disable credentials ' +
+  'stops calls now. A Platform Admin cannot rotate a secret.'
 
 // A link to where the team's credentials are managed: its deployment in the
 // first environment it is still in. A team in none has no credentials, so
@@ -67,8 +73,7 @@ const adminMemberScope = {
 }
 
 /** A Platform Admin adds a person to any team (screen 4 of figure F5). */
-const adminAddMemberController =
-  createAddMemberController(adminMemberScope)
+const adminAddMemberController = createAddMemberController(adminMemberScope)
 
 /** The search behind that page's combobox. */
 const adminPeopleSearchController = createPeopleSearchController({

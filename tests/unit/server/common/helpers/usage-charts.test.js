@@ -1,4 +1,9 @@
-import { donut, niceMax, progressBar, stackedBars } from '../../../../../src/server/common/helpers/usage-charts.js'
+import {
+  donut,
+  niceMax,
+  progressBar,
+  stackedBars
+} from '../../../../../src/server/common/helpers/usage-charts.js'
 
 const format = (value) => String(value)
 
@@ -72,34 +77,43 @@ describe('stacked bars', () => {
     expect(svg).toContain('&lt;b&gt;')
   })
 
-  test('draws nothing for a part of zero, and no NaN for an empty chart', () => {
-    const empty = stackedBars({
-      label: 'Empty',
-      categories: [{ label: 'a', parts: [{ series: 0, value: 0 }] }],
-      format
-    })
-    const none = stackedBars({ label: 'None', categories: [], format })
+  test(
+    'draws nothing for a part of zero, ' + 'and no NaN for an empty chart',
+    () => {
+      const empty = stackedBars({
+        label: 'Empty',
+        categories: [{ label: 'a', parts: [{ series: 0, value: 0 }] }],
+        format
+      })
+      const none = stackedBars({ label: 'None', categories: [], format })
 
-    expect(empty).not.toContain('<rect')
-    expect(empty).not.toContain('NaN')
-    expect(none).not.toContain('NaN')
-  })
+      expect(empty).not.toContain('<rect')
+      expect(empty).not.toContain('NaN')
+      expect(none).not.toContain('NaN')
+    }
+  )
 
-  test('labels a long axis every few bars, so the labels do not collide', () => {
-    const days = Array.from({ length: 30 }, (_, index) => ({
-      label: String(index + 1),
-      parts: [{ series: 0, value: index }]
-    }))
-    const svg = stackedBars({ label: 'Days', categories: days, format })
+  test(
+    'labels a long axis every few ' + 'bars, so the labels do not collide',
+    () => {
+      const days = Array.from({ length: 30 }, (_, index) => ({
+        label: String(index + 1),
+        parts: [{ series: 0, value: index }]
+      }))
+      const svg = stackedBars({ label: 'Days', categories: days, format })
 
-    expect(svg.match(/app-chart__label/g).length).toBeLessThan(30)
-  })
+      expect(svg.match(/app-chart__label/g).length).toBeLessThan(30)
+    }
+  )
 
-  test('uses no inline style, which the content security policy refuses', () => {
-    expect(stackedBars({ label: 'x', categories, format })).not.toContain(
-      'style='
-    )
-  })
+  test(
+    'uses no inline style, which the ' + 'content security policy refuses',
+    () => {
+      expect(stackedBars({ label: 'x', categories, format })).not.toContain(
+        'style='
+      )
+    }
+  )
 })
 
 describe('a progress bar', () => {

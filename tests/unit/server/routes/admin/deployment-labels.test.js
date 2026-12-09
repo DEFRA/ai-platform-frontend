@@ -22,24 +22,30 @@ describe('the status tag', () => {
     }
   )
 
-  test('reads a status the page does not know as unknown, never as progress', () => {
-    expect(statusTag('brand-new')).toEqual({
-      text: 'Status unknown',
-      classes: 'govuk-tag--grey'
-    })
-  })
+  test(
+    'reads a status the page does not know as unknown, never as ' + 'progress',
+    () => {
+      expect(statusTag('brand-new')).toEqual({
+        text: 'Status unknown',
+        classes: 'govuk-tag--grey'
+      })
+    }
+  )
 
-  test('is the same set of choices the filter offers, after "All statuses"', () => {
-    expect(STATUS_FILTERS.map(({ value }) => value)).toEqual([
-      '',
-      'ready',
-      'setting-up',
-      'waiting',
-      'removing',
-      'needs-attention'
-    ])
-    expect(STATUS_FILTERS[0].text).toBe('All statuses')
-  })
+  test(
+    'is the same set of choices the ' + 'filter offers, after "All statuses"',
+    () => {
+      expect(STATUS_FILTERS.map(({ value }) => value)).toEqual([
+        '',
+        'ready',
+        'setting-up',
+        'waiting',
+        'removing',
+        'needs-attention'
+      ])
+      expect(STATUS_FILTERS[0].text).toBe('All statuses')
+    }
+  )
 })
 
 describe('the credential tag', () => {

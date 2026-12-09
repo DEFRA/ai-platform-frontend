@@ -1,6 +1,7 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { ApiError, apiClient } from '../../common/helpers/api-client.js'
-import { statusFragmentUnavailable } from '../../common/helpers/status-fragment.js'
+import { statusFragmentUnavailable } from
+  '../../common/helpers/status-fragment.js'
 import {
   ADMIN_PLATFORM_URL,
   ADMIN_TEAMS_URL,
@@ -102,7 +103,10 @@ function readPlatform (request) {
   return apiClient(request).get(PLATFORM_API)
 }
 
-/** How many releases the deploy question lists at first, and each time Show more releases is pressed. */
+/**
+ * How many releases the deploy question lists at first, and each time Show
+ * more releases is pressed.
+ */
 const RELEASES_STEP = 6
 
 /**
@@ -118,7 +122,8 @@ function readReleases (request, environment, limit = RELEASES_STEP) {
   const more = limit === RELEASES_STEP ? '' : `&limit=${limit}`
 
   return apiClient(request).get(
-    `${PLATFORM_API}/releases?environment=${encodeURIComponent(environment)}${more}`
+    `${PLATFORM_API}/releases?environment=` +
+      `${encodeURIComponent(environment)}${more}`
   )
 }
 
@@ -133,7 +138,8 @@ function readReleases (request, environment, limit = RELEASES_STEP) {
  * @param {string} environment - The environment code.
  * @param {object} [options]
  * @param {number} [options.limit] - A multiple of 6.
- * @param {string} [options.include] - A settings release tag the list must hold.
+ * @param {string} [options.include] - A settings release tag the list must
+ *   hold.
  * @returns {Promise<object>}
  */
 function readSettings (
@@ -154,7 +160,8 @@ function readSettings (
   const search = query.size ? `?${query}` : ''
 
   return apiClient(request).get(
-    `${PLATFORM_API}/environments/${encodeURIComponent(environment)}/settings${search}`
+    `${PLATFORM_API}/environments/${encodeURIComponent(environment)}/` +
+      `settings${search}`
   )
 }
 
@@ -164,13 +171,15 @@ function readSettings (
  * request.
  * @param {import('@hapi/hapi').Request} request
  * @param {string} environment - The environment code.
- * @param {{release: string, settings: string, reason?: string}} body - `settings` is a settings release tag.
+ * @param {{release: string, settings: string, reason?: string}} body -
+ *   `settings` is a settings release tag.
  * @param {string} idempotencyKey
  * @returns {Promise<{operation: {id: string}}>}
  */
 function postDeployment (request, environment, body, idempotencyKey) {
   return apiClient(request).post(
-    `${PLATFORM_API}/environments/${encodeURIComponent(environment)}/deployments`,
+    `${PLATFORM_API}/environments/${encodeURIComponent(environment)}/` +
+      'deployments',
     body,
     { idempotencyKey }
   )

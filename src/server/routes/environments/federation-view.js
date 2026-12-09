@@ -1,11 +1,9 @@
 // What an environment's page shows of the team's applications and of how they
 // connect, built from the backend's environment read: each application with
 // its state and what an admin can do about it, and the connection details with
-// the calls an application makes. Nothing here reads the backend or the request.
-import {
-  applicationUrl,
-  federateUrl
-} from './federation-urls.js'
+// the calls an application makes. Nothing here reads the backend or the
+// request.
+import { applicationUrl, federateUrl } from './federation-urls.js'
 
 const READY = 'ready'
 const FAILED = 'failed'
@@ -110,7 +108,8 @@ function applicationRow (application, context) {
 /**
  * Whether an environment can take another application: it is set up and holds
  * fewer than its limit.
- * @param {{setUp?: boolean, applications?: {used: number, limit: number}} | undefined} summary
+ * @param {{setUp?: boolean, applications?: {used: number, limit: number}} |
+ *   undefined} summary
  * @returns {boolean}
  */
 function environmentHasRoom (summary) {
@@ -130,7 +129,8 @@ function environmentHasRoom (summary) {
  * @param {string} params.registryName
  * @param {object} params.detail - The backend's environment read.
  * @param {boolean} params.isAdmin
- * @param {boolean} [params.locked] - The environment is disabled: nothing can be created, changed or removed.
+ * @param {boolean} [params.locked] - The environment is disabled: nothing can
+ *   be created, changed or removed.
  * @returns {object | null}
  */
 function buildApplications ({
@@ -157,7 +157,9 @@ function buildApplications ({
     countText: `${used} of ${limit} used`,
     full,
     fullMessage: full
-      ? `${registryName} holds ${limit} applications, the most one environment can. Remove one to create another passwordless credential here.`
+      ? `${registryName} holds ${limit} applications, the most one ` +
+        'environment can. Remove one to create another passwordless ' +
+        'credential here.'
       : null,
     federateUrl:
       full || federateBlocked
@@ -203,7 +205,8 @@ function tokenRequest (connection) {
     'grant_type=client_credentials',
     `&client_id=${connection.clientId}`,
     `&scope=${connection.scope}`,
-    '&client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
+    '&client_assertion_type=' +
+      'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
     '&client_assertion=<token from your CDP service>'
   ].join('\n')
 }
@@ -254,7 +257,8 @@ const ROWS = [
  * backend has none for the environment.
  * @param {object} params
  * @param {object} params.detail - The backend's environment read.
- * @param {Record<string, {apiProfile?: string}>} params.catalogue - The catalogue's models by slug.
+ * @param {Record<string, {apiProfile?: string}>} params.catalogue - The
+ *   catalogue's models by slug.
  * @returns {object | null}
  */
 function buildConnection ({ detail, catalogue }) {

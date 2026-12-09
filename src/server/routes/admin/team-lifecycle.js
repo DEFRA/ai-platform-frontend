@@ -36,7 +36,9 @@ const DISABLED = 'disabled'
 // Disable team writes the team record only, so nothing at the gateway or in an
 // environment changes (design F).
 const KEEPS_WORKING =
-  'Its models, credentials and environments keep working: the team can still deploy models and create credentials. To stop an environment, disable its credentials on the Team deployments tab.'
+  'Its models, credentials and environments keep working: the team ' +
+  'can still deploy models and create credentials. To stop an ' +
+  'environment, disable its credentials on the Team deployments tab.'
 
 function disableUrl (team) {
   return `${adminTeamUrl(team)}/disable`
@@ -57,14 +59,17 @@ function reasonPageView (h, team, form) {
 
   return h
     .view('admin/credential-reason', {
-      pageTitle: `${error ? 'Error: ' : ''}${DISABLE_TEAM} - ${team.name} - Admin`,
+      pageTitle:
+        `${error ? 'Error: ' : ''}${DISABLE_TEAM} - ${team.name} - ` + 'Admin',
       heading: DISABLE_TEAM,
       caption: team.name,
       breadcrumbs: breadcrumbsOf(team),
       tabs: adminTabs('teams'),
       deploymentUrl: adminTeamUrl(team),
       backUrl: adminTeamUrl(team),
-      effect: `People in ${team.name} can view it but not change its details or its members. The team is not told why.`,
+      effect:
+        `People in ${team.name} can view it but not change its details ` +
+        'or its members. The team is not told why.',
       note: KEEPS_WORKING,
       buttonText: DISABLE_TEAM,
       buttonClasses: 'govuk-button--secondary',
@@ -178,7 +183,9 @@ async function disablePost (request, h) {
 
   setAccountNotification(request, {
     type: 'success',
-    message: `${team.name} is disabled. Its people can view it but not change its details or members.`
+    message:
+      `${team.name} is disabled. Its people can view it but not change ` +
+      'its details or members.'
   })
 
   return toTeam(h, team)

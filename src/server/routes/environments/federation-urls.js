@@ -49,7 +49,10 @@ function federateProgressUrl (teamSlug, id) {
  * @returns {string}
  */
 function applicationUrl (teamSlug, environment, federationId, action) {
-  return `${environmentPageUrl(teamSlug, environment)}/applications/${encodeURIComponent(federationId)}/${action}`
+  return (
+    `${environmentPageUrl(teamSlug, environment)}/applications/` +
+    `${encodeURIComponent(federationId)}/${action}`
+  )
 }
 
 export {

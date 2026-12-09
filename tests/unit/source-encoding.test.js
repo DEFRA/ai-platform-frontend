@@ -22,22 +22,26 @@ function sourceFiles (folder) {
 }
 
 describe('source file encoding', () => {
-  test('no source file has text that was saved with the wrong encoding (mojibake)', () => {
-    const damaged = FOLDERS.flatMap((folder) =>
-      sourceFiles(path.join(root, folder))
-    )
-      .filter((file) => {
-        // This file names the sequences it looks for.
-        if (file === fileURLToPath(import.meta.url)) {
-          return false
-        }
+  test(
+    'no source file has text that was saved with the wrong encoding ' +
+      '(mojibake)',
+    () => {
+      const damaged = FOLDERS.flatMap((folder) =>
+        sourceFiles(path.join(root, folder))
+      )
+        .filter((file) => {
+          // This file names the sequences it looks for.
+          if (file === fileURLToPath(import.meta.url)) {
+            return false
+          }
 
-        const text = readFileSync(file, 'utf8')
+          const text = readFileSync(file, 'utf8')
 
-        return MOJIBAKE.some((sequence) => text.includes(sequence))
-      })
-      .map((file) => path.relative(root, file))
+          return MOJIBAKE.some((sequence) => text.includes(sequence))
+        })
+        .map((file) => path.relative(root, file))
 
-    expect(damaged).toEqual([])
-  })
+      expect(damaged).toEqual([])
+    }
+  )
 })

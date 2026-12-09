@@ -1,6 +1,7 @@
 import createFetchMock from 'vitest-fetch-mock'
 
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
 import { getLimits } from '../../../../../src/server/common/helpers/limits.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
@@ -100,25 +101,29 @@ describe('the people search route', () => {
     )
   }
 
-  test('answers with the matches the backend found, as the signed-in admin, and never caches them', async () => {
-    mockApi(fetchMock, {
-      [`POST ${SEARCH_PATH}`]: {
-        items: [{ ...sam, userId: 'internal', upn: 'sam@defra.gov.uk' }]
-      }
-    })
+  test(
+    'answers with the matches the backend found, as the signed-in ' +
+      'admin, and never caches them',
+    async () => {
+      mockApi(fetchMock, {
+        [`POST ${SEARCH_PATH}`]: {
+          items: [{ ...sam, userId: 'internal', upn: 'sam@defra.gov.uk' }]
+        }
+      })
 
-    const response = await search({ search: '  sam ' })
+      const response = await search({ search: '  sam ' })
 
-    expect(response.statusCode).toBe(statusCodes.ok)
-    expect(response.headers['content-type']).toContain('application/json')
-    expect(response.headers['cache-control']).toBe('no-store')
-    expect(JSON.parse(response.payload)).toEqual({ items: [sam] })
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect(response.headers['content-type']).toContain('application/json')
+      expect(response.headers['cache-control']).toBe('no-store')
+      expect(JSON.parse(response.payload)).toEqual({ items: [sam] })
 
-    const [[, options]] = searchesMade()
+      const [[, options]] = searchesMade()
 
-    expect(JSON.parse(options.body)).toEqual({ search: 'sam' })
-    expect(options.headers).not.toHaveProperty('x-user-id')
-  })
+      expect(JSON.parse(options.body)).toEqual({ search: 'sam' })
+      expect(options.headers).not.toHaveProperty('x-user-id')
+    }
+  )
 
   test('answers with no matches as an empty list', async () => {
     mockApi(fetchMock, { [`POST ${SEARCH_PATH}`]: { items: [] } })
@@ -149,18 +154,21 @@ describe('the people search route', () => {
     }
   )
 
-  test('tells a member who is not an admin that they cannot, with a 403', async () => {
-    mockApi(fetchMock, {
-      [`POST ${SEARCH_PATH}`]: reply(403, { code: 'admin-required' })
-    })
+  test(
+    'tells a member who is not an ' + 'admin that they cannot, with a 403',
+    async () => {
+      mockApi(fetchMock, {
+        [`POST ${SEARCH_PATH}`]: reply(403, { code: 'admin-required' })
+      })
 
-    const response = await search({ search: 'sam' })
+      const response = await search({ search: 'sam' })
 
-    expect(response.statusCode).toBe(statusCodes.forbidden)
-    expect(JSON.parse(response.payload)).toEqual({
-      message: 'Only an admin of this team can search for people'
-    })
-  })
+      expect(response.statusCode).toBe(statusCodes.forbidden)
+      expect(JSON.parse(response.payload)).toEqual({
+        message: 'Only an admin of this team can search for people'
+      })
+    }
+  )
 
   test('answers 404 for a team the person is not in', async () => {
     mockApi(fetchMock, {
@@ -193,38 +201,49 @@ describe('the people search route', () => {
     })
   })
 
-  test('fails on a fault of its own rather than blaming the directory', async () => {
-    fetchMock.mockResponse('not json')
+  test(
+    'fails on a fault of its own ' + 'rather than blaming the directory',
+    async () => {
+      fetchMock.mockResponse('not json')
 
-    const response = await search({ search: 'sam' })
+      const response = await search({ search: 'sam' })
 
-    expect(response.statusCode).toBe(statusCodes.internalServerError)
-  })
+      expect(response.statusCode).toBe(statusCodes.internalServerError)
+    }
+  )
 
-  test('answers 401 as JSON when signed out, so the page can send the person to sign in', async () => {
-    const response = await search(
-      { search: 'sam' },
-      { jar: { crumb: cookies.crumb } }
-    )
+  test(
+    'answers 401 as JSON when signed out, so the page can send the ' +
+      'person to sign in',
+    async () => {
+      const response = await search(
+        { search: 'sam' },
+        { jar: { crumb: cookies.crumb } }
+      )
 
-    expect(response.statusCode).toBe(statusCodes.unauthorized)
-    expect(JSON.parse(response.payload)).toEqual({
-      message: 'Sign in to search for people'
-    })
-    expect(searchesMade()).toHaveLength(0)
-  })
+      expect(response.statusCode).toBe(statusCodes.unauthorized)
+      expect(JSON.parse(response.payload)).toEqual({
+        message: 'Sign in to search for people'
+      })
+      expect(searchesMade()).toHaveLength(0)
+    }
+  )
 
-  test('answers 401 when signed out without reading the limits, because the backend refuses the app-only token there', async () => {
-    getLimits.mockClear()
+  test(
+    'answers 401 when signed out without reading the limits, because ' +
+      'the backend refuses the app-only token there',
+    async () => {
+      getLimits.mockClear()
 
-    const response = await search(
-      { search: 'sam' },
-      { jar: { crumb: cookies.crumb } }
-    )
+      const response = await search(
+        { search: 'sam' },
+        { jar: { crumb: cookies.crumb } }
+      )
 
-    expect(response.statusCode).toBe(statusCodes.unauthorized)
-    expect(getLimits).not.toHaveBeenCalled()
-  })
+      expect(response.statusCode).toBe(statusCodes.unauthorized)
+      expect(getLimits).not.toHaveBeenCalled()
+    }
+  )
 
   test.each([
     ['no CSRF header', { crumb: '' }],

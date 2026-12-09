@@ -238,7 +238,9 @@ export function qaReleasesRead (overrides = {}) {
   })
 }
 
-/** An operation as `GET /v1/admin/operations/{id}` answers: deploying v0.15.0. */
+/**
+ * An operation as `GET /v1/admin/operations/{id}` answers: deploying v0.15.0.
+ */
 export function platformOperation (overrides = {}) {
   return {
     operation: {

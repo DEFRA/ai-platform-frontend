@@ -36,22 +36,26 @@ describe('Credential actions component', () => {
     expect($actions('[data-testid="credential-action-revoke"]')).toHaveLength(0)
   })
 
-  test('renders Renew as a link-styled button and Revoke as a link for an active credential when showRenewRevoke is true', () => {
-    const $actions = renderComponent('credential-actions', {
-      credential: activeCredential,
-      showRenewRevoke: true,
-      crumb: 'crumb-token'
-    })
-    const $renew = $actions('[data-testid="credential-action-renew"]')
-    const $revoke = $actions('[data-testid="credential-action-revoke"]')
+  test(
+    'renders Renew as a link-styled button and Revoke as a link for an ' +
+      'active credential when showRenewRevoke is true',
+    () => {
+      const $actions = renderComponent('credential-actions', {
+        credential: activeCredential,
+        showRenewRevoke: true,
+        crumb: 'crumb-token'
+      })
+      const $renew = $actions('[data-testid="credential-action-renew"]')
+      const $revoke = $actions('[data-testid="credential-action-revoke"]')
 
-    expect($renew.hasClass('app-link-button')).toBe(true)
-    expect($renew.hasClass('govuk-button')).toBe(false)
-    expect($actions('input[name="crumb"]').val()).toBe('crumb-token')
-    expect($revoke.attr('href')).toBe('/manage/credentials/cred-1/revoke')
-    expect($revoke.hasClass('govuk-link')).toBe(true)
-    expect($revoke.hasClass('govuk-button')).toBe(false)
-  })
+      expect($renew.hasClass('app-link-button')).toBe(true)
+      expect($renew.hasClass('govuk-button')).toBe(false)
+      expect($actions('input[name="crumb"]').val()).toBe('crumb-token')
+      expect($revoke.attr('href')).toBe('/manage/credentials/cred-1/revoke')
+      expect($revoke.hasClass('govuk-link')).toBe(true)
+      expect($revoke.hasClass('govuk-button')).toBe(false)
+    }
+  )
 
   test('does not render Renew when there are no renewals remaining', () => {
     const $actions = renderComponent('credential-actions', {
@@ -72,12 +76,18 @@ describe('Credential actions component', () => {
     expect($actions('[data-testid="credential-action-revoke"]')).toHaveLength(0)
   })
 
-  test('never renders a Rotate link, because a team client secret is rotated from the team’s page', () => {
-    const $actions = renderComponent('credential-actions', {
-      credential: activeCredential,
-      showRenewRevoke: true
-    })
+  test(
+    'never renders a Rotate link, because a team client secret is ' +
+      'rotated from the team’s page',
+    () => {
+      const $actions = renderComponent('credential-actions', {
+        credential: activeCredential,
+        showRenewRevoke: true
+      })
 
-    expect($actions('[data-testid="credential-action-rotate"]')).toHaveLength(0)
-  })
+      expect($actions('[data-testid="credential-action-rotate"]')).toHaveLength(
+        0
+      )
+    }
+  )
 })

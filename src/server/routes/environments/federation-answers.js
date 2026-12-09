@@ -15,9 +15,11 @@ const HOSTS = { cdp: 'cdp', azure: 'azure' }
 
 const SELECT_HOST = 'Select where your application runs'
 const SERVICE_PATTERN_TEXT =
-  'The CDP service name must use only lower-case letters, numbers and single hyphens'
+  'The CDP service name must use only lower-case letters, numbers ' +
+  'and single hyphens'
 const NAME_TEXT =
-  'The name must use only lower-case letters, numbers and hyphens, start with a letter or number, and be 63 characters or fewer'
+  'The name must use only lower-case letters, numbers and hyphens, ' +
+  'start with a letter or number, and be 63 characters or fewer'
 
 const hostSchema = Joi.object({
   host: Joi.string().valid(HOSTS.cdp, HOSTS.azure).required().messages({
@@ -36,18 +38,25 @@ const serviceSchema = Joi.object({
     .messages({
       'any.required': 'Enter your CDP service name',
       'string.empty': 'Enter your CDP service name',
-      'string.max': `The CDP service name must be ${MAX_SERVICE_LENGTH} characters or fewer`,
+      'string.max':
+        `The CDP service name must be ${MAX_SERVICE_LENGTH} characters ` +
+        'or fewer',
       'string.pattern.base': SERVICE_PATTERN_TEXT
     })
 })
 
 const principalIdSchema = Joi.object({
-  principalId: Joi.string().trim().guid().required().messages({
-    'any.required': 'Enter the managed identity’s principal ID',
-    'string.empty': 'Enter the managed identity’s principal ID',
-    'string.guid':
-      'The principal ID must be a GUID, like 00000000-0000-0000-0000-000000000000'
-  })
+  principalId: Joi.string()
+    .trim()
+    .guid()
+    .required()
+    .messages({
+      'any.required': 'Enter the managed identity’s principal ID',
+      'string.empty': 'Enter the managed identity’s principal ID',
+      'string.guid':
+        'The principal ID must be a GUID, like ' +
+        '00000000-0000-0000-0000-000000000000'
+    })
 })
 
 const nameSchema = Joi.object({
@@ -91,7 +100,8 @@ const confirmSchema = Joi.object({
  * What the backend is asked to federate: a CDP service by its name alone, an
  * Azure application by its managed identity's principal ID and its own name,
  * in each environment chosen.
- * @param {{host: string, service?: string, principalId?: string, name?: string}} answers
+ * @param {{host: string, service?: string, principalId?: string, name?:
+ *   string}} answers
  * @param {string[]} environments
  * @returns {object}
  */
@@ -108,7 +118,8 @@ function applicationBody (answers, environments) {
 
 const REFUSALS = {
   'federation-exists': ({ name, environmentName }) =>
-    `${environmentName}: your team already has a passwordless credential for ${name} there`,
+    `${environmentName}: your team already has a passwordless ` +
+    `credential for ${name} there`,
   'federation-trusted-elsewhere': ({ name, environmentName }) =>
     `${environmentName}: another team already uses ${name} there`,
   'federation-limit-reached': ({ environmentName }) =>
@@ -120,7 +131,8 @@ const REFUSALS = {
   'team-disabled': ({ environmentName }) =>
     `${environmentName} is disabled. You can view it but not change it`,
   'credentials-disabled': ({ environmentName }) =>
-    `${environmentName}: credentials are disabled, so you cannot create a passwordless credential there`
+    `${environmentName}: credentials are disabled, so you cannot ` +
+    'create a passwordless credential there'
 }
 
 /**
@@ -133,7 +145,8 @@ const REFUSALS = {
 function refusalText (code, context) {
   return (
     REFUSALS[code]?.(context) ??
-    `${context.environmentName}: ${context.name} cannot get a passwordless credential there`
+    `${context.environmentName}: ${context.name} cannot get a ` +
+      'passwordless credential there'
   )
 }
 

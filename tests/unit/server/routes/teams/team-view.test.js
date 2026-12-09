@@ -1,7 +1,9 @@
 import createFetchMock from 'vitest-fetch-mock'
 
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
-import { ApiError } from '../../../../../src/server/common/helpers/api-client.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
+import { ApiError } from
+  '../../../../../src/server/common/helpers/api-client.js'
 import {
   isForbidden,
   isNotFound,
@@ -131,63 +133,73 @@ describe('loading a team for a view', () => {
     expect(init.headers).not.toHaveProperty('x-user-id')
   })
 
-  test('keeps the environments the backend gives with their limits', async () => {
-    const environments = [{ environment: 'infradev', limits: {} }]
+  test(
+    'keeps the environments the ' + 'backend gives with their limits',
+    async () => {
+      const environments = [{ environment: 'infradev', limits: {} }]
 
-    respondWith([admin()], { environments })
+      respondWith([admin()], { environments })
 
-    const result = await loadTeamForView(
-      requestFor('user-1'),
-      'flood-risk-team'
-    )
+      const result = await loadTeamForView(
+        requestFor('user-1'),
+        'flood-risk-team'
+      )
 
-    expect(result.environments).toEqual(environments)
-  })
+      expect(result.environments).toEqual(environments)
+    }
+  )
 
-  test('says what is locked: nothing for a team with no lock fields, the team and its environments for a disabled one', async () => {
-    respondWith([admin()])
-    expect((await loadTeamForView(requestFor('user-1'), 'x')).lock).toEqual({
-      teamDisabled: false,
-      disabledEnvironments: []
-    })
-
-    fetchMock.mockResponseOnce(
-      JSON.stringify({
-        team: {
-          ...team,
-          status: 'disabled',
-          disabledEnvironments: ['infradev']
-        },
-        members: [admin()]
+  test(
+    'says what is locked: nothing for a team with no lock fields, the ' +
+      'team and its environments for a disabled one',
+    async () => {
+      respondWith([admin()])
+      expect((await loadTeamForView(requestFor('user-1'), 'x')).lock).toEqual({
+        teamDisabled: false,
+        disabledEnvironments: []
       })
-    )
-    expect((await loadTeamForView(requestFor('user-1'), 'x')).lock).toEqual({
-      teamDisabled: true,
-      disabledEnvironments: ['infradev']
-    })
-  })
 
-  test('says an active admin is one, and a member or a removed admin is not', async () => {
-    respondWith([admin()])
-    expect((await loadTeamForView(requestFor('user-1'), 'x')).isAdmin).toBe(
-      true
-    )
+      fetchMock.mockResponseOnce(
+        JSON.stringify({
+          team: {
+            ...team,
+            status: 'disabled',
+            disabledEnvironments: ['infradev']
+          },
+          members: [admin()]
+        })
+      )
+      expect((await loadTeamForView(requestFor('user-1'), 'x')).lock).toEqual({
+        teamDisabled: true,
+        disabledEnvironments: ['infradev']
+      })
+    }
+  )
 
-    respondWith([admin({ role: 'user' })])
-    expect((await loadTeamForView(requestFor('user-1'), 'x')).isAdmin).toBe(
-      false
-    )
+  test(
+    'says an active admin is one, and a member or a removed admin is ' + 'not',
+    async () => {
+      respondWith([admin()])
+      expect((await loadTeamForView(requestFor('user-1'), 'x')).isAdmin).toBe(
+        true
+      )
 
-    respondWith([admin({ status: 'removed' })])
-    expect((await loadTeamForView(requestFor('user-1'), 'x')).isAdmin).toBe(
-      false
-    )
+      respondWith([admin({ role: 'user' })])
+      expect((await loadTeamForView(requestFor('user-1'), 'x')).isAdmin).toBe(
+        false
+      )
 
-    respondWith([colleague()])
-    expect((await loadTeamForView(requestFor('user-1'), 'x')).isAdmin).toBe(
-      false
-    )
-  })
+      respondWith([admin({ status: 'removed' })])
+      expect((await loadTeamForView(requestFor('user-1'), 'x')).isAdmin).toBe(
+        false
+      )
+
+      respondWith([colleague()])
+      expect((await loadTeamForView(requestFor('user-1'), 'x')).isAdmin).toBe(
+        false
+      )
+    }
+  )
 
   test('leaves out removed members', async () => {
     respondWith([admin(), colleague({ status: 'removed' })])
@@ -197,39 +209,50 @@ describe('loading a team for a view', () => {
     expect(members).toHaveLength(1)
   })
 
-  test('masks colleagues’ addresses from a member, and shows their own', async () => {
-    respondWith([
-      admin({ userId: 'user-1', role: 'user', email: 'me@defra.gov.uk' }),
-      colleague(),
-      colleague({ userId: 'user-3', email: 'not-an-address' })
-    ])
+  test(
+    'masks colleagues’ addresses from ' + 'a member, and shows their own',
+    async () => {
+      respondWith([
+        admin({ userId: 'user-1', role: 'user', email: 'me@defra.gov.uk' }),
+        colleague(),
+        colleague({ userId: 'user-3', email: 'not-an-address' })
+      ])
 
-    const { members } = await loadTeamForView(requestFor('user-1'), 'x')
+      const { members } = await loadTeamForView(requestFor('user-1'), 'x')
 
-    expect(members.map(({ email }) => email)).toEqual([
-      'me@defra.gov.uk',
-      'c********@defra.gov.uk',
-      'Hidden'
-    ])
-  })
+      expect(members.map(({ email }) => email)).toEqual([
+        'me@defra.gov.uk',
+        'c********@defra.gov.uk',
+        'Hidden'
+      ])
+    }
+  )
 
-  test('masks a colleague’s name that is an address, but not a name or one’s own', async () => {
-    respondWith([
-      admin({ userId: 'user-1', role: 'user', displayName: 'me@defra.gov.uk' }),
-      colleague({ displayName: 'colleague@defra.gov.uk' }),
-      colleague({ userId: 'user-3', displayName: 'Priya Raman' }),
-      colleague({ userId: 'user-4', displayName: null })
-    ])
+  test(
+    'masks a colleague’s name that is an address, but not a name or ' +
+      'one’s own',
+    async () => {
+      respondWith([
+        admin({
+          userId: 'user-1',
+          role: 'user',
+          displayName: 'me@defra.gov.uk'
+        }),
+        colleague({ displayName: 'colleague@defra.gov.uk' }),
+        colleague({ userId: 'user-3', displayName: 'Priya Raman' }),
+        colleague({ userId: 'user-4', displayName: null })
+      ])
 
-    const { members } = await loadTeamForView(requestFor('user-1'), 'x')
+      const { members } = await loadTeamForView(requestFor('user-1'), 'x')
 
-    expect(members.map(({ displayName }) => displayName)).toEqual([
-      'me@defra.gov.uk',
-      'c********@defra.gov.uk',
-      'Priya Raman',
-      null
-    ])
-  })
+      expect(members.map(({ displayName }) => displayName)).toEqual([
+        'me@defra.gov.uk',
+        'c********@defra.gov.uk',
+        'Priya Raman',
+        null
+      ])
+    }
+  )
 
   test('shows an admin every name as it is', async () => {
     respondWith([admin(), colleague({ displayName: 'colleague@defra.gov.uk' })])

@@ -46,17 +46,20 @@ describe('a key usage row', () => {
     vi.useRealTimers()
   })
 
-  test('sets today against the tokens a day, with the share and a status', () => {
-    const { tokensRow } = keyUsageRowOf(row, usage(), limits, 7)
+  test(
+    'sets today against the tokens a ' + 'day, with the share and a status',
+    () => {
+      const { tokensRow } = keyUsageRowOf(row, usage(), limits, 7)
 
-    expect(tokensRow).toMatchObject({
-      figure: '100,000',
-      usedToday: '61,400',
-      usedShare: '61%',
-      status: { text: 'Within limit', colour: 'green' }
-    })
-    expect(tokensRow.bar).toContain('<svg')
-  })
+      expect(tokensRow).toMatchObject({
+        figure: '100,000',
+        usedToday: '61,400',
+        usedShare: '61%',
+        status: { text: 'Within limit', colour: 'green' }
+      })
+      expect(tokensRow.bar).toContain('<svg')
+    }
+  )
 
   test.each([
     [80_000, 'Near the limit', 'orange'],
@@ -73,21 +76,28 @@ describe('a key usage row', () => {
     ).toMatchObject({ text, colour })
   })
 
-  test('shows the calls a minute the model allows, and says it is not measured', () => {
-    expect(keyUsageRowOf(row, usage(), limits, 7).requestsRow).toEqual({
-      figure: '60'
-    })
-    expect(
-      keyUsageRowOf(row, usage(), { tokensPerDay: 5 }, 7).requestsRow
-    ).toBeNull()
-  })
+  test(
+    'shows the calls a minute the model allows, and says it is not ' +
+      'measured',
+    () => {
+      expect(keyUsageRowOf(row, usage(), limits, 7).requestsRow).toEqual({
+        figure: '60'
+      })
+      expect(
+        keyUsageRowOf(row, usage(), { tokensPerDay: 5 }, 7).requestsRow
+      ).toBeNull()
+    }
+  )
 
-  test('says how many days the key has left, and how often it was renewed', () => {
-    expect(keyUsageRowOf(row, usage(), limits, 7).keyRow).toMatchObject({
-      figure: '4 days left',
-      note: 'A key works for 7 days. Renewed 1 of 3 times.'
-    })
-  })
+  test(
+    'says how many days the key has ' + 'left, and how often it was renewed',
+    () => {
+      expect(keyUsageRowOf(row, usage(), limits, 7).keyRow).toMatchObject({
+        figure: '4 days left',
+        note: 'A key works for 7 days. Renewed 1 of 3 times.'
+      })
+    }
+  )
 
   test.each([
     ['2026-10-23T00:00:00.000Z', '1 day left'],
@@ -99,32 +109,39 @@ describe('a key usage row', () => {
     expect(keyUsageRowOf(row, reading, limits, 7).keyRow.figure).toBe(figure)
   })
 
-  test('draws the tokens each day against the allowance, with a legend and a table', () => {
-    const view = keyUsageRowOf(row, usage(), limits, 7)
+  test(
+    'draws the tokens each day against the allowance, with a legend ' +
+      'and a table',
+    () => {
+      const view = keyUsageRowOf(row, usage(), limits, 7)
 
-    expect(view.chart).toContain('app-chart__marker')
-    expect(view.chart).toContain('Your allowance, 100,000 a day')
-    expect(view.legend.map(({ text }) => text)).toEqual([
-      'Under 80% of your allowance',
-      '80% or more',
-      'All of it'
-    ])
-    expect(view.table).toEqual([
-      { label: '20 Oct', tokens: '50,000', share: '50%' },
-      { label: '21 Oct', tokens: '100,000', share: '100%' },
-      { label: '22 Oct', tokens: '61,400', share: '61%' }
-    ])
-  })
+      expect(view.chart).toContain('app-chart__marker')
+      expect(view.chart).toContain('Your allowance, 100,000 a day')
+      expect(view.legend.map(({ text }) => text)).toEqual([
+        'Under 80% of your allowance',
+        '80% or more',
+        'All of it'
+      ])
+      expect(view.table).toEqual([
+        { label: '20 Oct', tokens: '50,000', share: '50%' },
+        { label: '21 Oct', tokens: '100,000', share: '100%' },
+        { label: '22 Oct', tokens: '61,400', share: '61%' }
+      ])
+    }
+  )
 
-  test('says the day the allowance was used up, and what the period used', () => {
-    const view = keyUsageRowOf(row, usage(), limits, 7)
+  test(
+    'says the day the allowance was ' + 'used up, and what the period used',
+    () => {
+      const view = keyUsageRowOf(row, usage(), limits, 7)
 
-    expect(view.reachedText).toBe(
-      'Your key used all of its allowance on 21 October.'
-    )
-    expect(view.tokensTotal).toBe('211k')
-    expect(view.requestsTotal).toBe('3')
-  })
+      expect(view.reachedText).toBe(
+        'Your key used all of its allowance on 21 October.'
+      )
+      expect(view.tokensTotal).toBe('211k')
+      expect(view.requestsTotal).toBe('3')
+    }
+  )
 
   test('says nothing of reaching the allowance when no day did', () => {
     const reading = usage({ byDay: [{ day: '2026-10-22', totalTokens: 10 }] })
@@ -132,14 +149,17 @@ describe('a key usage row', () => {
     expect(keyUsageRowOf(row, reading, limits, 7).reachedText).toBeNull()
   })
 
-  test('has no allowance row, marker or legend when the model has no default', () => {
-    const view = keyUsageRowOf(row, usage(), {}, 7)
+  test(
+    'has no allowance row, marker or legend when the model has no ' + 'default',
+    () => {
+      const view = keyUsageRowOf(row, usage(), {}, 7)
 
-    expect(view.tokensRow).toBeNull()
-    expect(view.chart).not.toContain('app-chart__marker')
-    expect(view.legend).toEqual([])
-    expect(view.table[0].share).toBeNull()
-  })
+      expect(view.tokensRow).toBeNull()
+      expect(view.chart).not.toContain('app-chart__marker')
+      expect(view.legend).toEqual([])
+      expect(view.table[0].share).toBeNull()
+    }
+  )
 
   test('is a zero today, not an error, when there was no use', () => {
     const reading = usage({ byDay: [] })
@@ -150,25 +170,32 @@ describe('a key usage row', () => {
     })
   })
 
-  test('still shows the limits and the key’s time when there is no reading', () => {
-    const view = keyUsageRowOf(row, null, limits, 7)
+  test(
+    'still shows the limits and the ' + 'key’s time when there is no reading',
+    () => {
+      const view = keyUsageRowOf(row, null, limits, 7)
 
-    expect(view.available).toBe(false)
-    expect(view.tokensRow).toMatchObject({
-      figure: '100,000',
-      bar: null,
-      status: null
-    })
-    expect(view.requestsRow).toEqual({ figure: '60' })
-    expect(view.keyRow.figure).toBe('4 days left')
-    expect(view.chart).toBeUndefined()
-  })
+      expect(view.available).toBe(false)
+      expect(view.tokensRow).toMatchObject({
+        figure: '100,000',
+        bar: null,
+        status: null
+      })
+      expect(view.requestsRow).toEqual({ figure: '60' })
+      expect(view.keyRow.figure).toBe('4 days left')
+      expect(view.chart).toBeUndefined()
+    }
+  )
 
-  test('takes the renewal cap from the backend’s key list when there is no reading', () => {
-    const { keyRow } = keyUsageRowOf(row, null, limits, 7, 5)
+  test(
+    'takes the renewal cap from the backend’s key list when there is ' +
+      'no reading',
+    () => {
+      const { keyRow } = keyUsageRowOf(row, null, limits, 7, 5)
 
-    expect(keyRow.note).toContain('of 5 times')
-  })
+      expect(keyRow.note).toContain('of 5 times')
+    }
+  )
 
   test('has no key row for a key with no end', () => {
     expect(
@@ -184,18 +211,21 @@ describe('a key usage row', () => {
 })
 
 describe('finding the working keys', () => {
-  test('keeps the keys that still work, in order, and drops expired ones', () => {
-    const keys = [
-      row,
-      { ...row, _id: 'cred-2', expired: true },
-      { ...row, _id: 'cred-3' }
-    ]
+  test(
+    'keeps the keys that still work, ' + 'in order, and drops expired ones',
+    () => {
+      const keys = [
+        row,
+        { ...row, _id: 'cred-2', expired: true },
+        { ...row, _id: 'cred-3' }
+      ]
 
-    expect(workingKeysOf(keys).map(({ _id }) => _id)).toEqual([
-      'cred-1',
-      'cred-3'
-    ])
-  })
+      expect(workingKeysOf(keys).map(({ _id }) => _id)).toEqual([
+        'cred-1',
+        'cred-3'
+      ])
+    }
+  )
 })
 
 describe('finding the selected key', () => {
@@ -205,10 +235,14 @@ describe('finding the selected key', () => {
     expect(selectedKeyOf(working, 'cred-3')._id).toBe('cred-3')
   })
 
-  test('is the first key when none, or one that no longer works, is asked for', () => {
-    expect(selectedKeyOf(working, undefined)._id).toBe('cred-1')
-    expect(selectedKeyOf(working, 'cred-revoked')._id).toBe('cred-1')
-  })
+  test(
+    'is the first key when none, or one that no longer works, is asked ' +
+      'for',
+    () => {
+      expect(selectedKeyOf(working, undefined)._id).toBe('cred-1')
+      expect(selectedKeyOf(working, 'cred-revoked')._id).toBe('cred-1')
+    }
+  )
 
   test('is nothing when no key works', () => {
     expect(selectedKeyOf([], 'cred-1')).toBeNull()
@@ -229,24 +263,27 @@ describe('the key select', () => {
     ])
   })
 
-  test('tells keys for the same model apart by environment and key ending', () => {
-    const select = keySelectOf(
-      [
-        { ...row, environment: 'infradev', keyHint: 'aaaa' },
-        { ...row, _id: 'cred-2', environment: 'sandbox', keyHint: 'bbbb' },
-        { ...row, _id: 'cred-3', environment: 'sandbox' },
-        { ...row, _id: 'cred-4', modelDisplayName: 'GPT-5 mini' }
-      ],
-      'cred-1'
-    )
+  test(
+    'tells keys for the same model ' + 'apart by environment and key ending',
+    () => {
+      const select = keySelectOf(
+        [
+          { ...row, environment: 'infradev', keyHint: 'aaaa' },
+          { ...row, _id: 'cred-2', environment: 'sandbox', keyHint: 'bbbb' },
+          { ...row, _id: 'cred-3', environment: 'sandbox' },
+          { ...row, _id: 'cred-4', modelDisplayName: 'GPT-5 mini' }
+        ],
+        'cred-1'
+      )
 
-    expect(select.items.map(({ text }) => text)).toEqual([
-      'GPT-4o (Development, ending aaaa)',
-      'GPT-4o (Sandbox, ending bbbb)',
-      'GPT-4o (Sandbox)',
-      'GPT-5 mini'
-    ])
-  })
+      expect(select.items.map(({ text }) => text)).toEqual([
+        'GPT-4o (Development, ending aaaa)',
+        'GPT-4o (Sandbox, ending bbbb)',
+        'GPT-4o (Sandbox)',
+        'GPT-5 mini'
+      ])
+    }
+  )
 })
 
 describe('the key usage', () => {
@@ -284,21 +321,25 @@ describe('the key usage', () => {
     expect(result.row.tokensRow.figure).toBe('100,000')
   })
 
-  test('is not an example when the reading is real, and still a row when it could not be read', () => {
-    const real = keyUsageOf({
-      keyRows: [row],
-      selected: row,
-      usage: usage(),
-      limits: {}
-    })
-    const unread = keyUsageOf({
-      keyRows: [row],
-      selected: row,
-      usage: null,
-      limits: {}
-    })
+  test(
+    'is not an example when the reading is real, and still a row when ' +
+      'it could not be read',
+    () => {
+      const real = keyUsageOf({
+        keyRows: [row],
+        selected: row,
+        usage: usage(),
+        limits: {}
+      })
+      const unread = keyUsageOf({
+        keyRows: [row],
+        selected: row,
+        usage: null,
+        limits: {}
+      })
 
-    expect(real.isMock).toBe(false)
-    expect(unread.row.available).toBe(false)
-  })
+      expect(real.isMock).toBe(false)
+      expect(unread.row.available).toBe(false)
+    }
+  )
 })

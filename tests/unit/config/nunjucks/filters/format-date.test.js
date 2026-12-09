@@ -1,6 +1,7 @@
 import { vi } from 'vitest'
 
-import { formatDate } from '../../../../../src/config/nunjucks/filters/format-date.js'
+import { formatDate } from
+  '../../../../../src/config/nunjucks/filters/format-date.js'
 
 describe('formatting a date', () => {
   beforeAll(() => {
@@ -36,10 +37,13 @@ describe('formatting a date', () => {
     })
   })
 
-  describe('With a null or undefined value (team credentials have no expiry)', () => {
-    test('returns null rather than throwing', () => {
-      expect(formatDate(null)).toBe(null)
-      expect(formatDate(undefined)).toBe(null)
-    })
-  })
+  describe(
+    'With a null or undefined value ' + '(team credentials have no expiry)',
+    () => {
+      test('returns null rather than throwing', () => {
+        expect(formatDate(null)).toBe(null)
+        expect(formatDate(undefined)).toBe(null)
+      })
+    }
+  )
 })

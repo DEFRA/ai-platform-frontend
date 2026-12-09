@@ -16,7 +16,8 @@ const FIELDS = ['environment', 'search', 'model', 'status', 'credential']
 const FORM_ANCHOR = '#filter-heading'
 
 const PAGE_MESSAGE =
-  'The page number must be a whole number, 1 or more. Filter again to start from the first page'
+  'The page number must be a whole number, 1 or more. Filter again ' +
+  'to start from the first page'
 
 // One value, trimmed; nothing when it is missing, blank or given twice.
 function single (query, name) {

@@ -89,11 +89,14 @@ function unavailableCard (base) {
     ...base,
     available: false,
     tag: TAG_NOT_AVAILABLE,
-    message: `You cannot deploy to ${base.name} yet. It is added here when the environment is ready.`
+    message:
+      `You cannot deploy to ${base.name} yet. It is added here when ` +
+      'the environment is ready.'
   }
 }
 
-// "19 November", or "today at 10:30", for a time: the value of the Deployed row,
+// "19 November", or "today at 10:30", for a time: the value of the Deployed
+// row,
 // whose key already says "Deployed".
 function deployedWhen (at, now) {
   return formatWhen(at, now).replace(/^Today/, 'today')
@@ -129,7 +132,8 @@ function deployedRows (runs, now) {
 
 // What the card says is deploying: "{release} is deploying" as P7a, and
 // "Deploying {what}" where the settings change too, which is no plural clause.
-// The open operation carries what its pin changes (`release`, `previousRelease`,
+// The open operation carries what its pin changes (`release`,
+// `previousRelease`,
 // `settings`, `previousSettings`), so the note reads that one object.
 function deployingNote (open) {
   const what = whatChanged(open)
@@ -166,7 +170,8 @@ function availableCard (base, entry, { now }) {
  * use for its place (`dev` and `infradev` are one place: a backend that lists
  * both has a card for each); a place it lists nothing for keeps its card and
  * says it is not available yet.
- * @param {Array<{name: string, runs: object | null, openOperation: object | null}>} environments
+ * @param {Array<{name: string, runs: object | null, openOperation: object |
+ *   null}>} environments
  * @param {{now?: Date}} [context]
  * @returns {object[]}
  */
@@ -204,7 +209,9 @@ function buildChangesInProgress (changes, stepsById) {
 
     return {
       id: change.id,
-      heading: `Deploying ${whatChanged(change)} in ${environmentRegistryName(change.environment)}`,
+      heading:
+        `Deploying ${whatChanged(change)} in ` +
+        `${environmentRegistryName(change.environment)}`,
       askedBy: own
         ? askedByText(change.requestedByName, change.createdAt)
         : sourceText(change),

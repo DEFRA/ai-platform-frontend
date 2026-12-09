@@ -21,7 +21,8 @@ function wantsStatusFragment (request) {
 }
 
 /**
- * Where a page's status can be fetched from, for the page to hand to the script.
+ * Where a page's status can be fetched from, for the page to hand to the
+ * script.
  * @param {string} path - The page's own path.
  * @returns {string}
  */

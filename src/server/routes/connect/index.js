@@ -4,7 +4,8 @@ import { teamConnectController } from './team-controller.js'
 import { teamRequestController } from './team-request-controller.js'
 
 /**
- * Sets up the routes used in the connect-to-a-model journey: `/connect/shared/*`
+ * Sets up the routes used in the connect-to-a-model journey:
+ * `/connect/shared/*`
  * for the research tier (B06), `/connect/team/*` for a team's request: choose
  * the team, models and what it is for, check, then the page that follows the
  * set-up to its end (B09). The two `start` routes are the

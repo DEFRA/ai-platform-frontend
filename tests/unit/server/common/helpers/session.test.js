@@ -70,51 +70,63 @@ describe('session helpers', () => {
     expect(getPendingLimits(request)).toBeUndefined()
   })
 
-  test('keeps the platform release a person has chosen, apart from the limits, until it is cleared', () => {
-    const request = mockRequest()
+  test(
+    'keeps the platform release a person has chosen, apart from the ' +
+      'limits, until it is cleared',
+    () => {
+      const request = mockRequest()
 
-    expect(getPendingPlatformDeploy(request)).toBeUndefined()
+      expect(getPendingPlatformDeploy(request)).toBeUndefined()
 
-    setPendingLimits(request, { key: 'limits' })
-    setPendingPlatformDeploy(request, {
-      environment: 'infradev',
-      release: 'v0.15.0',
-      key: 'k'
-    })
-    expect(getPendingPlatformDeploy(request)).toEqual({
-      environment: 'infradev',
-      release: 'v0.15.0',
-      key: 'k'
-    })
+      setPendingLimits(request, { key: 'limits' })
+      setPendingPlatformDeploy(request, {
+        environment: 'infradev',
+        release: 'v0.15.0',
+        key: 'k'
+      })
+      expect(getPendingPlatformDeploy(request)).toEqual({
+        environment: 'infradev',
+        release: 'v0.15.0',
+        key: 'k'
+      })
 
-    clearPendingPlatformDeploy(request)
-    expect(getPendingPlatformDeploy(request)).toBeUndefined()
-    expect(getPendingLimits(request)).toEqual({ key: 'limits' })
-  })
+      clearPendingPlatformDeploy(request)
+      expect(getPendingPlatformDeploy(request)).toBeUndefined()
+      expect(getPendingLimits(request)).toEqual({ key: 'limits' })
+    }
+  )
 
-  test('keeps the client secret an admin has just added, in a slot of its own, until it is shown', () => {
-    const request = mockRequest()
+  test(
+    'keeps the client secret an admin has just added, in a slot of its ' +
+      'own, until it is shown',
+    () => {
+      const request = mockRequest()
 
-    setAddedClientSecret(request, { teamSlug: 'a', secret: 's' })
-    expect(takeIssuedCredential(request)).toBeUndefined()
-    expect(takeAddedClientSecretIf(request, () => false)).toBeUndefined()
-    expect(
-      takeAddedClientSecretIf(request, ({ teamSlug }) => teamSlug === 'a')
-    ).toEqual({ teamSlug: 'a', secret: 's' })
-    expect(takeAddedClientSecretIf(request, () => true)).toBeUndefined()
-  })
+      setAddedClientSecret(request, { teamSlug: 'a', secret: 's' })
+      expect(takeIssuedCredential(request)).toBeUndefined()
+      expect(takeAddedClientSecretIf(request, () => false)).toBeUndefined()
+      expect(
+        takeAddedClientSecretIf(request, ({ teamSlug }) => teamSlug === 'a')
+      ).toEqual({ teamSlug: 'a', secret: 's' })
+      expect(takeAddedClientSecretIf(request, () => true)).toBeUndefined()
+    }
+  )
 
-  test('keeps an add of a client secret that is waiting to be answered until it is cleared', () => {
-    const request = mockRequest()
+  test(
+    'keeps an add of a client secret that is waiting to be answered ' +
+      'until it is cleared',
+    () => {
+      const request = mockRequest()
 
-    expect(getPendingClientSecret(request)).toBeUndefined()
+      expect(getPendingClientSecret(request)).toBeUndefined()
 
-    setPendingClientSecret(request, { slug: 'a', key: 'k' })
-    expect(getPendingClientSecret(request)).toEqual({ slug: 'a', key: 'k' })
+      setPendingClientSecret(request, { slug: 'a', key: 'k' })
+      expect(getPendingClientSecret(request)).toEqual({ slug: 'a', key: 'k' })
 
-    clearPendingClientSecret(request)
-    expect(getPendingClientSecret(request)).toBeUndefined()
-  })
+      clearPendingClientSecret(request)
+      expect(getPendingClientSecret(request)).toBeUndefined()
+    }
+  )
 
   test('remembers the team whose environments a person last looked at', () => {
     const request = mockRequest()
@@ -125,61 +137,74 @@ describe('session helpers', () => {
     expect(getEnvironmentsTeam(request)).toBe('coastal-team')
   })
 
-  test('keeps the application a person is federating until it is cleared', () => {
-    const request = mockRequest()
+  test(
+    'keeps the application a person ' + 'is federating until it is cleared',
+    () => {
+      const request = mockRequest()
 
-    expect(getPendingFederation(request)).toBeUndefined()
+      expect(getPendingFederation(request)).toBeUndefined()
 
-    setPendingFederation(request, { key: 'k', host: 'cdp' })
-    expect(getPendingFederation(request)).toEqual({ key: 'k', host: 'cdp' })
+      setPendingFederation(request, { key: 'k', host: 'cdp' })
+      expect(getPendingFederation(request)).toEqual({ key: 'k', host: 'cdp' })
 
-    clearPendingFederation(request)
-    expect(getPendingFederation(request)).toBeUndefined()
-  })
-
-  test('remembers each application just federated by its own id, for the page that follows it, and the latest few only', () => {
-    const request = mockRequest()
-
-    expect(getRequestedFederation(request, 'a')).toBeUndefined()
-
-    addRequestedFederation(request, 'a', { name: 'flood-api' })
-    addRequestedFederation(request, 'b', { name: 'flood-worker' })
-
-    expect(getRequestedFederation(request, 'a')).toEqual({ name: 'flood-api' })
-    expect(getRequestedFederation(request, 'b')).toEqual({
-      name: 'flood-worker'
-    })
-
-    for (const id of ['c', 'd', 'e', 'f']) {
-      addRequestedFederation(request, id, { name: id })
+      clearPendingFederation(request)
+      expect(getPendingFederation(request)).toBeUndefined()
     }
+  )
 
-    expect(getRequestedFederation(request, 'a')).toBeUndefined()
-    expect(getRequestedFederation(request, 'f')).toEqual({ name: 'f' })
-  })
+  test(
+    'remembers each application just federated by its own id, for the ' +
+      'page that follows it, and the latest few only',
+    () => {
+      const request = mockRequest()
 
-  test('keeps the tokens in the session, and reading them on a request with no session store is safe', () => {
-    const request = mockRequest()
+      expect(getRequestedFederation(request, 'a')).toBeUndefined()
 
-    expect(getSessionTokens(request)).toBeUndefined()
+      addRequestedFederation(request, 'a', { name: 'flood-api' })
+      addRequestedFederation(request, 'b', { name: 'flood-worker' })
 
-    setSessionTokens(request, { accessToken: 'a', refreshToken: 'r' })
-    expect(getSessionTokens(request)).toEqual({
-      accessToken: 'a',
-      refreshToken: 'r'
-    })
-
-    expect(getSessionTokens({})).toBeUndefined()
-    expect(
-      getSessionTokens({
-        yar: {
-          get: () => {
-            throw new Error('no session store')
-          }
-        }
+      expect(getRequestedFederation(request, 'a')).toEqual({
+        name: 'flood-api'
       })
-    ).toBeUndefined()
-  })
+      expect(getRequestedFederation(request, 'b')).toEqual({
+        name: 'flood-worker'
+      })
+
+      for (const id of ['c', 'd', 'e', 'f']) {
+        addRequestedFederation(request, id, { name: id })
+      }
+
+      expect(getRequestedFederation(request, 'a')).toBeUndefined()
+      expect(getRequestedFederation(request, 'f')).toEqual({ name: 'f' })
+    }
+  )
+
+  test(
+    'keeps the tokens in the session, and reading them on a request ' +
+      'with no session store is safe',
+    () => {
+      const request = mockRequest()
+
+      expect(getSessionTokens(request)).toBeUndefined()
+
+      setSessionTokens(request, { accessToken: 'a', refreshToken: 'r' })
+      expect(getSessionTokens(request)).toEqual({
+        accessToken: 'a',
+        refreshToken: 'r'
+      })
+
+      expect(getSessionTokens({})).toBeUndefined()
+      expect(
+        getSessionTokens({
+          yar: {
+            get: () => {
+              throw new Error('no session store')
+            }
+          }
+        })
+      ).toBeUndefined()
+    }
+  )
 
   test('ends the tokens with the session', () => {
     const request = mockRequest()
@@ -199,17 +224,21 @@ describe('session helpers', () => {
     expect(getSessionUser(request)).toEqual({ id: 'user-1' })
   })
 
-  test('keeps whether the person is a Platform Admin, false until the backend says so, and clears it', () => {
-    const request = mockRequest()
+  test(
+    'keeps whether the person is a Platform Admin, false until the ' +
+      'backend says so, and clears it',
+    () => {
+      const request = mockRequest()
 
-    expect(isSessionPlatformAdmin(request)).toBe(false)
+      expect(isSessionPlatformAdmin(request)).toBe(false)
 
-    setSessionPlatformAdmin(request, true)
-    expect(isSessionPlatformAdmin(request)).toBe(true)
+      setSessionPlatformAdmin(request, true)
+      expect(isSessionPlatformAdmin(request)).toBe(true)
 
-    clearSessionPlatformAdmin(request)
-    expect(isSessionPlatformAdmin(request)).toBe(false)
-  })
+      clearSessionPlatformAdmin(request)
+      expect(isSessionPlatformAdmin(request)).toBe(false)
+    }
+  )
 
   test('keeps only an answer of true as a Platform Admin', () => {
     const request = mockRequest()
@@ -220,18 +249,22 @@ describe('session helpers', () => {
     }
   })
 
-  test('reads whether the person is a Platform Admin safely on a request with no session store', () => {
-    expect(isSessionPlatformAdmin({})).toBe(false)
-    expect(
-      isSessionPlatformAdmin({
-        yar: {
-          get: () => {
-            throw new Error('no session store')
+  test(
+    'reads whether the person is a Platform Admin safely on a request ' +
+      'with no session store',
+    () => {
+      expect(isSessionPlatformAdmin({})).toBe(false)
+      expect(
+        isSessionPlatformAdmin({
+          yar: {
+            get: () => {
+              throw new Error('no session store')
+            }
           }
-        }
-      })
-    ).toBe(false)
-  })
+        })
+      ).toBe(false)
+    }
+  )
 
   test('sets, gets and clears pending access', () => {
     const request = mockRequest()
@@ -277,24 +310,27 @@ describe('session helpers', () => {
     expect(takeIssuedCredential(request)).toBeUndefined()
   })
 
-  test('takeIssuedCredentialIf returns and clears only a result that matches', () => {
-    const request = mockRequest()
+  test(
+    'takeIssuedCredentialIf returns and clears only a result that ' + 'matches',
+    () => {
+      const request = mockRequest()
 
-    setIssuedCredential(request, { secret: 'mock_secret', credentialId: 'a' })
+      setIssuedCredential(request, { secret: 'mock_secret', credentialId: 'a' })
 
-    expect(
-      takeIssuedCredentialIf(
-        request,
-        ({ credentialId }) => credentialId === 'b'
-      )
-    ).toBeUndefined()
-    // The result for another page is still there for its own.
-    expect(
-      takeIssuedCredentialIf(
-        request,
-        ({ credentialId }) => credentialId === 'a'
-      )
-    ).toEqual({ secret: 'mock_secret', credentialId: 'a' })
-    expect(takeIssuedCredentialIf(request, () => true)).toBeUndefined()
-  })
+      expect(
+        takeIssuedCredentialIf(
+          request,
+          ({ credentialId }) => credentialId === 'b'
+        )
+      ).toBeUndefined()
+      // The result for another page is still there for its own.
+      expect(
+        takeIssuedCredentialIf(
+          request,
+          ({ credentialId }) => credentialId === 'a'
+        )
+      ).toEqual({ secret: 'mock_secret', credentialId: 'a' })
+      expect(takeIssuedCredentialIf(request, () => true)).toBeUndefined()
+    }
+  )
 })

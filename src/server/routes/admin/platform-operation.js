@@ -30,9 +30,11 @@ const NOT_FOUND = 'operation-not-found'
 
 const RETRY_REQUESTED = 'Try again requested. The steps show where it is.'
 const RETRY_NOT_STARTED =
-  'We could not ask for another try just now. Check where the deployment is now, then try again.'
+  'We could not ask for another try just now. Check where the ' +
+  'deployment is now, then try again.'
 const RETRY_NOT_ALLOWED =
-  'This deployment cannot be tried again in its current state. Check where it is now, or choose another release.'
+  'This deployment cannot be tried again in its current state. Check ' +
+  'where it is now, or choose another release.'
 
 // The environment as the platform holds it (the environment before it, and
 // what it runs now), for the words of an out of order deployment and of a
@@ -134,7 +136,8 @@ function retryProblem (error, page) {
   }
 
   return error.code === 'platform-deploy-in-progress'
-    ? `Another deployment to ${page.env.name} is in progress. Try again when it finishes.`
+    ? `Another deployment to ${page.env.name} is in progress. Try ` +
+        'again when it finishes.'
     : RETRY_NOT_ALLOWED
 }
 

@@ -32,7 +32,8 @@ function roleText (role) {
 const CHANGE_ROLES = 'change roles'
 const REMOVE_PEOPLE = 'remove people'
 const TEAM_REMOVE_WARNING =
-  'Removing someone does not change the client secret. Rotate it if they had a copy.'
+  'Removing someone does not change the client secret. Rotate it if ' +
+  'they had a copy.'
 
 // The member a page is about: `me` is the signed-in person.
 async function loadAdminMember (request, h, action) {
@@ -61,7 +62,10 @@ function memberUrl (request, suffix) {
 }
 
 function memberApiPath (team, member) {
-  return `/v1/teams/${encodeURIComponent(team.slug)}/members/${encodeURIComponent(member._id)}`
+  return (
+    `/v1/teams/${encodeURIComponent(team.slug)}/members/` +
+    `${encodeURIComponent(member._id)}`
+  )
 }
 
 function roleView (h, request, { team, member, role, errors = noErrors() }) {

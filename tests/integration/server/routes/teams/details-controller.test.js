@@ -1,7 +1,8 @@
 import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
 import { getLimits } from '../../../../../src/server/common/helpers/limits.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
@@ -139,92 +140,111 @@ describe('team details', () => {
   }
 
   describe('the Details tab', () => {
-    test('GET /teams/{slug}/details redirects to /sign-in when signed out', async () => {
-      const { statusCode, headers } = await server.inject({
-        method: 'GET',
-        url: DETAILS_URL
-      })
+    test(
+      'GET /teams/{slug}/details redirects ' + 'to /sign-in when signed out',
+      async () => {
+        const { statusCode, headers } = await server.inject({
+          method: 'GET',
+          url: DETAILS_URL
+        })
 
-      expect(statusCode).toBe(302)
-      expect(headers.location).toBe(
-        `/sign-in?returnTo=${encodeURIComponent(DETAILS_URL)}`
-      )
-    })
+        expect(statusCode).toBe(302)
+        expect(headers.location).toBe(
+          `/sign-in?returnTo=${encodeURIComponent(DETAILS_URL)}`
+        )
+      }
+    )
 
-    test('for a person with only their own keys: is not found, and does not say whether the team exists', async () => {
-      backend(null)
+    test(
+      'for a person with only their own keys: is not found, and does ' +
+        'not say whether the team exists',
+      async () => {
+        backend(null)
 
-      const { statusCode, result } = await get(DETAILS_URL)
+        const { statusCode, result } = await get(DETAILS_URL)
 
-      expect(statusCode).toBe(statusCodes.notFound)
-      expect(result).toContain('Team not found')
-      expect(result).not.toContain('Flood Risk Team')
-      expect(result).not.toContain('FRM')
-    })
+        expect(statusCode).toBe(statusCodes.notFound)
+        expect(result).toContain('Team not found')
+        expect(result).not.toContain('Flood Risk Team')
+        expect(result).not.toContain('FRM')
+      }
+    )
 
-    test('for a member: shows the details with no way to change them', async () => {
-      backend('user')
+    test(
+      'for a member: shows the details ' + 'with no way to change them',
+      async () => {
+        backend('user')
 
-      const { statusCode, result } = await get(DETAILS_URL)
-      const $ = load(result)
+        const { statusCode, result } = await get(DETAILS_URL)
+        const $ = load(result)
 
-      expect(statusCode).toBe(statusCodes.ok)
-      expect($('[data-testid="app-heading-caption"]').text()).toBe('Team')
-      expect($('h1').text()).toBe('Flood Risk Team')
-      expect(
-        $('[data-testid="sub-navigation"] [aria-current="page"]').text()
-      ).toBe('Details')
-      expect(rows($)).toEqual([
-        { key: 'Team name', value: 'Flood Risk Team', change: undefined },
-        {
-          key: 'Team ID',
-          value:
-            'flood-risk-team Part of your team’s address on the gateway. It cannot change.',
-          change: undefined
-        },
-        {
-          key: 'Service code',
-          value: 'FRM Not checked yet',
-          change: undefined
-        },
-        {
-          key: 'What the team does',
-          value: 'Models for flood risk checks',
-          change: undefined
-        }
-      ])
-      expect(result).not.toContain('Change')
-    })
+        expect(statusCode).toBe(statusCodes.ok)
+        expect($('[data-testid="app-heading-caption"]').text()).toBe('Team')
+        expect($('h1').text()).toBe('Flood Risk Team')
+        expect(
+          $('[data-testid="sub-navigation"] [aria-current="page"]').text()
+        ).toBe('Details')
+        expect(rows($)).toEqual([
+          { key: 'Team name', value: 'Flood Risk Team', change: undefined },
+          {
+            key: 'Team ID',
+            value:
+              'flood-risk-team Part of your team’s address on the ' +
+              'gateway. It cannot change.',
+            change: undefined
+          },
+          {
+            key: 'Service code',
+            value: 'FRM Not checked yet',
+            change: undefined
+          },
+          {
+            key: 'What the team does',
+            value: 'Models for flood risk checks',
+            change: undefined
+          }
+        ])
+        expect(result).not.toContain('Change')
+      }
+    )
 
-    test('for an admin: offers to change the service code and what the team does, not the name or ID', async () => {
-      backend('admin')
+    test(
+      'for an admin: offers to change the service code and what the ' +
+        'team does, not the name or ID',
+      async () => {
+        backend('admin')
 
-      const { result } = await get(DETAILS_URL)
-      const $ = load(result)
+        const { result } = await get(DETAILS_URL)
+        const $ = load(result)
 
-      expect(rows($).map(({ key, change }) => [key, change])).toEqual([
-        ['Team name', undefined],
-        ['Team ID', undefined],
-        ['Service code', SERVICE_CODE_URL],
-        ['What the team does', DESCRIPTION_URL]
-      ])
-      expect($('[data-testid="change-service-code"]').text()).toBe(
-        'Change the service code'
-      )
-    })
+        expect(rows($).map(({ key, change }) => [key, change])).toEqual([
+          ['Team name', undefined],
+          ['Team ID', undefined],
+          ['Service code', SERVICE_CODE_URL],
+          ['What the team does', DESCRIPTION_URL]
+        ])
+        expect($('[data-testid="change-service-code"]').text()).toBe(
+          'Change the service code'
+        )
+      }
+    )
 
-    test('says nothing about checking a service code that has been checked, and says when no description was given', async () => {
-      backend('admin', {
-        team: { ...team, verified: true, description: undefined }
-      })
+    test(
+      'says nothing about checking a service code that has been ' +
+        'checked, and says when no description was given',
+      async () => {
+        backend('admin', {
+          team: { ...team, verified: true, description: undefined }
+        })
 
-      const { result } = await get(DETAILS_URL)
-      const $ = load(result)
+        const { result } = await get(DETAILS_URL)
+        const $ = load(result)
 
-      expect(result).not.toContain('Not checked yet')
-      expect(rows($)[2].value).toBe('FRM')
-      expect(rows($)[3].value).toBe('Not given')
-    })
+        expect(result).not.toContain('Not checked yet')
+        expect(rows($)[2].value).toBe('FRM')
+        expect(rows($)[3].value).toBe('Not given')
+      }
+    )
 
     test('shows a banner for a change just made, once', async () => {
       backend('admin', { [`PATCH ${TEAM_PATH}`]: { team } })
@@ -279,135 +299,170 @@ describe('team details', () => {
       expect(headers.location).toContain('/sign-in')
     })
 
-    test('a signed-out invalid submission is sent to sign in, without reading the team', async () => {
-      backend('admin')
+    test(
+      'a signed-out invalid submission is sent to sign in, without ' +
+        'reading the team',
+      async () => {
+        backend('admin')
 
-      const { statusCode, headers } = await server.inject({
-        method: 'POST',
-        url: change.url,
-        headers: { cookie: cookieHeader({ crumb: cookies.crumb }) },
-        payload: { crumb: cookies.crumb, [change.field]: change.invalid }
-      })
+        const { statusCode, headers } = await server.inject({
+          method: 'POST',
+          url: change.url,
+          headers: { cookie: cookieHeader({ crumb: cookies.crumb }) },
+          payload: { crumb: cookies.crumb, [change.field]: change.invalid }
+        })
 
-      expect(statusCode).toBe(302)
-      expect(headers.location).toBe(
-        `/sign-in?returnTo=${encodeURIComponent(change.url)}`
-      )
-      expect(
-        fetchMock.mock.calls.filter(([target]) => target.includes('/v1/teams'))
-      ).toHaveLength(0)
-    })
+        expect(statusCode).toBe(302)
+        expect(headers.location).toBe(
+          `/sign-in?returnTo=${encodeURIComponent(change.url)}`
+        )
+        expect(
+          fetchMock.mock.calls.filter(([target]) =>
+            target.includes('/v1/teams')
+          )
+        ).toHaveLength(0)
+      }
+    )
 
-    test('for a person with only their own keys: is not found, and saves nothing', async () => {
-      backend(null)
+    test(
+      'for a person with only their own keys: is not found, and saves ' +
+        'nothing',
+      async () => {
+        backend(null)
 
-      const page = await get(change.url)
+        const page = await get(change.url)
 
-      backend(null)
+        backend(null)
 
-      const save = await post(change.url, { [change.field]: change.valid })
+        const save = await post(change.url, { [change.field]: change.valid })
 
-      expect(page.statusCode).toBe(statusCodes.notFound)
-      expect(save.statusCode).toBe(statusCodes.notFound)
-      expect(writes()).toHaveLength(0)
-    })
+        expect(page.statusCode).toBe(statusCodes.notFound)
+        expect(save.statusCode).toBe(statusCodes.notFound)
+        expect(writes()).toHaveLength(0)
+      }
+    )
 
-    test('for a member: says only an admin can, and saves nothing', async () => {
-      backend('user')
+    test(
+      'for a member: says only an ' + 'admin can, and saves nothing',
+      async () => {
+        backend('user')
 
-      const page = await get(change.url)
+        const page = await get(change.url)
 
-      backend('user')
+        backend('user')
 
-      const save = await post(change.url, { [change.field]: change.valid })
+        const save = await post(change.url, { [change.field]: change.valid })
 
-      expect(page.statusCode).toBe(statusCodes.forbidden)
-      expect(page.result).toContain('Only a team admin can do that')
-      expect(load(page.result)('.govuk-button').attr('href')).toBe(DETAILS_URL)
-      expect(save.statusCode).toBe(statusCodes.forbidden)
-      expect(writes()).toHaveLength(0)
-    })
+        expect(page.statusCode).toBe(statusCodes.forbidden)
+        expect(page.result).toContain('Only a team admin can do that')
+        expect(load(page.result)('.govuk-button').attr('href')).toBe(
+          DETAILS_URL
+        )
+        expect(save.statusCode).toBe(statusCodes.forbidden)
+        expect(writes()).toHaveLength(0)
+      }
+    )
 
-    test('for an admin: shows the current value with a back link to the details', async () => {
-      backend('admin')
+    test(
+      'for an admin: shows the current value with a back link to the ' +
+        'details',
+      async () => {
+        backend('admin')
 
-      const { statusCode, result } = await get(change.url)
-      const $ = load(result)
+        const { statusCode, result } = await get(change.url)
+        const $ = load(result)
 
-      expect(statusCode).toBe(statusCodes.ok)
-      expect($('h1').text().trim()).toBe(change.heading)
-      expect($('[data-testid="app-heading-caption"]').text()).toBe(
-        'Flood Risk Team'
-      )
-      expect($('.govuk-back-link').attr('href')).toBe(DETAILS_URL)
-      expect($(`#${change.field}`).val()).toBe(change.current)
-    })
+        expect(statusCode).toBe(statusCodes.ok)
+        expect($('h1').text().trim()).toBe(change.heading)
+        expect($('[data-testid="app-heading-caption"]').text()).toBe(
+          'Flood Risk Team'
+        )
+        expect($('.govuk-back-link').attr('href')).toBe(DETAILS_URL)
+        expect($(`#${change.field}`).val()).toBe(change.current)
+      }
+    )
 
-    test('for an admin: saves the trimmed value, then returns to the details with a banner', async () => {
-      backend('admin', {
-        [`PATCH ${TEAM_PATH}`]: { team }
-      })
+    test(
+      'for an admin: saves the trimmed value, then returns to the ' +
+        'details with a banner',
+      async () => {
+        backend('admin', {
+          [`PATCH ${TEAM_PATH}`]: { team }
+        })
 
-      const saved = await post(change.url, { [change.field]: change.valid })
+        const saved = await post(change.url, { [change.field]: change.valid })
 
-      expect(saved.statusCode).toBe(statusCodes.seeOther)
-      expect(saved.headers.location).toBe(DETAILS_URL)
+        expect(saved.statusCode).toBe(statusCodes.seeOther)
+        expect(saved.headers.location).toBe(DETAILS_URL)
 
-      const [url, options] = writes().at(-1)
+        const [url, options] = writes().at(-1)
 
-      expect(url).toContain(TEAM_PATH)
-      expect(options.method).toBe('PATCH')
-      expect(JSON.parse(options.body)).toEqual({ [change.field]: change.sent })
+        expect(url).toContain(TEAM_PATH)
+        expect(options.method).toBe('PATCH')
+        expect(JSON.parse(options.body)).toEqual({
+          [change.field]: change.sent
+        })
 
-      backend('admin')
+        backend('admin')
 
-      const details = await get(
-        DETAILS_URL,
-        mergeCookies({ ...cookies }, saved)
-      )
+        const details = await get(
+          DETAILS_URL,
+          mergeCookies({ ...cookies }, saved)
+        )
 
-      expect(
-        load(details.result)('[data-testid="team-notification"]').text()
-      ).toContain(change.banner)
-    })
+        expect(
+          load(details.result)('[data-testid="team-notification"]').text()
+        ).toContain(change.banner)
+      }
+    )
 
-    test('for an admin: shows the error, and keeps what was typed, when the value is not valid', async () => {
-      backend('admin')
+    test(
+      'for an admin: shows the error, and keeps what was typed, when ' +
+        'the value is not valid',
+      async () => {
+        backend('admin')
 
-      const { statusCode, result } = await post(change.url, {
-        [change.field]: change.invalid
-      })
-      const $ = load(result)
+        const { statusCode, result } = await post(change.url, {
+          [change.field]: change.invalid
+        })
+        const $ = load(result)
 
-      expect(statusCode).toBe(statusCodes.badRequest)
-      expect($('.govuk-error-summary').text()).toContain(change.message)
-      expect($(`#${change.field}-error`).text()).toContain(change.message)
-      expect($(`#${change.field}`).val()).toBe(change.invalid)
-      expect($('title').text()).toContain(`Error: ${change.heading}`)
-      expect(writes()).toHaveLength(0)
-    })
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expect($('.govuk-error-summary').text()).toContain(change.message)
+        expect($(`#${change.field}-error`).text()).toContain(change.message)
+        expect($(`#${change.field}`).val()).toBe(change.invalid)
+        expect($('title').text()).toContain(`Error: ${change.heading}`)
+        expect(writes()).toHaveLength(0)
+      }
+    )
 
-    test('says only an admin can when the backend refuses the change', async () => {
-      backend('admin', { [`PATCH ${TEAM_PATH}`]: FORBIDDEN })
+    test(
+      'says only an admin can when ' + 'the backend refuses the change',
+      async () => {
+        backend('admin', { [`PATCH ${TEAM_PATH}`]: FORBIDDEN })
 
-      const { statusCode, result } = await post(change.url, {
-        [change.field]: change.valid
-      })
+        const { statusCode, result } = await post(change.url, {
+          [change.field]: change.valid
+        })
 
-      expect(statusCode).toBe(statusCodes.forbidden)
-      expect(result).toContain('Only a team admin can do that')
-    })
+        expect(statusCode).toBe(statusCodes.forbidden)
+        expect(result).toContain('Only a team admin can do that')
+      }
+    )
 
-    test('says the team is not found when the backend no longer has it', async () => {
-      backend('admin', { [`PATCH ${TEAM_PATH}`]: NOT_FOUND })
+    test(
+      'says the team is not found when ' + 'the backend no longer has it',
+      async () => {
+        backend('admin', { [`PATCH ${TEAM_PATH}`]: NOT_FOUND })
 
-      const { statusCode, result } = await post(change.url, {
-        [change.field]: change.valid
-      })
+        const { statusCode, result } = await post(change.url, {
+          [change.field]: change.valid
+        })
 
-      expect(statusCode).toBe(statusCodes.notFound)
-      expect(result).toContain('Team not found')
-    })
+        expect(statusCode).toBe(statusCodes.notFound)
+        expect(result).toContain('Team not found')
+      }
+    )
 
     test('does not hide a backend fault reading the team', async () => {
       mockApi(fetchMock, {

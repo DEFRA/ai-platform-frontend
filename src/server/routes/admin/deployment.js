@@ -125,7 +125,9 @@ function deploymentView (
   const environmentLabel = environmentName(environment)
 
   return h.view('admin/deployment', {
-    pageTitle: `${errorSummary ? 'Error: ' : ''}${team.name} in ${environmentLabel} - Admin`,
+    pageTitle:
+      `${errorSummary ? 'Error: ' : ''}${team.name} in ` +
+      `${environmentLabel} - Admin`,
     heading: team.name,
     caption: environmentLabel,
     breadcrumbs: deploymentBreadcrumbs(deployment),
@@ -141,9 +143,13 @@ function deploymentView (
     underBlock: underBlock(deployment.credential),
     team: { ...team, statusTag: teamStatusTag(team.status) },
     environmentDisabled: Boolean(deployment.environmentDisabled),
-    memberText: `${team.memberCount} ${team.memberCount === 1 ? 'member' : 'members'}`,
+    memberText:
+      `${team.memberCount} ` +
+      `${team.memberCount === 1 ? 'member' : 'members'}`,
     teamUrl: adminTeamUrl(team),
-    activityUrl: `${ADMIN_AUDIT_URL}?team=${encodeURIComponent(team.id)}&environment=${encodeURIComponent(environment)}`,
+    activityUrl:
+      `${ADMIN_AUDIT_URL}?team=${encodeURIComponent(team.id)}&` +
+      `environment=${encodeURIComponent(environment)}`,
     models: modelRows(deployment),
     limits: limitsRow(deployment),
     buttons: credentialButtons(deployment),
@@ -165,10 +171,16 @@ async function showDeployment (request, h) {
 // the words are the page's.
 function refusalText (action, model, error) {
   if (error.code === 'deployment-not-retryable') {
-    return `${model.modelName} cannot be retried in its current state. A model whose checks failed needs a new request from the team`
+    return (
+      `${model.modelName} cannot be retried in its current state. A ` +
+      'model whose checks failed needs a new request from the team'
+    )
   }
 
-  return `${ACTION_NAMES[action]} could not be done for ${model.modelName} in its current state. Check the table and try again`
+  return (
+    `${ACTION_NAMES[action]} could not be done for ${model.modelName} ` +
+    'in its current state. Check the table and try again'
+  )
 }
 
 function refusedView (h, { deployment, action, model, error }) {
@@ -208,7 +220,9 @@ async function runAction (request, h, action) {
 
   setAccountNotification(request, {
     type: 'success',
-    message: `${ACTION_NAMES[action]} requested for ${model.modelName}. The table shows where it is.`
+    message:
+      `${ACTION_NAMES[action]} requested for ${model.modelName}. The ` +
+      'table shows where it is.'
   })
 
   return h

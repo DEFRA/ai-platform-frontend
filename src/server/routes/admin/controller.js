@@ -27,7 +27,8 @@ import {
 
 const ADMIN_BREADCRUMB = { text: 'Admin', href: ADMIN_TEAMS_URL }
 
-// What the page shows of the list before anything has been asked of the backend.
+// What the page shows of the list before anything has been asked of the
+// backend.
 const NOT_SEARCHED = {
   searched: false,
   pastEnd: null,
@@ -132,7 +133,9 @@ function disabledWarning (team) {
 
   if (team.status === 'disabled') {
     sentences.push(
-      'This team is disabled. Its people can view it but not change its details or members. Its environments, models and credentials are not affected.'
+      'This team is disabled. Its people can view it but not change ' +
+        'its details or members. Its environments, models and ' +
+        'credentials are not affected.'
     )
   }
 
@@ -140,7 +143,10 @@ function disabledWarning (team) {
     const one = disabled.length === 1
 
     sentences.push(
-      `${environmentList(disabled)} ${one ? 'is' : 'are'} disabled: the team’s credentials are disabled there and its people can view ${one ? 'it' : 'them'} but not deploy models, add or rotate secrets or change anything else.`
+      `${environmentList(disabled)} ${one ? 'is' : 'are'} disabled: ` +
+        'the team’s credentials are disabled there and its people can ' +
+        `view ${one ? 'it' : 'them'} but not deploy models, add or ` +
+        'rotate secrets or change anything else.'
     )
   }
 
@@ -172,7 +178,9 @@ function memberRows (team, members) {
       name,
       email: member.email,
       role: member.role === 'admin' ? 'Admin' : 'Member',
-      actionUrl: `${adminTeamUrl(team)}/members/${encodeURIComponent(member._id)}/remove`,
+      actionUrl:
+        `${adminTeamUrl(team)}/members/` +
+        `${encodeURIComponent(member._id)}/remove`,
       actionText: 'Remove',
       actionHidden: `${name} from ${team.name}`
     }

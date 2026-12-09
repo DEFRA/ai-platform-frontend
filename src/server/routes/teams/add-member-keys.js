@@ -142,13 +142,7 @@ function carryAddKey (request, team, offered, now = Date.now()) {
  * @param {number} [now]
  * @returns {string}
  */
-function keyForAdd (
-  request,
-  team,
-  { oid, role },
-  offered,
-  now = Date.now()
-) {
+function keyForAdd (request, team, { oid, role }, offered, now = Date.now()) {
   const choice = `${oid.toLowerCase()}|${role}`
 
   return issued(live(request, now), team, offered)

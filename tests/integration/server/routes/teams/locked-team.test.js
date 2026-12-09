@@ -1,7 +1,8 @@
 import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
@@ -22,7 +23,10 @@ import {
   mergeCookies,
   signInViaOidc
 } from '../../../../fixtures/oidc-session-helpers.js'
-import { sampleModel, sampleTeam } from '../../../../fixtures/team-connect-helpers.js'
+import {
+  sampleModel,
+  sampleTeam
+} from '../../../../fixtures/team-connect-helpers.js'
 
 vi.mock('../../../../../src/server/common/helpers/oidc-client.js', () => ({
   getOidcConfig: vi.fn().mockResolvedValue('fake-oidc-config')
@@ -191,7 +195,8 @@ describe('teams of a disabled team', () => {
       ['the Members tab', MEMBERS_URL],
       ['the Details tab', `${TEAM_URL}/details`]
     ])(
-      'shows %s Disabled with a banner that says it can be viewed and not changed, and nothing of why',
+      'shows %s Disabled with a banner that says it can be viewed ' +
+        'and not changed, and nothing of why',
       async (_name, url) => {
         backend(DISABLED)
 
@@ -212,53 +217,65 @@ describe('teams of a disabled team', () => {
       }
     )
 
-    test('shows no banner and no status for a team that is not disabled, and offers every change', async () => {
-      backend(ACTIVE)
+    test(
+      'shows no banner and no status for a team that is not disabled, ' +
+        'and offers every change',
+      async () => {
+        backend(ACTIVE)
 
-      const members = load((await get(MEMBERS_URL)).result)
-      const details = load((await get(`${TEAM_URL}/details`)).result)
+        const members = load((await get(MEMBERS_URL)).result)
+        const details = load((await get(`${TEAM_URL}/details`)).result)
 
-      expect(members('[data-testid="team-lock-banner"]')).toHaveLength(0)
-      expect(members('[data-testid="team-status"]')).toHaveLength(0)
-      expect(members('a[data-testid="add-member"]').attr('href')).toBe(
-        `${MEMBERS_URL}/add`
-      )
-      expect(members('a[data-testid="member-change"]')).toHaveLength(3)
-      expect(details('a[data-testid="change-service-code"]')).toHaveLength(1)
-      expect(details('a[data-testid="change-description"]')).toHaveLength(1)
-    })
+        expect(members('[data-testid="team-lock-banner"]')).toHaveLength(0)
+        expect(members('[data-testid="team-status"]')).toHaveLength(0)
+        expect(members('a[data-testid="add-member"]').attr('href')).toBe(
+          `${MEMBERS_URL}/add`
+        )
+        expect(members('a[data-testid="member-change"]')).toHaveLength(3)
+        expect(details('a[data-testid="change-service-code"]')).toHaveLength(1)
+        expect(details('a[data-testid="change-description"]')).toHaveLength(1)
+      }
+    )
 
-    test('greys Add a member as a disabled button and Change as plain text on the Members tab, even with no environment ticked', async () => {
-      backend(DISABLED)
+    test(
+      'greys Add a member as a disabled button and Change as plain ' +
+        'text on the Members tab, even with no environment ticked',
+      async () => {
+        backend(DISABLED)
 
-      const $ = load((await get(MEMBERS_URL)).result)
-      const add = $('[data-testid="add-member"]')
+        const $ = load((await get(MEMBERS_URL)).result)
+        const add = $('[data-testid="add-member"]')
 
-      expect(add.is('button')).toBe(true)
-      expect(add.attr('disabled')).toBeDefined()
-      expect(add.attr('aria-disabled')).toBe('true')
-      expect(add.attr('href')).toBeUndefined()
-      expect($('a[data-testid="member-change"]')).toHaveLength(0)
-      expect($('[data-testid="member-change-locked"]')).toHaveLength(3)
-      expect(text($, '[data-testid="member-change-locked"]')).toContain(
-        'Change role of Test User (you)'
-      )
-    })
+        expect(add.is('button')).toBe(true)
+        expect(add.attr('disabled')).toBeDefined()
+        expect(add.attr('aria-disabled')).toBe('true')
+        expect(add.attr('href')).toBeUndefined()
+        expect($('a[data-testid="member-change"]')).toHaveLength(0)
+        expect($('[data-testid="member-change-locked"]')).toHaveLength(3)
+        expect(text($, '[data-testid="member-change-locked"]')).toContain(
+          'Change role of Test User (you)'
+        )
+      }
+    )
 
-    test('shows the service code and description as text, not links, on the Details tab', async () => {
-      backend(DISABLED)
+    test(
+      'shows the service code and description as text, not links, on ' +
+        'the Details tab',
+      async () => {
+        backend(DISABLED)
 
-      const $ = load((await get(`${TEAM_URL}/details`)).result)
+        const $ = load((await get(`${TEAM_URL}/details`)).result)
 
-      expect($('a[data-testid="change-service-code"]')).toHaveLength(0)
-      expect($('a[data-testid="change-description"]')).toHaveLength(0)
-      expect(text($, '[data-testid="change-service-code-locked"]')).toBe(
-        'Change the service code'
-      )
-      expect(text($, '[data-testid="change-description-locked"]')).toBe(
-        'Change what the team does'
-      )
-    })
+        expect($('a[data-testid="change-service-code"]')).toHaveLength(0)
+        expect($('a[data-testid="change-description"]')).toHaveLength(0)
+        expect(text($, '[data-testid="change-service-code-locked"]')).toBe(
+          'Change the service code'
+        )
+        expect(text($, '[data-testid="change-description-locked"]')).toBe(
+          'Change what the team does'
+        )
+      }
+    )
 
     test('shows a member no change to grey, only the banner', async () => {
       backend(teamRead({ status: 'disabled' }, 'user'))
@@ -270,43 +287,50 @@ describe('teams of a disabled team', () => {
       expect($('[data-testid="member-change-locked"]')).toHaveLength(0)
     })
 
-    test('gives the lock banner and the notification of a change just made each their own title, so no id is used twice and each names itself', async () => {
-      backend(ACTIVE, { [`DELETE ${TEAM_PATH}/members/member-3`]: reply(204) })
+    test(
+      'gives the lock banner and the notification of a change just ' +
+        'made each their own title, so no id is used twice and each ' +
+        'names itself',
+      async () => {
+        backend(ACTIVE, {
+          [`DELETE ${TEAM_PATH}/members/member-3`]: reply(204)
+        })
 
-      const removed = await post(`${MEMBERS_URL}/member-3/remove`)
-      const jar = mergeCookies({ ...cookies }, removed)
+        const removed = await post(`${MEMBERS_URL}/member-3/remove`)
+        const jar = mergeCookies({ ...cookies }, removed)
 
-      backend(DISABLED)
+        backend(DISABLED)
 
-      const $ = load(
-        (
-          await server.inject({
-            method: 'GET',
-            url: MEMBERS_URL,
-            headers: { cookie: cookieHeader(jar) }
-          })
-        ).result
-      )
-      const ids = $('[id]')
-        .map((_, element) => $(element).attr('id'))
-        .get()
-      const notification = $('[data-testid="team-notification"]')
-      const lock = $('[data-testid="team-lock-banner"]')
+        const $ = load(
+          (
+            await server.inject({
+              method: 'GET',
+              url: MEMBERS_URL,
+              headers: { cookie: cookieHeader(jar) }
+            })
+          ).result
+        )
+        const ids = $('[id]')
+          .map((_, element) => $(element).attr('id'))
+          .get()
+        const notification = $('[data-testid="team-notification"]')
+        const lock = $('[data-testid="team-lock-banner"]')
 
-      expect(notification).toHaveLength(1)
-      expect(lock).toHaveLength(1)
-      expect(new Set(ids).size).toBe(ids.length)
+        expect(notification).toHaveLength(1)
+        expect(lock).toHaveLength(1)
+        expect(new Set(ids).size).toBe(ids.length)
 
-      for (const banner of [notification, lock]) {
-        const titleId = banner.attr('aria-labelledby')
+        for (const banner of [notification, lock]) {
+          const titleId = banner.attr('aria-labelledby')
 
-        expect(banner.find(`#${titleId}`)).toHaveLength(1)
+          expect(banner.find(`#${titleId}`)).toHaveLength(1)
+        }
+
+        expect(lock.attr('aria-labelledby')).not.toBe(
+          notification.attr('aria-labelledby')
+        )
       }
-
-      expect(lock.attr('aria-labelledby')).not.toBe(
-        notification.attr('aria-labelledby')
-      )
-    })
+    )
   })
 
   describe('a team-wide change, asked for a page of its own', () => {
@@ -358,105 +382,130 @@ describe('teams of a disabled team', () => {
       }
     )
 
-    test('is still the not-an-admin page for a member, ahead of the lock', async () => {
-      backend(teamRead({ status: 'disabled' }, 'user'))
+    test(
+      'is still the not-an-admin page ' + 'for a member, ahead of the lock',
+      async () => {
+        backend(teamRead({ status: 'disabled' }, 'user'))
 
-      const { statusCode } = await get(`${MEMBERS_URL}/add`)
+        const { statusCode } = await get(`${MEMBERS_URL}/add`)
 
-      expect(statusCode).toBe(statusCodes.forbidden)
-    })
+        expect(statusCode).toBe(statusCodes.forbidden)
+      }
+    )
 
-    test('does not lock a team that is active, even with an environment disabled', async () => {
-      backend(INFRADEV_ONLY)
+    test(
+      'does not lock a team that is active, even with an environment ' +
+        'disabled',
+      async () => {
+        backend(INFRADEV_ONLY)
 
-      expect((await get(`${MEMBERS_URL}/add`)).statusCode).toBe(statusCodes.ok)
-      expect((await get(`${TEAM_URL}/details/description`)).statusCode).toBe(
-        statusCodes.ok
-      )
-    })
-  })
-
-  describe('a change the backend refuses with team-disabled though the page offered it', () => {
-    test.each([
-      [
-        'changing the service code',
-        'PATCH',
-        `${TEAM_PATH}`,
-        `${TEAM_URL}/details/service-code`,
-        { serviceCode: 'ABC' }
-      ],
-      [
-        'changing a role',
-        'PATCH',
-        `${TEAM_PATH}/members/member-3`,
-        `${MEMBERS_URL}/member-3/role`,
-        { role: 'admin' }
-      ],
-      [
-        'removing a member',
-        'DELETE',
-        `${TEAM_PATH}/members/member-3`,
-        `${MEMBERS_URL}/member-3/remove`,
-        {}
-      ],
-      ['removing a model', 'DELETE', DEPLOYMENT_PATH, REMOVE_MODEL_URL, {}],
-      [
-        'rotating a client secret',
-        'POST',
-        `${CREDENTIAL_PATH}/rotate`,
-        `${SECRET_URL}/rotate`,
-        {}
-      ],
-      [
-        'viewing a client secret',
-        'POST',
-        `${CREDENTIAL_PATH}/reveal`,
-        `${SECRET_URL}/view`,
-        { reason: 'Debugging a failed call' }
-      ]
-    ])(
-      'shows %s as the 409 page',
-      async (_name, method, path, url, payload) => {
-        backend(ACTIVE, { [`${method} ${path}`]: TEAM_DISABLED })
-
-        const response = await post(url, payload)
-        const $ = load(response.result)
-
-        expect(response.statusCode).toBe(statusCodes.conflict)
-        expect(text($, 'h1')).toBe(CANNOT_CHANGE)
-        expect($('main a[href^="/teams/flood-risk-team"]')).toHaveLength(1)
+        expect((await get(`${MEMBERS_URL}/add`)).statusCode).toBe(
+          statusCodes.ok
+        )
+        expect((await get(`${TEAM_URL}/details/description`)).statusCode).toBe(
+          statusCodes.ok
+        )
       }
     )
   })
 
+  describe(
+    'a change the backend refuses with team-disabled though the page ' +
+      'offered it',
+    () => {
+      test.each([
+        [
+          'changing the service code',
+          'PATCH',
+          `${TEAM_PATH}`,
+          `${TEAM_URL}/details/service-code`,
+          { serviceCode: 'ABC' }
+        ],
+        [
+          'changing a role',
+          'PATCH',
+          `${TEAM_PATH}/members/member-3`,
+          `${MEMBERS_URL}/member-3/role`,
+          { role: 'admin' }
+        ],
+        [
+          'removing a member',
+          'DELETE',
+          `${TEAM_PATH}/members/member-3`,
+          `${MEMBERS_URL}/member-3/remove`,
+          {}
+        ],
+        ['removing a model', 'DELETE', DEPLOYMENT_PATH, REMOVE_MODEL_URL, {}],
+        [
+          'rotating a client secret',
+          'POST',
+          `${CREDENTIAL_PATH}/rotate`,
+          `${SECRET_URL}/rotate`,
+          {}
+        ],
+        [
+          'viewing a client secret',
+          'POST',
+          `${CREDENTIAL_PATH}/reveal`,
+          `${SECRET_URL}/view`,
+          { reason: 'Debugging a failed call' }
+        ]
+      ])(
+        'shows %s as the 409 page',
+        async (_name, method, path, url, payload) => {
+          backend(ACTIVE, { [`${method} ${path}`]: TEAM_DISABLED })
+
+          const response = await post(url, payload)
+          const $ = load(response.result)
+
+          expect(response.statusCode).toBe(statusCodes.conflict)
+          expect(text($, 'h1')).toBe(CANNOT_CHANGE)
+          expect($('main a[href^="/teams/flood-risk-team"]')).toHaveLength(1)
+        }
+      )
+    }
+  )
+
   describe('an environment action, in a disabled environment only', () => {
-    test('shows removing a model in a disabled environment as the 409 page, with a link back to the environment', async () => {
-      backend(INFRADEV_DISABLED)
+    test(
+      'shows removing a model in a disabled environment as the 409 ' +
+        'page, with a link back to the environment',
+      async () => {
+        backend(INFRADEV_DISABLED)
 
-      expectCannotChange(await get(REMOVE_MODEL_URL), INFRADEV_URL)
-    })
+        expectCannotChange(await get(REMOVE_MODEL_URL), INFRADEV_URL)
+      }
+    )
 
-    test('says the environment, not the team, when only the environment is disabled', async () => {
-      backend(INFRADEV_ONLY)
+    test(
+      'says the environment, not the team, when only the environment ' +
+        'is disabled',
+      async () => {
+        backend(INFRADEV_ONLY)
 
-      const response = await get(REMOVE_MODEL_URL)
+        const response = await get(REMOVE_MODEL_URL)
 
-      expect(response.statusCode).toBe(statusCodes.conflict)
-      expect(text(load(response.result), 'main')).toContain(
-        'This environment is disabled. You can view it but not change it.'
-      )
-    })
+        expect(response.statusCode).toBe(statusCodes.conflict)
+        expect(text(load(response.result), 'main')).toContain(
+          'This environment is disabled. You can view it but not change it.'
+        )
+      }
+    )
 
-    test('still removes a model in an environment the admin did not tick, though the team is disabled', async () => {
-      backend(DISABLED)
+    test(
+      'still removes a model in an environment the admin did not tick, ' +
+        'though the team is disabled',
+      async () => {
+        backend(DISABLED)
 
-      const response = await get(REMOVE_MODEL_URL)
+        const response = await get(REMOVE_MODEL_URL)
 
-      expect(response.statusCode).toBe(statusCodes.ok)
-      expect(text(load(response.result), 'h1')).toBe(
-        'Remove GPT-4o from Development?'
-      )
-    })
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect(text(load(response.result), 'h1')).toBe(
+          'Remove GPT-4o from Development?'
+        )
+      }
+    )
 
     test.each([
       ['viewing', `${SECRET_URL}/view`],
@@ -470,44 +519,54 @@ describe('teams of a disabled team', () => {
       }
     )
 
-    test('keeps revoking the client secret open in a disabled environment', async () => {
-      backend(INFRADEV_DISABLED)
+    test(
+      'keeps revoking the client secret ' + 'open in a disabled environment',
+      async () => {
+        backend(INFRADEV_DISABLED)
 
-      const response = await get(`${SECRET_URL}/revoke`)
+        const response = await get(`${SECRET_URL}/revoke`)
 
-      expect(response.statusCode).toBe(statusCodes.ok)
-      expect(text(load(response.result), 'h1')).toContain(
-        'Are you sure you want to revoke the Flood Risk Team client secret?'
-      )
-    })
-
-    test('lets a revoke through to the backend in a disabled environment', async () => {
-      backend(INFRADEV_DISABLED, {
-        [`DELETE ${CREDENTIAL_PATH}`]: { revoked: true }
-      })
-
-      const response = await post(`${SECRET_URL}/revoke`, {
-        confirmRevoke: 'yes'
-      })
-
-      expect(response.statusCode).toBe(statusCodes.seeOther)
-      expect(
-        fetchMock.mock.calls.some(
-          ([url, init]) =>
-            url.includes(CREDENTIAL_PATH) && init.method === 'DELETE'
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect(text(load(response.result), 'h1')).toContain(
+          'Are you sure you want to revoke the Flood Risk Team client secret?'
         )
-      ).toBe(true)
-    })
+      }
+    )
+
+    test(
+      'lets a revoke through to the ' + 'backend in a disabled environment',
+      async () => {
+        backend(INFRADEV_DISABLED, {
+          [`DELETE ${CREDENTIAL_PATH}`]: { revoked: true }
+        })
+
+        const response = await post(`${SECRET_URL}/revoke`, {
+          confirmRevoke: 'yes'
+        })
+
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(
+          fetchMock.mock.calls.some(
+            ([url, init]) =>
+              url.includes(CREDENTIAL_PATH) && init.method === 'DELETE'
+          )
+        ).toBe(true)
+      }
+    )
   })
 
-  test('an environment page of the team stays readable (a sanity check of the fixtures)', async () => {
-    backend(INFRADEV_DISABLED, {
-      [`GET ${TEAM_PATH}/environments/infradev`]: detail(),
-      [`GET ${TEAM_PATH}/operations`]: operationsAnswer(),
-      [`GET ${TEAM_PATH}/status-changes`]: { items: [] },
-      'GET /v1/credentials': { items: [credential] }
-    })
+  test(
+    'an environment page of the team stays readable (a sanity check of ' +
+      'the fixtures)',
+    async () => {
+      backend(INFRADEV_DISABLED, {
+        [`GET ${TEAM_PATH}/environments/infradev`]: detail(),
+        [`GET ${TEAM_PATH}/operations`]: operationsAnswer(),
+        [`GET ${TEAM_PATH}/status-changes`]: { items: [] },
+        'GET /v1/credentials': { items: [credential] }
+      })
 
-    expect((await get(INFRADEV_URL)).statusCode).toBe(statusCodes.ok)
-  })
+      expect((await get(INFRADEV_URL)).statusCode).toBe(statusCodes.ok)
+    }
+  )
 })

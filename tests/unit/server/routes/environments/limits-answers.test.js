@@ -1,4 +1,5 @@
-import { parseLimits } from '../../../../../src/server/routes/environments/limits-answers.js'
+import { parseLimits } from
+  '../../../../../src/server/routes/environments/limits-answers.js'
 
 const bounds = {
   tokensPerMinute: { min: 1, max: 5000 },
@@ -101,9 +102,12 @@ describe('parsing limits', () => {
     })
   })
 
-  test('checks only the shape when there are no bounds to check against', () => {
-    expect(parse('99999', '99999', null)).toEqual({
-      limits: { tokensPerMinute: 99999, requestsPerMinute: 99999 }
-    })
-  })
+  test(
+    'checks only the shape when there ' + 'are no bounds to check against',
+    () => {
+      expect(parse('99999', '99999', null)).toEqual({
+        limits: { tokensPerMinute: 99999, requestsPerMinute: 99999 }
+      })
+    }
+  )
 })

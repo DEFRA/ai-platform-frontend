@@ -1,4 +1,5 @@
-import { formatLabel } from '../../../../../src/config/nunjucks/filters/format-label.js'
+import { formatLabel } from
+  '../../../../../src/config/nunjucks/filters/format-label.js'
 
 describe('formatting a label', () => {
   test('Maps a known raw value to its display label', () => {

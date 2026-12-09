@@ -348,7 +348,8 @@ function choiceProblems (releases, settingsList, choice) {
     : null
 }
 
-// Nothing would change, so both answers are wrong together: both fields show it.
+// Nothing would change, so both answers are wrong together: both fields show
+// it.
 function unchangedProblems () {
   return { release: WORDS.chooseDifferent, settings: WORDS.chooseDifferent }
 }
@@ -382,7 +383,9 @@ function refusedPage (request, h, error, context) {
       clearPendingPlatformDeploy(request)
       setAccountNotification(request, {
         type: 'info',
-        message: `A deployment to ${env.name} is already in progress. You can deploy again when it finishes.`
+        message:
+          `A deployment to ${env.name} is already in progress. You can ` +
+          'deploy again when it finishes.'
       })
 
       return redirect(h, ADMIN_PLATFORM_URL)
@@ -396,7 +399,9 @@ function refusedPage (request, h, error, context) {
     case 'release-not-found':
       return reselect(
         {
-          release: `${release} is not a published release. Choose a release from the list`
+          release:
+            `${release} is not a published release. Choose a release ` +
+            'from the list'
         },
         statusCodes.badRequest
       )

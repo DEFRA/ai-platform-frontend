@@ -1,5 +1,6 @@
 import { apiClient } from '../../common/helpers/api-client.js'
-import { DEPLOYMENT_REMOVED_STATUS } from '../../common/helpers/deployment-status.js'
+import { DEPLOYMENT_REMOVED_STATUS } from
+  '../../common/helpers/deployment-status.js'
 import {
   TEAM_AVAILABILITY,
   isCapacityDuplicate,
@@ -21,13 +22,13 @@ function listedModels (models) {
  * (any not removed, which cannot be requested again), and the names of the
  * models that are not in the UK or EU yet, so the page can say so.
  * @param {import('@hapi/hapi').Request} request
- * @param {{teamSlug: string, environment?: string, readyIn?: string}} journey - `readyIn` is the environment a model must be ready in for the team to be offered it (setting up another environment from the first).
- * @returns {Promise<{models: object[], held: Set<string>, notInRegionsNames: string[]}>}
+ * @param {{teamSlug: string, environment?: string, readyIn?: string}} journey
+ *   - `readyIn` is the environment a model must be ready in for the team to be
+ *   offered it (setting up another environment from the first).
+ * @returns {Promise<{models: object[], held: Set<string>, notInRegionsNames:
+ *   string[]}>}
  */
-async function loadModelChoices (
-  request,
-  { teamSlug, environment, readyIn }
-) {
+async function loadModelChoices (request, { teamSlug, environment, readyIn }) {
   const client = apiClient(request)
   const teamModels = environment
     ? `/v1/models?tier=team&environment=${encodeURIComponent(environment)}`
@@ -136,7 +137,10 @@ function notInRegionsSentence (names) {
     return null
   }
 
-  return `${joinNames(names)} ${names.length === 1 ? 'is' : 'are'} not available to teams in the UK or EU yet.`
+  return (
+    `${joinNames(names)} ${names.length === 1 ? 'is' : 'are'} not ` +
+    'available to teams in the UK or EU yet.'
+  )
 }
 
 /**

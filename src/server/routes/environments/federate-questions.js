@@ -7,10 +7,7 @@ import {
   buildErrorSummary,
   buildFieldErrors
 } from '../../common/helpers/govuk-errors.js'
-import {
-  changeQuerySchema,
-  isChange
-} from '../connect/team-journey.js'
+import { changeQuerySchema, isChange } from '../connect/team-journey.js'
 import {
   HOSTS,
   hostSchema,
@@ -41,21 +38,28 @@ const TEXT_STEPS = {
     host: HOSTS.cdp,
     schema: serviceSchema,
     heading: 'What is your CDP service called?',
-    hint: 'Its repository name: lower-case letters, numbers and single hyphens, up to 32 characters.'
+    hint:
+      'Its repository name: lower-case letters, numbers and single ' +
+      'hyphens, up to 32 characters.'
   },
   [STEP.principalId]: {
     field: 'principalId',
     host: HOSTS.azure,
     schema: principalIdSchema,
     heading: 'What is the managed identity’s principal ID?',
-    hint: 'The principal ID of a user-assigned managed identity in the Defra tenant, like 00000000-0000-0000-0000-000000000000. A system-assigned identity cannot be used.'
+    hint:
+      'The principal ID of a user-assigned managed identity in the ' +
+      'Defra tenant, like 00000000-0000-0000-0000-000000000000. A ' +
+      'system-assigned identity cannot be used.'
   },
   [STEP.name]: {
     field: 'name',
     host: HOSTS.azure,
     schema: nameSchema,
     heading: 'What do you want to call this application?',
-    hint: 'Lower-case letters, numbers and hyphens, up to 63 characters. For example, flood-reports.'
+    hint:
+      'Lower-case letters, numbers and hyphens, up to 63 characters. ' +
+      'For example, flood-reports.'
   }
 }
 
@@ -94,7 +98,10 @@ function captionOf (team, pending) {
 
   const { target } = pending
 
-  return `${team.name} · ${target.name} in ${environmentRegistryName(target.environment)}`
+  return (
+    `${team.name} · ${target.name} in ` +
+    `${environmentRegistryName(target.environment)}`
+  )
 }
 
 function whereView (h, { request, team, pending, problem }) {

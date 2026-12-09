@@ -3,10 +3,7 @@ import * as client from 'openid-client'
 import { ApiError } from './api-error.js'
 import { getOidcConfig } from './oidc-client.js'
 import { appScope, userScope } from './portal-scopes.js'
-import {
-  getSessionTokens,
-  setSessionTokens
-} from './session.js'
+import { getSessionTokens, setSessionTokens } from './session.js'
 
 // A token is renewed this long before it ends, so a call never starts with
 // one that expires on the way.
@@ -20,7 +17,8 @@ const userTokenRequests = new Map()
 /**
  * What the session keeps of a token response. A refresh may not send a new
  * refresh token; the one already held stays.
- * @param {{ access_token: string, refresh_token?: string, expires_in: number }} response
+ * @param {{ access_token: string, refresh_token?: string, expires_in: number
+ *   }} response
  * @param {{ refreshToken?: string }} [previous]
  */
 function tokensFromResponse (response, previous) {

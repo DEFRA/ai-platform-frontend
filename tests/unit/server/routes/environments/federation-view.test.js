@@ -58,15 +58,19 @@ describe('building the applications', () => {
     ).toBeNull()
   })
 
-  test('counts the applications used out of the limit and links to Federate while there is room', () => {
-    const view = applications([application()], { used: 3 })
+  test(
+    'counts the applications used out of the limit and links to ' +
+      'Federate while there is room',
+    () => {
+      const view = applications([application()], { used: 3 })
 
-    expect(view.countText).toBe('3 of 20 used')
-    expect(view.full).toBe(false)
-    expect(view.federateUrl).toBe(
-      '/environments/flood-risk-team/federate?environment=infradev'
-    )
-  })
+      expect(view.countText).toBe('3 of 20 used')
+      expect(view.full).toBe(false)
+      expect(view.federateUrl).toBe(
+        '/environments/flood-risk-team/federate?environment=infradev'
+      )
+    }
+  )
 
   test('says why a full registration offers no Federate link', () => {
     const view = applications([application()], { used: 20 })
@@ -74,7 +78,8 @@ describe('building the applications', () => {
     expect(view.full).toBe(true)
     expect(view.federateUrl).toBeNull()
     expect(view.fullMessage).toBe(
-      'Infradev holds 20 applications, the most one environment can. Remove one to create another passwordless credential here.'
+      'Infradev holds 20 applications, the most one environment can. ' +
+        'Remove one to create another passwordless credential here.'
     )
   })
 
@@ -128,59 +133,80 @@ describe('building the applications', () => {
     expect(item.removeUrl).toBeNull()
   })
 
-  test('gives an admin no action while an application is being set up or removed', () => {
-    const items = applications([
-      application({ id: 'a', status: 'setting-up' }),
-      application({ id: 'b', status: 'removing' })
-    ]).items
+  test(
+    'gives an admin no action while an application is being set up or ' +
+      'removed',
+    () => {
+      const items = applications([
+        application({ id: 'a', status: 'setting-up' }),
+        application({ id: 'b', status: 'removing' })
+      ]).items
 
-    expect(items.every((item) => !item.changeUrl && !item.removeUrl)).toBe(true)
-  })
+      expect(items.every((item) => !item.changeUrl && !item.removeUrl)).toBe(
+        true
+      )
+    }
+  )
 
-  test('shows why a failed application failed and lets an admin remove it, not change it', () => {
-    const [item] = applications([
-      application({
-        status: 'failed',
-        failureReason: 'The platform checks refused the change.'
-      })
-    ]).items
+  test(
+    'shows why a failed application failed and lets an admin remove ' +
+      'it, not change it',
+    () => {
+      const [item] = applications([
+        application({
+          status: 'failed',
+          failureReason: 'The platform checks refused the change.'
+        })
+      ]).items
 
-    expect(item.tag).toEqual({ text: 'Failed', tagClass: 'govuk-tag--red' })
-    expect(item.reason).toBe('The platform checks refused the change.')
-    expect(item.changeUrl).toBeNull()
-    expect(item.removeUrl).toContain('/remove')
-  })
+      expect(item.tag).toEqual({ text: 'Failed', tagClass: 'govuk-tag--red' })
+      expect(item.reason).toBe('The platform checks refused the change.')
+      expect(item.changeUrl).toBeNull()
+      expect(item.removeUrl).toContain('/remove')
+    }
+  )
 
   test('shows no reason for an application that did not fail', () => {
     expect(applications([application()]).items[0].reason).toBeNull()
   })
 
-  test('shows a state it does not know as a grey tag with its own words', () => {
-    const [item] = applications([application({ status: 'paused' })]).items
+  test(
+    'shows a state it does not know ' + 'as a grey tag with its own words',
+    () => {
+      const [item] = applications([application({ status: 'paused' })]).items
 
-    expect(item.tag).toEqual({ text: 'paused', tagClass: 'govuk-tag--grey' })
-  })
+      expect(item.tag).toEqual({ text: 'paused', tagClass: 'govuk-tag--grey' })
+    }
+  )
 
-  test('names where an application runs with the host as given when it is not one it knows, and shows a failure with no reason as none', () => {
-    const [other, failed] = applications([
-      application({ host: 'other' }),
-      application({ id: 'app-2', status: 'failed', failureReason: undefined })
-    ]).items
+  test(
+    'names where an application runs with the host as given when it is ' +
+      'not one it knows, and shows a failure with no reason as none',
+    () => {
+      const [other, failed] = applications([
+        application({ host: 'other' }),
+        application({ id: 'app-2', status: 'failed', failureReason: undefined })
+      ]).items
 
-    expect(other.kind).toBe('other')
-    expect(failed.reason).toBeNull()
-  })
+      expect(other.kind).toBe('other')
+      expect(failed.reason).toBeNull()
+    }
+  )
 })
 
 describe('checking whether an environment has room', () => {
-  test('is true for a set-up environment holding fewer applications than its limit', () => {
-    expect(
-      environmentHasRoom({
-        setUp: true,
-        applications: { used: 19, limit: 20 }
-      })
-    ).toBe(true)
-  })
+  test(
+    'is true for a set-up environment holding fewer applications than ' +
+      'its limit',
+    () => {
+      expect(
+        environmentHasRoom({
+          setUp: true,
+          applications: { used: 19, limit: 20 }
+        })
+      ).toBe(true)
+    }
+  )
 
   test.each([
     ['full', { setUp: true, applications: { used: 20, limit: 20 } }],
@@ -222,33 +248,43 @@ describe('building the connection', () => {
     expect(build({ detail: { connection: null, models: [] } })).toBeNull()
   })
 
-  test('lists each value with an id for its Copy button, and the first call', () => {
-    const view = build()
+  test(
+    'lists each value with an id for its Copy button, and the first ' + 'call',
+    () => {
+      const view = build()
 
-    expect(view.rows.map((row) => [row.key, row.value])).toEqual([
-      ['Gateway address', connection.gatewayUrl],
-      ['Token endpoint', connection.tokenEndpoint],
-      ['Client ID', connection.clientId],
-      ['Tenant ID', connection.tenantId],
-      ['Scope', connection.scope],
-      ['Audience', connection.cdpAudience],
-      ['First test call', 'GET https://gateway.example/flood-risk-team/whoami']
-    ])
-    expect(new Set(view.rows.map((row) => row.id)).size).toBe(7)
-    expect(view.rows[5].hint).toBe('For a CDP token')
-  })
+      expect(view.rows.map((row) => [row.key, row.value])).toEqual([
+        ['Gateway address', connection.gatewayUrl],
+        ['Token endpoint', connection.tokenEndpoint],
+        ['Client ID', connection.clientId],
+        ['Tenant ID', connection.tenantId],
+        ['Scope', connection.scope],
+        ['Audience', connection.cdpAudience],
+        [
+          'First test call',
+          'GET https://gateway.example/flood-risk-team/whoami'
+        ]
+      ])
+      expect(new Set(view.rows.map((row) => row.id)).size).toBe(7)
+      expect(view.rows[5].hint).toBe('For a CDP token')
+    }
+  )
 
-  test('says the values are examples while the backend flags them a placeholder', () => {
-    expect(build().placeholder).toBe(true)
-    expect(
-      build({
-        detail: {
-          connection: { ...connection, placeholder: false },
-          models: []
-        }
-      }).placeholder
-    ).toBe(false)
-  })
+  test(
+    'says the values are examples while the backend flags them a ' +
+      'placeholder',
+    () => {
+      expect(build().placeholder).toBe(true)
+      expect(
+        build({
+          detail: {
+            connection: { ...connection, placeholder: false },
+            models: []
+          }
+        }).placeholder
+      ).toBe(false)
+    }
+  )
 
   test('shows the token request with the values filled in', () => {
     const { token } = build()
@@ -260,68 +296,80 @@ describe('building the connection', () => {
     expect(token.request).toContain('grant_type=client_credentials')
   })
 
-  test('shows the token request for a client secret, with the same values, only where client secrets are allowed', () => {
-    const allowed = build({
-      detail: {
-        connection,
-        models: [],
-        clientSecrets: { allowed: true, used: 0, limit: 3 }
-      }
-    }).token.secretRequest
-
-    expect(allowed).toBe(
-      [
-        `POST ${connection.tokenEndpoint}`,
-        'Content-Type: application/x-www-form-urlencoded',
-        '',
-        'grant_type=client_credentials',
-        `&client_id=${connection.clientId}`,
-        `&scope=${connection.scope}`,
-        '&client_secret=<client secret>'
-      ].join('\n')
-    )
-    expect(allowed).not.toContain('client_assertion')
-    expect(build().token.secretRequest).toBeNull()
-    expect(
-      build({
+  test(
+    'shows the token request for a client secret, with the same ' +
+      'values, only where client secrets are allowed',
+    () => {
+      const allowed = build({
         detail: {
           connection,
           models: [],
-          clientSecrets: { allowed: false, used: 0, limit: 3 }
+          clientSecrets: { allowed: true, used: 0, limit: 3 }
         }
       }).token.secretRequest
-    ).toBeNull()
-  })
+
+      expect(allowed).toBe(
+        [
+          `POST ${connection.tokenEndpoint}`,
+          'Content-Type: application/x-www-form-urlencoded',
+          '',
+          'grant_type=client_credentials',
+          `&client_id=${connection.clientId}`,
+          `&scope=${connection.scope}`,
+          '&client_secret=<client secret>'
+        ].join('\n')
+      )
+      expect(allowed).not.toContain('client_assertion')
+      expect(build().token.secretRequest).toBeNull()
+      expect(
+        build({
+          detail: {
+            connection,
+            models: [],
+            clientSecrets: { allowed: false, used: 0, limit: 3 }
+          }
+        }).token.secretRequest
+      ).toBeNull()
+    }
+  )
 
   test('shows the first call as GET on the gateway’s whoami', () => {
     expect(build().token.whoami).toBe(
-      'GET https://gateway.example/flood-risk-team/whoami\nAuthorization: Bearer <access token>'
+      'GET https://gateway.example/flood-risk-team/whoami\nAuthorization: ' +
+        'Bearer <access token>'
     )
   })
 
-  test('shows a chat completions call for the first ready model, with no key and no api-version', () => {
-    const { token } = build()
+  test(
+    'shows a chat completions call for the first ready model, with no ' +
+      'key and no api-version',
+    () => {
+      const { token } = build()
 
-    expect(token.model).toContain(
-      'POST https://gateway.example/flood-risk-team/openai/v1/chat/completions'
-    )
-    expect(token.model).toContain('Authorization: Bearer <access token>')
-    expect(token.model).toContain('"model": "gpt-4o"')
-    expect(token.model).toContain('"messages"')
-    expect(token.model).not.toContain('api-version')
-    expect(token.model).not.toContain('Ocp-Apim-Subscription-Key')
-  })
+      expect(token.model).toContain(
+        'POST https://gateway.example/flood-risk-team/openai/v1/chat/completions'
+      )
+      expect(token.model).toContain('Authorization: Bearer <access token>')
+      expect(token.model).toContain('"model": "gpt-4o"')
+      expect(token.model).toContain('"messages"')
+      expect(token.model).not.toContain('api-version')
+      expect(token.model).not.toContain('Ocp-Apim-Subscription-Key')
+    }
+  )
 
-  test('shows a responses call for a model whose apiProfile is responses', () => {
-    const { token } = build({
-      catalogue: { 'gpt-4o': { apiProfile: 'responses' } }
-    })
+  test(
+    'shows a responses call for a ' + 'model whose apiProfile is responses',
+    () => {
+      const { token } = build({
+        catalogue: { 'gpt-4o': { apiProfile: 'responses' } }
+      })
 
-    expect(token.model).toContain(
-      'POST https://gateway.example/flood-risk-team/openai/v1/responses'
-    )
-    expect(token.model).toContain('"input"')
-  })
+      expect(token.model).toContain(
+        'POST https://gateway.example/flood-risk-team/openai/v1/responses'
+      )
+      expect(token.model).toContain('"input"')
+    }
+  )
 
   test('asks for a model name when the team has no ready model yet', () => {
     const { token } = build({
@@ -334,9 +382,13 @@ describe('building the connection', () => {
     expect(token.model).toContain('"model": "<model name>"')
   })
 
-  test('uses the chat completions shape for a model the catalogue does not know', () => {
-    const { token } = build({ catalogue: {} })
+  test(
+    'uses the chat completions shape for a model the catalogue does ' +
+      'not know',
+    () => {
+      const { token } = build({ catalogue: {} })
 
-    expect(token.model).toContain('/openai/v1/chat/completions')
-  })
+      expect(token.model).toContain('/openai/v1/chat/completions')
+    }
+  )
 })

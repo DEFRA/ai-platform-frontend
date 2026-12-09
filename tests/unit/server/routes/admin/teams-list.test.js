@@ -108,35 +108,42 @@ describe('building the pagination', () => {
 })
 
 describe('building a team row', () => {
-  test('gives a link by id, the status tag, environments by name and the members', () => {
-    expect(
-      buildTeamRow({
-        id: 'team 1',
+  test(
+    'gives a link by id, the status tag, environments by name and the ' +
+      'members',
+    () => {
+      expect(
+        buildTeamRow({
+          id: 'team 1',
+          name: 'Flood Risk Team',
+          status: 'disabled',
+          environments: ['infradev', 'prod'],
+          memberCount: 3
+        })
+      ).toEqual({
         name: 'Flood Risk Team',
-        status: 'disabled',
-        environments: ['infradev', 'prod'],
+        href: '/admin/teams/team%201',
+        status: { text: 'Disabled', classes: 'govuk-tag--grey' },
+        environments: 'Development, Production',
         memberCount: 3
       })
-    ).toEqual({
-      name: 'Flood Risk Team',
-      href: '/admin/teams/team%201',
-      status: { text: 'Disabled', classes: 'govuk-tag--grey' },
-      environments: 'Development, Production',
-      memberCount: 3
-    })
-  })
+    }
+  )
 
-  test('says None for a team in no environment and reads no status as active', () => {
-    const row = buildTeamRow({
-      id: 't',
-      name: 'T',
-      environments: [],
-      memberCount: 0
-    })
+  test(
+    'says None for a team in no environment and reads no status as ' + 'active',
+    () => {
+      const row = buildTeamRow({
+        id: 't',
+        name: 'T',
+        environments: [],
+        memberCount: 0
+      })
 
-    expect(row.environments).toBe('None')
-    expect(row.status.text).toBe('Active')
-  })
+      expect(row.environments).toBe('None')
+      expect(row.status.text).toBe('Active')
+    }
+  )
 })
 
 describe('the query errors', () => {
@@ -182,11 +189,14 @@ describe('the query errors', () => {
     )
   })
 
-  test('still says something on the search field when no cause can be found', () => {
-    expect(queryErrors({ search: 'flood' }).errorSummary[0].href).toBe(
-      '#search'
-    )
-  })
+  test(
+    'still says something on the search field when no cause can be ' + 'found',
+    () => {
+      expect(queryErrors({ search: 'flood' }).errorSummary[0].href).toBe(
+        '#search'
+      )
+    }
+  )
 })
 
 describe('the query error limits', () => {

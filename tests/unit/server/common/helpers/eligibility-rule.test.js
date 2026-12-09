@@ -1,4 +1,5 @@
-import { isEligible } from '../../../../../src/server/common/helpers/eligibility-rule.js'
+import { isEligible } from
+  '../../../../../src/server/common/helpers/eligibility-rule.js'
 
 // The shared rule table. The backend runs the same table against its
 // `isEligible` (src/services/directory-eligibility.test.js); change one, change

@@ -72,13 +72,17 @@ function forATeamText (model) {
   const region = teamRegion(model)
 
   return region
-    ? `A deployment just for your team, in ${formatLabel(region.toLowerCase())}. Shared by the team through one client secret.`
+    ? 'A deployment just for your team, in ' +
+        `${formatLabel(region.toLowerCase())}. Shared by the team ` +
+        'through one client secret.'
     : teamAvailability(model)
 }
 
 function onYourOwnText (model, researchDays) {
   return canTry(model)
-    ? `A personal key for ${researchDays} days. Requests can be processed in the UK or the EU, so do not use OFFICIAL-SENSITIVE data.`
+    ? `A personal key for ${researchDays} days. Requests can be ` +
+        'processed in the UK or the EU, so do not use OFFICIAL-SENSITIVE ' +
+        'data.'
     : 'Not available to try on your own yet.'
 }
 
@@ -169,7 +173,8 @@ const modelsController = {
           {
             page: asked.notAvailablePage,
             href: (page) =>
-              `${listUrl(asked, { notAvailablePage: String(page) })}#models-not-available-heading`
+              `${listUrl(asked, { notAvailablePage: String(page) })}` +
+              '#models-not-available-heading'
           }
         )
 

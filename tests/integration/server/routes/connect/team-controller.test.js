@@ -2,7 +2,8 @@ import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
 import { config } from '../../../../../src/config/config.js'
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import {
   signInViaOidc,
@@ -125,92 +126,102 @@ describe('connecting a team', () => {
       expect(headers.location).toBe('/models')
     })
 
-    test('sends a person with only their own keys, who is in no team, to create one', async () => {
-      const cookies = await started()
-      mockTeamChoices({ teams: [] })
+    test(
+      'sends a person with only their own keys, who is in no team, to ' +
+        'create one',
+      async () => {
+        const cookies = await started()
+        mockTeamChoices({ teams: [] })
 
-      const { statusCode, headers } = await get(
-        server,
-        cookies,
-        '/connect/team/select'
-      )
+        const { statusCode, headers } = await get(
+          server,
+          cookies,
+          '/connect/team/select'
+        )
 
-      expect(statusCode).toBe(statusCodes.seeOther)
-      expect(headers.location).toBe(NEW_TEAM_URL)
-    })
-
-    test('asks which team, one radio each with the role and what the team has, then "or" and "Create a team"', async () => {
-      const cookies = await started()
-      const memberTeam = {
-        ...sampleTeam,
-        _id: 'team-2',
-        slug: 'plant-health-data',
-        name: 'Plant health data',
-        role: 'user'
+        expect(statusCode).toBe(statusCodes.seeOther)
+        expect(headers.location).toBe(NEW_TEAM_URL)
       }
-      const newTeam = {
-        ...sampleTeam,
-        _id: 'team-3',
-        slug: 'fish-export-checks',
-        name: 'Fish export checks',
-        createdAt: new Date().toISOString()
-      }
-      const quietTeam = {
-        ...sampleTeam,
-        _id: 'team-4',
-        slug: 'old-team',
-        name: 'Old team'
-      }
-      mockTeamChoices({
-        teams: [sampleTeam, memberTeam, newTeam, quietTeam],
-        deployments: [
-          [
-            {
-              modelSlug: 'gpt-4o',
-              status: 'active',
-              environment: 'infradev'
-            },
-            {
-              modelSlug: 'gpt-4-1-nano',
-              status: 'deploying',
-              environment: 'infradev'
-            },
-            {
-              modelSlug: 'gpt-5-mini',
-              status: 'removed',
-              environment: 'infradev'
-            }
-          ],
-          [{ modelSlug: 'gpt-4o', status: 'active', environment: 'infradev' }],
-          [],
-          [{ modelSlug: 'gpt-4o', status: 'active', environment: 'qa' }]
-        ]
-      })
+    )
 
-      const { statusCode, result } = await get(
-        server,
-        cookies,
-        '/connect/team/select'
-      )
+    test(
+      'asks which team, one radio each with the role and what the team ' +
+        'has, then "or" and "Create a team"',
+      async () => {
+        const cookies = await started()
+        const memberTeam = {
+          ...sampleTeam,
+          _id: 'team-2',
+          slug: 'plant-health-data',
+          name: 'Plant health data',
+          role: 'user'
+        }
+        const newTeam = {
+          ...sampleTeam,
+          _id: 'team-3',
+          slug: 'fish-export-checks',
+          name: 'Fish export checks',
+          createdAt: new Date().toISOString()
+        }
+        const quietTeam = {
+          ...sampleTeam,
+          _id: 'team-4',
+          slug: 'old-team',
+          name: 'Old team'
+        }
+        mockTeamChoices({
+          teams: [sampleTeam, memberTeam, newTeam, quietTeam],
+          deployments: [
+            [
+              {
+                modelSlug: 'gpt-4o',
+                status: 'active',
+                environment: 'infradev'
+              },
+              {
+                modelSlug: 'gpt-4-1-nano',
+                status: 'deploying',
+                environment: 'infradev'
+              },
+              {
+                modelSlug: 'gpt-5-mini',
+                status: 'removed',
+                environment: 'infradev'
+              }
+            ],
+            [
+              { modelSlug: 'gpt-4o', status: 'active', environment: 'infradev' }
+            ],
+            [],
+            [{ modelSlug: 'gpt-4o', status: 'active', environment: 'qa' }]
+          ]
+        })
 
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('Which team is this for?')
-      expect(result).toContain('name="team"')
-      expect(result).toContain(
-        'You are an admin. Has GPT-4o and GPT-4.1 nano in Development.'
-      )
-      expect(result).toContain('You are a member. Has GPT-4o in Development.')
-      expect(result).toContain(
-        'You are an admin. Created today, no models yet.'
-      )
-      expect(result).toContain('You are an admin. No models yet.')
-      expect(result).toContain('value="plant-health-data"')
-      expect(result).toContain('govuk-radios__divider')
-      expect(result).toContain('>or<')
-      expect(result).toMatch(/Create a team\s*<\/label>/)
-      expect(result).not.toMatch(/name="team"[^>]*checked/)
-      expect(backLink(result, '/models')).toBe(true)
-    })
+        const { statusCode, result } = await get(
+          server,
+          cookies,
+          '/connect/team/select'
+        )
+
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).toContain('Which team is this for?')
+        expect(result).toContain('name="team"')
+        expect(result).toContain(
+          'You are an admin. Has GPT-4o and GPT-4.1 nano in Development.'
+        )
+        expect(result).toContain('You are a member. Has GPT-4o in Development.')
+        expect(result).toContain(
+          'You are an admin. Created today, no models yet.'
+        )
+        expect(result).toContain('You are an admin. No models yet.')
+        expect(result).toContain('value="plant-health-data"')
+        expect(result).toContain('govuk-radios__divider')
+        expect(result).toContain('>or<')
+        expect(result).toMatch(/Create a team\s*<\/label>/)
+        expect(result).not.toMatch(/name="team"[^>]*checked/)
+        expect(backLink(result, '/models')).toBe(true)
+      }
+    )
 
     test('goes back to the model page the person came from', async () => {
       const cookies = await started('gpt-4o')
@@ -298,64 +309,69 @@ describe('connecting a team', () => {
       expect(headers.location).toBe('/connect/team/model')
     })
 
-    test('"Create a team" goes to create one, and the new team comes back listed, not chosen, with the model the person came from still ticked', async () => {
-      let cookies = await reachTeamStep(server, await signIn(server), {
-        modelSlug: 'gpt-4-1-nano'
-      })
-      const newTeam = {
-        _id: 'team-9',
-        slug: 'fish-export-checks',
-        name: 'Fish export checks',
-        role: 'admin',
-        createdAt: new Date().toISOString()
-      }
-
-      const create = await post(server, cookies, '/connect/team/select', {
-        team: '+create'
-      })
-
-      expect(create.statusCode).toBe(statusCodes.seeOther)
-      expect(create.headers.location).toBe(NEW_TEAM_URL)
-      cookies = mergeCookies(cookies, create)
-
-      // Through the create-a-team pages, returning to this journey.
-      cookies = mergeCookies(
-        cookies,
-        await post(server, cookies, '/teams/new', {
+    test(
+      '"Create a team" goes to create one, and the new team comes back ' +
+        'listed, not chosen, with the model the person came from still ' +
+        'ticked',
+      async () => {
+        let cookies = await reachTeamStep(server, await signIn(server), {
+          modelSlug: 'gpt-4-1-nano'
+        })
+        const newTeam = {
+          _id: 'team-9',
+          slug: 'fish-export-checks',
           name: 'Fish export checks',
-          serviceCode: 'FEC',
-          returnTo: '/connect/team/select'
+          role: 'admin',
+          createdAt: new Date().toISOString()
+        }
+
+        const create = await post(server, cookies, '/connect/team/select', {
+          team: '+create'
         })
-      )
-      mockResponse({ team: newTeam }, { status: 201 })
-      const created = await post(server, cookies, '/teams/new/check', {})
 
-      expect(created.statusCode).toBe(statusCodes.seeOther)
-      expect(created.headers.location).toBe('/connect/team/select')
-      cookies = mergeCookies(cookies, created)
+        expect(create.statusCode).toBe(statusCodes.seeOther)
+        expect(create.headers.location).toBe(NEW_TEAM_URL)
+        cookies = mergeCookies(cookies, create)
 
-      mockTeamChoices({ teams: [sampleTeam, newTeam] })
-      const { result } = await get(server, cookies, '/connect/team/select')
+        // Through the create-a-team pages, returning to this journey.
+        cookies = mergeCookies(
+          cookies,
+          await post(server, cookies, '/teams/new', {
+            name: 'Fish export checks',
+            serviceCode: 'FEC',
+            returnTo: '/connect/team/select'
+          })
+        )
+        mockResponse({ team: newTeam }, { status: 201 })
+        const created = await post(server, cookies, '/teams/new/check', {})
 
-      expect(result).toContain('value="fish-export-checks"')
-      expect(result).toContain(
-        'You are an admin. Created today, no models yet.'
-      )
-      expect(result).not.toMatch(/name="team"[^>]*checked/)
+        expect(created.statusCode).toBe(statusCodes.seeOther)
+        expect(created.headers.location).toBe('/connect/team/select')
+        cookies = mergeCookies(cookies, created)
 
-      mockResponse(teamWithMembers('admin', newTeam))
-      cookies = mergeCookies(
-        cookies,
-        await post(server, cookies, '/connect/team/select', {
-          team: 'fish-export-checks'
-        })
-      )
-      mockModelChoices({ models: [sampleModel, nanoModel] })
-      const models = await get(server, cookies, '/connect/team/model')
+        mockTeamChoices({ teams: [sampleTeam, newTeam] })
+        const { result } = await get(server, cookies, '/connect/team/select')
 
-      expect(models.result).toContain('Fish export checks')
-      expect(models.result).toMatch(/value="gpt-4-1-nano"[^>]*checked/)
-    })
+        expect(result).toContain('value="fish-export-checks"')
+        expect(result).toContain(
+          'You are an admin. Created today, no models yet.'
+        )
+        expect(result).not.toMatch(/name="team"[^>]*checked/)
+
+        mockResponse(teamWithMembers('admin', newTeam))
+        cookies = mergeCookies(
+          cookies,
+          await post(server, cookies, '/connect/team/select', {
+            team: 'fish-export-checks'
+          })
+        )
+        mockModelChoices({ models: [sampleModel, nanoModel] })
+        const models = await get(server, cookies, '/connect/team/model')
+
+        expect(models.result).toContain('Fish export checks')
+        expect(models.result).toMatch(/value="gpt-4-1-nano"[^>]*checked/)
+      }
+    )
 
     test('chooses a team on the page it is changed from', async () => {
       const cookies = await reachCheckStep(server, await signIn(server))
@@ -371,61 +387,69 @@ describe('connecting a team', () => {
       expect(backLink(result, '/connect/team/check')).toBe(true)
     })
 
-    test('returns to the check page when the same team is chosen again', async () => {
-      const cookies = await reachCheckStep(server, await signIn(server))
-      mockResponse(teamWithMembers())
+    test(
+      'returns to the check page when ' + 'the same team is chosen again',
+      async () => {
+        const cookies = await reachCheckStep(server, await signIn(server))
+        mockResponse(teamWithMembers())
 
-      const { headers } = await post(
-        server,
-        cookies,
-        '/connect/team/select?change=check',
-        { team: 'flood-risk-team' }
-      )
+        const { headers } = await post(
+          server,
+          cookies,
+          '/connect/team/select?change=check',
+          { team: 'flood-risk-team' }
+        )
 
-      expect(headers.location).toBe('/connect/team/check')
-    })
-
-    test('asks for the models again when another team is chosen, then returns to the check page', async () => {
-      let cookies = await reachCheckStep(server, await signIn(server))
-      const other = {
-        ...sampleTeam,
-        _id: 'team-2',
-        slug: 'plant-health-data',
-        name: 'Plant health data'
+        expect(headers.location).toBe('/connect/team/check')
       }
-      mockResponse(teamWithMembers('admin', other))
+    )
 
-      const chosen = await post(
-        server,
-        cookies,
-        '/connect/team/select?change=check',
-        { team: 'plant-health-data' }
-      )
+    test(
+      'asks for the models again when another team is chosen, then ' +
+        'returns to the check page',
+      async () => {
+        let cookies = await reachCheckStep(server, await signIn(server))
+        const other = {
+          ...sampleTeam,
+          _id: 'team-2',
+          slug: 'plant-health-data',
+          name: 'Plant health data'
+        }
+        mockResponse(teamWithMembers('admin', other))
 
-      expect(chosen.headers.location).toBe('/connect/team/model?change=check')
-      cookies = mergeCookies(cookies, chosen)
+        const chosen = await post(
+          server,
+          cookies,
+          '/connect/team/select?change=check',
+          { team: 'plant-health-data' }
+        )
 
-      // The answers are no longer complete: the old models were the old team's.
-      const check = await get(server, cookies, '/connect/team/check')
+        expect(chosen.headers.location).toBe('/connect/team/model?change=check')
+        cookies = mergeCookies(cookies, chosen)
 
-      expect(check.headers.location).toBe('/models')
+        // The answers are no longer complete: the old models were the old
+        // team's.
+        const check = await get(server, cookies, '/connect/team/check')
 
-      // So Back from the models goes to the team, not to the check page.
-      mockModelChoices({ models: [sampleModel, nanoModel] })
-      const models = await get(
-        server,
-        cookies,
-        '/connect/team/model?change=check'
-      )
+        expect(check.headers.location).toBe('/models')
 
-      expect(backLink(models.result, '/connect/team/select')).toBe(true)
-      expect(backLink(models.result, '/connect/team/check')).toBe(false)
+        // So Back from the models goes to the team, not to the check page.
+        mockModelChoices({ models: [sampleModel, nanoModel] })
+        const models = await get(
+          server,
+          cookies,
+          '/connect/team/model?change=check'
+        )
 
-      mockTeamChoices({ teams: [other] })
-      const back = await get(server, cookies, '/connect/team/select')
+        expect(backLink(models.result, '/connect/team/select')).toBe(true)
+        expect(backLink(models.result, '/connect/team/check')).toBe(false)
 
-      expect(back.statusCode).toBe(statusCodes.ok)
-    })
+        mockTeamChoices({ teams: [other] })
+        const back = await get(server, cookies, '/connect/team/select')
+
+        expect(back.statusCode).toBe(statusCodes.ok)
+      }
+    )
 
     test('refuses anything else in the address after change', async () => {
       const cookies = await started()
@@ -441,76 +465,93 @@ describe('connecting a team', () => {
   })
 
   describe('the model step', () => {
-    test('offers the team models that run in the UK or EU as checkboxes, with their use cases', async () => {
-      const cookies = await reachTeamStep(server, await signIn(server))
-      mockModelChoices({ models: [sampleModel, nanoModel] })
+    test(
+      'offers the team models that run in the UK or EU as checkboxes, ' +
+        'with their use cases',
+      async () => {
+        const cookies = await reachTeamStep(server, await signIn(server))
+        mockModelChoices({ models: [sampleModel, nanoModel] })
 
-      const { statusCode, result } = await get(
-        server,
-        cookies,
-        '/connect/team/model'
-      )
-
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('Which models does your team need?')
-      expect(result).toContain('Flood Risk Team')
-      expect(result).toContain('Your team gets its own deployment of each one.')
-      expect(result).toContain('type="checkbox"')
-      expect(result).toContain('value="gpt-4o"')
-      expect(result).toContain('value="gpt-4-1-nano"')
-      expect(result).toContain('Chat assistants, summarising documents')
-      expect(result).toContain('Classifying text')
-      expect(result).not.toMatch(/value="gpt-4o"[^>]*checked/)
-      expect(result).not.toContain('data-testid="not-in-regions"')
-      expect(backLink(result, '/connect/team/select')).toBe(true)
-    })
-
-    test('asks the backend for the models the target environment can deploy', async () => {
-      const cookies = await reachTeamStep(server, await signIn(server))
-      mockModelChoices()
-
-      await get(server, cookies, '/connect/team/model')
-
-      expect(
-        fetchMock.mock.calls.some(([url]) =>
-          url.endsWith('/v1/models?tier=team&environment=infradev')
+        const { statusCode, result } = await get(
+          server,
+          cookies,
+          '/connect/team/model'
         )
-      ).toBe(true)
-    })
 
-    test('leaves out a model that does not run in the UK or EU, and names it in an inset with a link to all models', async () => {
-      const cookies = await reachTeamStep(server, await signIn(server))
-      mockModelChoices({
-        models: [sampleModel, abroadModel],
-        catalogue: [sampleModel, abroadModel]
-      })
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).toContain('Which models does your team need?')
+        expect(result).toContain('Flood Risk Team')
+        expect(result).toContain(
+          'Your team gets its own deployment of each one.'
+        )
+        expect(result).toContain('type="checkbox"')
+        expect(result).toContain('value="gpt-4o"')
+        expect(result).toContain('value="gpt-4-1-nano"')
+        expect(result).toContain('Chat assistants, summarising documents')
+        expect(result).toContain('Classifying text')
+        expect(result).not.toMatch(/value="gpt-4o"[^>]*checked/)
+        expect(result).not.toContain('data-testid="not-in-regions"')
+        expect(backLink(result, '/connect/team/select')).toBe(true)
+      }
+    )
 
-      const { result } = await get(server, cookies, '/connect/team/model')
+    test(
+      'asks the backend for the models the target environment can ' + 'deploy',
+      async () => {
+        const cookies = await reachTeamStep(server, await signIn(server))
+        mockModelChoices()
 
-      expect(result).not.toContain('value="gpt-5-mini"')
-      expect(result).toContain(
-        'GPT-5 mini is not available to teams in the UK or EU yet.'
-      )
-      expect(result).toContain('data-testid="not-in-regions"')
-      expect(result).toContain('href="/models">See all models</a>')
-    })
+        await get(server, cookies, '/connect/team/model')
 
-    test('offers a model that runs in Sweden Central, and leaves out one with only a worldwide SKU', async () => {
-      const cookies = await reachTeamStep(server, await signIn(server))
-      mockModelChoices({
-        models: [sampleModel, swedenModel, worldwideModel],
-        catalogue: [sampleModel, swedenModel, worldwideModel]
-      })
+        expect(
+          fetchMock.mock.calls.some(([url]) =>
+            url.endsWith('/v1/models?tier=team&environment=infradev')
+          )
+        ).toBe(true)
+      }
+    )
 
-      const { result } = await get(server, cookies, '/connect/team/model')
+    test(
+      'leaves out a model that does not run in the UK or EU, and names ' +
+        'it in an inset with a link to all models',
+      async () => {
+        const cookies = await reachTeamStep(server, await signIn(server))
+        mockModelChoices({
+          models: [sampleModel, abroadModel],
+          catalogue: [sampleModel, abroadModel]
+        })
 
-      expect(result).toContain('value="gpt-4-1-mini"')
-      expect(result).not.toContain('value="gpt-5-nano"')
-      expect(result).toContain(
-        'GPT-5 nano is not available to teams in the UK or EU yet.'
-      )
-      expect(result).not.toContain('GPT-4.1 mini is not available')
-    })
+        const { result } = await get(server, cookies, '/connect/team/model')
+
+        expect(result).not.toContain('value="gpt-5-mini"')
+        expect(result).toContain(
+          'GPT-5 mini is not available to teams in the UK or EU yet.'
+        )
+        expect(result).toContain('data-testid="not-in-regions"')
+        expect(result).toContain('href="/models">See all models</a>')
+      }
+    )
+
+    test(
+      'offers a model that runs in Sweden Central, and leaves out one ' +
+        'with only a worldwide SKU',
+      async () => {
+        const cookies = await reachTeamStep(server, await signIn(server))
+        mockModelChoices({
+          models: [sampleModel, swedenModel, worldwideModel],
+          catalogue: [sampleModel, swedenModel, worldwideModel]
+        })
+
+        const { result } = await get(server, cookies, '/connect/team/model')
+
+        expect(result).toContain('value="gpt-4-1-mini"')
+        expect(result).not.toContain('value="gpt-5-nano"')
+        expect(result).toContain(
+          'GPT-5 nano is not available to teams in the UK or EU yet.'
+        )
+        expect(result).not.toContain('GPT-4.1 mini is not available')
+      }
+    )
 
     test('names several models together in the inset', async () => {
       const cookies = await reachTeamStep(server, await signIn(server))
@@ -527,81 +568,96 @@ describe('connecting a team', () => {
       )
     })
 
-    test('ticks the model the person came from on its page when there are others', async () => {
-      const cookies = await reachTeamStep(server, await signIn(server), {
-        modelSlug: 'gpt-4-1-nano'
-      })
-      mockModelChoices({ models: [sampleModel, nanoModel] })
+    test(
+      'ticks the model the person came from on its page when there are ' +
+        'others',
+      async () => {
+        const cookies = await reachTeamStep(server, await signIn(server), {
+          modelSlug: 'gpt-4-1-nano'
+        })
+        mockModelChoices({ models: [sampleModel, nanoModel] })
 
-      const { statusCode, result } = await get(
-        server,
-        cookies,
-        '/connect/team/model'
-      )
+        const { statusCode, result } = await get(
+          server,
+          cookies,
+          '/connect/team/model'
+        )
 
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toMatch(/value="gpt-4-1-nano"[^>]*checked/)
-      expect(result).not.toMatch(/value="gpt-4o"[^>]*checked/)
-    })
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).toMatch(/value="gpt-4-1-nano"[^>]*checked/)
+        expect(result).not.toMatch(/value="gpt-4o"[^>]*checked/)
+      }
+    )
 
-    test('does not offer a model the team already has for choosing, or tick it', async () => {
-      const cookies = await reachTeamStep(server, await signIn(server), {
-        modelSlug: 'gpt-4o'
-      })
-      mockModelChoices({
-        models: [sampleModel, nanoModel],
-        deployments: [
-          { modelSlug: 'gpt-4o', status: 'active', environment: 'infradev' }
-        ]
-      })
+    test(
+      'does not offer a model the team already has for choosing, or ' +
+        'tick it',
+      async () => {
+        const cookies = await reachTeamStep(server, await signIn(server), {
+          modelSlug: 'gpt-4o'
+        })
+        mockModelChoices({
+          models: [sampleModel, nanoModel],
+          deployments: [
+            { modelSlug: 'gpt-4o', status: 'active', environment: 'infradev' }
+          ]
+        })
 
-      const { result } = await get(server, cookies, '/connect/team/model')
+        const { result } = await get(server, cookies, '/connect/team/model')
 
-      expect(result).toMatch(/value="gpt-4o"[^>]*disabled/)
-      expect(result).not.toMatch(/value="gpt-4o"[^>]*checked/)
-      expect(result).toContain('GPT-4o (already set up for this team)')
-      // In the label, which a disabled control exempts from contrast; a hint
-      // beside it would be read at the disabled control's low contrast (F21).
-      expect(load(result)('#modelSlugs-item-hint')).toHaveLength(0)
-    })
+        expect(result).toMatch(/value="gpt-4o"[^>]*disabled/)
+        expect(result).not.toMatch(/value="gpt-4o"[^>]*checked/)
+        expect(result).toContain('GPT-4o (already set up for this team)')
+        // In the label, which a disabled control exempts from contrast; a hint
+        // beside it would be read at the disabled control's low contrast (F21).
+        expect(load(result)('#modelSlugs-item-hint')).toHaveLength(0)
+      }
+    )
 
-    test('offers a model the team has only in another environment, but not one it has there', async () => {
-      const cookies = await reachTeamStep(server, await signIn(server))
-      mockModelChoices({
-        models: [sampleModel, nanoModel],
-        deployments: [
-          { modelSlug: 'gpt-4o', status: 'active', environment: 'qa' },
-          {
-            modelSlug: 'gpt-4-1-nano',
-            status: 'active',
-            environment: 'infradev'
-          }
-        ]
-      })
+    test(
+      'offers a model the team has only in another environment, but ' +
+        'not one it has there',
+      async () => {
+        const cookies = await reachTeamStep(server, await signIn(server))
+        mockModelChoices({
+          models: [sampleModel, nanoModel],
+          deployments: [
+            { modelSlug: 'gpt-4o', status: 'active', environment: 'qa' },
+            {
+              modelSlug: 'gpt-4-1-nano',
+              status: 'active',
+              environment: 'infradev'
+            }
+          ]
+        })
 
-      const { result } = await get(server, cookies, '/connect/team/model')
+        const { result } = await get(server, cookies, '/connect/team/model')
 
-      expect(result).not.toMatch(/value="gpt-4o"[^>]*disabled/)
-      expect(result).toMatch(/value="gpt-4-1-nano"[^>]*disabled/)
-    })
+        expect(result).not.toMatch(/value="gpt-4o"[^>]*disabled/)
+        expect(result).toMatch(/value="gpt-4-1-nano"[^>]*disabled/)
+      }
+    )
 
-    test('accepts a model the team has only in another environment', async () => {
-      const cookies = await reachTeamStep(server, await signIn(server))
-      mockModelChoices({
-        deployments: [
-          { modelSlug: 'gpt-4o', status: 'active', environment: 'qa' }
-        ]
-      })
+    test(
+      'accepts a model the team has ' + 'only in another environment',
+      async () => {
+        const cookies = await reachTeamStep(server, await signIn(server))
+        mockModelChoices({
+          deployments: [
+            { modelSlug: 'gpt-4o', status: 'active', environment: 'qa' }
+          ]
+        })
 
-      const { statusCode } = await post(
-        server,
-        cookies,
-        '/connect/team/model',
-        { modelSlugs: ['gpt-4o'] }
-      )
+        const { statusCode } = await post(
+          server,
+          cookies,
+          '/connect/team/model',
+          { modelSlugs: ['gpt-4o'] }
+        )
 
-      expect(statusCode).toBe(statusCodes.seeOther)
-    })
+        expect(statusCode).toBe(statusCodes.seeOther)
+      }
+    )
 
     test('offers a model the team removed again', async () => {
       const cookies = await reachTeamStep(server, await signIn(server))
@@ -616,73 +672,103 @@ describe('connecting a team', () => {
       expect(result).not.toMatch(/value="gpt-4o"[^>]*disabled/)
     })
 
-    describe('when exactly one model is offered and it came from its page', () => {
-      test('skips the page, and the details step goes back to the team step', async () => {
-        let cookies = await reachTeamStep(server, await signIn(server), {
-          modelSlug: 'gpt-4o'
-        })
-        mockModelChoices({
-          models: [sampleModel, nanoModel],
-          deployments: [
-            {
-              modelSlug: 'gpt-4-1-nano',
-              status: 'active',
-              environment: 'infradev'
-            }
-          ]
-        })
+    describe(
+      'when exactly one model is ' + 'offered and it came from its page',
+      () => {
+        test(
+          'skips the page, and the details step goes back to the team ' +
+            'step',
+          async () => {
+            let cookies = await reachTeamStep(server, await signIn(server), {
+              modelSlug: 'gpt-4o'
+            })
+            mockModelChoices({
+              models: [sampleModel, nanoModel],
+              deployments: [
+                {
+                  modelSlug: 'gpt-4-1-nano',
+                  status: 'active',
+                  environment: 'infradev'
+                }
+              ]
+            })
 
-        const skipped = await get(server, cookies, '/connect/team/model')
+            const skipped = await get(server, cookies, '/connect/team/model')
 
-        expect(skipped.statusCode).toBe(statusCodes.seeOther)
-        expect(skipped.headers.location).toBe('/connect/team/details')
-        cookies = mergeCookies(cookies, skipped)
+            expect(skipped.statusCode).toBe(statusCodes.seeOther)
+            expect(skipped.headers.location).toBe('/connect/team/details')
+            cookies = mergeCookies(cookies, skipped)
 
-        const { result } = await get(server, cookies, '/connect/team/details')
+            const { result } = await get(
+              server,
+              cookies,
+              '/connect/team/details'
+            )
 
-        expect(backLink(result, '/connect/team/select')).toBe(true)
+            expect(backLink(result, '/connect/team/select')).toBe(true)
 
-        // And from the team step, Back still goes to the model's own page.
-        mockTeamChoices()
-        const team = await get(server, cookies, '/connect/team/select')
+            // And from the team step, Back still goes to the model's own page.
+            mockTeamChoices()
+            const team = await get(server, cookies, '/connect/team/select')
 
-        expect(backLink(team.result, '/models/gpt-4o')).toBe(true)
-      })
-
-      test('does not skip it when the model came from the Models page, not its own', async () => {
-        const cookies = await reachTeamStep(server, await signIn(server))
-        mockModelChoices({ models: [sampleModel] })
-
-        const { statusCode } = await get(server, cookies, '/connect/team/model')
-
-        expect(statusCode).toBe(statusCodes.ok)
-      })
-
-      test('does not skip it when the one model is not the one the person came from', async () => {
-        const cookies = await reachTeamStep(server, await signIn(server), {
-          modelSlug: 'gpt-4-1-nano'
-        })
-        mockModelChoices({ models: [sampleModel] })
-
-        const { statusCode } = await get(server, cookies, '/connect/team/model')
-
-        expect(statusCode).toBe(statusCodes.ok)
-      })
-
-      test('does not skip it when opened from Change on the check page', async () => {
-        const cookies = await reachCheckStep(server, await signIn(server))
-        mockModelChoices({ models: [sampleModel] })
-
-        const { statusCode, result } = await get(
-          server,
-          cookies,
-          '/connect/team/model?change=check'
+            expect(backLink(team.result, '/models/gpt-4o')).toBe(true)
+          }
         )
 
-        expect(statusCode).toBe(statusCodes.ok)
-        expect(backLink(result, '/connect/team/check')).toBe(true)
-      })
-    })
+        test(
+          'does not skip it when the model came from the Models page, ' +
+            'not its own',
+          async () => {
+            const cookies = await reachTeamStep(server, await signIn(server))
+            mockModelChoices({ models: [sampleModel] })
+
+            const { statusCode } = await get(
+              server,
+              cookies,
+              '/connect/team/model'
+            )
+
+            expect(statusCode).toBe(statusCodes.ok)
+          }
+        )
+
+        test(
+          'does not skip it when the one model is not the one the person ' +
+            'came from',
+          async () => {
+            const cookies = await reachTeamStep(server, await signIn(server), {
+              modelSlug: 'gpt-4-1-nano'
+            })
+            mockModelChoices({ models: [sampleModel] })
+
+            const { statusCode } = await get(
+              server,
+              cookies,
+              '/connect/team/model'
+            )
+
+            expect(statusCode).toBe(statusCodes.ok)
+          }
+        )
+
+        test(
+          'does not skip it when opened ' + 'from Change on the check page',
+          async () => {
+            const cookies = await reachCheckStep(server, await signIn(server))
+            mockModelChoices({ models: [sampleModel] })
+
+            const { statusCode, result } = await get(
+              server,
+              cookies,
+              '/connect/team/model?change=check'
+            )
+
+            expect(statusCode).toBe(statusCodes.ok)
+            expect(backLink(result, '/connect/team/check')).toBe(true)
+          }
+        )
+      }
+    )
 
     test.each([
       ['a list of models', { modelSlugs: ['gpt-4o', 'gpt-4-1-nano'] }],
@@ -702,23 +788,27 @@ describe('connecting a team', () => {
       expect(headers.location).toBe('/connect/team/details')
     })
 
-    test('goes back to the model page the person came from, whatever they chose', async () => {
-      let cookies = await reachTeamStep(server, await signIn(server), {
-        modelSlug: 'gpt-4o'
-      })
-      mockModelChoices({ models: [sampleModel, nanoModel] })
-      cookies = mergeCookies(
-        cookies,
-        await post(server, cookies, '/connect/team/model', {
-          modelSlugs: ['gpt-4-1-nano']
+    test(
+      'goes back to the model page the person came from, whatever they ' +
+        'chose',
+      async () => {
+        let cookies = await reachTeamStep(server, await signIn(server), {
+          modelSlug: 'gpt-4o'
         })
-      )
+        mockModelChoices({ models: [sampleModel, nanoModel] })
+        cookies = mergeCookies(
+          cookies,
+          await post(server, cookies, '/connect/team/model', {
+            modelSlugs: ['gpt-4-1-nano']
+          })
+        )
 
-      mockTeamChoices()
-      const { result } = await get(server, cookies, '/connect/team/select')
+        mockTeamChoices()
+        const { result } = await get(server, cookies, '/connect/team/select')
 
-      expect(backLink(result, '/models/gpt-4o')).toBe(true)
-    })
+        expect(backLink(result, '/models/gpt-4o')).toBe(true)
+      }
+    )
 
     test('accepts several models sent as a form, one field each', async () => {
       const cookies = await reachTeamStep(server, await signIn(server))
@@ -731,27 +821,32 @@ describe('connecting a team', () => {
           cookie: cookieHeader(cookies),
           'content-type': 'application/x-www-form-urlencoded'
         },
-        payload: `crumb=${cookies.crumb}&modelSlugs=gpt-4o&modelSlugs=gpt-4-1-nano`
+        payload:
+          `crumb=${cookies.crumb}&modelSlugs=gpt-4o&` +
+          'modelSlugs=gpt-4-1-nano'
       })
 
       expect(statusCode).toBe(statusCodes.seeOther)
     })
 
-    test('keeps the ticks and says what is wrong when nothing is chosen', async () => {
-      const cookies = await reachTeamStep(server, await signIn(server))
-      mockModelChoices({ models: [sampleModel, nanoModel] })
+    test(
+      'keeps the ticks and says what ' + 'is wrong when nothing is chosen',
+      async () => {
+        const cookies = await reachTeamStep(server, await signIn(server))
+        mockModelChoices({ models: [sampleModel, nanoModel] })
 
-      const { statusCode, result } = await post(
-        server,
-        cookies,
-        '/connect/team/model',
-        {}
-      )
+        const { statusCode, result } = await post(
+          server,
+          cookies,
+          '/connect/team/model',
+          {}
+        )
 
-      expect(statusCode).toBe(statusCodes.badRequest)
-      expect(result).toContain('Select at least one model')
-      expect(result).toContain('Error: Which models does your team need?')
-    })
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expect(result).toContain('Select at least one model')
+        expect(result).toContain('Error: Which models does your team need?')
+      }
+    )
 
     test.each([
       [
@@ -815,64 +910,81 @@ describe('connecting a team', () => {
       expect(posted.headers.location).toBe('/models')
     })
 
-    test('sends someone with no team chosen back to the start when the form is wrong', async () => {
-      const cookies = await signIn(server)
+    test(
+      'sends someone with no team chosen back to the start when the ' +
+        'form is wrong',
+      async () => {
+        const cookies = await signIn(server)
 
-      const { headers } = await post(server, cookies, '/connect/team/model', {})
+        const { headers } = await post(
+          server,
+          cookies,
+          '/connect/team/model',
+          {}
+        )
 
-      expect(headers.location).toBe('/models')
-    })
-
-    test('returns to the check page, with a new key, when the models are changed from there', async () => {
-      let cookies = await reachCheckStep(server, await signIn(server))
-      const conflict = {
-        statusCode: 409,
-        error: 'Conflict',
-        message: 'x',
-        code: 'deployment-exists',
-        existingId: 'deployment-1'
+        expect(headers.location).toBe('/models')
       }
+    )
 
-      mockResponse(conflict, { status: 409 })
-      mockResponse(sampleModel)
-      await post(server, cookies, '/connect/team/check', {})
-      const first = lastKey(fetchMock.mock.calls.find(isDeploymentPost))
+    test(
+      'returns to the check page, with a new key, when the models are ' +
+        'changed from there',
+      async () => {
+        let cookies = await reachCheckStep(server, await signIn(server))
+        const conflict = {
+          statusCode: 409,
+          error: 'Conflict',
+          message: 'x',
+          code: 'deployment-exists',
+          existingId: 'deployment-1'
+        }
 
-      mockModelChoices({ models: [sampleModel, nanoModel] })
-      const changed = await post(
-        server,
-        cookies,
-        '/connect/team/model?change=check',
-        { modelSlugs: ['gpt-4-1-nano'] }
-      )
+        mockResponse(conflict, { status: 409 })
+        mockResponse(sampleModel)
+        await post(server, cookies, '/connect/team/check', {})
+        const first = lastKey(fetchMock.mock.calls.find(isDeploymentPost))
 
-      expect(changed.statusCode).toBe(statusCodes.seeOther)
-      expect(changed.headers.location).toBe('/connect/team/check')
-      cookies = mergeCookies(cookies, changed)
+        mockModelChoices({ models: [sampleModel, nanoModel] })
+        const changed = await post(
+          server,
+          cookies,
+          '/connect/team/model?change=check',
+          { modelSlugs: ['gpt-4-1-nano'] }
+        )
 
-      mockResponse(conflict, { status: 409 })
-      mockResponse(nanoModel)
-      await post(server, cookies, '/connect/team/check', {})
-      const second = fetchMock.mock.calls.findLast(isDeploymentPost)
+        expect(changed.statusCode).toBe(statusCodes.seeOther)
+        expect(changed.headers.location).toBe('/connect/team/check')
+        cookies = mergeCookies(cookies, changed)
 
-      expect(JSON.parse(second[1].body).modelSlugs).toEqual(['gpt-4-1-nano'])
-      expect(lastKey(second)).not.toBe(first)
-    })
+        mockResponse(conflict, { status: 409 })
+        mockResponse(nanoModel)
+        await post(server, cookies, '/connect/team/check', {})
+        const second = fetchMock.mock.calls.findLast(isDeploymentPost)
 
-    test('says what is wrong, still on the change, when nothing is chosen there', async () => {
-      const cookies = await reachCheckStep(server, await signIn(server))
-      mockModelChoices({ models: [sampleModel, nanoModel] })
+        expect(JSON.parse(second[1].body).modelSlugs).toEqual(['gpt-4-1-nano'])
+        expect(lastKey(second)).not.toBe(first)
+      }
+    )
 
-      const { statusCode, result } = await post(
-        server,
-        cookies,
-        '/connect/team/model?change=check',
-        {}
-      )
+    test(
+      'says what is wrong, still on the change, when nothing is chosen ' +
+        'there',
+      async () => {
+        const cookies = await reachCheckStep(server, await signIn(server))
+        mockModelChoices({ models: [sampleModel, nanoModel] })
 
-      expect(statusCode).toBe(statusCodes.badRequest)
-      expect(backLink(result, '/connect/team/check')).toBe(true)
-    })
+        const { statusCode, result } = await post(
+          server,
+          cookies,
+          '/connect/team/model?change=check',
+          {}
+        )
+
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expect(backLink(result, '/connect/team/check')).toBe(true)
+      }
+    )
   })
 
   describe('the details step', () => {
@@ -882,53 +994,66 @@ describe('connecting a team', () => {
       config.set('teamEnvironments', configured)
     })
 
-    test('asks what the team will use it for, under the team name, with the environment stated and nothing to choose', async () => {
-      const cookies = await reachDetails(server, await signIn(server))
+    test(
+      'asks what the team will use it for, under the team name, with ' +
+        'the environment stated and nothing to choose',
+      async () => {
+        const cookies = await reachDetails(server, await signIn(server))
 
-      const { statusCode, result } = await get(
-        server,
-        cookies,
-        '/connect/team/details'
-      )
+        const { statusCode, result } = await get(
+          server,
+          cookies,
+          '/connect/team/details'
+        )
 
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('What will your team use it for? (optional)')
-      expect(result).toContain('Flood Risk Team')
-      expect(result).toContain(
-        'For example, the service or piece of work it supports. This helps us plan capacity.'
-      )
-      expect(result).toContain(
-        '<strong>It will be set up in Development.</strong>'
-      )
-      expect(result).toContain(
-        'When it is working, you can set it up in Test and other environments from your team'
-      )
-      expect(result).toContain('data-maxlength="500"')
-      expect(result).not.toContain('name="environment"')
-      expect(backLink(result, '/connect/team/model')).toBe(true)
-    })
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).toContain('What will your team use it for? (optional)')
+        expect(result).toContain('Flood Risk Team')
+        expect(result).toContain(
+          'For example, the service or piece of work it supports. This ' +
+            'helps us plan capacity.'
+        )
+        expect(result).toContain(
+          '<strong>It will be set up in Development.</strong>'
+        )
+        expect(result).toContain(
+          'When it is working, you can set it up in Test and other ' +
+            'environments from your team'
+        )
+        expect(result).toContain('data-maxlength="500"')
+        expect(result).not.toContain('name="environment"')
+        expect(backLink(result, '/connect/team/model')).toBe(true)
+      }
+    )
 
-    test('states the first available environment, in order, whatever is configured', async () => {
-      config.set('teamEnvironments', ['prod', 'qa'])
-      const cookies = await reachDetails(server, await signIn(server))
+    test(
+      'states the first available environment, in order, whatever is ' +
+        'configured',
+      async () => {
+        config.set('teamEnvironments', ['prod', 'qa'])
+        const cookies = await reachDetails(server, await signIn(server))
 
-      const { result } = await get(server, cookies, '/connect/team/details')
+        const { result } = await get(server, cookies, '/connect/team/details')
 
-      expect(result).toContain('<strong>It will be set up in Test.</strong>')
-    })
+        expect(result).toContain('<strong>It will be set up in Test.</strong>')
+      }
+    )
 
-    test('goes back to the check page when opened from Change there', async () => {
-      const cookies = await reachCheckStep(server, await signIn(server))
+    test(
+      'goes back to the check page ' + 'when opened from Change there',
+      async () => {
+        const cookies = await reachCheckStep(server, await signIn(server))
 
-      const { result } = await get(
-        server,
-        cookies,
-        '/connect/team/details?change=check'
-      )
+        const { result } = await get(
+          server,
+          cookies,
+          '/connect/team/details?change=check'
+        )
 
-      expect(backLink(result, '/connect/team/check')).toBe(true)
-      expect(result).toContain('Journey test')
-    })
+        expect(backLink(result, '/connect/team/check')).toBe(true)
+        expect(result).toContain('Journey test')
+      }
+    )
 
     test('goes on to the check page', async () => {
       const cookies = await reachDetails(server, await signIn(server))
@@ -957,36 +1082,43 @@ describe('connecting a team', () => {
       expect(statusCode).toBe(statusCodes.seeOther)
     })
 
-    test('states the environment again when the purpose fails validation', async () => {
-      const cookies = await reachDetails(server, await signIn(server))
+    test(
+      'states the environment again ' + 'when the purpose fails validation',
+      async () => {
+        const cookies = await reachDetails(server, await signIn(server))
 
-      const { statusCode, result } = await post(
-        server,
-        cookies,
-        '/connect/team/details',
-        { purpose: 'x'.repeat(501) }
-      )
+        const { statusCode, result } = await post(
+          server,
+          cookies,
+          '/connect/team/details',
+          { purpose: 'x'.repeat(501) }
+        )
 
-      expect(statusCode).toBe(statusCodes.badRequest)
-      expect(result).toContain('Purpose must be 500 characters or fewer')
-      expect(result).toContain('It will be set up in Development.')
-    })
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expect(result).toContain('Purpose must be 500 characters or fewer')
+        expect(result).toContain('It will be set up in Development.')
+      }
+    )
 
-    test('sends someone without a finished team and model choice back to the start', async () => {
-      const cookies = await signIn(server)
+    test(
+      'sends someone without a finished team and model choice back to ' +
+        'the start',
+      async () => {
+        const cookies = await signIn(server)
 
-      const page = await get(server, cookies, '/connect/team/details')
-      const posted = await post(server, cookies, '/connect/team/details', {
-        purpose: 'x'
-      })
-      const invalid = await post(server, cookies, '/connect/team/details', {
-        purpose: 'x'.repeat(501)
-      })
+        const page = await get(server, cookies, '/connect/team/details')
+        const posted = await post(server, cookies, '/connect/team/details', {
+          purpose: 'x'
+        })
+        const invalid = await post(server, cookies, '/connect/team/details', {
+          purpose: 'x'.repeat(501)
+        })
 
-      expect(page.headers.location).toBe('/models')
-      expect(posted.headers.location).toBe('/models')
-      expect(invalid.headers.location).toBe('/models')
-    })
+        expect(page.headers.location).toBe('/models')
+        expect(posted.headers.location).toBe('/models')
+        expect(invalid.headers.location).toBe('/models')
+      }
+    )
 
     describe('when no environment is available to teams', () => {
       beforeEach(() => {
@@ -1007,125 +1139,144 @@ describe('connecting a team', () => {
         expect(result).not.toContain('name="purpose"')
       })
 
-      test('says so, and saves nothing, when valid details are posted', async () => {
-        const cookies = await reachDetails(server, await signIn(server))
+      test(
+        'says so, and saves nothing, ' + 'when valid details are posted',
+        async () => {
+          const cookies = await reachDetails(server, await signIn(server))
 
-        const { statusCode, result } = await post(
-          server,
-          cookies,
-          '/connect/team/details',
-          { purpose: 'x' }
-        )
+          const { statusCode, result } = await post(
+            server,
+            cookies,
+            '/connect/team/details',
+            { purpose: 'x' }
+          )
 
-        expect(statusCode).toBe(statusCodes.serviceUnavailable)
-        expect(result).toContain('No environment is available yet')
-      })
-
-      test('says so, not the form, when invalid details are posted', async () => {
-        const cookies = await reachDetails(server, await signIn(server))
-
-        const { statusCode, result } = await post(
-          server,
-          cookies,
-          '/connect/team/details',
-          { purpose: 'x'.repeat(501) }
-        )
-
-        expect(statusCode).toBe(statusCodes.serviceUnavailable)
-        expect(result).toContain('No environment is available yet')
-      })
-    })
-
-    test('refuses an environment posted from the form, as it is not chosen', async () => {
-      const cookies = await reachDetails(server, await signIn(server))
-
-      const { statusCode } = await post(
-        server,
-        cookies,
-        '/connect/team/details',
-        { purpose: 'x', environment: 'prod' }
+          expect(statusCode).toBe(statusCodes.serviceUnavailable)
+          expect(result).toContain('No environment is available yet')
+        }
       )
 
-      expect(statusCode).toBe(statusCodes.badRequest)
+      test(
+        'says so, not the form, when ' + 'invalid details are posted',
+        async () => {
+          const cookies = await reachDetails(server, await signIn(server))
+
+          const { statusCode, result } = await post(
+            server,
+            cookies,
+            '/connect/team/details',
+            { purpose: 'x'.repeat(501) }
+          )
+
+          expect(statusCode).toBe(statusCodes.serviceUnavailable)
+          expect(result).toContain('No environment is available yet')
+        }
+      )
     })
+
+    test(
+      'refuses an environment posted ' + 'from the form, as it is not chosen',
+      async () => {
+        const cookies = await reachDetails(server, await signIn(server))
+
+        const { statusCode } = await post(
+          server,
+          cookies,
+          '/connect/team/details',
+          { purpose: 'x', environment: 'prod' }
+        )
+
+        expect(statusCode).toBe(statusCodes.badRequest)
+      }
+    )
   })
 
   describe('the check step', () => {
-    test('summarises the answers, each with Change but the environment, and requests every model on confirm', async () => {
-      const cookies = await reachCheckStep(server, await signIn(server), [
-        'gpt-4o',
-        'gpt-4-1-nano'
-      ])
+    test(
+      'summarises the answers, each with Change but the environment, ' +
+        'and requests every model on confirm',
+      async () => {
+        const cookies = await reachCheckStep(server, await signIn(server), [
+          'gpt-4o',
+          'gpt-4-1-nano'
+        ])
 
-      mockResponse(sampleModel)
-      mockResponse(nanoModel)
-      const getCheck = await get(server, cookies, '/connect/team/check')
+        mockResponse(sampleModel)
+        mockResponse(nanoModel)
+        const getCheck = await get(server, cookies, '/connect/team/check')
 
-      expect(getCheck.statusCode).toBe(statusCodes.ok)
-      expect(getCheck.result).toContain('Check your answers')
-      expect(getCheck.result).toContain('Flood Risk Team')
-      expect(getCheck.result).toContain('GPT-4o and GPT-4.1 nano')
-      expect(getCheck.result).toContain('Journey test')
-      expect(getCheck.result).toContain('Development')
-      expect(getCheck.result).toContain('Now request access')
-      expect(getCheck.result).toContain(
-        'We will set up a deployment of GPT-4o and GPT-4.1 nano for your team. It usually takes about 2 minutes, and you can leave the page while it happens.'
-      )
-      expect(getCheck.result).toContain('Request access')
-      expect(getCheck.result).toContain(
-        'href="/connect/team/select?change=check"'
-      )
-      expect(getCheck.result).toContain(
-        'href="/connect/team/model?change=check"'
-      )
-      expect(getCheck.result).toContain(
-        'href="/connect/team/details?change=check"'
-      )
-      expect(getCheck.result.match(/>\s*Change/g)).toHaveLength(3)
-      expect(backLink(getCheck.result, '/connect/team/details')).toBe(true)
+        expect(getCheck.statusCode).toBe(statusCodes.ok)
+        expect(getCheck.result).toContain('Check your answers')
+        expect(getCheck.result).toContain('Flood Risk Team')
+        expect(getCheck.result).toContain('GPT-4o and GPT-4.1 nano')
+        expect(getCheck.result).toContain('Journey test')
+        expect(getCheck.result).toContain('Development')
+        expect(getCheck.result).toContain('Now request access')
+        expect(getCheck.result).toContain(
+          'We will set up a deployment of GPT-4o and GPT-4.1 nano for ' +
+            'your team. It usually takes about 2 minutes, and you can ' +
+            'leave the page while it happens.'
+        )
+        expect(getCheck.result).toContain('Request access')
+        expect(getCheck.result).toContain(
+          'href="/connect/team/select?change=check"'
+        )
+        expect(getCheck.result).toContain(
+          'href="/connect/team/model?change=check"'
+        )
+        expect(getCheck.result).toContain(
+          'href="/connect/team/details?change=check"'
+        )
+        expect(getCheck.result.match(/>\s*Change/g)).toHaveLength(3)
+        expect(backLink(getCheck.result, '/connect/team/details')).toBe(true)
 
-      mockResponse({
-        deployments: [
-          { _id: 'deployment-1', status: 'requested' },
-          { _id: 'deployment-2', status: 'queued' }
-        ]
-      })
-      const postCheck = await post(server, cookies, '/connect/team/check', {})
-
-      expect(postCheck.statusCode).toBe(statusCodes.seeOther)
-      // The first model's page follows the whole request.
-      expect(postCheck.headers.location).toBe(
-        '/connect/team/request/flood-risk-team/deployment-1'
-      )
-      const { url, init, body } = lastRequest()
-
-      expect(url).toContain('/v1/teams/flood-risk-team/deployments')
-      expect(body).toEqual({
-        modelSlugs: ['gpt-4o', 'gpt-4-1-nano'],
-        environment: 'infradev',
-        purpose: 'Journey test'
-      })
-      expect(init.headers['idempotency-key']).toMatch(/^[0-9a-f-]{36}$/)
-    })
-
-    test('sends the purpose the person entered, so the mock orchestrator can read a marker in it (F12)', async () => {
-      const cookies = await reachDetails(server, await signIn(server))
-      const answered = mergeCookies(
-        cookies,
-        await post(server, cookies, '/connect/team/details', {
-          purpose: 'Flood alerts [mock:checks-failed]'
+        mockResponse({
+          deployments: [
+            { _id: 'deployment-1', status: 'requested' },
+            { _id: 'deployment-2', status: 'queued' }
+          ]
         })
-      )
+        const postCheck = await post(server, cookies, '/connect/team/check', {})
 
-      mockResponse({
-        deployments: [{ _id: 'deployment-1', status: 'requested' }]
-      })
-      await post(server, answered, '/connect/team/check', {})
+        expect(postCheck.statusCode).toBe(statusCodes.seeOther)
+        // The first model's page follows the whole request.
+        expect(postCheck.headers.location).toBe(
+          '/connect/team/request/flood-risk-team/deployment-1'
+        )
+        const { url, init, body } = lastRequest()
 
-      expect(lastRequest().body.purpose).toBe(
-        'Flood alerts [mock:checks-failed]'
-      )
-    })
+        expect(url).toContain('/v1/teams/flood-risk-team/deployments')
+        expect(body).toEqual({
+          modelSlugs: ['gpt-4o', 'gpt-4-1-nano'],
+          environment: 'infradev',
+          purpose: 'Journey test'
+        })
+        expect(init.headers['idempotency-key']).toMatch(/^[0-9a-f-]{36}$/)
+      }
+    )
+
+    test(
+      'sends the purpose the person entered, so the mock orchestrator ' +
+        'can read a marker in it (F12)',
+      async () => {
+        const cookies = await reachDetails(server, await signIn(server))
+        const answered = mergeCookies(
+          cookies,
+          await post(server, cookies, '/connect/team/details', {
+            purpose: 'Flood alerts [mock:checks-failed]'
+          })
+        )
+
+        mockResponse({
+          deployments: [{ _id: 'deployment-1', status: 'requested' }]
+        })
+        await post(server, answered, '/connect/team/check', {})
+
+        expect(lastRequest().body.purpose).toBe(
+          'Flood alerts [mock:checks-failed]'
+        )
+      }
+    )
 
     test('sends no purpose when none was given', async () => {
       const cookies = await reachDetails(server, await signIn(server))
@@ -1145,46 +1296,53 @@ describe('connecting a team', () => {
       })
     })
 
-    test('shows what the person left the purpose as when it was not given', async () => {
-      const cookies = await reachDetails(server, await signIn(server))
-      const withoutPurpose = mergeCookies(
-        cookies,
-        await post(server, cookies, '/connect/team/details', { purpose: '' })
-      )
+    test(
+      'shows what the person left the ' + 'purpose as when it was not given',
+      async () => {
+        const cookies = await reachDetails(server, await signIn(server))
+        const withoutPurpose = mergeCookies(
+          cookies,
+          await post(server, cookies, '/connect/team/details', { purpose: '' })
+        )
 
-      mockResponse(sampleModel)
-      const { result } = await get(
-        server,
-        withoutPurpose,
-        '/connect/team/check'
-      )
+        mockResponse(sampleModel)
+        const { result } = await get(
+          server,
+          withoutPurpose,
+          '/connect/team/check'
+        )
 
-      expect(result).toContain('Not given')
-    })
-
-    test('replays one request, not a second, when the same answers are confirmed again', async () => {
-      const cookies = await reachCheckStep(server, await signIn(server))
-      const conflict = {
-        statusCode: 409,
-        error: 'Conflict',
-        message: 'A deployment already exists for this team and model',
-        code: 'deployment-exists',
-        existingId: 'deployment-1'
+        expect(result).toContain('Not given')
       }
+    )
 
-      mockResponse(conflict, { status: 409 })
-      mockResponse(sampleModel)
-      await post(server, cookies, '/connect/team/check', {})
-      const first = lastKey(fetchMock.mock.calls.find(isDeploymentPost))
+    test(
+      'replays one request, not a second, when the same answers are ' +
+        'confirmed again',
+      async () => {
+        const cookies = await reachCheckStep(server, await signIn(server))
+        const conflict = {
+          statusCode: 409,
+          error: 'Conflict',
+          message: 'A deployment already exists for this team and model',
+          code: 'deployment-exists',
+          existingId: 'deployment-1'
+        }
 
-      mockResponse(conflict, { status: 409 })
-      mockResponse(sampleModel)
-      await post(server, cookies, '/connect/team/check', {})
-      const second = lastKey(fetchMock.mock.calls.findLast(isDeploymentPost))
+        mockResponse(conflict, { status: 409 })
+        mockResponse(sampleModel)
+        await post(server, cookies, '/connect/team/check', {})
+        const first = lastKey(fetchMock.mock.calls.find(isDeploymentPost))
 
-      expect(first).toBeTruthy()
-      expect(second).toBe(first)
-    })
+        mockResponse(conflict, { status: 409 })
+        mockResponse(sampleModel)
+        await post(server, cookies, '/connect/team/check', {})
+        const second = lastKey(fetchMock.mock.calls.findLast(isDeploymentPost))
+
+        expect(first).toBeTruthy()
+        expect(second).toBe(first)
+      }
+    )
 
     test('uses a new key once the answers are given again', async () => {
       let cookies = await reachCheckStep(server, await signIn(server))
@@ -1278,22 +1436,25 @@ describe('connecting a team', () => {
       expect(result).not.toContain('View the existing request')
     })
 
-    test('says so, on the check page, when the backend cannot be reached', async () => {
-      const cookies = await reachCheckStep(server, await signIn(server))
-      fetchMock.mockRejectOnce(new Error('boom'))
-      mockResponse(sampleModel)
+    test(
+      'says so, on the check page, when ' + 'the backend cannot be reached',
+      async () => {
+        const cookies = await reachCheckStep(server, await signIn(server))
+        fetchMock.mockRejectOnce(new Error('boom'))
+        mockResponse(sampleModel)
 
-      const { statusCode, result } = await post(
-        server,
-        cookies,
-        '/connect/team/check',
-        {}
-      )
+        const { statusCode, result } = await post(
+          server,
+          cookies,
+          '/connect/team/check',
+          {}
+        )
 
-      expect(statusCode).toBe(502)
-      expect(result).toContain('There is a problem')
-      expect(result).toContain('Check your answers')
-    })
+        expect(statusCode).toBe(502)
+        expect(result).toContain('There is a problem')
+        expect(result).toContain('Check your answers')
+      }
+    )
 
     test('sends a journey that is not finished back to the start', async () => {
       const cookies = await reachDetails(server, await signIn(server))
@@ -1307,57 +1468,64 @@ describe('connecting a team', () => {
   })
 
   describe('what a journey leaves in the session', () => {
-    test('is cleared once the request is made, so it does not seed the next one', async () => {
-      let cookies = await reachCheckStep(server, await signIn(server))
+    test(
+      'is cleared once the request is made, so it does not seed the ' +
+        'next one',
+      async () => {
+        let cookies = await reachCheckStep(server, await signIn(server))
 
-      mockResponse({
-        deployments: [{ _id: 'deployment-1', status: 'requested' }]
-      })
-      cookies = mergeCookies(
-        cookies,
-        await post(server, cookies, '/connect/team/check', {})
-      )
-
-      const checkAgain = await get(server, cookies, '/connect/team/check')
-      const modelAgain = await get(server, cookies, '/connect/team/model')
-
-      expect(checkAgain.headers.location).toBe('/models')
-      expect(modelAgain.headers.location).toBe('/models')
-    })
-
-    test('is dropped when someone else signs in on the same session', async () => {
-      let cookies = await reachDetails(server, await signIn(server))
-
-      mockResponse({
-        user: {
-          _id: 'user-2',
-          email: 'someone.else@defra.gov.uk',
-          displayName: 'Someone Else'
-        },
-        team: null
-      })
-      cookies = mergeCookies(
-        cookies,
-        await server.inject({
-          method: 'GET',
-          url: '/auth/login',
-          headers: { cookie: cookieHeader(cookies) }
+        mockResponse({
+          deployments: [{ _id: 'deployment-1', status: 'requested' }]
         })
-      )
-      cookies = mergeCookies(
-        cookies,
-        await server.inject({
-          method: 'GET',
-          url: '/auth/callback?code=abc&state=state-123',
-          headers: { cookie: cookieHeader(cookies) }
+        cookies = mergeCookies(
+          cookies,
+          await post(server, cookies, '/connect/team/check', {})
+        )
+
+        const checkAgain = await get(server, cookies, '/connect/team/check')
+        const modelAgain = await get(server, cookies, '/connect/team/model')
+
+        expect(checkAgain.headers.location).toBe('/models')
+        expect(modelAgain.headers.location).toBe('/models')
+      }
+    )
+
+    test(
+      'is dropped when someone else ' + 'signs in on the same session',
+      async () => {
+        let cookies = await reachDetails(server, await signIn(server))
+
+        mockResponse({
+          user: {
+            _id: 'user-2',
+            email: 'someone.else@defra.gov.uk',
+            displayName: 'Someone Else'
+          },
+          team: null
         })
-      )
+        cookies = mergeCookies(
+          cookies,
+          await server.inject({
+            method: 'GET',
+            url: '/auth/login',
+            headers: { cookie: cookieHeader(cookies) }
+          })
+        )
+        cookies = mergeCookies(
+          cookies,
+          await server.inject({
+            method: 'GET',
+            url: '/auth/callback?code=abc&state=state-123',
+            headers: { cookie: cookieHeader(cookies) }
+          })
+        )
 
-      const details = await get(server, cookies, '/connect/team/details')
-      const model = await get(server, cookies, '/connect/team/model')
+        const details = await get(server, cookies, '/connect/team/details')
+        const model = await get(server, cookies, '/connect/team/model')
 
-      expect(details.headers.location).toBe('/models')
-      expect(model.headers.location).toBe('/models')
-    })
+        expect(details.headers.location).toBe('/models')
+        expect(model.headers.location).toBe('/models')
+      }
+    )
   })
 })

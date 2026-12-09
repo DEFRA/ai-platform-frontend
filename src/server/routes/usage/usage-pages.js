@@ -43,7 +43,8 @@ function untilToday (overview) {
 
 /**
  * The words for one thing that needs a team's attention.
- * @param {{kind: string, environment: string, count: number, days: number}} item
+ * @param {{kind: string, environment: string, count: number, days: number}}
+ *   item
  * @param {string} slug
  * @returns {{text: string, href: string, linkText: string}}
  */
@@ -51,7 +52,12 @@ function attentionOf (item, slug) {
   const name = environmentRegistryName(item.environment)
 
   return {
-    text: `${name} had ${formatCount(item.count)} ${item.count === 1 ? 'call' : 'calls'} refused in the last ${item.days} days, because ${item.count === 1 ? 'it' : 'they'} went over the limit.`,
+    text:
+      `${name} had ${formatCount(item.count)} ` +
+      `${item.count === 1 ? 'call' : 'calls'} ` +
+      (`refused in the last ${item.days} days, because ` +
+        `${item.count === 1 ? 'it' : 'they'} `) +
+      'went over the limit.',
     href: environmentPageUrl(slug, item.environment),
     linkText: `View ${name}`
   }
@@ -100,7 +106,10 @@ function frameOf (overview, current) {
 }
 
 function environmentLink (slug, environment) {
-  return `/environments/${encodeURIComponent(slug)}/${encodeURIComponent(environment)}/usage`
+  return (
+    `/environments/${encodeURIComponent(slug)}/` +
+    `${encodeURIComponent(environment)}/usage`
+  )
 }
 
 function overviewCardsOf (overview) {
@@ -122,7 +131,8 @@ function overviewCardsOf (overview) {
       note:
         forecast.cost === null
           ? null
-          : `Forecast ${shortMoney(forecast.cost, currency)} for ${monthLabel(overview).split(' ')[0]}`
+          : `Forecast ${shortMoney(forecast.cost, currency)} for ` +
+            `${monthLabel(overview).split(' ')[0]}`
     },
     {
       value: formatCount(totals.requests),
@@ -213,7 +223,9 @@ function overviewViewOf (overview) {
   return {
     ...frameOf(overview, 'overview'),
     heading: 'Usage',
-    intro: `What ${overview.teamName} has used and what it costs, in every environment.`,
+    intro:
+      `What ${overview.teamName} has used and what it costs, in every ` +
+      'environment.',
     estimateNote: overview.carbonBasis.enabled
       ? 'Costs and carbon are estimates.'
       : 'Costs are estimates.',
@@ -295,7 +307,8 @@ function costsBreakdownOf (overview) {
       input: formatTokens(model.promptTokens),
       output: formatTokens(model.completionTokens),
       price: model.price
-        ? `${shortMoney(model.price.inputPerMillion, currency)} and ${shortMoney(model.price.outputPerMillion, currency)}`
+        ? `${shortMoney(model.price.inputPerMillion, currency)} and ` +
+          `${shortMoney(model.price.outputPerMillion, currency)}`
         : 'No price yet',
       cost: shortMoney(model.cost, currency),
       share: shareText(model.cost, totals.cost),
@@ -451,7 +464,9 @@ function carbonViewOf (overview) {
     ...frameOf(overview, 'carbon'),
     estimateNote: 'Every figure is an estimate.',
     heading: 'Carbon',
-    intro: `An estimate of the carbon from the electricity ${overview.teamName}'s model calls use.`,
+    intro:
+      'An estimate of the carbon from the electricity ' +
+      `${overview.teamName}'s model calls use.`,
     cards: carbonCardsOf(overview),
     monthChart,
     monthLegend: [

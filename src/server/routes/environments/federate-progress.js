@@ -64,11 +64,15 @@ function headingOf ({ name, inProgress, allReady }) {
 function readyList (team, environments) {
   return environments
     .filter(({ ready }) => ready)
-    .map(({ environment, name }) => ({
-      name,
-      connectionUrl: `${environmentPageUrl(team.slug, environment)}#connection-details`,
-      tokenUrl: `${environmentPageUrl(team.slug, environment)}#how-to-get-a-token`
-    }))
+    .map(({ environment, name }) => {
+      const pageUrl = environmentPageUrl(team.slug, environment)
+
+      return {
+        name,
+        connectionUrl: `${pageUrl}#connection-details`,
+        tokenUrl: `${pageUrl}#how-to-get-a-token`
+      }
+    })
 }
 
 // Each environment's operation, in the order they were asked for.

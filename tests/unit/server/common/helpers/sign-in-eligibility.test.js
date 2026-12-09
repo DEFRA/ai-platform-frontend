@@ -6,7 +6,8 @@ import {
 } from '../../../../../src/server/common/helpers/sign-in-eligibility.js'
 
 // The tenant Defra signs people in to, as an ID token carries it: `tid` is the
-// tenant of the resource, and a v2.0 `iss` is `login.microsoftonline.com/{tid}/v2.0`.
+// tenant of the resource, and a v2.0 `iss` is
+// `login.microsoftonline.com/{tid}/v2.0`.
 const TID = '7a1d2b3c-4e5f-4a6b-8c7d-9e0f1a2b3c4d'
 const HOME_TID = '3c9d8e7f-1a2b-4c3d-9e4f-5a6b7c8d9e0f'
 const ISS = `https://login.microsoftonline.com/${TID}/v2.0`
@@ -50,11 +51,15 @@ describe('sign-in eligibility', () => {
         config.set('allowedEmailDomains', original)
       })
 
-      test('are the comma-separated list, trimmed and in lower case, without blanks', () => {
-        config.set('allowedEmailDomains', ' Defra.GOV.uk, ,example.org,')
+      test(
+        'are the comma-separated list, trimmed and in lower case, ' +
+          'without blanks',
+        () => {
+          config.set('allowedEmailDomains', ' Defra.GOV.uk, ,example.org,')
 
-        expect(allowedEmailDomains()).toEqual(['defra.gov.uk', 'example.org'])
-      })
+          expect(allowedEmailDomains()).toEqual(['defra.gov.uk', 'example.org'])
+        }
+      )
 
       test('allow no one when the list is empty', () => {
         config.set('allowedEmailDomains', ' , ')

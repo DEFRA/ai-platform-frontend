@@ -1,8 +1,10 @@
 import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
-import { getOidcConfig } from '../../../../../src/server/common/helpers/oidc-client.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
+import { getOidcConfig } from
+  '../../../../../src/server/common/helpers/oidc-client.js'
 import { createServer } from '../../../../../src/server/server.js'
 
 vi.mock('../../../../../src/server/common/helpers/oidc-client.js', () => ({
@@ -110,77 +112,91 @@ describe('the auth routes', () => {
     getOidcConfig.mockResolvedValue('fake-oidc-config')
   })
 
-  test('GET /auth/login redirects to the Entra ID authorization endpoint', async () => {
-    const { statusCode, headers } = await server.inject({
-      method: 'GET',
-      url: '/auth/login'
-    })
-
-    expect(statusCode).toBe(302)
-    expect(headers.location).toContain('login.microsoftonline.com')
-  })
-
-  test('GET /auth/login renders a sign-in-unavailable page when Entra ID is not configured', async () => {
-    getOidcConfig.mockRejectedValueOnce(new Error('not configured'))
-
-    const { statusCode, result } = await server.inject({
-      method: 'GET',
-      url: '/auth/login'
-    })
-
-    expect(statusCode).toBe(statusCodes.serviceUnavailable)
-    expect(result).toEqual(
-      expect.stringContaining('Sign-in is currently unavailable')
-    )
-  })
-
-  test('GET /auth/callback with no pending login redirects to /sign-in', async () => {
-    const { statusCode, headers } = await server.inject({
-      method: 'GET',
-      url: '/auth/callback'
-    })
-
-    expect(statusCode).toBe(statusCodes.seeOther)
-    expect(headers.location).toBe('/sign-in')
-  })
-
-  test('GET /auth/callback exchanges the code, signs the person in with the backend using their access token and redirects to /', async () => {
-    const loginResponse = await server.inject({
-      method: 'GET',
-      url: '/auth/login'
-    })
-    const cookies = mergeCookies({}, loginResponse)
-
-    fetchMock.mockResponseOnce(
-      JSON.stringify({
-        user: {
-          _id: 'user-1',
-          email: 'test.user@defra.gov.uk',
-          displayName: 'Test User'
-        },
-        team: null
+  test(
+    'GET /auth/login redirects to the ' + 'Entra ID authorization endpoint',
+    async () => {
+      const { statusCode, headers } = await server.inject({
+        method: 'GET',
+        url: '/auth/login'
       })
-    )
 
-    const { statusCode, headers } = await server.inject({
-      method: 'GET',
-      url: '/auth/callback?code=abc&state=state-123',
-      headers: { cookie: cookieHeader(cookies) }
-    })
+      expect(statusCode).toBe(302)
+      expect(headers.location).toContain('login.microsoftonline.com')
+    }
+  )
 
-    expect(statusCode).toBe(statusCodes.seeOther)
-    expect(headers.location).toBe('/')
+  test(
+    'GET /auth/login renders a sign-in-unavailable page when Entra ID ' +
+      'is not configured',
+    async () => {
+      getOidcConfig.mockRejectedValueOnce(new Error('not configured'))
 
-    const [request] = fetchMock.requests()
-    expect(request.method).toBe('PUT')
-    expect(new URL(request.url).pathname).toBe('/v1/users/me')
-    expect(getOidcConfig).toHaveBeenCalledWith({ authenticateClient: true })
-    expect(request.headers.get('authorization')).toBe(
-      'Bearer user-access-token'
-    )
-    expect(request.headers.get('x-user-id')).toBeNull()
-    expect(fetchMock.mock.calls[0][1].body).toBeUndefined()
-  })
+      const { statusCode, result } = await server.inject({
+        method: 'GET',
+        url: '/auth/login'
+      })
+
+      expect(statusCode).toBe(statusCodes.serviceUnavailable)
+      expect(result).toEqual(
+        expect.stringContaining('Sign-in is currently unavailable')
+      )
+    }
+  )
+
+  test(
+    'GET /auth/callback with no ' + 'pending login redirects to /sign-in',
+    async () => {
+      const { statusCode, headers } = await server.inject({
+        method: 'GET',
+        url: '/auth/callback'
+      })
+
+      expect(statusCode).toBe(statusCodes.seeOther)
+      expect(headers.location).toBe('/sign-in')
+    }
+  )
+
+  test(
+    'GET /auth/callback exchanges the code, signs the person in with ' +
+      'the backend using their access token and redirects to /',
+    async () => {
+      const loginResponse = await server.inject({
+        method: 'GET',
+        url: '/auth/login'
+      })
+      const cookies = mergeCookies({}, loginResponse)
+
+      fetchMock.mockResponseOnce(
+        JSON.stringify({
+          user: {
+            _id: 'user-1',
+            email: 'test.user@defra.gov.uk',
+            displayName: 'Test User'
+          },
+          team: null
+        })
+      )
+
+      const { statusCode, headers } = await server.inject({
+        method: 'GET',
+        url: '/auth/callback?code=abc&state=state-123',
+        headers: { cookie: cookieHeader(cookies) }
+      })
+
+      expect(statusCode).toBe(statusCodes.seeOther)
+      expect(headers.location).toBe('/')
+
+      const [request] = fetchMock.requests()
+      expect(request.method).toBe('PUT')
+      expect(new URL(request.url).pathname).toBe('/v1/users/me')
+      expect(getOidcConfig).toHaveBeenCalledWith({ authenticateClient: true })
+      expect(request.headers.get('authorization')).toBe(
+        'Bearer user-access-token'
+      )
+      expect(request.headers.get('x-user-id')).toBeNull()
+      expect(fetchMock.mock.calls[0][1].body).toBeUndefined()
+    }
+  )
 
   describe('the Admin link', () => {
     async function navigationAfterSignIn (isPlatformAdmin) {
@@ -220,20 +236,24 @@ describe('the auth routes', () => {
         .get()
     }
 
-    test('is shown, after Teams, when the backend says the person is a Platform Admin', async () => {
-      const links = await navigationAfterSignIn(true)
+    test(
+      'is shown, after Teams, when the backend says the person is a ' +
+        'Platform Admin',
+      async () => {
+        const links = await navigationAfterSignIn(true)
 
-      expect(links.slice(0, 8)).toEqual([
-        'Home',
-        'Model catalogue',
-        'Personal access',
-        'Teams',
-        'Environments',
-        'Usage',
-        'Admin',
-        'Help'
-      ])
-    })
+        expect(links.slice(0, 8)).toEqual([
+          'Home',
+          'Model catalogue',
+          'Personal access',
+          'Teams',
+          'Environments',
+          'Usage',
+          'Admin',
+          'Help'
+        ])
+      }
+    )
 
     test.each([[false], [undefined]])(
       'is not shown when the backend says %s',
@@ -245,186 +265,215 @@ describe('the auth routes', () => {
     )
   })
 
-  test('GET /auth/callback keeps the tokens in the session, so later calls use them, and not in the browser', async () => {
-    const cookies = await signedInJar()
+  test(
+    'GET /auth/callback keeps the tokens in the session, so later ' +
+      'calls use them, and not in the browser',
+    async () => {
+      const cookies = await signedInJar()
 
-    expect(Object.values(cookies).join(';')).not.toContain('user-access-token')
-    expect(Object.values(cookies).join(';')).not.toContain('user-refresh-token')
+      expect(Object.values(cookies).join(';')).not.toContain(
+        'user-access-token'
+      )
+      expect(Object.values(cookies).join(';')).not.toContain(
+        'user-refresh-token'
+      )
 
-    fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
-    const page = await server.inject({
-      method: 'GET',
-      url: '/models',
-      headers: { cookie: cookieHeader(cookies) }
-    })
+      fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
+      const page = await server.inject({
+        method: 'GET',
+        url: '/models',
+        headers: { cookie: cookieHeader(cookies) }
+      })
 
-    expect(fetchMock.requests().at(-1).headers.get('authorization')).toBe(
-      'Bearer user-access-token'
-    )
-    // Nor in the page, nor in any header it comes with.
-    for (const token of ['user-access-token', 'user-refresh-token']) {
-      expect(page.payload).not.toContain(token)
-      expect(JSON.stringify(page.headers)).not.toContain(token)
+      expect(fetchMock.requests().at(-1).headers.get('authorization')).toBe(
+        'Bearer user-access-token'
+      )
+      // Nor in the page, nor in any header it comes with.
+      for (const token of ['user-access-token', 'user-refresh-token']) {
+        expect(page.payload).not.toContain(token)
+        expect(JSON.stringify(page.headers)).not.toContain(token)
+      }
     }
-  })
+  )
 
-  test('GET /auth/login asks for offline access and the API scope as well as the OpenID scopes', async () => {
-    const { buildAuthorizationUrl } = await import('openid-client')
+  test(
+    'GET /auth/login asks for offline access and the API scope as well ' +
+      'as the OpenID scopes',
+    async () => {
+      const { buildAuthorizationUrl } = await import('openid-client')
 
-    await server.inject({ method: 'GET', url: '/auth/login' })
+      await server.inject({ method: 'GET', url: '/auth/login' })
 
-    const { scope } = buildAuthorizationUrl.mock.calls.at(-1)[1]
-    expect(scope.split(' ')).toEqual(
-      expect.arrayContaining([
-        'openid',
-        'profile',
-        'email',
-        'offline_access',
-        expect.stringMatching(/^api:\/\/.+\/Portal\.Access$/)
-      ])
-    )
-  })
+      const { scope } = buildAuthorizationUrl.mock.calls.at(-1)[1]
+      expect(scope.split(' ')).toEqual(
+        expect.arrayContaining([
+          'openid',
+          'profile',
+          'email',
+          'offline_access',
+          expect.stringMatching(/^api:\/\/.+\/Portal\.Access$/)
+        ])
+      )
+    }
+  )
 
-  test('GET /auth/callback gives the signed-in person a new session ID, not the one they had before sign-in', async () => {
-    const ids = {}
-    server.ext('onPreResponse', (request, h) => {
-      ids[request.path] = request.yar.id
-      return h.continue
-    })
-
-    const loginResponse = await server.inject({
-      method: 'GET',
-      url: '/auth/login'
-    })
-    const cookies = mergeCookies({}, loginResponse)
-
-    fetchMock.mockResponseOnce(
-      JSON.stringify({
-        user: {
-          _id: 'user-1',
-          email: 'test.user@defra.gov.uk',
-          displayName: 'Test User'
-        },
-        team: null
+  test(
+    'GET /auth/callback gives the signed-in person a new session ID, ' +
+      'not the one they had before sign-in',
+    async () => {
+      const ids = {}
+      server.ext('onPreResponse', (request, h) => {
+        ids[request.path] = request.yar.id
+        return h.continue
       })
-    )
 
-    const { statusCode } = await server.inject({
-      method: 'GET',
-      url: '/auth/callback?code=abc&state=state-123',
-      headers: { cookie: cookieHeader(cookies) }
-    })
-
-    expect(statusCode).toBe(statusCodes.seeOther)
-    expect(ids['/auth/login']).toBeDefined()
-    expect(ids['/auth/callback']).toBeDefined()
-    expect(ids['/auth/callback']).not.toBe(ids['/auth/login'])
-  })
-
-  test("GET /auth/callback renews the session first and then keeps the tokens, so the next backend call carries the new session's user token (not the app token)", async () => {
-    const ids = {}
-    server.ext('onPreResponse', (request, h) => {
-      ids[request.path] = request.yar.id
-      return h.continue
-    })
-    const loginResponse = await server.inject({
-      method: 'GET',
-      url: '/auth/login'
-    })
-    const cookies = mergeCookies({}, loginResponse)
-    fetchMock.mockResponseOnce(
-      JSON.stringify({
-        user: { _id: 'user-1', email: 'a@defra.gov.uk', displayName: 'A' },
-        team: null
+      const loginResponse = await server.inject({
+        method: 'GET',
+        url: '/auth/login'
       })
-    )
+      const cookies = mergeCookies({}, loginResponse)
 
-    const callback = await server.inject({
-      method: 'GET',
-      url: '/auth/callback?code=abc&state=state-123',
-      headers: { cookie: cookieHeader(cookies) }
-    })
-    mergeCookies(cookies, callback)
-    fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
-    await server.inject({
-      method: 'GET',
-      url: '/models',
-      headers: { cookie: cookieHeader(cookies) }
-    })
+      fetchMock.mockResponseOnce(
+        JSON.stringify({
+          user: {
+            _id: 'user-1',
+            email: 'test.user@defra.gov.uk',
+            displayName: 'Test User'
+          },
+          team: null
+        })
+      )
 
-    expect(ids['/auth/callback']).not.toBe(ids['/auth/login'])
-    expect(ids['/models']).toBe(ids['/auth/callback'])
-    expect(
-      fetchMock.requests().map((r) => r.headers.get('authorization'))
-    ).toEqual(['Bearer user-access-token', 'Bearer user-access-token'])
-    expect(fetchMock.requests().at(-1).headers.get('authorization')).toBe(
-      'Bearer user-access-token'
-    )
-  })
-
-  test('GET /auth/callback gives the signed-in person a new session ID, not the one they had before sign-in', async () => {
-    const ids = {}
-    server.ext('onPreResponse', (request, h) => {
-      ids[request.path] = request.yar.id
-      return h.continue
-    })
-
-    const loginResponse = await server.inject({
-      method: 'GET',
-      url: '/auth/login'
-    })
-    const cookies = mergeCookies({}, loginResponse)
-
-    fetchMock.mockResponseOnce(
-      JSON.stringify({
-        user: {
-          _id: 'user-1',
-          email: 'test.user@defra.gov.uk',
-          displayName: 'Test User'
-        },
-        team: null
+      const { statusCode } = await server.inject({
+        method: 'GET',
+        url: '/auth/callback?code=abc&state=state-123',
+        headers: { cookie: cookieHeader(cookies) }
       })
-    )
 
-    const { statusCode } = await server.inject({
-      method: 'GET',
-      url: '/auth/callback?code=abc&state=state-123',
-      headers: { cookie: cookieHeader(cookies) }
-    })
+      expect(statusCode).toBe(statusCodes.seeOther)
+      expect(ids['/auth/login']).toBeDefined()
+      expect(ids['/auth/callback']).toBeDefined()
+      expect(ids['/auth/callback']).not.toBe(ids['/auth/login'])
+    }
+  )
 
-    expect(statusCode).toBe(statusCodes.seeOther)
-    expect(ids['/auth/login']).toBeDefined()
-    expect(ids['/auth/callback']).toBeDefined()
-    expect(ids['/auth/callback']).not.toBe(ids['/auth/login'])
-  })
-
-  test('GET /auth/callback redirects to returnTo when it was set before login', async () => {
-    const loginResponse = await server.inject({
-      method: 'GET',
-      url: '/auth/login?returnTo=%2Fmanage'
-    })
-    const cookies = mergeCookies({}, loginResponse)
-
-    fetchMock.mockResponseOnce(
-      JSON.stringify({
-        user: {
-          _id: 'user-1',
-          email: 'test.user@defra.gov.uk',
-          displayName: 'Test User'
-        },
-        team: null
+  test(
+    'GET /auth/callback renews the session first and then keeps the ' +
+      "tokens, so the next backend call carries the new session's user " +
+      'token (not the app token)',
+    async () => {
+      const ids = {}
+      server.ext('onPreResponse', (request, h) => {
+        ids[request.path] = request.yar.id
+        return h.continue
       })
-    )
+      const loginResponse = await server.inject({
+        method: 'GET',
+        url: '/auth/login'
+      })
+      const cookies = mergeCookies({}, loginResponse)
+      fetchMock.mockResponseOnce(
+        JSON.stringify({
+          user: { _id: 'user-1', email: 'a@defra.gov.uk', displayName: 'A' },
+          team: null
+        })
+      )
 
-    const { statusCode, headers } = await server.inject({
-      method: 'GET',
-      url: '/auth/callback?code=abc&state=state-123',
-      headers: { cookie: cookieHeader(cookies) }
-    })
+      const callback = await server.inject({
+        method: 'GET',
+        url: '/auth/callback?code=abc&state=state-123',
+        headers: { cookie: cookieHeader(cookies) }
+      })
+      mergeCookies(cookies, callback)
+      fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
+      await server.inject({
+        method: 'GET',
+        url: '/models',
+        headers: { cookie: cookieHeader(cookies) }
+      })
 
-    expect(statusCode).toBe(statusCodes.seeOther)
-    expect(headers.location).toBe('/manage')
-  })
+      expect(ids['/auth/callback']).not.toBe(ids['/auth/login'])
+      expect(ids['/models']).toBe(ids['/auth/callback'])
+      expect(
+        fetchMock.requests().map((r) => r.headers.get('authorization'))
+      ).toEqual(['Bearer user-access-token', 'Bearer user-access-token'])
+      expect(fetchMock.requests().at(-1).headers.get('authorization')).toBe(
+        'Bearer user-access-token'
+      )
+    }
+  )
+
+  test(
+    'GET /auth/callback gives the signed-in person a new session ID, ' +
+      'not the one they had before sign-in',
+    async () => {
+      const ids = {}
+      server.ext('onPreResponse', (request, h) => {
+        ids[request.path] = request.yar.id
+        return h.continue
+      })
+
+      const loginResponse = await server.inject({
+        method: 'GET',
+        url: '/auth/login'
+      })
+      const cookies = mergeCookies({}, loginResponse)
+
+      fetchMock.mockResponseOnce(
+        JSON.stringify({
+          user: {
+            _id: 'user-1',
+            email: 'test.user@defra.gov.uk',
+            displayName: 'Test User'
+          },
+          team: null
+        })
+      )
+
+      const { statusCode } = await server.inject({
+        method: 'GET',
+        url: '/auth/callback?code=abc&state=state-123',
+        headers: { cookie: cookieHeader(cookies) }
+      })
+
+      expect(statusCode).toBe(statusCodes.seeOther)
+      expect(ids['/auth/login']).toBeDefined()
+      expect(ids['/auth/callback']).toBeDefined()
+      expect(ids['/auth/callback']).not.toBe(ids['/auth/login'])
+    }
+  )
+
+  test(
+    'GET /auth/callback redirects to returnTo when it was set before ' +
+      'login',
+    async () => {
+      const loginResponse = await server.inject({
+        method: 'GET',
+        url: '/auth/login?returnTo=%2Fmanage'
+      })
+      const cookies = mergeCookies({}, loginResponse)
+
+      fetchMock.mockResponseOnce(
+        JSON.stringify({
+          user: {
+            _id: 'user-1',
+            email: 'test.user@defra.gov.uk',
+            displayName: 'Test User'
+          },
+          team: null
+        })
+      )
+
+      const { statusCode, headers } = await server.inject({
+        method: 'GET',
+        url: '/auth/callback?code=abc&state=state-123',
+        headers: { cookie: cookieHeader(cookies) }
+      })
+
+      expect(statusCode).toBe(statusCodes.seeOther)
+      expect(headers.location).toBe('/manage')
+    }
+  )
 
   test.each([
     ['an off-site address', 'https%3A%2F%2Fattacker.example'],
@@ -464,71 +513,79 @@ describe('the auth routes', () => {
     }
   )
 
-  test('GET /auth/callback shows the refusal page, and ends the session, when the backend refuses the token (a guest)', async () => {
-    const loginResponse = await server.inject({
-      method: 'GET',
-      url: '/auth/login'
-    })
-    const cookies = mergeCookies({}, loginResponse)
+  test(
+    'GET /auth/callback shows the refusal page, and ends the session, ' +
+      'when the backend refuses the token (a guest)',
+    async () => {
+      const loginResponse = await server.inject({
+        method: 'GET',
+        url: '/auth/login'
+      })
+      const cookies = mergeCookies({}, loginResponse)
 
-    fetchMock.mockResponseOnce(
-      JSON.stringify({ code: 'invalid-token', message: 'Unauthorized' }),
-      { status: 401 }
-    )
+      fetchMock.mockResponseOnce(
+        JSON.stringify({ code: 'invalid-token', message: 'Unauthorized' }),
+        { status: 401 }
+      )
 
-    const callback = await server.inject({
-      method: 'GET',
-      url: '/auth/callback?code=abc&state=state-123',
-      headers: { cookie: cookieHeader(cookies) }
-    })
+      const callback = await server.inject({
+        method: 'GET',
+        url: '/auth/callback?code=abc&state=state-123',
+        headers: { cookie: cookieHeader(cookies) }
+      })
 
-    expect(callback.statusCode).toBe(statusCodes.forbidden)
-    expect(callback.result).toEqual(
-      expect.stringContaining('You cannot sign in with this account')
-    )
-    expect(callback.result).toEqual(
-      expect.stringContaining('/sign-in?prompt=select_account')
-    )
+      expect(callback.statusCode).toBe(statusCodes.forbidden)
+      expect(callback.result).toEqual(
+        expect.stringContaining('You cannot sign in with this account')
+      )
+      expect(callback.result).toEqual(
+        expect.stringContaining('/sign-in?prompt=select_account')
+      )
 
-    // Nothing of the sign-in was kept: no tokens, no person.
-    mergeCookies(cookies, callback)
-    const next = await server.inject({
-      method: 'GET',
-      url: '/manage',
-      headers: { cookie: cookieHeader(cookies) }
-    })
+      // Nothing of the sign-in was kept: no tokens, no person.
+      mergeCookies(cookies, callback)
+      const next = await server.inject({
+        method: 'GET',
+        url: '/manage',
+        headers: { cookie: cookieHeader(cookies) }
+      })
 
-    expect(next.statusCode).toBe(statusCodes.found)
-    expect(next.headers.location).toBe('/sign-in?returnTo=%2Fmanage')
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-  })
+      expect(next.statusCode).toBe(statusCodes.found)
+      expect(next.headers.location).toBe('/sign-in?returnTo=%2Fmanage')
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    }
+  )
 
-  test('GET /auth/callback ends the session and shows an error page when the backend fails for another reason', async () => {
-    const loginResponse = await server.inject({
-      method: 'GET',
-      url: '/auth/login'
-    })
-    const cookies = mergeCookies({}, loginResponse)
+  test(
+    'GET /auth/callback ends the session and shows an error page when ' +
+      'the backend fails for another reason',
+    async () => {
+      const loginResponse = await server.inject({
+        method: 'GET',
+        url: '/auth/login'
+      })
+      const cookies = mergeCookies({}, loginResponse)
 
-    fetchMock.mockResponseOnce(JSON.stringify({ code: 'error' }), {
-      status: 500
-    })
+      fetchMock.mockResponseOnce(JSON.stringify({ code: 'error' }), {
+        status: 500
+      })
 
-    const callback = await server.inject({
-      method: 'GET',
-      url: '/auth/callback?code=abc&state=state-123',
-      headers: { cookie: cookieHeader(cookies) }
-    })
-    mergeCookies(cookies, callback)
-    const next = await server.inject({
-      method: 'GET',
-      url: '/manage',
-      headers: { cookie: cookieHeader(cookies) }
-    })
+      const callback = await server.inject({
+        method: 'GET',
+        url: '/auth/callback?code=abc&state=state-123',
+        headers: { cookie: cookieHeader(cookies) }
+      })
+      mergeCookies(cookies, callback)
+      const next = await server.inject({
+        method: 'GET',
+        url: '/manage',
+        headers: { cookie: cookieHeader(cookies) }
+      })
 
-    expect(callback.statusCode).toBe(statusCodes.internalServerError)
-    expect(next.headers.location).toBe('/sign-in?returnTo=%2Fmanage')
-  })
+      expect(callback.statusCode).toBe(statusCodes.internalServerError)
+      expect(next.headers.location).toBe('/sign-in?returnTo=%2Fmanage')
+    }
+  )
 
   describe('the account that signs in', () => {
     async function callbackWith (claims) {
@@ -686,7 +743,8 @@ describe('the auth routes', () => {
       ['an email and no user name', { email: 'sam@defra.gov.uk' }],
       ['no email or user name at all', {}]
     ])(
-      'refuses %s with the same page as the backend’s refusal, and signs no one in',
+      'refuses %s with the same page as the backend’s refusal, and ' +
+        'signs no one in',
       async (_name, claims) => {
         const { statusCode, result } = await callbackWith(claims)
 
@@ -697,52 +755,59 @@ describe('the auth routes', () => {
       }
     )
 
-    test('logs a refusal without who it was, and calls no backend', async () => {
-      const spies = []
-      let watching = true
+    test(
+      'logs a refusal without who ' + 'it was, and calls no backend',
+      async () => {
+        const spies = []
+        let watching = true
 
-      // Call-through spies on the request's real logger.
-      server.ext('onRequest', (request, h) => {
-        if (watching) {
-          for (const level of ['trace', 'debug', 'info', 'warn', 'error']) {
-            spies.push(vi.spyOn(request.logger, level))
+        // Call-through spies on the request's real logger.
+        server.ext('onRequest', (request, h) => {
+          if (watching) {
+            for (const level of ['trace', 'debug', 'info', 'warn', 'error']) {
+              spies.push(vi.spyOn(request.logger, level))
+            }
           }
-        }
 
-        return h.continue
-      })
+          return h.continue
+        })
 
-      await callbackWith(BORN_GUEST)
-      watching = false
+        await callbackWith(BORN_GUEST)
+        watching = false
 
-      const logged = spies.flatMap((spy) => spy.mock.calls)
-      const text = JSON.stringify(logged)
+        const logged = spies.flatMap((spy) => spy.mock.calls)
+        const text = JSON.stringify(logged)
 
-      expect(logged).toContainEqual([
-        'Sign-in refused: the account is not eligible'
-      ])
-      expect(text).not.toContain('sam.carter')
-      expect(text).not.toContain('defra.gov.uk')
-      expect(text).not.toContain(HOME_TID)
-      expect(fetchMock.mock.calls).toHaveLength(0)
+        expect(logged).toContainEqual([
+          'Sign-in refused: the account is not eligible'
+        ])
+        expect(text).not.toContain('sam.carter')
+        expect(text).not.toContain('defra.gov.uk')
+        expect(text).not.toContain(HOME_TID)
+        expect(fetchMock.mock.calls).toHaveLength(0)
 
-      spies.forEach((spy) => spy.mockRestore())
-    })
-  })
-
-  test('GET /auth/login passes prompt=select_account through to the authorization request', async () => {
-    const { buildAuthorizationUrl } = await import('openid-client')
-
-    await server.inject({
-      method: 'GET',
-      url: '/auth/login?prompt=select_account'
-    })
-
-    expect(buildAuthorizationUrl).toHaveBeenCalledWith(
-      'fake-oidc-config',
-      expect.objectContaining({ prompt: 'select_account' })
+        spies.forEach((spy) => spy.mockRestore())
+      }
     )
   })
+
+  test(
+    'GET /auth/login passes prompt=select_account through to the ' +
+      'authorization request',
+    async () => {
+      const { buildAuthorizationUrl } = await import('openid-client')
+
+      await server.inject({
+        method: 'GET',
+        url: '/auth/login?prompt=select_account'
+      })
+
+      expect(buildAuthorizationUrl).toHaveBeenCalledWith(
+        'fake-oidc-config',
+        expect.objectContaining({ prompt: 'select_account' })
+      )
+    }
+  )
 
   test('GET /auth/login rejects an unsupported prompt value', async () => {
     const { statusCode } = await server.inject({
@@ -753,23 +818,29 @@ describe('the auth routes', () => {
     expect(statusCode).toBe(statusCodes.badRequest)
   })
 
-  test('GET /auth/callback renders a sign-in-problem page when the code exchange fails', async () => {
-    const loginResponse = await server.inject({
-      method: 'GET',
-      url: '/auth/login'
-    })
-    const cookies = mergeCookies({}, loginResponse)
+  test(
+    'GET /auth/callback renders a sign-in-problem page when the code ' +
+      'exchange fails',
+    async () => {
+      const loginResponse = await server.inject({
+        method: 'GET',
+        url: '/auth/login'
+      })
+      const cookies = mergeCookies({}, loginResponse)
 
-    const { authorizationCodeGrant } = await import('openid-client')
-    authorizationCodeGrant.mockRejectedValueOnce(new Error('state mismatch'))
+      const { authorizationCodeGrant } = await import('openid-client')
+      authorizationCodeGrant.mockRejectedValueOnce(new Error('state mismatch'))
 
-    const { statusCode, result } = await server.inject({
-      method: 'GET',
-      url: '/auth/callback?code=abc&state=state-123',
-      headers: { cookie: cookieHeader(cookies) }
-    })
+      const { statusCode, result } = await server.inject({
+        method: 'GET',
+        url: '/auth/callback?code=abc&state=state-123',
+        headers: { cookie: cookieHeader(cookies) }
+      })
 
-    expect(statusCode).toBe(statusCodes.badRequest)
-    expect(result).toEqual(expect.stringContaining('We could not sign you in'))
-  })
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(result).toEqual(
+        expect.stringContaining('We could not sign you in')
+      )
+    }
+  )
 })

@@ -14,17 +14,20 @@ vi.mock('node:fs', async () => {
 vi.mock('../../../../../src/server/common/helpers/logging/logger.js', () => ({
   createLogger: () => ({ error: (...args) => mockLoggerError(...args) })
 }))
-vi.mock(import('../../../../../src/config/config.js'), async (importOriginal) => {
-  const originalModule = await importOriginal()
-  return {
-    config: {
-      get (key) {
-        if (key === 'isProduction') return true
-        return originalModule.config.get(key)
+vi.mock(
+  import('../../../../../src/config/config.js'),
+  async (importOriginal) => {
+    const originalModule = await importOriginal()
+    return {
+      config: {
+        get (key) {
+          if (key === 'isProduction') return true
+          return originalModule.config.get(key)
+        }
       }
     }
   }
-})
+)
 
 describe('context and cache', () => {
   beforeEach(() => {
@@ -41,7 +44,8 @@ describe('context and cache', () => {
       let contextResult
 
       beforeAll(async () => {
-        contextImport = await import('../../../../../src/config/nunjucks/context/context.js')
+        contextImport =
+          await import('../../../../../src/config/nunjucks/context/context.js')
       })
 
       beforeEach(() => {
@@ -129,7 +133,8 @@ describe('context and cache', () => {
       let contextImport
 
       beforeAll(async () => {
-        contextImport = await import('../../../../../src/config/nunjucks/context/context.js')
+        contextImport =
+          await import('../../../../../src/config/nunjucks/context/context.js')
       })
 
       beforeEach(() => {
@@ -154,7 +159,8 @@ describe('context and cache', () => {
       let contextImport
 
       beforeAll(async () => {
-        contextImport = await import('../../../../../src/config/nunjucks/context/context.js')
+        contextImport =
+          await import('../../../../../src/config/nunjucks/context/context.js')
       })
 
       beforeEach(() => {

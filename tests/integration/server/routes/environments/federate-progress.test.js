@@ -2,7 +2,8 @@ import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
 import { config } from '../../../../../src/config/config.js'
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
@@ -180,125 +181,140 @@ describe('the page that follows a federation', () => {
     )
   }
 
-  test('sends a person who has not just federated anything to the overview', async () => {
-    backend()
+  test(
+    'sends a person who has not just ' + 'federated anything to the overview',
+    async () => {
+      backend()
 
-    const { response } = await send('GET', UNKNOWN_PROGRESS_URL)
+      const { response } = await send('GET', UNKNOWN_PROGRESS_URL)
 
-    expect(response.statusCode).toBe(statusCodes.seeOther)
-    expect(response.headers.location).toBe(OVERVIEW_URL)
-  })
+      expect(response.statusCode).toBe(statusCodes.seeOther)
+      expect(response.headers.location).toBe(OVERVIEW_URL)
+    }
+  )
 
-  test('gives each federation its own page, so two made in one session each follow their own operations', async () => {
-    const done = ['done', 'done', 'done', 'done', 'done']
-    const open = ['done', 'current', 'todo', 'todo', 'todo']
+  test(
+    'gives each federation its own page, so two made in one session ' +
+      'each follow their own operations',
+    async () => {
+      const done = ['done', 'done', 'done', 'done', 'done']
+      const open = ['done', 'current', 'todo', 'todo', 'todo']
 
-    const operations = operationRoutes([
-      federationOperation('infradev', open),
-      federationOperation('qa', open),
-      federationOperation('infradev', done, {
-        id: 'op-infradev-2',
-        open: false,
-        state: 'active'
-      }),
-      federationOperation('qa', done, {
-        id: 'op-qa-2',
-        open: false,
-        state: 'active'
-      })
-    ])
-
-    backend(operations)
-    await federated(['infradev', 'qa'], 'flood-api')
-
-    const first = progressUrl
-
-    backend({
-      ...operations,
-      [`POST ${FEDERATIONS_PATH}`]: queued({
-        infradev: 'op-infradev-2',
-        qa: 'op-qa-2'
-      })
-    })
-    await federated(['infradev', 'qa'], 'flood-worker')
-
-    const second = progressUrl
-    fetchMock.mockClear()
-
-    const firstPage = await send('GET', first)
-    const firstRead = fetchMock.mock.calls
-      .map(([url]) => new URL(url).pathname)
-      .filter((path) => path.includes('/operations/'))
-      .sort()
-    const secondPage = await send('GET', second)
-
-    expect(second).not.toBe(first)
-    expect(text(firstPage.$, 'h1')).toBe(
-      'Creating a passwordless credential for flood-api'
-    )
-    expect(firstRead).toEqual([
-      `${TEAM_PATH}/operations/op-infradev`,
-      `${TEAM_PATH}/operations/op-qa`
-    ])
-    expect(text(secondPage.$, 'h1')).toBe(
-      'flood-worker has a passwordless credential'
-    )
-  })
-
-  test('shows a step list for each environment asked for, in a polite live region, with Check progress (AC14)', async () => {
-    backend(
-      operationRoutes([
-        federationOperation('infradev', [
-          'done',
-          'done',
-          'current',
-          'todo',
-          'todo'
-        ]),
-        federationOperation('qa', ['done', 'current', 'todo', 'todo', 'todo'])
+      const operations = operationRoutes([
+        federationOperation('infradev', open),
+        federationOperation('qa', open),
+        federationOperation('infradev', done, {
+          id: 'op-infradev-2',
+          open: false,
+          state: 'active'
+        }),
+        federationOperation('qa', done, {
+          id: 'op-qa-2',
+          open: false,
+          state: 'active'
+        })
       ])
-    )
-    await federated()
 
-    const { response, $ } = await send('GET', progressUrl)
+      backend(operations)
+      await federated(['infradev', 'qa'], 'flood-api')
 
-    expect(response.statusCode).toBe(statusCodes.ok)
-    expect(text($, 'h1')).toBe(
-      'Creating a passwordless credential for flood-api'
-    )
-    expect($('[data-testid="app-heading-caption"]').text()).toBe(
-      'Flood Risk Team'
-    )
-    expect(
-      $('[aria-live="polite"][data-progress-refresh]').attr(
-        'data-progress-refresh'
+      const first = progressUrl
+
+      backend({
+        ...operations,
+        [`POST ${FEDERATIONS_PATH}`]: queued({
+          infradev: 'op-infradev-2',
+          qa: 'op-qa-2'
+        })
+      })
+      await federated(['infradev', 'qa'], 'flood-worker')
+
+      const second = progressUrl
+      fetchMock.mockClear()
+
+      const firstPage = await send('GET', first)
+      const firstRead = fetchMock.mock.calls
+        .map(([url]) => new URL(url).pathname)
+        .filter((path) => path.includes('/operations/'))
+        .sort()
+      const secondPage = await send('GET', second)
+
+      expect(second).not.toBe(first)
+      expect(text(firstPage.$, 'h1')).toBe(
+        'Creating a passwordless credential for flood-api'
       )
-    ).toBe(`${progressUrl}?fragment=status`)
-    expect($('[data-in-progress]').attr('data-in-progress')).toBe('true')
-    expect(
-      $('[data-testid="federate-environment"] h2')
-        .map((_, el) => $(el).text())
-        .get()
-    ).toEqual(['Infradev', 'QA'])
-    expect($('[data-testid="step-list"]')).toHaveLength(2)
-    expect(
-      $('[data-testid="step-list"]')
-        .first()
-        .find('[data-testid="step-list-item"]')
-        .map((_, el) =>
-          $(el).find('.app-step-list__label').text().replace(/\s+/g, ' ').trim()
+      expect(firstRead).toEqual([
+        `${TEAM_PATH}/operations/op-infradev`,
+        `${TEAM_PATH}/operations/op-qa`
+      ])
+      expect(text(secondPage.$, 'h1')).toBe(
+        'flood-worker has a passwordless credential'
+      )
+    }
+  )
+
+  test(
+    'shows a step list for each environment asked for, in a polite ' +
+      'live region, with Check progress (AC14)',
+    async () => {
+      backend(
+        operationRoutes([
+          federationOperation('infradev', [
+            'done',
+            'done',
+            'current',
+            'todo',
+            'todo'
+          ]),
+          federationOperation('qa', ['done', 'current', 'todo', 'todo', 'todo'])
+        ])
+      )
+      await federated()
+
+      const { response, $ } = await send('GET', progressUrl)
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect(text($, 'h1')).toBe(
+        'Creating a passwordless credential for flood-api'
+      )
+      expect($('[data-testid="app-heading-caption"]').text()).toBe(
+        'Flood Risk Team'
+      )
+      expect(
+        $('[aria-live="polite"][data-progress-refresh]').attr(
+          'data-progress-refresh'
         )
-        .get()
-    ).toEqual([
-      'Done: Request received',
-      'Done: Checks passed',
-      'In progress: Adding to your team’s registration',
-      'Not started: Verified',
-      'Not started: Ready to use'
-    ])
-    expect(text($, '[data-testid="check-progress"]')).toBe('Check progress')
-    expect($('[data-testid="check-progress"]').attr('href')).toBe(progressUrl)
-  })
+      ).toBe(`${progressUrl}?fragment=status`)
+      expect($('[data-in-progress]').attr('data-in-progress')).toBe('true')
+      expect(
+        $('[data-testid="federate-environment"] h2')
+          .map((_, el) => $(el).text())
+          .get()
+      ).toEqual(['Infradev', 'QA'])
+      expect($('[data-testid="step-list"]')).toHaveLength(2)
+      expect(
+        $('[data-testid="step-list"]')
+          .first()
+          .find('[data-testid="step-list-item"]')
+          .map((_, el) =>
+            $(el)
+              .find('.app-step-list__label')
+              .text()
+              .replace(/\s+/g, ' ')
+              .trim()
+          )
+          .get()
+      ).toEqual([
+        'Done: Request received',
+        'Done: Checks passed',
+        'In progress: Adding to your team’s registration',
+        'Not started: Verified',
+        'Not started: Ready to use'
+      ])
+      expect(text($, '[data-testid="check-progress"]')).toBe('Check progress')
+      expect($('[data-testid="check-progress"]').attr('href')).toBe(progressUrl)
+    }
+  )
 
   test('reads each environment’s own operation, only that team’s', async () => {
     backend(
@@ -328,139 +344,165 @@ describe('the page that follows a federation', () => {
     ])
   })
 
-  test('is the status on its own at ?fragment=status, never cached, saying whether anything is in progress', async () => {
-    backend(
-      operationRoutes([
-        federationOperation('infradev', [
-          'done',
-          'current',
-          'todo',
-          'todo',
-          'todo'
-        ]),
-        federationOperation('qa', ['done', 'done', 'done', 'done', 'done'], {
-          open: false
-        })
-      ])
-    )
-    await federated()
+  test(
+    'is the status on its own at ?fragment=status, never cached, ' +
+      'saying whether anything is in progress',
+    async () => {
+      backend(
+        operationRoutes([
+          federationOperation('infradev', [
+            'done',
+            'current',
+            'todo',
+            'todo',
+            'todo'
+          ]),
+          federationOperation('qa', ['done', 'done', 'done', 'done', 'done'], {
+            open: false
+          })
+        ])
+      )
+      await federated()
 
-    const { response, $ } = await send('GET', `${progressUrl}?fragment=status`)
+      const { response, $ } = await send(
+        'GET',
+        `${progressUrl}?fragment=status`
+      )
 
-    expect(response.statusCode).toBe(statusCodes.ok)
-    expect(response.headers['cache-control']).toBe('no-store')
-    expect(response.headers.etag).toBeDefined()
-    expect($('[data-in-progress]').attr('data-in-progress')).toBe('true')
-    expect($('h1')).toHaveLength(0)
-  })
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect(response.headers['cache-control']).toBe('no-store')
+      expect(response.headers.etag).toBeDefined()
+      expect($('[data-in-progress]').attr('data-in-progress')).toBe('true')
+      expect($('h1')).toHaveLength(0)
+    }
+  )
 
-  test('confirms every environment is ready with a link to each one’s connection details and how to use the passwordless credential (AC13)', async () => {
-    const done = ['done', 'done', 'done', 'done', 'done']
+  test(
+    'confirms every environment is ready with a link to each one’s ' +
+      'connection details and how to use the passwordless credential ' +
+      '(AC13)',
+    async () => {
+      const done = ['done', 'done', 'done', 'done', 'done']
 
-    backend(
-      operationRoutes([
-        federationOperation('infradev', done, { open: false, state: 'active' }),
-        federationOperation('qa', done, { open: false, state: 'active' })
-      ])
-    )
-    await federated()
-
-    const { $ } = await send('GET', progressUrl)
-
-    expect(text($, '[data-testid="federated-panel"]')).toBe(
-      'flood-api has a passwordless credential in Infradev and QA'
-    )
-    expect(text($, 'main h2')).toBe('Connect flood-api')
-    expect(
-      $('[data-testid="connect-links"] a')
-        .map((_, el) => [[$(el).text(), $(el).attr('href')]])
-        .get()
-    ).toEqual([
-      ['Connection details for Infradev', `${INFRADEV_URL}#connection-details`],
-      [
-        'How flood-api uses its passwordless credential in Infradev',
-        `${INFRADEV_URL}#how-to-get-a-token`
-      ],
-      ['Connection details for QA', `${OVERVIEW_URL}/qa#connection-details`],
-      [
-        'How flood-api uses its passwordless credential in QA',
-        `${OVERVIEW_URL}/qa#how-to-get-a-token`
-      ]
-    ])
-  })
-
-  test('shows why one environment failed and that the other is ready, so a failure in one leaves the other unchanged (AC14)', async () => {
-    backend(
-      operationRoutes([
-        federationOperation(
-          'infradev',
-          ['done', 'done', 'done', 'done', 'done'],
-          {
+      backend(
+        operationRoutes([
+          federationOperation('infradev', done, {
             open: false,
             state: 'active'
-          }
-        ),
-        {
-          ...failedOperation({
-            id: 'op-qa',
-            environment: 'qa',
-            kind: 'federation',
-            changes: [FEDERATION_CHANGE]
-          })
-        }
-      ])
-    )
-    await federated()
-
-    const { $ } = await send('GET', progressUrl)
-
-    expect(text($, 'h1')).toBe(
-      'We could not create a passwordless credential for flood-api everywhere'
-    )
-    expect($('[data-in-progress]').attr('data-in-progress')).toBe('false')
-    expect(text($, '[data-testid="failure"]')).toContain(
-      'The platform checks refused the change.'
-    )
-    expect($('[data-testid="failure"] a').attr('href')).toBe(
-      'https://github.com/DEFRA/ai-platform-tenants/actions/runs/42'
-    )
-    expect($('[data-testid="federate-environment"]')).toHaveLength(2)
-    expect(text($, '[data-testid="check-progress"]')).toBe('See the result')
-    expect($('[data-testid="federated-panel"]')).toHaveLength(0)
-  })
-
-  test('is a 404 for the status on its own when the backend does not know the operation, and an error for an answer it does not know', async () => {
-    backend({
-      ...operationRoutes([
-        federationOperation('infradev', [
-          'done',
-          'current',
-          'todo',
-          'todo',
-          'todo'
+          }),
+          federationOperation('qa', done, { open: false, state: 'active' })
         ])
-      ]),
-      [`GET ${TEAM_PATH}/operations/op-qa`]: reply(404, { code: 'error' })
-    })
-    await federated()
+      )
+      await federated()
 
-    const fragment = await send('GET', `${progressUrl}?fragment=status`)
+      const { $ } = await send('GET', progressUrl)
 
-    expect(fragment.response.statusCode).toBe(statusCodes.notFound)
+      expect(text($, '[data-testid="federated-panel"]')).toBe(
+        'flood-api has a passwordless credential in Infradev and QA'
+      )
+      expect(text($, 'main h2')).toBe('Connect flood-api')
+      expect(
+        $('[data-testid="connect-links"] a')
+          .map((_, el) => [[$(el).text(), $(el).attr('href')]])
+          .get()
+      ).toEqual([
+        [
+          'Connection details for Infradev',
+          `${INFRADEV_URL}#connection-details`
+        ],
+        [
+          'How flood-api uses its passwordless credential in Infradev',
+          `${INFRADEV_URL}#how-to-get-a-token`
+        ],
+        ['Connection details for QA', `${OVERVIEW_URL}/qa#connection-details`],
+        [
+          'How flood-api uses its passwordless credential in QA',
+          `${OVERVIEW_URL}/qa#how-to-get-a-token`
+        ]
+      ])
+    }
+  )
 
-    backend({
-      [`GET ${TEAM_PATH}/operations/op-infradev`]: reply(400, {
-        code: 'something-new'
-      }),
-      [`GET ${TEAM_PATH}/operations/op-qa`]: reply(400, {
-        code: 'something-new'
+  test(
+    'shows why one environment failed and that the other is ready, so ' +
+      'a failure in one leaves the other unchanged (AC14)',
+    async () => {
+      backend(
+        operationRoutes([
+          federationOperation(
+            'infradev',
+            ['done', 'done', 'done', 'done', 'done'],
+            {
+              open: false,
+              state: 'active'
+            }
+          ),
+          {
+            ...failedOperation({
+              id: 'op-qa',
+              environment: 'qa',
+              kind: 'federation',
+              changes: [FEDERATION_CHANGE]
+            })
+          }
+        ])
+      )
+      await federated()
+
+      const { $ } = await send('GET', progressUrl)
+
+      expect(text($, 'h1')).toBe(
+        'We could not create a passwordless credential for flood-api everywhere'
+      )
+      expect($('[data-in-progress]').attr('data-in-progress')).toBe('false')
+      expect(text($, '[data-testid="failure"]')).toContain(
+        'The platform checks refused the change.'
+      )
+      expect($('[data-testid="failure"] a').attr('href')).toBe(
+        'https://github.com/DEFRA/ai-platform-tenants/actions/runs/42'
+      )
+      expect($('[data-testid="federate-environment"]')).toHaveLength(2)
+      expect(text($, '[data-testid="check-progress"]')).toBe('See the result')
+      expect($('[data-testid="federated-panel"]')).toHaveLength(0)
+    }
+  )
+
+  test(
+    'is a 404 for the status on its own when the backend does not know ' +
+      'the operation, and an error for an answer it does not know',
+    async () => {
+      backend({
+        ...operationRoutes([
+          federationOperation('infradev', [
+            'done',
+            'current',
+            'todo',
+            'todo',
+            'todo'
+          ])
+        ]),
+        [`GET ${TEAM_PATH}/operations/op-qa`]: reply(404, { code: 'error' })
       })
-    })
+      await federated()
 
-    const unknown = await send('GET', progressUrl)
+      const fragment = await send('GET', `${progressUrl}?fragment=status`)
 
-    expect(unknown.response.statusCode).toBe(statusCodes.internalServerError)
-  })
+      expect(fragment.response.statusCode).toBe(statusCodes.notFound)
+
+      backend({
+        [`GET ${TEAM_PATH}/operations/op-infradev`]: reply(400, {
+          code: 'something-new'
+        }),
+        [`GET ${TEAM_PATH}/operations/op-qa`]: reply(400, {
+          code: 'something-new'
+        })
+      })
+
+      const unknown = await send('GET', progressUrl)
+
+      expect(unknown.response.statusCode).toBe(statusCodes.internalServerError)
+    }
+  )
 
   test('is a 404 when the backend does not know the operation', async () => {
     backend({
@@ -482,52 +524,60 @@ describe('the page that follows a federation', () => {
     expect(response.statusCode).toBe(statusCodes.notFound)
   })
 
-  test('says it could not read how it is going when the backend fails, and the fragment answers 503 so the page keeps what it has', async () => {
-    backend({
-      [`GET ${TEAM_PATH}/operations/op-infradev`]: reply(502, {
-        code: 'upstream-unavailable'
-      }),
-      [`GET ${TEAM_PATH}/operations/op-qa`]: reply(502, {
-        code: 'upstream-unavailable'
+  test(
+    'says it could not read how it is going when the backend fails, ' +
+      'and the fragment answers 503 so the page keeps what it has',
+    async () => {
+      backend({
+        [`GET ${TEAM_PATH}/operations/op-infradev`]: reply(502, {
+          code: 'upstream-unavailable'
+        }),
+        [`GET ${TEAM_PATH}/operations/op-qa`]: reply(502, {
+          code: 'upstream-unavailable'
+        })
       })
-    })
-    await federated()
+      await federated()
 
-    const page = await send('GET', progressUrl)
-    const fragment = await send('GET', `${progressUrl}?fragment=status`)
+      const page = await send('GET', progressUrl)
+      const fragment = await send('GET', `${progressUrl}?fragment=status`)
 
-    expect(page.response.statusCode).toBe(statusCodes.serviceUnavailable)
-    expect(text(page.$, 'h1')).toBe('Applications are not available just now')
-    expect(fragment.response.statusCode).toBe(statusCodes.serviceUnavailable)
-  })
+      expect(page.response.statusCode).toBe(statusCodes.serviceUnavailable)
+      expect(text(page.$, 'h1')).toBe('Applications are not available just now')
+      expect(fragment.response.statusCode).toBe(statusCodes.serviceUnavailable)
+    }
+  )
 
-  test('is not another team’s: a journey for one team is not shown under another', async () => {
-    backend(
-      operationRoutes([
-        federationOperation('infradev', [
-          'done',
-          'current',
-          'todo',
-          'todo',
-          'todo'
-        ]),
-        federationOperation('qa', ['done', 'current', 'todo', 'todo', 'todo'])
-      ])
-    )
-    await federated()
-    backend({
-      ...operationRoutes([doneOperation()]),
-      'GET /v1/teams/coastal-team': teamWithMembers('admin', {
-        ...sampleTeam,
-        slug: 'coastal-team'
+  test(
+    'is not another team’s: a journey for one team is not shown under ' +
+      'another',
+    async () => {
+      backend(
+        operationRoutes([
+          federationOperation('infradev', [
+            'done',
+            'current',
+            'todo',
+            'todo',
+            'todo'
+          ]),
+          federationOperation('qa', ['done', 'current', 'todo', 'todo', 'todo'])
+        ])
+      )
+      await federated()
+      backend({
+        ...operationRoutes([doneOperation()]),
+        'GET /v1/teams/coastal-team': teamWithMembers('admin', {
+          ...sampleTeam,
+          slug: 'coastal-team'
+        })
       })
-    })
 
-    const { response } = await send(
-      'GET',
-      progressUrl.replace(sampleTeam.slug, 'coastal-team')
-    )
+      const { response } = await send(
+        'GET',
+        progressUrl.replace(sampleTeam.slug, 'coastal-team')
+      )
 
-    expect(response.headers.location).toBe('/environments/coastal-team')
-  })
+      expect(response.headers.location).toBe('/environments/coastal-team')
+    }
+  )
 })

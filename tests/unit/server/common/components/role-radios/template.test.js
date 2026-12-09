@@ -13,7 +13,8 @@ describe('Role radios component', () => {
       'Can use the team’s models and add new ones'
     )
     expect($items.last().find('.govuk-hint').text()).toContain(
-      'Can also see and rotate client secrets, add people, change roles and remove models'
+      'Can also see and rotate client secrets, add people, change ' +
+        'roles and remove models'
     )
   })
 
@@ -45,13 +46,16 @@ describe('Role radios component', () => {
     expect($('input:checked')).toHaveLength(0)
   })
 
-  test('shows an error on the field, with the first radio as its target', () => {
-    const $ = renderComponent('role-radios', {
-      errorMessage: { text: 'Select a role' }
-    })
+  test(
+    'shows an error on the field, ' + 'with the first radio as its target',
+    () => {
+      const $ = renderComponent('role-radios', {
+        errorMessage: { text: 'Select a role' }
+      })
 
-    expect($('.govuk-error-message').text()).toContain('Select a role')
-    expect($('.govuk-form-group--error')).toHaveLength(1)
-    expect($('input').first().attr('id')).toBe('role')
-  })
+      expect($('.govuk-error-message').text()).toContain('Select a role')
+      expect($('.govuk-form-group--error')).toHaveLength(1)
+      expect($('input').first().attr('id')).toBe('role')
+    }
+  )
 })

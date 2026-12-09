@@ -16,7 +16,8 @@ function getCacheEngine (engine) {
 
   if (config.get('isProduction')) {
     logger.error(
-      'Catbox Memory is for local development only, it should not be used in production!'
+      'Catbox Memory is for local development only, it should not be ' +
+        'used in production!'
     )
   }
 

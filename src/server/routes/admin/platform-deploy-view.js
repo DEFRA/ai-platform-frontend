@@ -24,7 +24,10 @@ const ROLLBACK = 'rollback'
 const OUT_OF_ORDER = 'out-of-order'
 const SETTINGS_ROLLBACK = 'settings-rollback'
 
-/** The most releases or settings the question will ask the backend for (a multiple of 6). */
+/**
+ * The most releases or settings the question will ask the backend for (a
+ * multiple of 6).
+ */
 const MAX_RELEASES = 600
 
 const ENVIRONMENTS_REPO_URL =
@@ -37,16 +40,20 @@ const WORDS = {
   releaseNotListed: 'Choose a release from the list',
   settingsNotListed: 'Choose settings from the list',
   answersChanged:
-    'Your answers changed in another window. Check the answers shown now, then deploy.',
+    'Your answers changed in another window. Check the answers shown ' +
+    'now, then deploy.',
   answersUnreadable:
     'We could not read your answers. Check the answers shown, then deploy.',
   notStarted:
-    'We could not tell whether the deployment started. Check Platform deployments before you try again.',
+    'We could not tell whether the deployment started. Check ' +
+    'Platform deployments before you try again.',
   checkChanged:
-    'The deployment details changed since you checked. Check the answers shown now, then deploy.',
+    'The deployment details changed since you checked. Check the ' +
+    'answers shown now, then deploy.',
   keyReusedHeading: 'Check your answers again',
   keyReusedMessage:
-    'Something changed since you checked this deployment. Check your answers again.',
+    'Something changed since you checked this deployment. Check your ' +
+    'answers again.',
   keyReusedAction: 'Choose a release'
 }
 
@@ -54,23 +61,31 @@ const WORDS = {
 // deployment changes, and, as P7a, that the teams are applied again after it.
 function deployWords (env, { releaseChanged, settingsChanged }) {
   const after = (same) =>
-    `Checks and a plan run first, and nothing changes in ${env.name} if they fail. The teams in ${env.name} are then applied again at the same ${same}. You can leave the page while it happens.`
+    `Checks and a plan run first, and nothing changes in ${env.name} ` +
+    `if they fail. The teams in ${env.name} are then applied again ` +
+    `at the same ${same}. You can leave the page while it happens.`
 
   if (!settingsChanged) {
     return {
       deployHeading: 'Now deploy the release',
-      deployNote: `This changes the release ${env.name}’s platform runs. ${after('release')}`
+      deployNote:
+        `This changes the release ${env.name}’s platform runs. ` +
+        `${after('release')}`
     }
   }
 
   return releaseChanged
     ? {
         deployHeading: 'Now deploy the release and settings',
-        deployNote: `This changes the release and settings ${env.name}’s platform runs. ${after('release and settings')}`
+        deployNote:
+          `This changes the release and settings ${env.name}’s ` +
+          `platform runs. ${after('release and settings')}`
       }
     : {
         deployHeading: 'Now deploy the settings',
-        deployNote: `This changes the settings ${env.name}’s platform runs with. ${after('release and settings')}`
+        deployNote:
+          `This changes the settings ${env.name}’s platform runs with. ` +
+          `${after('release and settings')}`
       }
 }
 
@@ -95,7 +110,8 @@ function environmentOf (code) {
  * order: settings alone ask only when they are earlier than the pin's, which
  * the backend says in the settings entry's `order`.
  * @param {{tag: string, order: string}} entry - The chosen release.
- * @param {{releases: Array<{tag: string, current?: boolean}>, pinned?: {release: string}}} releases
+ * @param {{releases: Array<{tag: string, current?: boolean}>, pinned?:
+ *   {release: string}}} releases
  * @param {{order?: string}} [settingsEntry] - The chosen settings.
  * @returns {'rollback' | 'settings-rollback' | 'out-of-order' | null}
  */
@@ -117,7 +133,8 @@ function reasonKind (entry, releases, settingsEntry) {
  * Whether the deployment needs a reason: a rollback, a release the
  * environment before it has not run, or settings earlier than the pin's.
  * @param {{tag: string, order: string}} entry
- * @param {{releases: Array<{tag: string, current?: boolean}>, pinned?: {release: string}}} releases
+ * @param {{releases: Array<{tag: string, current?: boolean}>, pinned?:
+ *   {release: string}}} releases
  * @param {{order?: string}} [settingsEntry]
  * @returns {boolean}
  */
@@ -141,7 +158,8 @@ function earlierNameStarting (releases) {
 
 /**
  * The release an environment is on now, the one the select starts on.
- * @param {{releases: Array<{tag: string, current?: boolean}>, pinned?: {release: string}}} releases
+ * @param {{releases: Array<{tag: string, current?: boolean}>, pinned?:
+ *   {release: string}}} releases
  * @returns {string | null}
  */
 function currentRelease (releases) {
@@ -160,14 +178,18 @@ function currentRelease (releases) {
  * @returns {string}
  */
 function releaseTooOldText (env, release) {
-  return `${release} is too old to deploy to ${env.name}: it does not support the settings ${env.name} now uses. Choose a newer release`
+  return (
+    `${release} is too old to deploy to ${env.name}: it does not ` +
+    `support the settings ${env.name} now uses. Choose a newer release`
+  )
 }
 
 /**
  * What to say is missing when a reason is needed and not given.
  * @param {{name: string}} env
  * @param {{tag: string, order: string}} entry
- * @param {{promotesFrom: string | null, releases: Array<{tag: string, current?: boolean}>, pinned?: {release: string}}} releases
+ * @param {{promotesFrom: string | null, releases: Array<{tag: string,
+ *   current?: boolean}>, pinned?: {release: string}}} releases
  * @param {{order?: string}} [settingsEntry]
  * @returns {string}
  */
@@ -178,7 +200,10 @@ function reasonRequiredText (env, entry, releases, settingsEntry) {
     case SETTINGS_ROLLBACK:
       return `Enter why you are rolling ${env.name}’s settings back`
     default:
-      return `Enter why you are deploying a release ${earlierName(releases)} has not run`
+      return (
+        'Enter why you are deploying a release ' +
+        `${earlierName(releases)} has not run`
+      )
   }
 }
 
@@ -223,12 +248,16 @@ function reasonProblem (
  * @returns {string}
  */
 function settingsNotFoundText (settings) {
-  return `${settings} is not a published settings release. Choose settings from the list`
+  return (
+    `${settings} is not a published settings release. Choose settings ` +
+    'from the list'
+  )
 }
 
 /**
  * The settings the environment's pin names, the one the select starts on.
- * @param {{settings: Array<{tag: string, current?: boolean}>, pinned?: {settings?: string | null}}} list
+ * @param {{settings: Array<{tag: string, current?: boolean}>, pinned?:
+ *   {settings?: string | null}}} list
  * @returns {string | null}
  */
 function currentSettings (list) {
@@ -260,7 +289,10 @@ function selectIntro (env, releases, settings, promotesRunning) {
     ? `; ${earlier} runs ${promotesRunning}`
     : ''
 
-  return `${running} Releases usually reach ${env.name} after ${earlier} has run them${earlierRuns}.`
+  return (
+    `${running} Releases usually reach ${env.name} after ${earlier} ` +
+    `has run them${earlierRuns}.`
+  )
 }
 
 // The select starts on the release the environment is on, marked "(current)";
@@ -269,7 +301,9 @@ function releaseItems (releases, selected) {
   const chosen = selected ?? currentRelease(releases)
   const items = releases.releases.map(({ tag, publishedAt, current }) => ({
     value: tag,
-    text: `${tag}, released ${formatUkDate(publishedAt)}${current ? ' (current)' : ''}`,
+    text:
+      `${tag}, released ${formatUkDate(publishedAt)}` +
+      `${current ? ' (current)' : ''}`,
     selected: tag === chosen
   }))
 
@@ -323,10 +357,14 @@ function summaryOf (problems) {
  * @param {{code: string, name: string, displayName: string}} page.env
  * @param {object} page.releases - The backend's list of releases.
  * @param {object} page.settings - The backend's list of settings.
- * @param {{releases?: number, settings?: number}} [page.limits] - How many of each were asked for; posted back so Show more adds to them.
- * @param {string | null} [page.promotesRunning] - What the earlier environment runs.
- * @param {{release?: string, settings?: string}} [page.selected] - What to show chosen; the current release and settings when not given.
- * @param {{release?: string, settings?: string}} [page.problems] - What is wrong with each choice.
+ * @param {{releases?: number, settings?: number}} [page.limits] - How many of
+ *   each were asked for; posted back so Show more adds to them.
+ * @param {string | null} [page.promotesRunning] - What the earlier
+ *   environment runs.
+ * @param {{release?: string, settings?: string}} [page.selected] - What to
+ *   show chosen; the current release and settings when not given.
+ * @param {{release?: string, settings?: string}} [page.problems] - What is
+ *   wrong with each choice.
  * @returns {object}
  */
 function selectContext ({
@@ -351,11 +389,15 @@ function selectContext ({
     env,
     formAction: platformDeployUrl(env.code),
     intro: selectIntro(env, releases, settings, promotesRunning),
-    hint: `Newest first, ${RELEASES_STEP} at a time. Only published releases of the platform are listed.`,
+    hint:
+      `Newest first, ${RELEASES_STEP} at a time. Only published ` +
+      'releases of the platform are listed.',
     releaseItems: releaseItems(releases, selected.release),
     limit,
     showMore: Boolean(releases.hasMore) && limit < MAX_RELEASES,
-    settingsHint: `Releases of ${env.name}’s settings in ai-platform-environments, newest first, ${RELEASES_STEP} at a time.`,
+    settingsHint:
+      `Releases of ${env.name}’s settings in ai-platform-environments, ` +
+      `newest first, ${RELEASES_STEP} at a time.`,
     settingsItems: settingsItems(settings, selected.settings),
     settingsLimit,
     showMoreSettings: Boolean(settings.hasMore) && settingsLimit < MAX_RELEASES,
@@ -371,10 +413,17 @@ function rollbackWarning (env, entry, releases) {
   const runs = releases.runs?.release
 
   if (!runs) {
-    return `${entry.tag} is earlier than ${releases.pinned.release}, the current release for ${env.name}, so this deployment is recorded as a rollback.`
+    return (
+      `${entry.tag} is earlier than ${releases.pinned.release}, the ` +
+      `current release for ${env.name}, so this deployment is recorded ` +
+      'as a rollback.'
+    )
   }
 
-  return `${entry.tag} is earlier than ${runs}, the release ${env.name} runs now. Deploying it rolls ${env.name} back.`
+  return (
+    `${entry.tag} is earlier than ${runs}, the release ${env.name} ` +
+    `runs now. Deploying it rolls ${env.name} back.`
+  )
 }
 
 // What to warn of about the release: a rollback, with a second warning when
@@ -394,7 +443,8 @@ function releaseWarnings (env, entry, releases) {
       rollbackWarning(env, entry, releases),
       ...(entry.outOfOrder
         ? [
-            `${starting} has not run ${entry.tag}. Releases usually reach ${env.name} after ${earlier}.`
+            `${starting} has not run ${entry.tag}. Releases usually ` +
+              `reach ${env.name} after ${earlier}.`
           ]
         : [])
     ]
@@ -402,7 +452,9 @@ function releaseWarnings (env, entry, releases) {
 
   return entry.order === OUT_OF_ORDER
     ? [
-        `${starting} has not run ${entry.tag}. Releases usually reach ${env.name} after ${earlier}, so this deployment is recorded as out of order.`
+        `${starting} has not run ${entry.tag}. Releases usually ` +
+          `reach ${env.name} after ${earlier}, so this deployment is ` +
+          'recorded as out of order.'
       ]
     : []
 }
@@ -410,7 +462,8 @@ function releaseWarnings (env, entry, releases) {
 function settingsWarnings (env, settingsEntry) {
   return settingsEntry.order === ROLLBACK
     ? [
-        `Deploying ${settingsEntry.tag} rolls ${env.name}’s settings back, so this deployment is recorded as a settings rollback.`
+        `Deploying ${settingsEntry.tag} rolls ${env.name}’s settings ` +
+          'back, so this deployment is recorded as a settings rollback.'
       ]
     : []
 }
@@ -424,7 +477,10 @@ function reasonLabelFor (env, kind, releases) {
     case SETTINGS_ROLLBACK:
       return `Why are you rolling ${env.name}’s settings back?`
     case OUT_OF_ORDER:
-      return `Why are you deploying a release ${earlierName(releases)} has not run?`
+      return (
+        `Why are you deploying a release ${earlierName(releases)} has ` +
+        'not run?'
+      )
     default:
       return undefined
   }
@@ -453,8 +509,10 @@ function warningsFor (env, entry, releases, settingsEntry) {
  * rollback, is checked again (R1-3).
  * @param {object} shown
  * @param {string} shown.release - The release row.
- * @param {string | null} shown.chosenSettings - The chosen settings release's tag.
- * @param {string | null} shown.currentSettings - The pin's settings release's tag.
+ * @param {string | null} shown.chosenSettings - The chosen settings release's
+ *   tag.
+ * @param {string | null} shown.currentSettings - The pin's settings release's
+ *   tag.
  * @param {string | null} shown.direction - The applies or undoes words.
  * @param {string[]} shown.warnings
  * @param {string} [shown.reasonLabel]
@@ -503,7 +561,9 @@ function settingsChange (env, list, chosen) {
     : 'undoes the changes between them'
 
   return {
-    text: `${chosen.tag} is ${newer ? 'newer' : 'earlier'} than ${pinned}, ${env.name}’s current settings, so deploying it ${effect}.`,
+    text:
+      `${chosen.tag} is ${newer ? 'newer' : 'earlier'} than ${pinned}, ` +
+      `${env.name}’s current settings, so deploying it ${effect}.`,
     compareUrl: `${ENVIRONMENTS_REPO_URL}/compare/${older}...${later}`,
     compareText: `between ${older} and ${later}`
   }
@@ -539,9 +599,11 @@ function settingsRowText (chosen, pinned) {
  * @param {{code: string, name: string, displayName: string}} page.env
  * @param {object} page.releases - The backend's list of releases.
  * @param {object} page.settings - The backend's list of settings.
- * @param {{tag: string, order: string, outOfOrder?: boolean}} page.entry - The chosen release.
+ * @param {{tag: string, order: string, outOfOrder?: boolean}} page.entry -
+ *   The chosen release.
  * @param {{tag: string}} page.settingsEntry - The chosen settings release.
- * @param {string} page.key - The key of this check, posted with the confirmation.
+ * @param {string} page.key - The key of this check, posted with the
+ *   confirmation.
  * @param {string} [page.reason] - What was typed.
  * @param {string} [page.reasonError] - What is wrong with the reason.
  * @param {string} [page.errorMessage] - What went wrong that is not the reason.

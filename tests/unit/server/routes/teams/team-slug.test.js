@@ -1,4 +1,5 @@
-import { deriveTeamSlug } from '../../../../../src/server/routes/teams/team-slug.js'
+import { deriveTeamSlug } from
+  '../../../../../src/server/routes/teams/team-slug.js'
 
 describe('deriving a team slug', () => {
   test.each([

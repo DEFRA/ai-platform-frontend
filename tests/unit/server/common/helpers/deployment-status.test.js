@@ -29,7 +29,8 @@ describe('deployment-status', () => {
   )
 
   test.each(['pr-raised', 'merged', 'verifying'])(
-    'reads %s, which the platform no longer sends or never did, as unknown and not as progress',
+    'reads %s, which the platform no longer sends or never did, as ' +
+      'unknown and not as progress',
     (status) => {
       expect(deploymentStatusText(status)).toBe('Status unknown')
       expect(deploymentTagClass(status)).toBe('govuk-tag--grey')
@@ -37,13 +38,17 @@ describe('deployment-status', () => {
     }
   )
 
-  test('counts a timed-out request as a failure, so its page shows what happened', () => {
-    expect(DEPLOYMENT_FAILURE_STATUSES).toEqual([
-      'checks-failed',
-      'deploy-failed',
-      'timed-out'
-    ])
-  })
+  test(
+    'counts a timed-out request as a failure, so its page shows what ' +
+      'happened',
+    () => {
+      expect(DEPLOYMENT_FAILURE_STATUSES).toEqual([
+        'checks-failed',
+        'deploy-failed',
+        'timed-out'
+      ])
+    }
+  )
 
   test('gives no two different states the same text', () => {
     expect(deploymentStatusText('active')).not.toBe(

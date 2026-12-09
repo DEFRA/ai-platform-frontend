@@ -1,17 +1,11 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
-import {
-  filterBarOf,
-  teamSelectOf
-} from '../../common/helpers/filter-bar.js'
+import { filterBarOf, teamSelectOf } from '../../common/helpers/filter-bar.js'
 import {
   getEnvironmentsTeam,
   setEnvironmentsTeam
 } from '../../common/helpers/session.js'
 import { isUnavailable } from '../environments/environments-api.js'
-import {
-  errorPage,
-  teamNotFound
-} from '../environments/error-views.js'
+import { errorPage, teamNotFound } from '../environments/error-views.js'
 import { isNotFound, loadTeamForView } from '../teams/team-view.js'
 import { readTeams, readUsageOverview } from './usage-api.js'
 import {
@@ -71,7 +65,9 @@ async function teamFilterBar (request, slug, tab) {
         action: '/usage',
         hidden: [{ name: 'tab', value: tab }],
         selects: [teamSelectOf(items, slug)],
-        hint: 'Choosing a team shows its usage. With a keyboard, press Enter after choosing.'
+        hint:
+            'Choosing a team shows its usage. With a keyboard, press ' +
+            'Enter after choosing.'
       })
       : null
   } catch (error) {
@@ -183,7 +179,8 @@ const usageController = {
           status: statusCodes.notFound,
           heading: 'Carbon is not shown yet',
           message:
-              'We are still agreeing how to estimate carbon, so it is not shown yet.',
+              'We are still agreeing how to estimate carbon, so it ' +
+              'is not shown yet.',
           back: {
             href: `/usage/${encodeURIComponent(overview.teamSlug)}`,
             text: 'Back to usage'

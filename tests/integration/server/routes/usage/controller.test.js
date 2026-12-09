@@ -1,7 +1,8 @@
 import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import { TEAM_PATH } from '../../../../fixtures/environments-helpers.js'
@@ -199,34 +200,42 @@ describe('the usage section', () => {
       expect(response.headers.location).toBe('/usage/a-team')
     })
 
-    test('opens the team chosen in the drop-down, on the tab the person was on', async () => {
-      backend({
-        'GET /v1/teams': {
-          items: [
-            { slug: 'a-team', name: 'A Team' },
-            { slug: 'b-team', name: 'B Team' }
-          ]
-        }
-      })
+    test(
+      'opens the team chosen in the drop-down, on the tab the person ' +
+        'was on',
+      async () => {
+        backend({
+          'GET /v1/teams': {
+            items: [
+              { slug: 'a-team', name: 'A Team' },
+              { slug: 'b-team', name: 'B Team' }
+            ]
+          }
+        })
 
-      const costs = await get('/usage?team=b-team&tab=costs')
-      const carbon = await get('/usage?team=b-team&tab=carbon')
-      const overview = await get('/usage?team=b-team&tab=overview')
+        const costs = await get('/usage?team=b-team&tab=costs')
+        const carbon = await get('/usage?team=b-team&tab=carbon')
+        const overview = await get('/usage?team=b-team&tab=overview')
 
-      expect(costs.headers.location).toBe('/usage/b-team/costs')
-      expect(carbon.headers.location).toBe('/usage/b-team/carbon')
-      expect(overview.headers.location).toBe('/usage/b-team')
-    })
+        expect(costs.headers.location).toBe('/usage/b-team/costs')
+        expect(carbon.headers.location).toBe('/usage/b-team/carbon')
+        expect(overview.headers.location).toBe('/usage/b-team')
+      }
+    )
 
-    test('ignores a team that is not the person’s, and a tab that does not exist', async () => {
-      backend({
-        'GET /v1/teams': { items: [{ slug: 'a-team', name: 'A Team' }] }
-      })
+    test(
+      'ignores a team that is not the person’s, and a tab that does ' +
+        'not exist',
+      async () => {
+        backend({
+          'GET /v1/teams': { items: [{ slug: 'a-team', name: 'A Team' }] }
+        })
 
-      const response = await get('/usage?team=someone-elses&tab=constructor')
+        const response = await get('/usage?team=someone-elses&tab=constructor')
 
-      expect(response.headers.location).toBe('/usage/a-team')
-    })
+        expect(response.headers.location).toBe('/usage/a-team')
+      }
+    )
 
     test('goes back to the team last looked at', async () => {
       backend({
@@ -243,16 +252,22 @@ describe('the usage section', () => {
       expect((await get('/usage')).headers.location).toBe(`/usage/${SLUG}`)
     })
 
-    test('says so when the person is in no team, and points to Personal access', async () => {
-      backend({ 'GET /v1/teams': { items: [] } })
+    test(
+      'says so when the person is in no team, and points to Personal ' +
+        'access',
+      async () => {
+        backend({ 'GET /v1/teams': { items: [] } })
 
-      const $ = load((await get('/usage')).result)
+        const $ = load((await get('/usage')).result)
 
-      expect(text($, '[data-testid="usage-no-teams"]')).toContain(
-        'not a member of a team'
-      )
-      expect($('[data-testid="usage-no-teams"] a').attr('href')).toBe('/manage')
-    })
+        expect(text($, '[data-testid="usage-no-teams"]')).toContain(
+          'not a member of a team'
+        )
+        expect($('[data-testid="usage-no-teams"] a').attr('href')).toBe(
+          '/manage'
+        )
+      }
+    )
   })
 
   describe('the team drop-down', () => {
@@ -265,23 +280,27 @@ describe('the usage section', () => {
       }
     }
 
-    test('is a titled drop-down of the person’s teams, with the current one selected', async () => {
-      backend(TEAMS)
+    test(
+      'is a titled drop-down of the person’s teams, with the current ' +
+        'one selected',
+      async () => {
+        backend(TEAMS)
 
-      const $ = load((await get(`/usage/${SLUG}`)).result)
-      const form = $('[data-testid="filter-bar"]')
+        const $ = load((await get(`/usage/${SLUG}`)).result)
+        const form = $('[data-testid="filter-bar"]')
 
-      expect(form.attr('action')).toBe('/usage')
-      expect(form.attr('data-auto-submit')).toBeDefined()
-      expect(form.find('label[for="team"]').text().trim()).toBe('Team')
-      expect(
-        form
-          .find('option')
-          .map((_, option) => $(option).attr('value'))
-          .get()
-      ).toEqual([SLUG, 'b-team'])
-      expect(form.find('option[selected]').attr('value')).toBe(SLUG)
-    })
+        expect(form.attr('action')).toBe('/usage')
+        expect(form.attr('data-auto-submit')).toBeDefined()
+        expect(form.find('label[for="team"]').text().trim()).toBe('Team')
+        expect(
+          form
+            .find('option')
+            .map((_, option) => $(option).attr('value'))
+            .get()
+        ).toEqual([SLUG, 'b-team'])
+        expect(form.find('option[selected]').attr('value')).toBe(SLUG)
+      }
+    )
 
     test.each([
       ['', 'overview'],
@@ -306,44 +325,50 @@ describe('the usage section', () => {
       expect($('[data-testid="filter-bar"]')).toHaveLength(0)
     })
 
-    test('leaves the page as it was when the teams cannot be read', async () => {
-      backend({ 'GET /v1/teams': reply(500, { code: 'internal' }) })
+    test(
+      'leaves the page as it was ' + 'when the teams cannot be read',
+      async () => {
+        backend({ 'GET /v1/teams': reply(500, { code: 'internal' }) })
 
-      const response = await get(`/usage/${SLUG}`)
+        const response = await get(`/usage/${SLUG}`)
 
-      expect(response.statusCode).toBe(statusCodes.ok)
-      expect(load(response.result)('[data-testid="filter-bar"]')).toHaveLength(
-        0
-      )
-    })
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect(
+          load(response.result)('[data-testid="filter-bar"]')
+        ).toHaveLength(0)
+      }
+    )
   })
 
   describe('Overview', () => {
-    test('shows the figures, the tabs and the notices a member needs', async () => {
-      backend()
+    test(
+      'shows the figures, the tabs ' + 'and the notices a member needs',
+      async () => {
+        backend()
 
-      const response = await get(`/usage/${SLUG}`)
-      const $ = load(response.result)
+        const response = await get(`/usage/${SLUG}`)
+        const $ = load(response.result)
 
-      expect(response.statusCode).toBe(statusCodes.ok)
-      expect($('h1').text().trim()).toBe('Usage')
-      expect(text($, '[data-testid="usage-period"]')).toBe(
-        '1 to 23 November 2026. Costs are estimates.'
-      )
-      expect(text($, '[data-testid="usage-cards"]')).toContain('439m')
-      expect(text($, '[data-testid="usage-cards"]')).toContain('$250')
-      expect(text($, '[data-testid="usage-cards"]')).toContain(
-        'Forecast $328 for November'
-      )
-      expect(
-        $('[aria-label="Usage"] a')
-          .map((_, a) => $(a).text().trim())
-          .get()
-      ).toEqual(['Overview', 'Costs'])
-      expect(
-        $('[aria-label="Usage"] [aria-current="page"]').text().trim()
-      ).toBe('Overview')
-    })
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect($('h1').text().trim()).toBe('Usage')
+        expect(text($, '[data-testid="usage-period"]')).toBe(
+          '1 to 23 November 2026. Costs are estimates.'
+        )
+        expect(text($, '[data-testid="usage-cards"]')).toContain('439m')
+        expect(text($, '[data-testid="usage-cards"]')).toContain('$250')
+        expect(text($, '[data-testid="usage-cards"]')).toContain(
+          'Forecast $328 for November'
+        )
+        expect(
+          $('[aria-label="Usage"] a')
+            .map((_, a) => $(a).text().trim())
+            .get()
+        ).toEqual(['Overview', 'Costs'])
+        expect(
+          $('[aria-label="Usage"] [aria-current="page"]').text().trim()
+        ).toBe('Overview')
+      }
+    )
 
     test('shows no Carbon tab or carbon card while carbon is off', async () => {
       backend()
@@ -386,126 +411,154 @@ describe('the usage section', () => {
       )
     })
 
-    test('has a chart of tokens each day and the same figures as a table', async () => {
-      backend()
+    test(
+      'has a chart of tokens each day ' + 'and the same figures as a table',
+      async () => {
+        backend()
 
-      const $ = load((await get(`/usage/${SLUG}`)).result)
+        const $ = load((await get(`/usage/${SLUG}`)).result)
 
-      expect($('[data-testid="usage-day-chart"] svg[role="img"]')).toHaveLength(
-        1
-      )
-      expect($('[data-testid="usage-day-table"] tbody tr')).toHaveLength(2)
-      expect($('[data-testid="usage-day-chart"] [style]')).toHaveLength(0)
-    })
-
-    test('has a column for each environment in the table of tokens each day', async () => {
-      backend()
-
-      const $ = load((await get(`/usage/${SLUG}`)).result)
-      const headings = $('[data-testid="usage-day-table"] thead th')
-        .map((_, th) => $(th).text().trim())
-        .get()
-      const firstDay = $('[data-testid="usage-day-table"] tbody tr')
-        .first()
-        .find('th, td')
-        .map((_, cell) => $(cell).text().trim())
-        .get()
-
-      expect(headings).toEqual(['Day', 'Infradev', 'QA', 'All environments'])
-      expect(firstDay).toEqual([
-        '1 Nov',
-        '8,000,000',
-        '2,000,000',
-        '10,000,000'
-      ])
-    })
-
-    test('keeps each usage table in a labelled keyboard-scrollable region', async () => {
-      backend()
-
-      const $ = load((await get(`/usage/${SLUG}`)).result)
-
-      for (const [testId, label] of [
-        ['usage-day-table', 'Tokens each day'],
-        ['usage-by-model', 'Usage by model'],
-        ['usage-by-environment', 'Usage by environment']
-      ]) {
-        const region = $(`[data-testid="${testId}"]`).closest(
-          '.app-table-scroll'
-        )
-
-        expect(region.attr('role')).toBe('region')
-        expect(region.attr('tabindex')).toBe('0')
-        expect(region.attr('aria-label')).toBe(label)
+        expect(
+          $('[data-testid="usage-day-chart"] svg[role="img"]')
+        ).toHaveLength(1)
+        expect($('[data-testid="usage-day-table"] tbody tr')).toHaveLength(2)
+        expect($('[data-testid="usage-day-chart"] [style]')).toHaveLength(0)
       }
-    })
+    )
 
-    test('shares tokens by model and by environment, with a link to each environment', async () => {
-      backend()
+    test(
+      'has a column for each environment in the table of tokens each ' + 'day',
+      async () => {
+        backend()
 
-      const $ = load((await get(`/usage/${SLUG}`)).result)
-
-      expect($('[data-testid="usage-by-model"] tbody tr')).toHaveLength(2)
-      expect(
-        $('[data-testid="usage-by-environment"] a')
-          .map((_, a) => $(a).attr('href'))
+        const $ = load((await get(`/usage/${SLUG}`)).result)
+        const headings = $('[data-testid="usage-day-table"] thead th')
+          .map((_, th) => $(th).text().trim())
           .get()
-      ).toEqual([
-        `/environments/${SLUG}/infradev/usage`,
-        `/environments/${SLUG}/qa/usage`
-      ])
-    })
+        const firstDay = $('[data-testid="usage-day-table"] tbody tr')
+          .first()
+          .find('th, td')
+          .map((_, cell) => $(cell).text().trim())
+          .get()
 
-    test('lists what needs attention, with a link to that environment’s page', async () => {
-      backend({
-        [`GET ${OVERVIEW_PATH}`]: overview({
-          attention: [
-            { kind: 'calls-refused', environment: 'qa', count: 37, days: 7 }
-          ]
+        expect(headings).toEqual(['Day', 'Infradev', 'QA', 'All environments'])
+        expect(firstDay).toEqual([
+          '1 Nov',
+          '8,000,000',
+          '2,000,000',
+          '10,000,000'
+        ])
+      }
+    )
+
+    test(
+      'keeps each usage table in a ' + 'labelled keyboard-scrollable region',
+      async () => {
+        backend()
+
+        const $ = load((await get(`/usage/${SLUG}`)).result)
+
+        for (const [testId, label] of [
+          ['usage-day-table', 'Tokens each day'],
+          ['usage-by-model', 'Usage by model'],
+          ['usage-by-environment', 'Usage by environment']
+        ]) {
+          const region = $(`[data-testid="${testId}"]`).closest(
+            '.app-table-scroll'
+          )
+
+          expect(region.attr('role')).toBe('region')
+          expect(region.attr('tabindex')).toBe('0')
+          expect(region.attr('aria-label')).toBe(label)
+        }
+      }
+    )
+
+    test(
+      'shares tokens by model and by environment, with a link to each ' +
+        'environment',
+      async () => {
+        backend()
+
+        const $ = load((await get(`/usage/${SLUG}`)).result)
+
+        expect($('[data-testid="usage-by-model"] tbody tr')).toHaveLength(2)
+        expect(
+          $('[data-testid="usage-by-environment"] a')
+            .map((_, a) => $(a).attr('href'))
+            .get()
+        ).toEqual([
+          `/environments/${SLUG}/infradev/usage`,
+          `/environments/${SLUG}/qa/usage`
+        ])
+      }
+    )
+
+    test(
+      'lists what needs attention, with a link to that environment’s ' + 'page',
+      async () => {
+        backend({
+          [`GET ${OVERVIEW_PATH}`]: overview({
+            attention: [
+              { kind: 'calls-refused', environment: 'qa', count: 37, days: 7 }
+            ]
+          })
         })
-      })
 
-      const $ = load((await get(`/usage/${SLUG}`)).result)
+        const $ = load((await get(`/usage/${SLUG}`)).result)
 
-      expect(text($, '[data-testid="usage-attention"]')).toContain(
-        'QA had 37 calls refused in the last 7 days'
-      )
-      expect($('[data-testid="usage-attention"] a').attr('href')).toBe(
-        `/environments/${SLUG}/qa`
-      )
-    })
+        expect(text($, '[data-testid="usage-attention"]')).toContain(
+          'QA had 37 calls refused in the last 7 days'
+        )
+        expect($('[data-testid="usage-attention"] a').attr('href')).toBe(
+          `/environments/${SLUG}/qa`
+        )
+      }
+    )
 
-    test('says so when the figures are examples, and which environments have none', async () => {
-      backend({
-        [`GET ${OVERVIEW_PATH}`]: overview({
-          source: 'mock',
-          unavailable: ['qa']
+    test(
+      'says so when the figures are examples, and which environments ' +
+        'have none',
+      async () => {
+        backend({
+          [`GET ${OVERVIEW_PATH}`]: overview({
+            source: 'mock',
+            unavailable: ['qa']
+          })
         })
-      })
 
-      const $ = load((await get(`/usage/${SLUG}`)).result)
+        const $ = load((await get(`/usage/${SLUG}`)).result)
 
-      expect($('[data-testid="usage-mock-notice"]')).toHaveLength(1)
-      expect(text($, '[data-testid="usage-unavailable"]')).toContain('QA')
-    })
+        expect($('[data-testid="usage-mock-notice"]')).toHaveLength(1)
+        expect(text($, '[data-testid="usage-unavailable"]')).toContain('QA')
+      }
+    )
 
-    test('says there were no requests, and shows no tables, for a quiet team', async () => {
-      const base = overview()
+    test(
+      'says there were no requests, and shows no tables, for a quiet ' + 'team',
+      async () => {
+        const base = overview()
 
-      backend({
-        [`GET ${OVERVIEW_PATH}`]: overview({
-          current: {
-            ...base.current,
-            totals: { ...base.current.totals, requests: 0, tokens: 0, cost: 0 }
-          }
+        backend({
+          [`GET ${OVERVIEW_PATH}`]: overview({
+            current: {
+              ...base.current,
+              totals: {
+                ...base.current.totals,
+                requests: 0,
+                tokens: 0,
+                cost: 0
+              }
+            }
+          })
         })
-      })
 
-      const $ = load((await get(`/usage/${SLUG}`)).result)
+        const $ = load((await get(`/usage/${SLUG}`)).result)
 
-      expect($('[data-testid="usage-empty"]')).toHaveLength(1)
-      expect($('[data-testid="usage-by-model"]')).toHaveLength(0)
-    })
+        expect($('[data-testid="usage-empty"]')).toHaveLength(1)
+        expect($('[data-testid="usage-by-model"]')).toHaveLength(0)
+      }
+    )
 
     test('names a model with no price', async () => {
       backend({
@@ -541,7 +594,8 @@ describe('the usage section', () => {
         const $ = load((await get(url)).result)
 
         expect(text($, '[data-testid="usage-unpriced"]')).toBe(
-          'Estimated costs are unavailable only for periods that include usage from mystery without a price.'
+          'Estimated costs are unavailable only for periods that ' +
+            'include usage from mystery without a price.'
         )
         expect(text($, '[data-testid="usage-cards"]')).toContain('$250')
       }
@@ -549,62 +603,75 @@ describe('the usage section', () => {
   })
 
   describe('Costs', () => {
-    test('shows the cost, the forecast, the cost for a million tokens and the months', async () => {
-      backend()
+    test(
+      'shows the cost, the forecast, the cost for a million tokens and ' +
+        'the months',
+      async () => {
+        backend()
 
-      const $ = load((await get(`/usage/${SLUG}/costs`)).result)
+        const $ = load((await get(`/usage/${SLUG}/costs`)).result)
 
-      expect($('h1').text().trim()).toBe('Costs')
-      expect(text($, '[data-testid="usage-cards"]')).toContain('$250')
-      expect(text($, '[data-testid="usage-cards"]')).toContain('$328')
-      expect(text($, '[data-testid="usage-cards"]')).toContain('$0.57')
-      expect($('[data-testid="costs-month-table"] tbody tr')).toHaveLength(6)
-      expect(text($, '[data-testid="usage-period"]')).toContain(
-        'Every cost is an estimate.'
-      )
-    })
+        expect($('h1').text().trim()).toBe('Costs')
+        expect(text($, '[data-testid="usage-cards"]')).toContain('$250')
+        expect(text($, '[data-testid="usage-cards"]')).toContain('$328')
+        expect(text($, '[data-testid="usage-cards"]')).toContain('$0.57')
+        expect($('[data-testid="costs-month-table"] tbody tr')).toHaveLength(6)
+        expect(text($, '[data-testid="usage-period"]')).toContain(
+          'Every cost is an estimate.'
+        )
+      }
+    )
 
-    test('shows unavailable months separately from a zero estimate', async () => {
-      const base = overview()
+    test(
+      'shows unavailable months ' + 'separately from a zero estimate',
+      async () => {
+        const base = overview()
 
-      backend({
-        [`GET ${OVERVIEW_PATH}`]: overview({
-          months: base.months.map((month, index) =>
-            index === 0
-              ? { ...month, cost: null }
-              : index === 1
-                ? { ...month, cost: 0 }
-                : month
-          )
+        backend({
+          [`GET ${OVERVIEW_PATH}`]: overview({
+            months: base.months.map((month, index) =>
+              index === 0
+                ? { ...month, cost: null }
+                : index === 1
+                  ? { ...month, cost: 0 }
+                  : month
+            )
+          })
         })
-      })
 
-      const $ = load((await get(`/usage/${SLUG}/costs`)).result)
-      const monthlyCosts = $('[data-testid="costs-month-table"] tbody td')
-        .map((_, cell) => $(cell).text().trim())
-        .get()
+        const $ = load((await get(`/usage/${SLUG}/costs`)).result)
+        const monthlyCosts = $('[data-testid="costs-month-table"] tbody td')
+          .map((_, cell) => $(cell).text().trim())
+          .get()
 
-      expect($('[data-testid="costs-month-chart"] svg')).toHaveLength(0)
-      expect(
-        text($, '[data-testid="costs-month-chart-unavailable"]')
-      ).toContain('not available for one or more months')
-      expect(monthlyCosts.slice(0, 2)).toEqual(['Not available', '$0.00'])
-    })
+        expect($('[data-testid="costs-month-chart"] svg')).toHaveLength(0)
+        expect(
+          text($, '[data-testid="costs-month-chart-unavailable"]')
+        ).toContain('not available for one or more months')
+        expect(monthlyCosts.slice(0, 2)).toEqual(['Not available', '$0.00'])
+      }
+    )
 
-    test('splits the cost by environment and by model, with the example prices', async () => {
-      backend()
+    test(
+      'splits the cost by environment and by model, with the example ' +
+        'prices',
+      async () => {
+        backend()
 
-      const $ = load((await get(`/usage/${SLUG}/costs`)).result)
+        const $ = load((await get(`/usage/${SLUG}/costs`)).result)
 
-      expect($('[data-testid="costs-by-environment"] tbody tr')).toHaveLength(2)
-      expect($('[data-testid="costs-environment-donut"] svg')).toHaveLength(1)
-      expect(text($, '[data-testid="costs-by-model"]')).toContain(
-        '$2.50 and $10.00'
-      )
-      expect(text($, '[data-testid="costs-by-model"]')).toContain(
-        'No price yet'
-      )
-    })
+        expect($('[data-testid="costs-by-environment"] tbody tr')).toHaveLength(
+          2
+        )
+        expect($('[data-testid="costs-environment-donut"] svg')).toHaveLength(1)
+        expect(text($, '[data-testid="costs-by-model"]')).toContain(
+          '$2.50 and $10.00'
+        )
+        expect(text($, '[data-testid="costs-by-model"]')).toContain(
+          'No price yet'
+        )
+      }
+    )
 
     test('says how the cost is estimated', async () => {
       backend()
@@ -617,99 +684,119 @@ describe('the usage section', () => {
       expect(text($, '[data-testid="costs-method"]')).toContain('USD')
     })
 
-    test('shows no split of a total that leaves a model out, and does not invent shares', async () => {
-      const base = overview()
+    test(
+      'shows no split of a total that leaves a model out, and does not ' +
+        'invent shares',
+      async () => {
+        const base = overview()
 
-      backend({
-        [`GET ${OVERVIEW_PATH}`]: overview({
-          unpricedModels: ['mystery'],
-          current: {
-            ...base.current,
-            totals: { ...base.current.totals, cost: null }
-          }
+        backend({
+          [`GET ${OVERVIEW_PATH}`]: overview({
+            unpricedModels: ['mystery'],
+            current: {
+              ...base.current,
+              totals: { ...base.current.totals, cost: null }
+            }
+          })
         })
-      })
 
-      const $ = load((await get(`/usage/${SLUG}/costs`)).result)
+        const $ = load((await get(`/usage/${SLUG}/costs`)).result)
 
-      expect($('[data-testid="costs-environment-donut"] svg')).toHaveLength(0)
-      expect(text($, '[data-testid="costs-donut-unavailable"]')).toContain(
-        'not available'
-      )
-      expect(text($, '[data-testid="costs-by-environment"]')).not.toContain('%')
-      expect(text($, '[data-testid="costs-by-model"] tfoot')).toContain(
-        'Not available'
-      )
-      expect(text($, '[data-testid="costs-by-model"] tfoot')).not.toContain(
-        '100%'
-      )
-    })
+        expect($('[data-testid="costs-environment-donut"] svg')).toHaveLength(0)
+        expect(text($, '[data-testid="costs-donut-unavailable"]')).toContain(
+          'not available'
+        )
+        expect(text($, '[data-testid="costs-by-environment"]')).not.toContain(
+          '%'
+        )
+        expect(text($, '[data-testid="costs-by-model"] tfoot')).toContain(
+          'Not available'
+        )
+        expect(text($, '[data-testid="costs-by-model"] tfoot')).not.toContain(
+          '100%'
+        )
+      }
+    )
   })
 
   describe('the costs export', () => {
-    test('gives an admin a CSV of the month, one row for each model', async () => {
-      backend({}, 'admin')
+    test(
+      'gives an admin a CSV of the ' + 'month, one row for each model',
+      async () => {
+        backend({}, 'admin')
 
-      const response = await get(`/usage/${SLUG}/costs.csv`)
+        const response = await get(`/usage/${SLUG}/costs.csv`)
 
-      expect(response.statusCode).toBe(statusCodes.ok)
-      expect(response.headers['content-type']).toContain('text/csv')
-      expect(response.headers['content-disposition']).toContain(
-        'costs-2026-11.csv'
-      )
-      expect(response.headers['cache-control']).toBe('no-store')
-      expect(response.result.split('\r\n')).toEqual([
-        'Month,Model,Requests,Input tokens,Output tokens,Estimated cost (USD)',
-        '2026-11,gpt-4o,14,300000000,30000000,200.00',
-        '2026-11,mystery,3,100000000,9100000,50.00',
-        ''
-      ])
-    })
-
-    test('refuses a member who is not an admin, and reads no usage', async () => {
-      backend({}, 'user')
-
-      const response = await get(`/usage/${SLUG}/costs.csv`)
-
-      expect(response.statusCode).toBe(statusCodes.forbidden)
-      expect(
-        fetchMock.mock.calls.some(([request]) =>
-          String(request.url ?? request).includes('/usage')
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect(response.headers['content-type']).toContain('text/csv')
+        expect(response.headers['content-disposition']).toContain(
+          'costs-2026-11.csv'
         )
-      ).toBe(false)
-    })
+        expect(response.headers['cache-control']).toBe('no-store')
+        expect(response.result.split('\r\n')).toEqual([
+          'Month,Model,Requests,Input tokens,Output tokens,' +
+            'Estimated cost (USD)',
+          '2026-11,gpt-4o,14,300000000,30000000,200.00',
+          '2026-11,mystery,3,100000000,9100000,50.00',
+          ''
+        ])
+      }
+    )
 
-    test('quotes a model name a spreadsheet might read as a formula', async () => {
-      const base = overview()
+    test(
+      'refuses a member who is not ' + 'an admin, and reads no usage',
+      async () => {
+        backend({}, 'user')
 
-      backend(
-        {
-          [`GET ${OVERVIEW_PATH}`]: overview({
-            current: {
-              ...base.current,
-              byModel: [
-                { ...base.current.byModel[0], modelSlug: '=HYPERLINK("x")' }
-              ]
-            }
-          })
-        },
-        'admin'
-      )
+        const response = await get(`/usage/${SLUG}/costs.csv`)
 
-      const { result } = await get(`/usage/${SLUG}/costs.csv`)
+        expect(response.statusCode).toBe(statusCodes.forbidden)
+        expect(
+          fetchMock.mock.calls.some(([request]) =>
+            String(request.url ?? request).includes('/usage')
+          )
+        ).toBe(false)
+      }
+    )
 
-      expect(result).toContain('"\'=HYPERLINK(""x"")"')
-    })
+    test(
+      'quotes a model name a spreadsheet ' + 'might read as a formula',
+      async () => {
+        const base = overview()
 
-    test('only offers the link to an admin’s CSV on the Costs page, as a link, never as a form post', async () => {
-      backend()
+        backend(
+          {
+            [`GET ${OVERVIEW_PATH}`]: overview({
+              current: {
+                ...base.current,
+                byModel: [
+                  { ...base.current.byModel[0], modelSlug: '=HYPERLINK("x")' }
+                ]
+              }
+            })
+          },
+          'admin'
+        )
 
-      const $ = load((await get(`/usage/${SLUG}/costs`)).result)
+        const { result } = await get(`/usage/${SLUG}/costs.csv`)
 
-      expect($('[data-testid="costs-export"]').attr('href')).toBe(
-        `/usage/${SLUG}/costs.csv`
-      )
-    })
+        expect(result).toContain('"\'=HYPERLINK(""x"")"')
+      }
+    )
+
+    test(
+      'only offers the link to an admin’s CSV on the Costs page, as a ' +
+        'link, never as a form post',
+      async () => {
+        backend()
+
+        const $ = load((await get(`/usage/${SLUG}/costs`)).result)
+
+        expect($('[data-testid="costs-export"]').attr('href')).toBe(
+          `/usage/${SLUG}/costs.csv`
+        )
+      }
+    )
   })
 
   describe('Carbon', () => {
@@ -724,161 +811,186 @@ describe('the usage section', () => {
       )
     })
 
-    test('shows the carbon, the electricity and the split by model once carbon is on', async () => {
-      const base = overview()
+    test(
+      'shows the carbon, the electricity and the split by model once ' +
+        'carbon is on',
+      async () => {
+        const base = overview()
 
-      backend({
-        [`GET ${OVERVIEW_PATH}`]: overview({
-          carbonBasis: { enabled: true },
-          current: {
-            ...base.current,
-            totals: {
-              ...base.current.totals,
-              carbonKg: 11.7,
-              electricityKwh: 58,
-              carbonGramsPerMillionTokens: 27
+        backend({
+          [`GET ${OVERVIEW_PATH}`]: overview({
+            carbonBasis: { enabled: true },
+            current: {
+              ...base.current,
+              totals: {
+                ...base.current.totals,
+                carbonKg: 11.7,
+                electricityKwh: 58,
+                carbonGramsPerMillionTokens: 27
+              },
+              forecast: { tokens: 1, cost: 1, carbonKg: 15.3 },
+              byModel: base.current.byModel.map((model) => ({
+                ...model,
+                carbonKg: 5
+              }))
             },
-            forecast: { tokens: 1, cost: 1, carbonKg: 15.3 },
-            byModel: base.current.byModel.map((model) => ({
-              ...model,
-              carbonKg: 5
-            }))
-          },
-          months: base.months.map((month) => ({ ...month, carbonKg: 2 }))
+            months: base.months.map((month) => ({ ...month, carbonKg: 2 }))
+          })
         })
-      })
 
-      const $ = load((await get(`/usage/${SLUG}/carbon`)).result)
+        const $ = load((await get(`/usage/${SLUG}/carbon`)).result)
 
-      expect($('h1').text().trim()).toBe('Carbon')
-      expect(text($, '[data-testid="usage-cards"]')).toContain('11.7 kg')
-      expect(text($, '[data-testid="usage-cards"]')).toContain('58 kWh')
-      expect(text($, '[data-testid="usage-cards"]')).toContain('27 g')
-      expect($('[data-testid="carbon-by-model"] tbody tr')).toHaveLength(2)
-      expect($('.app-donut-pair svg')).toHaveLength(2)
-      expect(text($, '[data-testid="carbon-method"]')).toContain('examples')
-    })
+        expect($('h1').text().trim()).toBe('Carbon')
+        expect(text($, '[data-testid="usage-cards"]')).toContain('11.7 kg')
+        expect(text($, '[data-testid="usage-cards"]')).toContain('58 kWh')
+        expect(text($, '[data-testid="usage-cards"]')).toContain('27 g')
+        expect($('[data-testid="carbon-by-model"] tbody tr')).toHaveLength(2)
+        expect($('.app-donut-pair svg')).toHaveLength(2)
+        expect(text($, '[data-testid="carbon-method"]')).toContain('examples')
+      }
+    )
 
-    test('keeps the carbon table in a labelled keyboard-scrollable region', async () => {
-      const base = overview()
+    test(
+      'keeps the carbon table in a ' + 'labelled keyboard-scrollable region',
+      async () => {
+        const base = overview()
 
-      backend({
-        [`GET ${OVERVIEW_PATH}`]: overview({
-          carbonBasis: { enabled: true },
-          current: base.current
+        backend({
+          [`GET ${OVERVIEW_PATH}`]: overview({
+            carbonBasis: { enabled: true },
+            current: base.current
+          })
         })
-      })
 
-      const $ = load((await get(`/usage/${SLUG}/carbon`)).result)
-      const region = $('[data-testid="carbon-by-model"]').closest(
-        '.app-table-scroll'
-      )
+        const $ = load((await get(`/usage/${SLUG}/carbon`)).result)
+        const region = $('[data-testid="carbon-by-model"]').closest(
+          '.app-table-scroll'
+        )
 
-      expect(region.attr('role')).toBe('region')
-      expect(region.attr('tabindex')).toBe('0')
-      expect(region.attr('aria-label')).toBe('Carbon by model')
-    })
+        expect(region.attr('role')).toBe('region')
+        expect(region.attr('tabindex')).toBe('0')
+        expect(region.attr('aria-label')).toBe('Carbon by model')
+      }
+    )
 
-    test('shows unavailable months separately from a zero estimate', async () => {
-      const base = overview()
+    test(
+      'shows unavailable months ' + 'separately from a zero estimate',
+      async () => {
+        const base = overview()
 
-      backend({
-        [`GET ${OVERVIEW_PATH}`]: overview({
-          carbonBasis: { enabled: true },
-          months: base.months.map((month, index) =>
-            index === 0
-              ? { ...month, carbonKg: null }
-              : index === 1
-                ? { ...month, carbonKg: 0 }
-                : month
-          )
+        backend({
+          [`GET ${OVERVIEW_PATH}`]: overview({
+            carbonBasis: { enabled: true },
+            months: base.months.map((month, index) =>
+              index === 0
+                ? { ...month, carbonKg: null }
+                : index === 1
+                  ? { ...month, carbonKg: 0 }
+                  : month
+            )
+          })
         })
-      })
 
-      const $ = load((await get(`/usage/${SLUG}/carbon`)).result)
-      const monthlyCarbon = $('[data-testid="carbon-month-table"] tbody td')
-        .map((_, cell) => $(cell).text().trim())
-        .get()
+        const $ = load((await get(`/usage/${SLUG}/carbon`)).result)
+        const monthlyCarbon = $('[data-testid="carbon-month-table"] tbody td')
+          .map((_, cell) => $(cell).text().trim())
+          .get()
 
-      expect($('[data-testid="carbon-month-chart"] svg')).toHaveLength(0)
-      expect(
-        text($, '[data-testid="carbon-month-chart-unavailable"]')
-      ).toContain('not available for one or more months')
-      expect(monthlyCarbon.slice(0, 2)).toEqual(['Not available', '0.0 g'])
-    })
+        expect($('[data-testid="carbon-month-chart"] svg')).toHaveLength(0)
+        expect(
+          text($, '[data-testid="carbon-month-chart-unavailable"]')
+        ).toContain('not available for one or more months')
+        expect(monthlyCarbon.slice(0, 2)).toEqual(['Not available', '0.0 g'])
+      }
+    )
 
-    test('shows no share of carbon, and keeps the token shares, when a model has no factor', async () => {
-      const base = overview()
+    test(
+      'shows no share of carbon, and keeps the token shares, when a ' +
+        'model has no factor',
+      async () => {
+        const base = overview()
 
-      backend({
-        [`GET ${OVERVIEW_PATH}`]: overview({
-          carbonBasis: { enabled: true },
-          current: {
-            ...base.current,
-            totals: { ...base.current.totals, carbonKg: null },
-            byModel: base.current.byModel.map((model) => ({
-              ...model,
-              carbonKg: null
-            }))
-          }
+        backend({
+          [`GET ${OVERVIEW_PATH}`]: overview({
+            carbonBasis: { enabled: true },
+            current: {
+              ...base.current,
+              totals: { ...base.current.totals, carbonKg: null },
+              byModel: base.current.byModel.map((model) => ({
+                ...model,
+                carbonKg: null
+              }))
+            }
+          })
         })
-      })
 
-      const $ = load((await get(`/usage/${SLUG}/carbon`)).result)
+        const $ = load((await get(`/usage/${SLUG}/carbon`)).result)
 
-      expect($('.app-donut-pair svg')).toHaveLength(1)
-      expect(text($, '[data-testid="carbon-donut-unavailable"]')).toContain(
-        'Not available'
-      )
-      expect(text($, '[data-testid="carbon-by-model"] tbody tr')).toContain(
-        '75%'
-      )
-      expect(text($, '[data-testid="carbon-by-model"] tbody tr')).toContain(
-        'Not available'
-      )
-    })
+        expect($('.app-donut-pair svg')).toHaveLength(1)
+        expect(text($, '[data-testid="carbon-donut-unavailable"]')).toContain(
+          'Not available'
+        )
+        expect(text($, '[data-testid="carbon-by-model"] tbody tr')).toContain(
+          '75%'
+        )
+        expect(text($, '[data-testid="carbon-by-model"] tbody tr')).toContain(
+          'Not available'
+        )
+      }
+    )
   })
 
   describe('what the backend refuses or cannot do', () => {
-    test('is the same 404 for a team that is not the persons as for one that does not exist', async () => {
-      backend({
-        [`GET ${OVERVIEW_PATH}`]: reply(404, { code: 'not-a-member' })
-      })
+    test(
+      'is the same 404 for a team that is not the persons as for one ' +
+        'that does not exist',
+      async () => {
+        backend({
+          [`GET ${OVERVIEW_PATH}`]: reply(404, { code: 'not-a-member' })
+        })
 
-      const response = await get(`/usage/${SLUG}`)
+        const response = await get(`/usage/${SLUG}`)
 
-      expect(response.statusCode).toBe(statusCodes.notFound)
-      expect(load(response.result)('h1').text()).toContain('Team not found')
-    })
+        expect(response.statusCode).toBe(statusCodes.notFound)
+        expect(load(response.result)('h1').text()).toContain('Team not found')
+      }
+    )
 
-    test('says usage is not available yet when the team has no usage source', async () => {
-      backend({
-        [`GET ${OVERVIEW_PATH}`]: reply(404, { code: 'usage-not-available' })
-      })
+    test(
+      'says usage is not available yet when the team has no usage ' + 'source',
+      async () => {
+        backend({
+          [`GET ${OVERVIEW_PATH}`]: reply(404, { code: 'usage-not-available' })
+        })
 
-      const response = await get(`/usage/${SLUG}/costs`)
+        const response = await get(`/usage/${SLUG}/costs`)
 
-      expect(response.statusCode).toBe(statusCodes.notFound)
-      expect(load(response.result)('h1').text()).toContain(
-        'Usage is not available yet'
-      )
-      expect(load(response.result)('a.govuk-button').attr('href')).toBe(
-        `/teams/${SLUG}`
-      )
-    })
+        expect(response.statusCode).toBe(statusCodes.notFound)
+        expect(load(response.result)('h1').text()).toContain(
+          'Usage is not available yet'
+        )
+        expect(load(response.result)('a.govuk-button').attr('href')).toBe(
+          `/teams/${SLUG}`
+        )
+      }
+    )
 
-    test('says usage is not available just now when the backend fails, with a way to try again', async () => {
-      backend({
-        [`GET ${OVERVIEW_PATH}`]: reply(502, { code: 'upstream-unavailable' })
-      })
+    test(
+      'says usage is not available just now when the backend fails, ' +
+        'with a way to try again',
+      async () => {
+        backend({
+          [`GET ${OVERVIEW_PATH}`]: reply(502, { code: 'upstream-unavailable' })
+        })
 
-      const response = await get(`/usage/${SLUG}`)
-      const $ = load(response.result)
+        const response = await get(`/usage/${SLUG}`)
+        const $ = load(response.result)
 
-      expect(response.statusCode).toBe(statusCodes.serviceUnavailable)
-      expect($('h1').text()).toContain('not available just now')
-      expect($('a.govuk-button').attr('href')).toBe(`/usage/${SLUG}`)
-    })
+        expect(response.statusCode).toBe(statusCodes.serviceUnavailable)
+        expect($('h1').text()).toContain('not available just now')
+        expect($('a.govuk-button').attr('href')).toBe(`/usage/${SLUG}`)
+      }
+    )
 
     test('needs a signed-in person', async () => {
       const response = await server.inject({

@@ -4,7 +4,8 @@ import { teamEnvironmentsUrl } from '../../common/helpers/environment-names.js'
 /**
  * A page that says why something cannot be done and where to go instead.
  * @param {import('@hapi/hapi').ResponseToolkit} h
- * @param {{status: number, heading: string, message: string, back: {href: string, text: string}}} page
+ * @param {{status: number, heading: string, message: string, back: {href:
+ *   string, text: string}}} page
  * @returns {import('@hapi/hapi').ResponseObject}
  */
 function errorPage (h, { status, heading, message, back }) {

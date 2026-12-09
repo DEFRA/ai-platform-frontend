@@ -1,4 +1,5 @@
-import { buildNavigation } from '../../../../../src/config/nunjucks/context/build-navigation.js'
+import { buildNavigation } from
+  '../../../../../src/config/nunjucks/context/build-navigation.js'
 
 function mockRequest (
   options,
@@ -31,41 +32,49 @@ describe('building the navigation', () => {
     ])
   })
 
-  test('shows Home, Model catalogue, Personal access, Teams, Environments, Usage and Help in order when signed in', () => {
-    expect(
-      buildNavigation(
-        mockRequest({ path: '/non-existent-path' }, { signedIn: true })
-      )
-    ).toEqual([
-      { text: 'Home', href: '/', current: false },
-      { text: 'Model catalogue', href: '/models', current: false },
-      { text: 'Personal access', href: '/manage', current: false },
-      { text: 'Teams', href: '/teams', current: false },
-      { text: 'Environments', href: '/environments', current: false },
-      { text: 'Usage', href: '/usage', current: false },
-      { text: 'Help', href: '/about', current: false }
-    ])
-  })
-
-  test('shows Admin after Teams, before Help, when a signed in person is a Platform Admin', () => {
-    expect(
-      buildNavigation(
-        mockRequest(
-          { path: '/non-existent-path' },
-          { signedIn: true, platformAdmin: true }
+  test(
+    'shows Home, Model catalogue, Personal access, Teams, ' +
+      'Environments, Usage and Help in order when signed in',
+    () => {
+      expect(
+        buildNavigation(
+          mockRequest({ path: '/non-existent-path' }, { signedIn: true })
         )
-      )
-    ).toEqual([
-      { text: 'Home', href: '/', current: false },
-      { text: 'Model catalogue', href: '/models', current: false },
-      { text: 'Personal access', href: '/manage', current: false },
-      { text: 'Teams', href: '/teams', current: false },
-      { text: 'Environments', href: '/environments', current: false },
-      { text: 'Usage', href: '/usage', current: false },
-      { text: 'Admin', href: '/admin', current: false },
-      { text: 'Help', href: '/about', current: false }
-    ])
-  })
+      ).toEqual([
+        { text: 'Home', href: '/', current: false },
+        { text: 'Model catalogue', href: '/models', current: false },
+        { text: 'Personal access', href: '/manage', current: false },
+        { text: 'Teams', href: '/teams', current: false },
+        { text: 'Environments', href: '/environments', current: false },
+        { text: 'Usage', href: '/usage', current: false },
+        { text: 'Help', href: '/about', current: false }
+      ])
+    }
+  )
+
+  test(
+    'shows Admin after Teams, before Help, when a signed in person is ' +
+      'a Platform Admin',
+    () => {
+      expect(
+        buildNavigation(
+          mockRequest(
+            { path: '/non-existent-path' },
+            { signedIn: true, platformAdmin: true }
+          )
+        )
+      ).toEqual([
+        { text: 'Home', href: '/', current: false },
+        { text: 'Model catalogue', href: '/models', current: false },
+        { text: 'Personal access', href: '/manage', current: false },
+        { text: 'Teams', href: '/teams', current: false },
+        { text: 'Environments', href: '/environments', current: false },
+        { text: 'Usage', href: '/usage', current: false },
+        { text: 'Admin', href: '/admin', current: false },
+        { text: 'Help', href: '/about', current: false }
+      ])
+    }
+  )
 
   test.each([
     ['/admin'],
@@ -81,13 +90,17 @@ describe('building the navigation', () => {
     ).toEqual(['Admin'])
   })
 
-  test('does not show Admin to a signed out person, whatever the session holds', () => {
-    expect(
-      buildNavigation(
-        mockRequest({ path: '/admin' }, { platformAdmin: true })
-      ).map((item) => item.text)
-    ).toEqual(['Home', 'Model catalogue', 'Help'])
-  })
+  test(
+    'does not show Admin to a signed out person, whatever the session ' +
+      'holds',
+    () => {
+      expect(
+        buildNavigation(
+          mockRequest({ path: '/admin' }, { platformAdmin: true })
+        ).map((item) => item.text)
+      ).toEqual(['Home', 'Model catalogue', 'Help'])
+    }
+  )
 
   test.each([
     ['/', 'Home'],
@@ -116,16 +129,20 @@ describe('building the navigation', () => {
     ])
   })
 
-  test('does not show Personal access, Teams or Environments to a signed out person on a teams address', () => {
-    const navigation = buildNavigation(mockRequest({ path: '/teams' }))
+  test(
+    'does not show Personal access, Teams or Environments to a signed ' +
+      'out person on a teams address',
+    () => {
+      const navigation = buildNavigation(mockRequest({ path: '/teams' }))
 
-    expect(navigation.map((item) => item.text)).toEqual([
-      'Home',
-      'Model catalogue',
-      'Help'
-    ])
-    expect(currentItems(navigation)).toEqual([])
-  })
+      expect(navigation.map((item) => item.text)).toEqual([
+        'Home',
+        'Model catalogue',
+        'Help'
+      ])
+      expect(currentItems(navigation)).toEqual([])
+    }
+  )
 
   test('copes with a request that has no path', () => {
     expect(

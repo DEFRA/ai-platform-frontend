@@ -79,11 +79,20 @@ async function loadTeamChoices (request, environment) {
   const hasModels = deploymentLists.some(({ items }) => items.length > 0)
   const modelNames = hasModels ? await loadModelNames(client) : {}
 
-  return teams.map((team, index) => ({
-    slug: team.slug,
-    name: team.name,
-    hint: `${roleText(team)} ${modelsText(team, deploymentLists[index].items, environment, modelNames)}`
-  }))
+  return teams.map((team, index) => {
+    const models = modelsText(
+      team,
+      deploymentLists[index].items,
+      environment,
+      modelNames
+    )
+
+    return {
+      slug: team.slug,
+      name: team.name,
+      hint: `${roleText(team)} ${models}`
+    }
+  })
 }
 
 /**

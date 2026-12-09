@@ -50,7 +50,10 @@ function adminTeamUrl (team) {
  * @returns {string}
  */
 function adminDeploymentUrl (teamId, environment) {
-  return `${ADMIN_DEPLOYMENTS_URL}/${encodeURIComponent(teamId)}/${encodeURIComponent(environment)}`
+  return (
+    `${ADMIN_DEPLOYMENTS_URL}/${encodeURIComponent(teamId)}/` +
+    `${encodeURIComponent(environment)}`
+  )
 }
 
 /**
@@ -63,7 +66,10 @@ function adminDeploymentUrl (teamId, environment) {
  * @returns {string}
  */
 function adminOperationUrl (teamId, environment, operationId, action) {
-  return `${adminDeploymentUrl(teamId, environment)}/operations/${encodeURIComponent(operationId)}/${action}`
+  return (
+    `${adminDeploymentUrl(teamId, environment)}/operations/` +
+    `${encodeURIComponent(operationId)}/${action}`
+  )
 }
 
 /**
@@ -97,7 +103,8 @@ function platformAdminRequiredView (h) {
       pageTitle: 'Only a Platform Admin can use this page',
       heading: 'Only a Platform Admin can use this page',
       message:
-        'You do not have the Platform Admin role. If you need it, ask the AI Platform team.',
+        'You do not have the Platform Admin role. If you need it, ' +
+        'ask the AI Platform team.',
       actionHref: '/',
       actionText: 'Go to the home page'
     })

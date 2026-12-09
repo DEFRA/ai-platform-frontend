@@ -24,7 +24,8 @@ const OFFERED = ['disable', 'enable']
  * Whether an action is offered for an environment whose credential is as
  * given.
  * @param {string} action - disable or enable.
- * @param {string | {status: string, held?: string} | null | undefined} credential
+ * @param {string | {status: string, held?: string} | null | undefined}
+ *   credential
  *   - What the backend gave: a status word or an object with a status.
  * @returns {boolean}
  */
@@ -42,7 +43,8 @@ const DONE = {
  * disabled (Disable). A confirmation page says an action happened only when
  * this is so.
  * @param {string} action - disable.
- * @param {string | {status: string, held?: string} | null | undefined} credential
+ * @param {string | {status: string, held?: string} | null | undefined}
+ *   credential
  * @returns {boolean}
  */
 function isDone (action, credential) {
@@ -59,7 +61,11 @@ const CREDENTIAL_ACTIONS = {
     needsReason: true,
     buttonClasses: 'govuk-button--secondary',
     effect:
-      'Calls using the team’s credentials in these environments stop within 60 seconds. The team cannot create new credentials, view or rotate its secrets, deploy models or change anything else there, and can only view the environment. The team is not told why.',
+      'Calls using the team’s credentials in these environments stop ' +
+      'within 60 seconds. The team cannot create new credentials, ' +
+      'view or rotate its secrets, deploy models or change anything ' +
+      'else there, and can only view the environment. The team is ' +
+      'not told why.',
     done: 'Credentials disabled',
     past: 'disabled',
     verbing: 'disabling',
@@ -125,7 +131,12 @@ function enableNote (deployment, environment) {
   const where = environmentName(environment)
 
   if (!servicePrincipalDisabledAt) {
-    return `There is no record of when the service principal for ${where} was disabled, so no time can be shown. A token issued before the credentials were disabled can work again once you enable them.`
+    return (
+      `There is no record of when the service principal for ${where} ` +
+      'was disabled, so no time can be shown. A token issued before ' +
+      'the credentials were disabled can work again once you enable ' +
+      'them.'
+    )
   }
 
   const moment = new Date(
@@ -134,7 +145,14 @@ function enableNote (deployment, environment) {
     ) * MS_PER_MINUTE
   ).toISOString()
 
-  return `Enabling does not undo what happened before the Disable. A token issued before the credentials were disabled in ${where} can work again if you enable them before ${formatUkTimeWithZone(moment)} on ${formatUkDate(moment)}. From then on, none can. After a leaked secret, revoke the secret and enable after that time. After a mistaken Disable, you can enable at once.`
+  return (
+    'Enabling does not undo what happened before the Disable. A token ' +
+    `issued before the credentials were disabled in ${where} can work ` +
+    `again if you enable them before ${formatUkTimeWithZone(moment)} ` +
+    `on ${formatUkDate(moment)}. From then on, none can. After a ` +
+    'leaked secret, revoke the secret and enable after that time. ' +
+    'After a mistaken Disable, you can enable at once.'
+  )
 }
 
 // Why Disable is still offered where there is nothing to disable.
@@ -151,7 +169,8 @@ const DISABLE_HINTS = {
  * @param {string} action - disable or enable.
  * @param {object} deployment - What the backend gave for the page.
  * @param {string[]} ticked - The environment codes to tick.
- * @returns {Array<{value: string, text: string, checked: boolean, hint?: {text: string}}>}
+ * @returns {Array<{value: string, text: string, checked: boolean, hint?:
+ *   {text: string}}>}
  */
 function environmentChoices (action, deployment, ticked) {
   const codes = new Set([
@@ -200,7 +219,8 @@ function readEnvironments (value) {
  * @param {string} action
  * @param {object} deployment
  * @param {string[]} requested
- * @returns {{environments: string[]} | {problem: 'none' | 'unknown' | 'not-offered'}}
+ * @returns {{environments: string[]} | {problem: 'none' | 'unknown' |
+ *   'not-offered'}}
  */
 function resolveEnvironments (action, deployment, requested) {
   const known = new Set([

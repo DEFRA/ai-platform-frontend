@@ -4,10 +4,7 @@ import {
   sessionEndReason,
   touchSession
 } from '../common/helpers/session-lifetime.js'
-import {
-  getSessionUser,
-  resetSession
-} from '../common/helpers/session.js'
+import { getSessionUser, resetSession } from '../common/helpers/session.js'
 import { wantsStatusFragment } from '../common/helpers/status-fragment.js'
 
 const publicPathPrefixes = [config.get('assetPath'), '/favicon.ico']
@@ -48,8 +45,10 @@ function signedOutRedirect (request, h, reason) {
  * ends after 30 minutes without a request or 8 hours after sign-in. Every
  * request restarts the idle time, except a route that sets
  * `options: { app: { keepsIdleTime: true } }` (asking how long is left must
- * not add to it) and a background poll for a page's status (`?fragment=status`):
- * only what the person does counts. An ended session is cleared; a protected route then sends
+ * not add to it) and a background poll for a page's status
+ * (`?fragment=status`):
+ * only what the person does counts. An ended session is cleared; a protected
+ * route then sends
  * the person to the signed-out page, a public one shows them signed out.
  */
 const requireSignInGlobally = {

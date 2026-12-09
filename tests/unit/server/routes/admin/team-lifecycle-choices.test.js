@@ -1,4 +1,5 @@
-import { disabledEnvironmentsOf } from '../../../../../src/server/routes/admin/team-lifecycle-choices.js'
+import { disabledEnvironmentsOf } from
+  '../../../../../src/server/routes/admin/team-lifecycle-choices.js'
 
 const team = {
   status: 'disabled',
@@ -11,14 +12,18 @@ const team = {
 }
 
 describe('the disabled environments', () => {
-  test('takes the environments marked disabled and those the team lists, once each', () => {
-    expect(disabledEnvironmentsOf(team)).toEqual(['infradev'])
-    expect(
-      disabledEnvironmentsOf({
-        environments: [{ environment: 'qa', disabled: true }],
-        disabledEnvironments: ['infradev']
-      })
-    ).toEqual(['qa', 'infradev'])
-    expect(disabledEnvironmentsOf({})).toEqual([])
-  })
+  test(
+    'takes the environments marked disabled and those the team lists, ' +
+      'once each',
+    () => {
+      expect(disabledEnvironmentsOf(team)).toEqual(['infradev'])
+      expect(
+        disabledEnvironmentsOf({
+          environments: [{ environment: 'qa', disabled: true }],
+          disabledEnvironments: ['infradev']
+        })
+      ).toEqual(['qa', 'infradev'])
+      expect(disabledEnvironmentsOf({})).toEqual([])
+    }
+  )
 })

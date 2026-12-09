@@ -1,4 +1,5 @@
-import { requireSignIn } from '../../../../../src/server/common/helpers/require-sign-in.js'
+import { requireSignIn } from
+  '../../../../../src/server/common/helpers/require-sign-in.js'
 
 function mockRequest (user, search = '') {
   return {
@@ -31,16 +32,20 @@ describe('requiring sign in', () => {
     expect(result).toBe('redirected')
   })
 
-  test('keeps the query in the returnTo, so a named model survives signing in', () => {
-    const request = mockRequest(undefined, '?modelSlug=gpt-4o')
-    const h = mockToolkit()
+  test(
+    'keeps the query in the returnTo, so a named model survives ' +
+      'signing in',
+    () => {
+      const request = mockRequest(undefined, '?modelSlug=gpt-4o')
+      const h = mockToolkit()
 
-    requireSignIn(request, h)
+      requireSignIn(request, h)
 
-    expect(h.redirect).toHaveBeenCalledWith(
-      '/sign-in?returnTo=%2Fconnect%2Fteam%2Fstart%3FmodelSlug%3Dgpt-4o'
-    )
-  })
+      expect(h.redirect).toHaveBeenCalledWith(
+        '/sign-in?returnTo=%2Fconnect%2Fteam%2Fstart%3FmodelSlug%3Dgpt-4o'
+      )
+    }
+  )
 
   test('continues when signed in', () => {
     const request = mockRequest({ id: 'user-1' })

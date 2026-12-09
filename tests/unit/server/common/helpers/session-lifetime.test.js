@@ -95,14 +95,17 @@ describe('the session lifetime', () => {
     expect(sessionEndReason(request, START)).toBe('expired')
   })
 
-  test('gives the browser whole seconds, rounded up, and the warning lead', () => {
-    const request = signedInAt()
+  test(
+    'gives the browser whole seconds, ' + 'rounded up, and the warning lead',
+    () => {
+      const request = signedInAt()
 
-    expect(sessionTimes(request, START + 500)).toEqual({
-      idleSeconds: 30 * 60,
-      maxAgeSeconds: 8 * 60 * 60,
-      warningSeconds: 120
-    })
-    expect(sessionTimes(mockRequest(), START)).toBeUndefined()
-  })
+      expect(sessionTimes(request, START + 500)).toEqual({
+        idleSeconds: 30 * 60,
+        maxAgeSeconds: 8 * 60 * 60,
+        warningSeconds: 120
+      })
+      expect(sessionTimes(mockRequest(), START)).toBeUndefined()
+    }
+  )
 })

@@ -43,8 +43,10 @@ function newTeamSchema (limits) {
       .max(limits.team.nameMax)
       .required()
       .messages({
-        'string.min': `Team name must be ${MIN_TEAM_NAME_LENGTH} characters or more`,
-        'string.max': `Team name must be ${limits.team.nameMax} characters or fewer`,
+        'string.min':
+          'Team name must be ' + `${MIN_TEAM_NAME_LENGTH} characters or more`,
+        'string.max':
+          `Team name must be ${limits.team.nameMax} ` + 'characters or fewer',
         'string.empty': 'Enter a team name',
         'any.required': 'Enter a team name'
       }),

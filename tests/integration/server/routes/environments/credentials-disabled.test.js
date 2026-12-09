@@ -2,7 +2,8 @@ import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
 import { config } from '../../../../../src/config/config.js'
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
@@ -146,48 +147,57 @@ describe('environments with the team’s credentials disabled', () => {
   }
 
   describe('an environment’s page', () => {
-    test('says credentials are disabled, leaves the environment Available and does not say why', async () => {
-      backend()
+    test(
+      'says credentials are disabled, leaves the environment Available ' +
+        'and does not say why',
+      async () => {
+        backend()
 
-      const { response, $ } = await get(INFRADEV_URL)
+        const { response, $ } = await get(INFRADEV_URL)
 
-      expect(response.statusCode).toBe(statusCodes.ok)
-      expect(text($, '[data-testid="environment-tag"]')).toBe('Available')
-      expect(text($, CREDENTIALS_BANNER)).toContain(HEADING)
-      expect(text($, CREDENTIALS_BANNER)).not.toMatch(/reason|because/i)
-      expect($('[data-testid="team-lock-banner"]')).toHaveLength(0)
-    })
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect(text($, '[data-testid="environment-tag"]')).toBe('Available')
+        expect(text($, CREDENTIALS_BANNER)).toContain(HEADING)
+        expect(text($, CREDENTIALS_BANNER)).not.toMatch(/reason|because/i)
+        expect($('[data-testid="team-lock-banner"]')).toHaveLength(0)
+      }
+    )
 
-    test('greys add, view, rotate, Federate and Change, and keeps Revoke and Remove open', async () => {
-      backend()
+    test(
+      'greys add, view, rotate, Federate and Change, and keeps Revoke ' +
+        'and Remove open',
+      async () => {
+        backend()
 
-      const { $ } = await get(INFRADEV_URL)
+        const { $ } = await get(INFRADEV_URL)
 
-      expect($('a[href$="/view"], a[href$="/rotate"]')).toHaveLength(0)
-      expect(text($, '[data-testid="client-secret-view-locked"]')).toContain(
-        'View'
-      )
-      expect(text($, '[data-testid="client-secret-rotate-locked"]')).toContain(
-        'Rotate'
-      )
-      expect(
-        $('[data-testid="client-secret-row"] a[href$="/revoke"]')
-      ).toHaveLength(1)
-      expect($('a[data-testid="add-client-secret"]')).toHaveLength(0)
-      expect(
-        $('button[data-testid="add-client-secret"]').attr('disabled')
-      ).toBeDefined()
-      expect(
-        $(
-          '[data-testid="section-applications"] button[data-testid="federate-an-application"]'
-        ).attr('disabled')
-      ).toBeDefined()
-      expect($('a[data-testid="application-change"]')).toHaveLength(0)
-      expect($('[data-testid="application-change-locked"]')).toHaveLength(1)
-      expect($('a[data-testid="application-remove"]').attr('href')).toBe(
-        `${APPLICATION_URL}/remove`
-      )
-    })
+        expect($('a[href$="/view"], a[href$="/rotate"]')).toHaveLength(0)
+        expect(text($, '[data-testid="client-secret-view-locked"]')).toContain(
+          'View'
+        )
+        expect(
+          text($, '[data-testid="client-secret-rotate-locked"]')
+        ).toContain('Rotate')
+        expect(
+          $('[data-testid="client-secret-row"] a[href$="/revoke"]')
+        ).toHaveLength(1)
+        expect($('a[data-testid="add-client-secret"]')).toHaveLength(0)
+        expect(
+          $('button[data-testid="add-client-secret"]').attr('disabled')
+        ).toBeDefined()
+        expect(
+          $(
+            '[data-testid="section-applications"] ' +
+              'button[data-testid="federate-an-application"]'
+          ).attr('disabled')
+        ).toBeDefined()
+        expect($('a[data-testid="application-change"]')).toHaveLength(0)
+        expect($('[data-testid="application-change-locked"]')).toHaveLength(1)
+        expect($('a[data-testid="application-remove"]').attr('href')).toBe(
+          `${APPLICATION_URL}/remove`
+        )
+      }
+    )
 
     test('puts the greyed Change before the Remove link', async () => {
       backend()
@@ -225,30 +235,38 @@ describe('environments with the team’s credentials disabled', () => {
   })
 
   describe('the overview', () => {
-    test('greys Create Passwordless Credential when every environment with room has its credentials disabled', async () => {
-      backend()
+    test(
+      'greys Create Passwordless Credential when every environment ' +
+        'with room has its credentials disabled',
+      async () => {
+        backend()
 
-      const { $ } = await get(OVERVIEW_URL)
-      const federate = $(
-        `${TOP_ACTIONS} [data-testid="federate-an-application"]`
-      )
+        const { $ } = await get(OVERVIEW_URL)
+        const federate = $(
+          `${TOP_ACTIONS} [data-testid="federate-an-application"]`
+        )
 
-      expect(federate.is('button')).toBe(true)
-      expect(federate.attr('disabled')).toBeDefined()
-    })
+        expect(federate.is('button')).toBe(true)
+        expect(federate.attr('disabled')).toBeDefined()
+      }
+    )
   })
 
   describe('an action on an application', () => {
-    test('shows Change as the Credentials are disabled page, with a link back, and writes nothing', async () => {
-      backend()
+    test(
+      'shows Change as the Credentials are disabled page, with a link ' +
+        'back, and writes nothing',
+      async () => {
+        backend()
 
-      const { response, $ } = await get(`${APPLICATION_URL}/change`)
+        const { response, $ } = await get(`${APPLICATION_URL}/change`)
 
-      expect(response.statusCode).toBe(statusCodes.conflict)
-      expect(text($, 'h1')).toBe(HEADING)
-      expect($(`main a[href="${INFRADEV_URL}"]`)).toHaveLength(1)
-      expect(writes()).toEqual([])
-    })
+        expect(response.statusCode).toBe(statusCodes.conflict)
+        expect(text($, 'h1')).toBe(HEADING)
+        expect($(`main a[href="${INFRADEV_URL}"]`)).toHaveLength(1)
+        expect(writes()).toEqual([])
+      }
+    )
 
     test('still shows Remove, and removes', async () => {
       backend({
@@ -277,71 +295,84 @@ describe('environments with the team’s credentials disabled', () => {
           .get()
       }
 
-      test('does not offer or accept an environment whose credentials are disabled while another is open', async () => {
-        config.set('teamEnvironments', ['infradev', 'qa'])
+      test(
+        'does not offer or accept an environment whose credentials are ' +
+          'disabled while another is open',
+        async () => {
+          config.set('teamEnvironments', ['infradev', 'qa'])
+          backend({
+            [`GET ${TEAM_PATH}/environments`]: environmentsRead([
+              summary({ credentialsDisabled: true }),
+              summary({ environment: 'qa' })
+            ])
+          })
+          await post(FEDERATE_URL, { host: 'cdp' })
+
+          const { response, $ } = await get(`${FEDERATE_URL}/environments`)
+
+          expect(response.statusCode).toBe(statusCodes.ok)
+          expect(offeredEnvironments($)).toEqual(['qa'])
+
+          const posted = await post(`${FEDERATE_URL}/environments`, {
+            environments: ['infradev']
+          })
+
+          expect(posted.response.statusCode).toBe(statusCodes.badRequest)
+          expect(text(posted.$, '.govuk-error-summary')).toContain(
+            'Select environments from the list'
+          )
+        }
+      )
+
+      test(
+        'shows the Credentials are disabled 409 page when every ' +
+          'environment with room has its credentials disabled',
+        async () => {
+          backend()
+          await post(FEDERATE_URL, { host: 'cdp' })
+
+          const { response, $ } = await get(`${FEDERATE_URL}/environments`)
+
+          expect(response.statusCode).toBe(statusCodes.conflict)
+          expect(text($, 'h1')).toBe(HEADING)
+          expect($('input[name="environments"]')).toHaveLength(0)
+          expect($(`main a[href="${OVERVIEW_URL}"]`)).toHaveLength(1)
+        }
+      )
+    })
+
+    test(
+      'names the environment in words, as an error on the environments ' +
+        'question, when the backend refuses it on confirming',
+      async () => {
         backend({
-          [`GET ${TEAM_PATH}/environments`]: environmentsRead([
-            summary({ credentialsDisabled: true }),
-            summary({ environment: 'qa' })
-          ])
+          [`POST ${FEDERATIONS_PATH}`]: reply(409, {
+            statusCode: 409,
+            code: 'federation-refused',
+            message: 'Refused',
+            environments: [
+              { environment: 'infradev', code: 'credentials-disabled' }
+            ]
+          })
         })
         await post(FEDERATE_URL, { host: 'cdp' })
-
-        const { response, $ } = await get(`${FEDERATE_URL}/environments`)
-
-        expect(response.statusCode).toBe(statusCodes.ok)
-        expect(offeredEnvironments($)).toEqual(['qa'])
-
-        const posted = await post(`${FEDERATE_URL}/environments`, {
+        await post(`${FEDERATE_URL}/service`, { service: 'flood-api' })
+        await get(`${FEDERATE_URL}/environments`)
+        await post(`${FEDERATE_URL}/environments`, {
           environments: ['infradev']
         })
 
-        expect(posted.response.statusCode).toBe(statusCodes.badRequest)
-        expect(text(posted.$, '.govuk-error-summary')).toContain(
-          'Select environments from the list'
-        )
-      })
-
-      test('shows the Credentials are disabled 409 page when every environment with room has its credentials disabled', async () => {
-        backend()
-        await post(FEDERATE_URL, { host: 'cdp' })
-
-        const { response, $ } = await get(`${FEDERATE_URL}/environments`)
+        const key = (await get(`${FEDERATE_URL}/check`))
+          .$('input[name="key"]')
+          .attr('value')
+        const { response, $ } = await post(`${FEDERATE_URL}/check`, { key })
 
         expect(response.statusCode).toBe(statusCodes.conflict)
-        expect(text($, 'h1')).toBe(HEADING)
-        expect($('input[name="environments"]')).toHaveLength(0)
-        expect($(`main a[href="${OVERVIEW_URL}"]`)).toHaveLength(1)
-      })
-    })
-
-    test('names the environment in words, as an error on the environments question, when the backend refuses it on confirming', async () => {
-      backend({
-        [`POST ${FEDERATIONS_PATH}`]: reply(409, {
-          statusCode: 409,
-          code: 'federation-refused',
-          message: 'Refused',
-          environments: [
-            { environment: 'infradev', code: 'credentials-disabled' }
-          ]
-        })
-      })
-      await post(FEDERATE_URL, { host: 'cdp' })
-      await post(`${FEDERATE_URL}/service`, { service: 'flood-api' })
-      await get(`${FEDERATE_URL}/environments`)
-      await post(`${FEDERATE_URL}/environments`, {
-        environments: ['infradev']
-      })
-
-      const key = (await get(`${FEDERATE_URL}/check`))
-        .$('input[name="key"]')
-        .attr('value')
-      const { response, $ } = await post(`${FEDERATE_URL}/check`, { key })
-
-      expect(response.statusCode).toBe(statusCodes.conflict)
-      expect(text($, '.govuk-error-summary')).toContain(
-        'Infradev: credentials are disabled, so you cannot create a passwordless credential there'
-      )
-    })
+        expect(text($, '.govuk-error-summary')).toContain(
+          'Infradev: credentials are disabled, so you cannot create a ' +
+            'passwordless credential there'
+        )
+      }
+    )
   })
 })

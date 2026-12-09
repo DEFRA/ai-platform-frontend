@@ -6,9 +6,13 @@ import {
 
 describe('team-request-view', () => {
   describe('supportReference', () => {
-    test('is AIP- and the last five characters of the operation id, in upper case', () => {
-      expect(supportReference('op-1234567-7f3k2')).toBe('AIP-7F3K2')
-    })
+    test(
+      'is AIP- and the last five characters of the operation id, in ' +
+        'upper case',
+      () => {
+        expect(supportReference('op-1234567-7f3k2')).toBe('AIP-7F3K2')
+      }
+    )
 
     test('uses the whole id when it is shorter than five characters', () => {
       expect(supportReference('ab1')).toBe('AIP-AB1')
@@ -20,35 +24,43 @@ describe('team-request-view', () => {
   })
 
   describe('buildStepItems', () => {
-    test('gives a done step its time, the step in progress "Started at", and a waiting step nothing', () => {
-      expect(
-        buildStepItems([
+    test(
+      'gives a done step its time, the step in progress "Started at", ' +
+        'and a waiting step nothing',
+      () => {
+        expect(
+          buildStepItems([
+            {
+              label: 'Request recorded',
+              state: 'done',
+              at: '2026-10-21T10:41:00Z'
+            },
+            {
+              label: 'Setting up GPT-4o',
+              state: 'current',
+              at: '2026-10-21T10:42:00Z'
+            },
+            {
+              label: 'Preparing your client secret',
+              state: 'pending',
+              at: null
+            }
+          ])
+        ).toEqual([
+          { text: 'Request recorded', state: 'done', hint: '10:41' },
           {
-            label: 'Request recorded',
-            state: 'done',
-            at: '2026-10-21T10:41:00Z'
-          },
-          {
-            label: 'Setting up GPT-4o',
+            text: 'Setting up GPT-4o',
             state: 'current',
-            at: '2026-10-21T10:42:00Z'
+            hint: 'Started at 10:42'
           },
-          { label: 'Preparing your client secret', state: 'pending', at: null }
+          {
+            text: 'Preparing your client secret',
+            state: 'waiting',
+            hint: undefined
+          }
         ])
-      ).toEqual([
-        { text: 'Request recorded', state: 'done', hint: '10:41' },
-        {
-          text: 'Setting up GPT-4o',
-          state: 'current',
-          hint: 'Started at 10:42'
-        },
-        {
-          text: 'Preparing your client secret',
-          state: 'waiting',
-          hint: undefined
-        }
-      ])
-    })
+      }
+    )
 
     test('has no steps when the backend sends none', () => {
       expect(buildStepItems(null)).toEqual([])

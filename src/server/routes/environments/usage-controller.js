@@ -3,10 +3,7 @@ import {
   environmentFromAddress,
   environmentPageUrl
 } from '../../common/helpers/environment-names.js'
-import {
-  filterBarOf,
-  periodSelectOf
-} from '../../common/helpers/filter-bar.js'
+import { filterBarOf, periodSelectOf } from '../../common/helpers/filter-bar.js'
 import { usageDaysOf } from '../../common/helpers/usage-format.js'
 import { isNotFound, loadTeamForView } from '../teams/team-view.js'
 import { isUnavailable, readTeamUsage } from './environments-api.js'
@@ -99,7 +96,9 @@ async function showUsage (request, h) {
     filterBar: filterBarOf({
       action: `${environmentPageUrl(slug, environment.environment)}/usage`,
       selects: [periodSelectOf(days)],
-      hint: 'Choosing a period updates the page. With a keyboard, press Enter after choosing.'
+      hint:
+        'Choosing a period updates the page. With a keyboard, press ' +
+        'Enter after choosing.'
     }),
     ...usageViewOf(usage)
   })

@@ -5,7 +5,8 @@
 /**
  * The environments that are disabled: the backend marks each, and lists them
  * on the team too; either says so.
- * @param {{environments?: Array<{environment: string, disabled?: boolean}>, disabledEnvironments?: string[]}} team
+ * @param {{environments?: Array<{environment: string, disabled?: boolean}>,
+ *   disabledEnvironments?: string[]}} team
  * @returns {string[]}
  */
 function disabledEnvironmentsOf (team) {

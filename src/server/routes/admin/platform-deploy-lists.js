@@ -12,7 +12,8 @@ import { TAG_PATTERN } from './platform-settings-view.js'
 // held in the session. The pages are in platform-deploy.js.
 
 // The settings release to have the backend list with the page: the one chosen,
-// when it can be a release tag. Anything else would be refused by the backend as
+// when it can be a release tag. Anything else would be refused by the backend
+// as
 // a malformed `include` (D15) and is not a tag, so it is not sent.
 function includeOf (settings) {
   return TAG_PATTERN.test(settings ?? '') ? settings : undefined
@@ -27,10 +28,7 @@ function loadSettings (request, env, { limit, settings } = {}) {
 
 // Both lists as long as the answers posted say, with the settings chosen
 // listed whatever its age (D14).
-async function loadLists (
-  request,
-  { limit, settingsLimit, settings } = {}
-) {
+async function loadLists (request, { limit, settingsLimit, settings } = {}) {
   const env = environmentOf(request.params.environment)
   const [releases, settingsList] = await Promise.all([
     readReleases(request, env.code, limit),
@@ -80,7 +78,8 @@ async function readReleasesHolding (request, env, pending) {
 
   while (!listed(releases) && releases.hasMore && limit < MAX_RELEASES) {
     limit = Math.min(limit * 2, MAX_RELEASES)
-    // One read after another: whether to widen again depends on the last answer.
+    // One read after another: whether to widen again depends on the last
+    // answer.
     releases = await readReleases(request, env.code, limit) // NOSONAR
   }
 

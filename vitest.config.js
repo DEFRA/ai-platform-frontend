@@ -10,7 +10,8 @@ export default defineConfig({
       './tests/fixtures/setup-tokens.js',
       './tests/fixtures/setup-limits.js'
     ],
-    // First-time module graph / dynamic imports (e.g. vite, server.js) can be slow in CI/sandboxes
+    // First-time module graph / dynamic imports (e.g. vite, server.js) can be
+    // slow in CI/sandboxes
     hookTimeout: 30000,
     coverage: {
       provider: 'v8',

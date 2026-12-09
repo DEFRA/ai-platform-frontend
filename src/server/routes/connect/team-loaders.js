@@ -1,6 +1,7 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient, ApiError } from '../../common/helpers/api-client.js'
-import { defaultTeamEnvironment } from '../../common/helpers/environment-names.js'
+import { defaultTeamEnvironment } from
+  '../../common/helpers/environment-names.js'
 import { loadModelChoices, pickableSlugs } from './team-model-choices.js'
 
 // The team a person chose, as the backend knows it. A team the person does

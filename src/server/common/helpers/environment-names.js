@@ -78,7 +78,8 @@ function defaultTeamEnvironment () {
  * this instance lets teams use it. Anything else (an unknown code, one that
  * is not available yet) is undefined.
  * @param {string} code
- * @returns {{environment: string, name: string, registryName: string, available: true} | undefined}
+ * @returns {{environment: string, name: string, registryName: string,
+ *   available: true} | undefined}
  */
 function environmentFromAddress (code) {
   const item = teamEnvironmentList().find(
@@ -92,7 +93,8 @@ function environmentFromAddress (code) {
  * The environment an old address named by its lower-case display name
  * (`/teams/{slug}/test`), available or not.
  * @param {string} name
- * @returns {{environment: string, name: string, available: boolean} | undefined}
+ * @returns {{environment: string, name: string, available: boolean} |
+ *   undefined}
  */
 function environmentFromName (name) {
   return teamEnvironmentList().find((item) => item.name.toLowerCase() === name)

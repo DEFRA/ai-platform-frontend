@@ -67,8 +67,10 @@ function summariseModels (deployments, modelNames) {
 
 /**
  * One row of the Teams table.
- * @param {{name: string, slug: string, role: string}} team - A team from the person's list.
- * @param {{members: object[] | null, deployments: object[] | null}} details - What was read about it; null for what could not be.
+ * @param {{name: string, slug: string, role: string}} team - A team from the
+ *   person's list.
+ * @param {{members: object[] | null, deployments: object[] | null}} details -
+ *   What was read about it; null for what could not be.
  * @param {Record<string, string>} modelNames - Display names by slug.
  * @returns {object}
  */

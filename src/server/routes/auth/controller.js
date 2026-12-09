@@ -38,7 +38,8 @@ function currentUrl (request) {
 }
 
 // Renders a real page instead of redirecting to /sign-in, which would just
-// bounce straight back to /auth/login and loop forever while Entra ID can't be reached.
+// bounce straight back to /auth/login and loop forever while Entra ID can't be
+// reached.
 function unavailableView (h) {
   return h
     .view(ERROR_VIEW, {

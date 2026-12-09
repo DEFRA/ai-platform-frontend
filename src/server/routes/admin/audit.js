@@ -82,7 +82,9 @@ function dateItems (values, markedParts = []) {
   return ['day', 'month', 'year'].map((name) => ({
     name,
     value: values[name],
-    classes: `govuk-input--width-${widths[name]}${markedParts.includes(name) ? ' govuk-input--error' : ''}`
+    classes:
+      `govuk-input--width-${widths[name]}` +
+      `${markedParts.includes(name) ? ' govuk-input--error' : ''}`
   }))
 }
 
@@ -107,7 +109,9 @@ function previously (value) {
  * (null), and the order where it is not in order. Only the parts the event
  * carries: an event from before settings were pinned names a release alone,
  * and a previous value the event does not give is left out, never "none".
- * @param {{release?: string, previousRelease?: string | null, settings?: string | null, previousSettings?: string | null, order?: string} | null | undefined} platform
+ * @param {{release?: string, previousRelease?: string | null, settings?:
+ *   string | null, previousSettings?: string | null, order?: string} | null |
+ *   undefined} platform
  * @returns {string | null}
  */
 function platformText (platform) {
@@ -125,7 +129,8 @@ function platformText (platform) {
   const settings =
     platform.settings || platform.previousSettings
       ? [
-          `Settings ${settingsName(platform.settings) ?? 'none'}${previously(previousSettings)}.`
+          `Settings ${settingsName(platform.settings) ?? 'none'}` +
+            `${previously(previousSettings)}.`
         ]
       : []
   const order = ORDER_WORDS[platform.order]

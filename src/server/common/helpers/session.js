@@ -170,7 +170,8 @@ function setOidcLoginState (request, value) {
   request.yar.set(OIDC_LOGIN_KEY, value)
 }
 
-// One-use only: the PKCE/state/nonce values are redeemed by the /auth/callback handler.
+// One-use only: the PKCE/state/nonce values are redeemed by the /auth/callback
+// handler.
 function takeOidcLoginState (request) {
   const value = request.yar.get(OIDC_LOGIN_KEY)
   request.yar.clear(OIDC_LOGIN_KEY)
@@ -200,7 +201,8 @@ function setAddMemberGeneration (request, value) {
 
 // The limits a person has asked for and not yet confirmed, with the key that
 // makes confirming them the same request however many times it is sent
-// (`{ userId, teamSlug, environment, tokensPerMinute, requestsPerMinute, key }`).
+// (`{ userId, teamSlug, environment, tokensPerMinute, requestsPerMinute, key
+// }`).
 function getPendingLimits (request) {
   return request.yar.get(PENDING_LIMITS_KEY)
 }

@@ -30,7 +30,8 @@ async function readSteps (request, changes) {
     changes.map(async (change) => {
       const { id } = change
 
-      // The backend has no operation page for a change the portal did not start.
+      // The backend has no operation page for a change the portal did not
+      // start.
       if (!startedInPortal(change)) {
         return [id, []]
       }
@@ -72,7 +73,8 @@ async function load (request) {
 /**
  * The Admin Platform deployments tab: the version each environment runs and
  * when it was deployed, Deploy for each that can be deployed to, the
- * deployments in progress and the recent ones. The status refreshes itself while a deployment is open, from
+ * deployments in progress and the recent ones. The status refreshes itself
+ * while a deployment is open, from
  * `?fragment=status`. The backend decides who may see it and records a
  * refusal (plan D2).
  */

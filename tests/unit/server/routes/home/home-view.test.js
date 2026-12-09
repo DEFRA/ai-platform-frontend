@@ -1,4 +1,8 @@
-import { buildAttention, buildKeysSummary, buildTeamRow } from '../../../../../src/server/routes/home/home-view.js'
+import {
+  buildAttention,
+  buildKeysSummary,
+  buildTeamRow
+} from '../../../../../src/server/routes/home/home-view.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const modelNames = { 'gpt-4o': 'GPT-4o', 'gpt-4-1-nano': 'GPT-4.1 nano' }
@@ -44,36 +48,44 @@ describe('building a team row', () => {
     })
   })
 
-  test('reads a member, and puts environments in the order a team meets them', () => {
-    const { summary } = buildTeamRow(
-      {
-        team: memberTeam,
-        deployments: [
-          deployment({ environment: 'prod' }),
-          deployment({ environment: 'qa', modelSlug: 'gpt-4-1-nano' }),
-          deployment({ _id: 'deployment-3' }),
-          deployment({ _id: 'deployment-4', environment: 'elsewhere' })
-        ]
-      },
-      modelNames
-    )
+  test(
+    'reads a member, and puts environments in the order a team meets ' + 'them',
+    () => {
+      const { summary } = buildTeamRow(
+        {
+          team: memberTeam,
+          deployments: [
+            deployment({ environment: 'prod' }),
+            deployment({ environment: 'qa', modelSlug: 'gpt-4-1-nano' }),
+            deployment({ _id: 'deployment-3' }),
+            deployment({ _id: 'deployment-4', environment: 'elsewhere' })
+          ]
+        },
+        modelNames
+      )
 
-    expect(summary).toBe(
-      'Member. GPT-4o in Development. GPT-4.1 nano in Test. GPT-4o in Production. GPT-4o in elsewhere.'
-    )
-  })
+      expect(summary).toBe(
+        'Member. GPT-4o in Development. GPT-4.1 nano in Test. GPT-4o ' +
+          'in Production. GPT-4o in elsewhere.'
+      )
+    }
+  )
 
-  test('lists a model only once when it has two deployments in an environment', () => {
-    const { summary } = buildTeamRow(
-      {
-        team: adminTeam,
-        deployments: [deployment(), deployment({ _id: 'deployment-2' })]
-      },
-      modelNames
-    )
+  test(
+    'lists a model only once when it has two deployments in an ' +
+      'environment',
+    () => {
+      const { summary } = buildTeamRow(
+        {
+          team: adminTeam,
+          deployments: [deployment(), deployment({ _id: 'deployment-2' })]
+        },
+        modelNames
+      )
 
-    expect(summary).toBe('Admin. GPT-4o in Development.')
-  })
+      expect(summary).toBe('Admin. GPT-4o in Development.')
+    }
+  )
 
   test('says a team with nothing to show has no models yet', () => {
     expect(
@@ -139,12 +151,15 @@ describe('building what needs attention', () => {
 })
 
 describe('building the keys summary', () => {
-  test('says there are no keys when there are none, or only expired ones', () => {
-    const none = { text: 'You have no keys of your own.', hasKeys: false }
+  test(
+    'says there are no keys when there ' + 'are none, or only expired ones',
+    () => {
+      const none = { text: 'You have no keys of your own.', hasKeys: false }
 
-    expect(buildKeysSummary([])).toEqual(none)
-    expect(buildKeysSummary([key(1, { expired: true })])).toEqual(none)
-  })
+      expect(buildKeysSummary([])).toEqual(none)
+      expect(buildKeysSummary([key(1, { expired: true })])).toEqual(none)
+    }
+  )
 
   test('says how many, for which models, once each', () => {
     const { text, hasKeys } = buildKeysSummary([

@@ -38,10 +38,7 @@ function filterChoices (all, tags) {
 const STATUS_FILTERS = filterChoices('All statuses', STATUS_TAGS)
 
 /** What the Credential filter offers, the first meaning "no filter". */
-const CREDENTIAL_FILTERS = filterChoices(
-  'All credentials',
-  CREDENTIAL_TAGS
-)
+const CREDENTIAL_FILTERS = filterChoices('All credentials', CREDENTIAL_TAGS)
 
 /**
  * The tag for the worst state of a team's models in an environment.
@@ -80,7 +77,8 @@ function credentialStatus (credential) {
  * the credential under it; the backend says it as `held`: `active`, `revoked`
  * or `none`. A block it did not say it for is `unknown`; any other state is
  * its own.
- * @param {string | {status: string, held?: string} | null | undefined} credential
+ * @param {string | {status: string, held?: string} | null | undefined}
+ *   credential
  * @returns {string}
  */
 function credentialHeld (credential) {

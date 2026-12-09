@@ -1,6 +1,7 @@
 import createFetchMock from 'vitest-fetch-mock'
 
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
@@ -84,7 +85,11 @@ describe('removing a model from a team', () => {
     cookies = await signInViaOidc(server, fetchMock)
   })
 
-  function backend ({ role = 'admin', current = deployment(), ...routes } = {}) {
+  function backend ({
+    role = 'admin',
+    current = deployment(),
+    ...routes
+  } = {}) {
     mockApi(fetchMock, {
       [`GET ${TEAM_PATH}`]: { ...teamWithMembers(role), environments: [] },
       [`GET ${DEPLOYMENT_PATH}`]: { deployment: current },
@@ -124,31 +129,40 @@ describe('removing a model from a team', () => {
   }
 
   describe('asking an admin to confirm', () => {
-    test('names the model and the environment, says what stops and what stays, and has a Cancel link', async () => {
-      backend()
+    test(
+      'names the model and the environment, says what stops and what ' +
+        'stays, and has a Cancel link',
+      async () => {
+        backend()
 
-      const { statusCode, result } = await get(REMOVE_URL)
+        const { statusCode, result } = await get(REMOVE_URL)
 
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toMatch(
-        /govuk-caption-xl[^>]*>Flood Risk Team<\/span>\s*<h1[^>]*>Remove GPT-4o from Development\?<\/h1>/
-      )
-      expect(result).toContain(
-        'Anything using GPT-4o through your team’s address will stop working as soon as it has been removed. Your team’s other models and its client secret are not affected.'
-      )
-      expect(result).toContain(
-        'Removing takes a few minutes. You can add the model again later.'
-      )
-      expect(result).toMatch(
-        /govuk-button--warning[^>]*>\s*Remove GPT-4o\s*<\/button>/
-      )
-      expect(result).toContain(
-        `href="${ENVIRONMENT_URL}" data-testid="remove-model-cancel">Cancel`
-      )
-      expect(result).toContain(
-        `<a href="${ENVIRONMENT_URL}" class="govuk-back-link">Back</a>`
-      )
-    })
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).toMatch(
+          new RegExp(
+            /govuk-caption-xl[^>]*>Flood Risk Team<\/span>\s*<h1[^>]*>/
+              .source + /Remove GPT-4o from Development\?<\/h1>/.source
+          )
+        )
+        expect(result).toContain(
+          'Anything using GPT-4o through your team’s address will stop ' +
+            'working as soon as it has been removed. Your team’s other ' +
+            'models and its client secret are not affected.'
+        )
+        expect(result).toContain(
+          'Removing takes a few minutes. You can add the model again later.'
+        )
+        expect(result).toMatch(
+          /govuk-button--warning[^>]*>\s*Remove GPT-4o\s*<\/button>/
+        )
+        expect(result).toContain(
+          `href="${ENVIRONMENT_URL}" data-testid="remove-model-cancel">Cancel`
+        )
+        expect(result).toContain(
+          `<a href="${ENVIRONMENT_URL}" class="govuk-back-link">Back</a>`
+        )
+      }
+    )
 
     test.each(['checks-failed', 'deploy-failed', 'timed-out', 'deploying'])(
       'is not offered for a model that is %s',
@@ -161,21 +175,25 @@ describe('removing a model from a team', () => {
       }
     )
 
-    test('names the model by its slug when the catalogue cannot say', async () => {
-      backend({
-        'GET /v1/models/gpt-4o': reply(502, { code: 'upstream-unavailable' })
-      })
+    test(
+      'names the model by its slug ' + 'when the catalogue cannot say',
+      async () => {
+        backend({
+          'GET /v1/models/gpt-4o': reply(502, { code: 'upstream-unavailable' })
+        })
 
-      const { statusCode, result } = await get(REMOVE_URL)
+        const { statusCode, result } = await get(REMOVE_URL)
 
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('Remove gpt-4o from Development?')
-    })
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).toContain('Remove gpt-4o from Development?')
+      }
+    )
 
     test.each([
       ['a member who is not an admin', { role: 'user' }],
       [
-        'someone who is not on the team, such as a person with only their own keys',
+        'someone who is not on the team, such as a person with only ' +
+          'their own keys',
         { [`GET ${TEAM_PATH}`]: NOT_FOUND }
       ],
       [
@@ -212,45 +230,51 @@ describe('removing a model from a team', () => {
   })
 
   describe('removing it', () => {
-    test('asks the backend to remove it, and the environment page says it is on its way, once', async () => {
-      backend({
-        [`DELETE ${DEPLOYMENT_PATH}`]: reply(202, {
-          deployment: deployment({ status: 'removing' })
+    test(
+      'asks the backend to remove it, and the environment page says it ' +
+        'is on its way, once',
+      async () => {
+        backend({
+          [`DELETE ${DEPLOYMENT_PATH}`]: reply(202, {
+            deployment: deployment({ status: 'removing' })
+          })
         })
-      })
 
-      const removed = await post()
+        const removed = await post()
 
-      expect(removed.statusCode).toBe(statusCodes.seeOther)
-      expect(removed.headers.location).toBe(ENVIRONMENT_URL)
+        expect(removed.statusCode).toBe(statusCodes.seeOther)
+        expect(removed.headers.location).toBe(ENVIRONMENT_URL)
 
-      const [, init] = fetchMock.mock.calls.find(
-        ([url, options]) =>
-          url.includes(DEPLOYMENT_PATH) && options.method === 'DELETE'
-      )
+        const [, init] = fetchMock.mock.calls.find(
+          ([url, options]) =>
+            url.includes(DEPLOYMENT_PATH) && options.method === 'DELETE'
+        )
 
-      expect(init.headers).not.toHaveProperty('x-user-id')
+        expect(init.headers).not.toHaveProperty('x-user-id')
 
-      const jar = mergeCookies(cookies, removed)
-      const page = await openTeamPage(removed)
+        const jar = mergeCookies(cookies, removed)
+        const page = await openTeamPage(removed)
 
-      expect(page.result).toContain('data-testid="team-notification"')
-      expect(page.result).toContain('govuk-notification-banner--success')
-      expect(page.result).toContain(
-        '<h3 class="govuk-notification-banner__heading">GPT-4o is being removed from Development</h3>'
-      )
-      expect(page.result).toContain(
-        'Apps using it through your team’s address will stop working once it has gone. This takes a few minutes.'
-      )
-      // The banner sits above the caption, and is shown only once.
-      expect(page.result.indexOf('team-notification')).toBeLessThan(
-        page.result.indexOf('govuk-caption-xl')
-      )
+        expect(page.result).toContain('data-testid="team-notification"')
+        expect(page.result).toContain('govuk-notification-banner--success')
+        expect(page.result).toContain(
+          '<h3 class="govuk-notification-banner__heading">GPT-4o is ' +
+            'being removed from Development</h3>'
+        )
+        expect(page.result).toContain(
+          'Apps using it through your team’s address will stop working ' +
+            'once it has gone. This takes a few minutes.'
+        )
+        // The banner sits above the caption, and is shown only once.
+        expect(page.result.indexOf('team-notification')).toBeLessThan(
+          page.result.indexOf('govuk-caption-xl')
+        )
 
-      const again = await get(ENVIRONMENT_URL, mergeCookies(jar, page))
+        const again = await get(ENVIRONMENT_URL, mergeCookies(jar, page))
 
-      expect(again.result).not.toContain('data-testid="team-notification"')
-    })
+        expect(again.result).not.toContain('data-testid="team-notification"')
+      }
+    )
 
     test('reports a model that was removed at once', async () => {
       backend({
@@ -271,7 +295,8 @@ describe('removing a model from a team', () => {
       ],
       [
         'team-file-busy',
-        'Another change to this team is in progress. Try again in a few minutes.'
+        'Another change to this team is in progress. Try again in a ' +
+          'few minutes.'
       ],
       ['admin-required', 'Only a team admin can remove a model.'],
       ['some-new-code', 'The backend’s own words.']

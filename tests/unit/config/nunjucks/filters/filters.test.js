@@ -16,17 +16,23 @@ describe('assign', () => {
     })
   })
 
-  test('defines __proto__ as an own property without mutating the target prototype', () => {
-    const target = {}
-    const source = JSON.parse('{"__proto__":{"polluted":true}}')
+  test(
+    'defines __proto__ as an own property without mutating the target ' +
+      'prototype',
+    () => {
+      const target = {}
+      const source = JSON.parse('{"__proto__":{"polluted":true}}')
 
-    assign(target, source)
+      assign(target, source)
 
-    expect(Object.getPrototypeOf(target)).toBe(Object.prototype)
-    expect(Object.hasOwn(target, '__proto__')).toBe(true)
-    expect(Object.getOwnPropertyDescriptor(target, '__proto__').value).toEqual({
-      polluted: true
-    })
-    expect(target.polluted).toBeUndefined()
-  })
+      expect(Object.getPrototypeOf(target)).toBe(Object.prototype)
+      expect(Object.hasOwn(target, '__proto__')).toBe(true)
+      expect(
+        Object.getOwnPropertyDescriptor(target, '__proto__').value
+      ).toEqual({
+        polluted: true
+      })
+      expect(target.polluted).toBeUndefined()
+    }
+  )
 })

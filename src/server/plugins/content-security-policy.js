@@ -3,8 +3,10 @@ import Blankie from 'blankie'
 import { config } from '../../config/config.js'
 
 // Chrome enforces CSP form-action against the redirect target of a form
-// submission too, not just the initial action URL - sign-out posts to '/sign-out'
-// then gets redirected to Entra ID's (or the mock provider's) end-session URL, so
+// submission too, not just the initial action URL - sign-out posts to
+// '/sign-out'
+// then gets redirected to Entra ID's (or the mock provider's) end-session URL,
+// so
 // that origin must be allowed here or the redirect is silently blocked.
 const mockIssuerUrl = config.get('azureAd.mockIssuerUrl')
 const formActionSources = ['self', 'https://login.microsoftonline.com']
@@ -19,7 +21,8 @@ if (mockIssuerUrl && !config.get('isProduction')) {
 const contentSecurityPolicy = {
   plugin: Blankie,
   options: {
-    // Hash 'sha256-GUQ5ad8JK5KmEWmROf3LZd9ge94daqNvd8xy9YS1iDw=' is to support a GOV.UK frontend script bundled within Nunjucks macros
+    // Hash 'sha256-GUQ5ad8JK5KmEWmROf3LZd9ge94daqNvd8xy9YS1iDw=' is to support
+    // a GOV.UK frontend script bundled within Nunjucks macros
     // https://frontend.design-system.service.gov.uk/import-javascript/#if-our-inline-javascript-snippet-is-blocked-by-a-content-security-policy
     defaultSrc: ['self'],
     fontSrc: ['self', 'data:'],

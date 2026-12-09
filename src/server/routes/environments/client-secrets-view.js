@@ -60,7 +60,8 @@ function actionsFor (secret, { team, isAdmin, locked }) {
     return []
   }
 
-  const base = `${teamUrl(team)}/client-secrets/${encodeURIComponent(secret.id)}`
+  const base =
+    `${teamUrl(team)}/client-secrets/` + `${encodeURIComponent(secret.id)}`
 
   return [
     { text: 'View', href: locked ? null : `${base}/view` },
@@ -105,7 +106,9 @@ function secretCount ({ used, limit }) {
 function notAllowedSecrets (registryName, detail) {
   return {
     state: SECRET_STATE.notAllowed,
-    message: `Client secrets are not available in ${registryName}. Applications there use a passwordless credential.`,
+    message:
+      `Client secrets are not available in ${registryName}. ` +
+      'Applications there use a passwordless credential.',
     applicationsHref:
       detail.setUp && detail.applications ? '#applications' : null,
     addUrl: null,
@@ -116,7 +119,9 @@ function notAllowedSecrets (registryName, detail) {
 function notSetUpSecrets (registryName) {
   return {
     state: SECRET_STATE.notSetUp,
-    message: `Deploy a model in ${registryName} first. You can add a client secret once it is set up.`,
+    message:
+      `Deploy a model in ${registryName} first. You can add a client ` +
+      'secret once it is set up.',
     addUrl: null,
     items: []
   }
@@ -137,9 +142,14 @@ function allowedSecrets ({
   return {
     state: SECRET_STATE.allowed,
     ...count,
-    intro: `${count.countText}. Each lasts at most three months. Use one for local development; your deployed applications should use a passwordless credential.`,
+    intro:
+      `${count.countText}. Each lasts at most three months. Use one ` +
+      'for local development; your deployed applications should use a ' +
+      'passwordless credential.',
     fullMessage: count.full
-      ? `${registryName} holds ${summary.limit} client secrets, the most one environment can. Revoke one, or wait for one to expire, to add another.`
+      ? `${registryName} holds ${summary.limit} client secrets, the ` +
+        'most one environment can. Revoke one, or wait for one to ' +
+        'expire, to add another.'
       : null,
     addUrl:
       addable && !locked ? clientSecretAddUrl(team.slug, environment) : null,
@@ -159,7 +169,8 @@ function allowedSecrets ({
  * @param {string} params.registryName
  * @param {object} params.detail - The backend's environment read.
  * @param {boolean} params.isAdmin
- * @param {boolean} [params.locked] - The environment is disabled: nothing can be added, viewed or rotated.
+ * @param {boolean} [params.locked] - The environment is disabled: nothing can
+ *   be added, viewed or rotated.
  * @returns {object | null}
  */
 function buildClientSecrets ({
@@ -190,7 +201,8 @@ function buildClientSecrets ({
     registryName,
     summary,
     isAdmin,
-    // Adding, viewing and rotating stop with the environment or its credentials.
+    // Adding, viewing and rotating stop with the environment or its
+    // credentials.
     locked: locked || Boolean(detail.credentialsDisabled)
   })
 }
@@ -229,7 +241,8 @@ function addableSecret (detail) {
  * @param {object} params
  * @param {{slug: string, name: string}} params.team
  * @param {{environment: string, registryName: string}} params.environment
- * @param {{secret: string, credential: {keyHint: string, name?: string | null, expiresAt: string | null}}} params.issued
+ * @param {{secret: string, credential: {keyHint: string, name?: string |
+ *   null, expiresAt: string | null}}} params.issued
  * @param {boolean} params.placeholderCredential
  * @returns {object}
  */

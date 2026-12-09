@@ -1,6 +1,7 @@
 import createFetchMock from 'vitest-fetch-mock'
 
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
@@ -153,17 +154,21 @@ describe('client secrets', () => {
       }
     )
 
-    test('is not found for a person who is not on the team, such as one with only their own keys', async () => {
-      backend({ role: null })
+    test(
+      'is not found for a person who is not on the team, such as one ' +
+        'with only their own keys',
+      async () => {
+        backend({ role: null })
 
-      const { statusCode, result } = await get(`${SECRET_URL}/view`)
+        const { statusCode, result } = await get(`${SECRET_URL}/view`)
 
-      expect(statusCode).toBe(statusCodes.notFound)
-      expect(result).toContain('Client secret not found')
-      expect(
-        fetchMock.mock.calls.some(([url]) => url.includes(CREDENTIAL_PATH))
-      ).toBe(false)
-    })
+        expect(statusCode).toBe(statusCodes.notFound)
+        expect(result).toContain('Client secret not found')
+        expect(
+          fetchMock.mock.calls.some(([url]) => url.includes(CREDENTIAL_PATH))
+        ).toBe(false)
+      }
+    )
 
     test.each([
       [
@@ -202,20 +207,24 @@ describe('client secrets', () => {
   })
 
   describe('showing it', () => {
-    test('asks an admin why, names the environment and the team, and goes back to the environment page', async () => {
-      backend()
+    test(
+      'asks an admin why, names the environment and the team, and goes ' +
+        'back to the environment page',
+      async () => {
+        backend()
 
-      const { statusCode, result } = await get(`${SECRET_URL}/view`)
+        const { statusCode, result } = await get(`${SECRET_URL}/view`)
 
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain(
-        'View the Development client secret for Flood Risk Team'
-      )
-      expect(result).toContain('Why do you need to see this?')
-      expect(result).toContain(
-        `<a href="${ENVIRONMENT_URL}" class="govuk-back-link">Back</a>`
-      )
-    })
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).toContain(
+          'View the Development client secret for Flood Risk Team'
+        )
+        expect(result).toContain('Why do you need to see this?')
+        expect(result).toContain(
+          `<a href="${ENVIRONMENT_URL}" class="govuk-back-link">Back</a>`
+        )
+      }
+    )
 
     test('asks for a reason, keeping what was typed', async () => {
       backend()
@@ -230,92 +239,113 @@ describe('client secrets', () => {
       expect(calledWith('POST', '/reveal')).toBe(false)
     })
 
-    test('keeps a client secret that is not the admin’s to show as not found when the reason is missing', async () => {
-      backend({ role: 'user' })
+    test(
+      'keeps a client secret that is not the admin’s to show as not ' +
+        'found when the reason is missing',
+      async () => {
+        backend({ role: 'user' })
 
-      const { statusCode } = await post(`${SECRET_URL}/view`, { reason: '' })
+        const { statusCode } = await post(`${SECRET_URL}/view`, { reason: '' })
 
-      expect(statusCode).toBe(statusCodes.notFound)
-    })
+        expect(statusCode).toBe(statusCodes.notFound)
+      }
+    )
 
-    test('reveals it once, with the reason recorded, never cached', async () => {
-      backend({
-        [`POST ${CREDENTIAL_PATH}/reveal`]: { secret: 'full_client_secret' }
-      })
+    test(
+      'reveals it once, with the ' + 'reason recorded, never cached',
+      async () => {
+        backend({
+          [`POST ${CREDENTIAL_PATH}/reveal`]: { secret: 'full_client_secret' }
+        })
 
-      const revealed = await post(`${SECRET_URL}/view`, {
-        reason: 'Setting up our pipeline'
-      })
+        const revealed = await post(`${SECRET_URL}/view`, {
+          reason: 'Setting up our pipeline'
+        })
 
-      expect(revealed.statusCode).toBe(statusCodes.seeOther)
-      expect(revealed.headers.location).toBe(`${SECRET_URL}/revealed`)
+        expect(revealed.statusCode).toBe(statusCodes.seeOther)
+        expect(revealed.headers.location).toBe(`${SECRET_URL}/revealed`)
 
-      const [, init] = fetchMock.mock.calls.find(
-        ([url, options]) =>
-          url.includes(`${CREDENTIAL_PATH}/reveal`) && options.method === 'POST'
-      )
+        const [, init] = fetchMock.mock.calls.find(
+          ([url, options]) =>
+            url.includes(`${CREDENTIAL_PATH}/reveal`) &&
+            options.method === 'POST'
+        )
 
-      expect(JSON.parse(init.body)).toEqual({
-        reason: 'Setting up our pipeline'
-      })
+        expect(JSON.parse(init.body)).toEqual({
+          reason: 'Setting up our pipeline'
+        })
 
-      const jar = mergeCookies(cookies, revealed)
-      const page = await get(`${SECRET_URL}/revealed`, jar)
+        const jar = mergeCookies(cookies, revealed)
+        const page = await get(`${SECRET_URL}/revealed`, jar)
 
-      expect(page.statusCode).toBe(statusCodes.ok)
-      expect(page.headers['cache-control']).toContain('no-store')
-      expect(page.result).toContain('full_client_secret')
-      expect(page.result).toContain('Your client secret')
-      expect(page.result).toContain(
-        `href="${ENVIRONMENT_URL}">Back to the Infradev page`
-      )
+        expect(page.statusCode).toBe(statusCodes.ok)
+        expect(page.headers['cache-control']).toContain('no-store')
+        expect(page.result).toContain('full_client_secret')
+        expect(page.result).toContain('Your client secret')
+        expect(page.result).toContain(
+          `href="${ENVIRONMENT_URL}">Back to the Infradev page`
+        )
 
-      const again = await get(`${SECRET_URL}/revealed`, mergeCookies(jar, page))
+        const again = await get(
+          `${SECRET_URL}/revealed`,
+          mergeCookies(jar, page)
+        )
 
-      expect(again.statusCode).toBe(statusCodes.seeOther)
-      expect(again.headers.location).toBe(ENVIRONMENT_URL)
-    })
+        expect(again.statusCode).toBe(statusCodes.seeOther)
+        expect(again.headers.location).toBe(ENVIRONMENT_URL)
+      }
+    )
 
-    test('warns that a mocked secret will not work against the gateway', async () => {
-      backend({
-        current: { ...credential, issuerKey: 'mock' },
-        [`POST ${CREDENTIAL_PATH}/reveal`]: { secret: 'full_client_secret' }
-      })
+    test(
+      'warns that a mocked secret will ' + 'not work against the gateway',
+      async () => {
+        backend({
+          current: { ...credential, issuerKey: 'mock' },
+          [`POST ${CREDENTIAL_PATH}/reveal`]: { secret: 'full_client_secret' }
+        })
 
-      const revealed = await post(`${SECRET_URL}/view`, { reason: 'Testing' })
-      const page = await get(
-        `${SECRET_URL}/revealed`,
-        mergeCookies(cookies, revealed)
-      )
+        const revealed = await post(`${SECRET_URL}/view`, { reason: 'Testing' })
+        const page = await get(
+          `${SECRET_URL}/revealed`,
+          mergeCookies(cookies, revealed)
+        )
 
-      expect(page.result).toContain(
-        'data-testid="placeholder-credential-notice"'
-      )
-    })
+        expect(page.result).toContain(
+          'data-testid="placeholder-credential-notice"'
+        )
+      }
+    )
 
-    test('does not show a secret revealed for another client secret', async () => {
-      backend({
-        [`POST ${CREDENTIAL_PATH}/reveal`]: { secret: 'full_client_secret' }
-      })
+    test(
+      'does not show a secret revealed ' + 'for another client secret',
+      async () => {
+        backend({
+          [`POST ${CREDENTIAL_PATH}/reveal`]: { secret: 'full_client_secret' }
+        })
 
-      const revealed = await post(`${SECRET_URL}/view`, { reason: 'Testing' })
-      const page = await get(
-        `${TEAM_URL}/client-secrets/cred-2/revealed`,
-        mergeCookies(cookies, revealed)
-      )
+        const revealed = await post(`${SECRET_URL}/view`, { reason: 'Testing' })
+        const page = await get(
+          `${TEAM_URL}/client-secrets/cred-2/revealed`,
+          mergeCookies(cookies, revealed)
+        )
 
-      expect(page.statusCode).toBe(statusCodes.notFound)
-      expect(page.result).not.toContain('full_client_secret')
-    })
+        expect(page.statusCode).toBe(statusCodes.notFound)
+        expect(page.result).not.toContain('full_client_secret')
+      }
+    )
 
-    test('does not show a secret revealed for the same address with no result pending', async () => {
-      backend()
+    test(
+      'does not show a secret revealed for the same address with no ' +
+        'result pending',
+      async () => {
+        backend()
 
-      const page = await get(`${SECRET_URL}/revealed`)
+        const page = await get(`${SECRET_URL}/revealed`)
 
-      expect(page.statusCode).toBe(statusCodes.seeOther)
-      expect(page.headers.location).toBe(ENVIRONMENT_URL)
-    })
+        expect(page.statusCode).toBe(statusCodes.seeOther)
+        expect(page.headers.location).toBe(ENVIRONMENT_URL)
+      }
+    )
 
     test.each([
       ['admin-required', 409, 'Only a team admin can view this client secret.'],
@@ -358,39 +388,48 @@ describe('client secrets', () => {
   })
 
   describe('rotating it', () => {
-    test('asks an admin to confirm, naming the team, environment and models, with a way back', async () => {
-      backend()
+    test(
+      'asks an admin to confirm, naming the team, environment and ' +
+        'models, with a way back',
+      async () => {
+        backend()
 
-      const { statusCode, result } = await get(`${SECRET_URL}/rotate`)
+        const { statusCode, result } = await get(`${SECRET_URL}/rotate`)
 
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain(
-        'Are you sure you want to rotate the Flood Risk Team client secret?'
-      )
-      expect(result).toContain(
-        'Anything using the old client secret stops working straight away.'
-      )
-      expect(result).toContain('ends ab12')
-      expect(result).toContain('GPT-4o and GPT-4.1 nano')
-      expect(result).toContain('Development')
-      expect(result).toContain('Yes, rotate the client secret')
-      expect(result).toContain(
-        `<a class="govuk-link" href="${ENVIRONMENT_URL}">No, keep the client secret I have</a>`
-      )
-      expect(result).toContain(
-        `<a href="${ENVIRONMENT_URL}" class="govuk-back-link">Back to Flood Risk Team</a>`
-      )
-    })
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).toContain(
+          'Are you sure you want to rotate the Flood Risk Team client secret?'
+        )
+        expect(result).toContain(
+          'Anything using the old client secret stops working straight away.'
+        )
+        expect(result).toContain('ends ab12')
+        expect(result).toContain('GPT-4o and GPT-4.1 nano')
+        expect(result).toContain('Development')
+        expect(result).toContain('Yes, rotate the client secret')
+        expect(result).toContain(
+          `<a class="govuk-link" href="${ENVIRONMENT_URL}">No, keep ` +
+            'the client secret I have</a>'
+        )
+        expect(result).toContain(
+          `<a href="${ENVIRONMENT_URL}" class="govuk-back-link">Back ` +
+            'to Flood Risk Team</a>'
+        )
+      }
+    )
 
-    test('names a model by its slug when the catalogue no longer lists it', async () => {
-      backend({
-        current: { ...credential, allowedDeployments: ['retired-model'] }
-      })
+    test(
+      'names a model by its slug when ' + 'the catalogue no longer lists it',
+      async () => {
+        backend({
+          current: { ...credential, allowedDeployments: ['retired-model'] }
+        })
 
-      const { result } = await get(`${SECRET_URL}/rotate`)
+        const { result } = await get(`${SECRET_URL}/rotate`)
 
-      expect(result).toContain('retired-model')
-    })
+        expect(result).toContain('retired-model')
+      }
+    )
 
     test('rotates it and shows the new secret once, never cached', async () => {
       backend({
@@ -426,26 +465,31 @@ describe('client secrets', () => {
       expect(again.headers.location).toBe(ENVIRONMENT_URL)
     })
 
-    test('names the models before it rotates, so a failure to name them cannot lose the new secret', async () => {
-      backend({
-        'GET /v1/models': reply(502, { code: 'upstream-unavailable' }),
-        [`POST ${CREDENTIAL_PATH}/rotate`]: {
-          credential,
-          secret: 'new_client_secret'
-        }
-      })
+    test(
+      'names the models before it rotates, so a failure to name them ' +
+        'cannot lose the new secret',
+      async () => {
+        backend({
+          'GET /v1/models': reply(502, { code: 'upstream-unavailable' }),
+          [`POST ${CREDENTIAL_PATH}/rotate`]: {
+            credential,
+            secret: 'new_client_secret'
+          }
+        })
 
-      const { statusCode } = await post(`${SECRET_URL}/rotate`)
+        const { statusCode } = await post(`${SECRET_URL}/rotate`)
 
-      expect(statusCode).toBe(statusCodes.internalServerError)
-      expect(calledWith('POST', '/rotate')).toBe(false)
-    })
+        expect(statusCode).toBe(statusCodes.internalServerError)
+        expect(calledWith('POST', '/rotate')).toBe(false)
+      }
+    )
 
     test.each([
       ['rotate', `POST ${CREDENTIAL_PATH}/rotate`],
       ['view', `POST ${CREDENTIAL_PATH}/reveal`]
     ])(
-      'shows the Credentials are disabled page, not a banner, when the backend refuses to %s a secret with credentials-disabled',
+      'shows the Credentials are disabled page, not a banner, when ' +
+        'the backend refuses to %s a secret with credentials-disabled',
       async (step, route) => {
         backend({
           [route]: reply(409, {
@@ -464,42 +508,49 @@ describe('client secrets', () => {
       }
     )
 
-    test('does not show a rotated secret on another client secret’s address', async () => {
-      backend({
-        [`POST ${CREDENTIAL_PATH}/rotate`]: {
-          credential,
-          secret: 'new_client_secret'
-        }
-      })
-
-      const rotated = await post(`${SECRET_URL}/rotate`)
-      const page = await get(
-        `${TEAM_URL}/client-secrets/cred-2/rotated`,
-        mergeCookies(cookies, rotated)
-      )
-
-      expect(page.statusCode).toBe(statusCodes.notFound)
-      expect(page.result).not.toContain('new_client_secret')
-    })
-
-    test('says so on the environment page when the backend refuses a person who is no longer an admin', async () => {
-      backend({
-        [`POST ${CREDENTIAL_PATH}/rotate`]: reply(403, {
-          code: 'admin-required',
-          message: 'No'
+    test(
+      'does not show a rotated secret on another client secret’s ' + 'address',
+      async () => {
+        backend({
+          [`POST ${CREDENTIAL_PATH}/rotate`]: {
+            credential,
+            secret: 'new_client_secret'
+          }
         })
-      })
 
-      const refused = await post(`${SECRET_URL}/rotate`)
+        const rotated = await post(`${SECRET_URL}/rotate`)
+        const page = await get(
+          `${TEAM_URL}/client-secrets/cred-2/rotated`,
+          mergeCookies(cookies, rotated)
+        )
 
-      expect(refused.statusCode).toBe(statusCodes.seeOther)
+        expect(page.statusCode).toBe(statusCodes.notFound)
+        expect(page.result).not.toContain('new_client_secret')
+      }
+    )
 
-      const page = await get(ENVIRONMENT_URL, mergeCookies(cookies, refused))
+    test(
+      'says so on the environment page when the backend refuses a ' +
+        'person who is no longer an admin',
+      async () => {
+        backend({
+          [`POST ${CREDENTIAL_PATH}/rotate`]: reply(403, {
+            code: 'admin-required',
+            message: 'No'
+          })
+        })
 
-      expect(page.result).toContain(
-        'Only a team admin can rotate this client secret.'
-      )
-    })
+        const refused = await post(`${SECRET_URL}/rotate`)
+
+        expect(refused.statusCode).toBe(statusCodes.seeOther)
+
+        const page = await get(ENVIRONMENT_URL, mergeCookies(cookies, refused))
+
+        expect(page.result).toContain(
+          'Only a team admin can rotate this client secret.'
+        )
+      }
+    )
   })
 
   describe('the once-only result pages decide who may see it again', () => {
@@ -547,7 +598,8 @@ describe('client secrets', () => {
     )
 
     test.each(['revealed', 'rotated'])(
-      'a team secret is not shown on the %s page once the person is no longer an admin',
+      'a team secret is not shown on the %s page once the person is ' +
+        'no longer an admin',
       async (step) => {
         backend(secrets[step].routes)
 
@@ -606,7 +658,8 @@ describe('client secrets', () => {
     )
 
     test.each(['revealed', 'rotated'])(
-      'a pending %s result for one client secret is left for its own page when another’s is opened, and shown there once',
+      'a pending %s result for one client secret is left for its own ' +
+        'page when another’s is opened, and shown there once',
       async (step) => {
         const other = { ...credential, _id: 'cred-2' }
         const issueFor = {
@@ -652,94 +705,106 @@ describe('client secrets', () => {
       }
     )
 
-    test('a personal key just shown is left for its own page when a team secret’s result page is opened, and the other way round', async () => {
-      const key = {
-        _id: 'cred-key',
-        tier: 'research',
-        modelSlug: 'gpt-4o',
-        status: 'active'
+    test(
+      'a personal key just shown is left for its own page when a team ' +
+        'secret’s result page is opened, and the other way round',
+      async () => {
+        const key = {
+          _id: 'cred-key',
+          tier: 'research',
+          modelSlug: 'gpt-4o',
+          status: 'active'
+        }
+
+        backend({
+          'GET /v1/credentials/cred-key': key,
+          'POST /v1/credentials/cred-key/reveal': { secret: 'personal_key' },
+          ...secrets.revealed.routes
+        })
+
+        // A personal key is pending; the team secret's page does not take it.
+        let jar = mergeCookies(
+          cookies,
+          await post('/manage/credentials/cred-key/view', { reason: 'Testing' })
+        )
+        const teamPage = await get(`${SECRET_URL}/revealed`, jar)
+
+        expect(teamPage.statusCode).toBe(statusCodes.seeOther)
+
+        jar = mergeCookies(jar, teamPage)
+
+        const keyPage = await get('/manage/credentials/cred-key/revealed', jar)
+
+        expect(keyPage.statusCode).toBe(statusCodes.ok)
+        expect(keyPage.result).toContain('personal_key')
+
+        // A team secret is pending; the personal key's page does not take it.
+        jar = mergeCookies(jar, keyPage)
+        jar = mergeCookies(
+          jar,
+          await post(`${SECRET_URL}/view`, { reason: 'Testing' })
+        )
+
+        const wrongKeyPage = await get(
+          '/manage/credentials/cred-key/revealed',
+          jar
+        )
+
+        expect(wrongKeyPage.statusCode).toBe(statusCodes.seeOther)
+        expect(wrongKeyPage.result).not.toContain('team_secret')
+
+        const secretPage = await get(
+          `${SECRET_URL}/revealed`,
+          mergeCookies(jar, wrongKeyPage)
+        )
+
+        expect(secretPage.statusCode).toBe(statusCodes.ok)
+        expect(secretPage.result).toContain('team_secret')
       }
+    )
 
-      backend({
-        'GET /v1/credentials/cred-key': key,
-        'POST /v1/credentials/cred-key/reveal': { secret: 'personal_key' },
-        ...secrets.revealed.routes
-      })
+    test(
+      'a team secret just shown is not ' + 'shown on the personal keys’ page',
+      async () => {
+        backend(secrets.revealed.routes)
 
-      // A personal key is pending; the team secret's page does not take it.
-      let jar = mergeCookies(
-        cookies,
-        await post('/manage/credentials/cred-key/view', { reason: 'Testing' })
-      )
-      const teamPage = await get(`${SECRET_URL}/revealed`, jar)
+        const issued = await secrets.revealed.issue()
+        const page = await get(
+          '/manage/credentials/cred-1/revealed',
+          mergeCookies(cookies, issued)
+        )
 
-      expect(teamPage.statusCode).toBe(statusCodes.seeOther)
-
-      jar = mergeCookies(jar, teamPage)
-
-      const keyPage = await get('/manage/credentials/cred-key/revealed', jar)
-
-      expect(keyPage.statusCode).toBe(statusCodes.ok)
-      expect(keyPage.result).toContain('personal_key')
-
-      // A team secret is pending; the personal key's page does not take it.
-      jar = mergeCookies(jar, keyPage)
-      jar = mergeCookies(
-        jar,
-        await post(`${SECRET_URL}/view`, { reason: 'Testing' })
-      )
-
-      const wrongKeyPage = await get(
-        '/manage/credentials/cred-key/revealed',
-        jar
-      )
-
-      expect(wrongKeyPage.statusCode).toBe(statusCodes.seeOther)
-      expect(wrongKeyPage.result).not.toContain('team_secret')
-
-      const secretPage = await get(
-        `${SECRET_URL}/revealed`,
-        mergeCookies(jar, wrongKeyPage)
-      )
-
-      expect(secretPage.statusCode).toBe(statusCodes.ok)
-      expect(secretPage.result).toContain('team_secret')
-    })
-
-    test('a team secret just shown is not shown on the personal keys’ page', async () => {
-      backend(secrets.revealed.routes)
-
-      const issued = await secrets.revealed.issue()
-      const page = await get(
-        '/manage/credentials/cred-1/revealed',
-        mergeCookies(cookies, issued)
-      )
-
-      expect(page.statusCode).toBe(statusCodes.seeOther)
-      expect(page.headers.location).toBe('/manage')
-      expect(page.result).not.toContain('team_secret')
-    })
+        expect(page.statusCode).toBe(statusCodes.seeOther)
+        expect(page.headers.location).toBe('/manage')
+        expect(page.result).not.toContain('team_secret')
+      }
+    )
   })
 
   describe('revoking it', () => {
-    test('asks an admin to confirm, naming the environment and models', async () => {
-      backend()
+    test(
+      'asks an admin to confirm, ' + 'naming the environment and models',
+      async () => {
+        backend()
 
-      const { statusCode, result } = await get(`${SECRET_URL}/revoke`)
+        const { statusCode, result } = await get(`${SECRET_URL}/revoke`)
 
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain(
-        'Are you sure you want to revoke the Flood Risk Team client secret?'
-      )
-      expect(result).toContain(
-        'Revoking the Development client secret cannot be undone. Anything using it to reach GPT-4o and GPT-4.1 nano stops working straight away.'
-      )
-      expect(result).toContain('Yes, revoke the client secret')
-      expect(result).toContain('No, take me back to Flood Risk Team')
-      expect(result).toContain(
-        `<a href="${ENVIRONMENT_URL}" class="govuk-back-link">Back</a>`
-      )
-    })
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).toContain(
+          'Are you sure you want to revoke the Flood Risk Team client secret?'
+        )
+        expect(result).toContain(
+          'Revoking the Development client secret cannot be undone. ' +
+            'Anything using it to reach GPT-4o and GPT-4.1 nano stops ' +
+            'working straight away.'
+        )
+        expect(result).toContain('Yes, revoke the client secret')
+        expect(result).toContain('No, take me back to Flood Risk Team')
+        expect(result).toContain(
+          `<a href="${ENVIRONMENT_URL}" class="govuk-back-link">Back</a>`
+        )
+      }
+    )
 
     test('asks which, when neither is chosen', async () => {
       backend()
@@ -754,60 +819,74 @@ describe('client secrets', () => {
       expect(calledWith('DELETE', '/v1/credentials')).toBe(false)
     })
 
-    test('is not found, rather than a form, for a client secret that is not the admin’s to revoke', async () => {
-      backend({ role: 'user' })
+    test(
+      'is not found, rather than a form, for a client secret that is ' +
+        'not the admin’s to revoke',
+      async () => {
+        backend({ role: 'user' })
 
-      const { statusCode } = await post(`${SECRET_URL}/revoke`)
+        const { statusCode } = await post(`${SECRET_URL}/revoke`)
 
-      expect(statusCode).toBe(statusCodes.notFound)
-    })
+        expect(statusCode).toBe(statusCodes.notFound)
+      }
+    )
 
-    test('takes no action on "no", and goes back to the environment page', async () => {
-      backend()
+    test(
+      'takes no action on "no", and ' + 'goes back to the environment page',
+      async () => {
+        backend()
 
-      const { statusCode, headers } = await post(`${SECRET_URL}/revoke`, {
-        confirmRevoke: 'no'
-      })
-
-      expect(statusCode).toBe(statusCodes.seeOther)
-      expect(headers.location).toBe(ENVIRONMENT_URL)
-      expect(calledWith('DELETE', '/v1/credentials')).toBe(false)
-    })
-
-    test('revokes it on "yes" and says so on the environment page', async () => {
-      backend({ [`DELETE ${CREDENTIAL_PATH}`]: reply(204) })
-
-      const revoked = await post(`${SECRET_URL}/revoke`, {
-        confirmRevoke: 'yes'
-      })
-
-      expect(revoked.statusCode).toBe(statusCodes.seeOther)
-      expect(revoked.headers.location).toBe(ENVIRONMENT_URL)
-      expect(calledWith('DELETE', CREDENTIAL_PATH)).toBe(true)
-
-      const page = await get(ENVIRONMENT_URL, mergeCookies(cookies, revoked))
-
-      expect(page.result).toContain('Client secret revoked.')
-      expect(page.result).toContain('govuk-notification-banner--success')
-    })
-
-    test('says so on the environment page when the backend refuses a person who is no longer an admin', async () => {
-      backend({
-        [`DELETE ${CREDENTIAL_PATH}`]: reply(403, {
-          code: 'admin-required',
-          message: 'No'
+        const { statusCode, headers } = await post(`${SECRET_URL}/revoke`, {
+          confirmRevoke: 'no'
         })
-      })
 
-      const refused = await post(`${SECRET_URL}/revoke`, {
-        confirmRevoke: 'yes'
-      })
-      const page = await get(ENVIRONMENT_URL, mergeCookies(cookies, refused))
+        expect(statusCode).toBe(statusCodes.seeOther)
+        expect(headers.location).toBe(ENVIRONMENT_URL)
+        expect(calledWith('DELETE', '/v1/credentials')).toBe(false)
+      }
+    )
 
-      expect(page.result).toContain(
-        'Only a team admin can revoke this client secret.'
-      )
-    })
+    test(
+      'revokes it on "yes" and says ' + 'so on the environment page',
+      async () => {
+        backend({ [`DELETE ${CREDENTIAL_PATH}`]: reply(204) })
+
+        const revoked = await post(`${SECRET_URL}/revoke`, {
+          confirmRevoke: 'yes'
+        })
+
+        expect(revoked.statusCode).toBe(statusCodes.seeOther)
+        expect(revoked.headers.location).toBe(ENVIRONMENT_URL)
+        expect(calledWith('DELETE', CREDENTIAL_PATH)).toBe(true)
+
+        const page = await get(ENVIRONMENT_URL, mergeCookies(cookies, revoked))
+
+        expect(page.result).toContain('Client secret revoked.')
+        expect(page.result).toContain('govuk-notification-banner--success')
+      }
+    )
+
+    test(
+      'says so on the environment page when the backend refuses a ' +
+        'person who is no longer an admin',
+      async () => {
+        backend({
+          [`DELETE ${CREDENTIAL_PATH}`]: reply(403, {
+            code: 'admin-required',
+            message: 'No'
+          })
+        })
+
+        const refused = await post(`${SECRET_URL}/revoke`, {
+          confirmRevoke: 'yes'
+        })
+        const page = await get(ENVIRONMENT_URL, mergeCookies(cookies, refused))
+
+        expect(page.result).toContain(
+          'Only a team admin can revoke this client secret.'
+        )
+      }
+    )
 
     test('says it could not be revoked for any other refusal', async () => {
       backend({

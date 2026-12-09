@@ -28,10 +28,7 @@ import {
   TEAM_AVAILABILITY,
   teamAvailability
 } from '../models/model-availability.js'
-import {
-  TEAM_SECRET_STATE,
-  teamSecretFor
-} from '../teams/team-secret.js'
+import { TEAM_SECRET_STATE, teamSecretFor } from '../teams/team-secret.js'
 import { loadTeamForView, teamUrl } from '../teams/team-view.js'
 import { joinNames } from './team-model-choices.js'
 import {
@@ -160,7 +157,9 @@ function waitView (request, h, { team, live, catalogue, followUp }) {
   const heading = queued
     ? `Waiting for another change to ${team.name} to finish`
     : `Setting up ${joinNames(names)} ${where}`
-  const duration = `This usually takes about 2 minutes${live.length > 1 ? ' for each model' : ''}.`
+  const duration =
+    'This usually takes about 2 minutes' +
+    `${live.length > 1 ? ' for each model' : ''}.`
 
   return h.view('connect/team/request', {
     pageTitle: heading,
@@ -170,7 +169,8 @@ function waitView (request, h, { team, live, catalogue, followUp }) {
     environmentUrl: environmentPageUrl(team.slug, environment),
     environmentLabel: environmentRegistryName(environment),
     lead: queued
-      ? 'Your request starts when the one before it finishes. You can leave this page and come back.'
+      ? 'Your request starts when the one before it finishes. You can ' +
+        'leave this page and come back.'
       : `${duration} You can leave this page and come back.`,
     statusUrl: statusFragmentUrl(request.path),
     ...statusView(request, { live, catalogue, finished: false })
@@ -228,7 +228,8 @@ async function readyView (
     modelNames: joinNames(names),
     isAdmin,
     revealUrl: credential.id
-      ? `${teamUrl(team)}/client-secrets/${encodeURIComponent(credential.id)}/view`
+      ? `${teamUrl(team)}/client-secrets/` +
+        `${encodeURIComponent(credential.id)}/view`
       : null,
     secretRevoked: credential.revoked,
     testSetUp: testSetUp(team, environment)
@@ -242,11 +243,17 @@ function failureSentence (model, deployment, team) {
   const name = model?.displayName ?? deployment.modelSlug
 
   if (deployment.verificationFailure) {
-    return `${name} was created for ${team.name}, but we could not confirm it is working.`
+    return (
+      `${name} was created for ${team.name}, but we could not confirm ` +
+      'it is working.'
+    )
   }
 
   if (model && teamAvailability(model) !== TEAM_AVAILABILITY.inRegions) {
-    return `${name} is not available to teams in the UK or EU yet, so it could not be set up. It should not have been offered to you.`
+    return (
+      `${name} is not available to teams in the UK or EU yet, so it ` +
+      'could not be set up. It should not have been offered to you.'
+    )
   }
 
   return `${name} could not be set up for ${team.name}.`

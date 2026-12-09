@@ -1,5 +1,6 @@
 /**
- * Extracts a cookie value (e.g. 'crumb' or session cookie) from a server.inject response.
+ * Extracts a cookie value (e.g. 'crumb' or session cookie) from a server.inject
+ * response.
  */
 export function extractCookie (response, name) {
   const setCookie = response.headers['set-cookie']

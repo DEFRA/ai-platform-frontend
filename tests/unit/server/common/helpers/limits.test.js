@@ -1,7 +1,12 @@
 import createFetchMock from 'vitest-fetch-mock'
 
-import { ApiError } from '../../../../../src/server/common/helpers/api-client.js'
-import { getLimits, getResearchDays, resetLimitsCache } from '../../../../../src/server/common/helpers/limits.js'
+import { ApiError } from
+  '../../../../../src/server/common/helpers/api-client.js'
+import {
+  getLimits,
+  getResearchDays,
+  resetLimitsCache
+} from '../../../../../src/server/common/helpers/limits.js'
 import { limitsFixture } from '../../../../fixtures/limits.js'
 
 // The test setup replaces getLimits for every other file.
@@ -59,16 +64,19 @@ describe('getting the limits', () => {
     expect(again.reasonMax).toBe(10)
   })
 
-  test('lets the ApiError through and caches nothing when the read fails', async () => {
-    fetchMock.mockResponseOnce(
-      JSON.stringify({ code: 'unavailable', message: 'Down' }),
-      { status: 503 }
-    )
-    fetchMock.mockResponseOnce(JSON.stringify(limitsFixture))
+  test(
+    'lets the ApiError through and ' + 'caches nothing when the read fails',
+    async () => {
+      fetchMock.mockResponseOnce(
+        JSON.stringify({ code: 'unavailable', message: 'Down' }),
+        { status: 503 }
+      )
+      fetchMock.mockResponseOnce(JSON.stringify(limitsFixture))
 
-    await expect(getLimits(request)).rejects.toBeInstanceOf(ApiError)
-    expect(await getLimits(request)).toEqual(limitsFixture)
-  })
+      await expect(getLimits(request)).rejects.toBeInstanceOf(ApiError)
+      expect(await getLimits(request)).toEqual(limitsFixture)
+    }
+  )
 })
 
 describe('getting the research days', () => {
@@ -79,15 +87,19 @@ describe('getting the research days', () => {
     resetLimitsCache()
   })
 
-  test('reads GET /v1/limits/research with the app-only token when signed out, and nothing else of the limits', async () => {
-    fetchMock.mockResponseOnce(JSON.stringify({ credentialDays: 7 }))
+  test(
+    'reads GET /v1/limits/research with the app-only token when signed ' +
+      'out, and nothing else of the limits',
+    async () => {
+      fetchMock.mockResponseOnce(JSON.stringify({ credentialDays: 7 }))
 
-    expect(await getResearchDays(signedOut)).toBe(7)
-    expect(fetchMock.requests()[0].url).toMatch(/\/v1\/limits\/research$/)
-    expect(fetchMock.requests()[0].headers.get('authorization')).toBe(
-      'Bearer app-token'
-    )
-  })
+      expect(await getResearchDays(signedOut)).toBe(7)
+      expect(fetchMock.requests()[0].url).toMatch(/\/v1\/limits\/research$/)
+      expect(fetchMock.requests()[0].headers.get('authorization')).toBe(
+        'Bearer app-token'
+      )
+    }
+  )
 
   test('is kept apart from the full limits in memory', async () => {
     fetchMock.mockResponseOnce(JSON.stringify({ credentialDays: 7 }))

@@ -1,4 +1,5 @@
-import { teamStatusTag } from '../../../../../src/server/common/helpers/team-status.js'
+import { teamStatusTag } from
+  '../../../../../src/server/common/helpers/team-status.js'
 
 describe('the team status tag', () => {
   test.each([

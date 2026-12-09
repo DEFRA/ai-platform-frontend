@@ -6,7 +6,10 @@ import { config } from '../../../config/config.js'
  * @returns {string}
  */
 function userScope () {
-  return `openid profile email offline_access api://${config.get('azureAd.apiClientId')}/Portal.Access`
+  return (
+    'openid profile email offline_access ' +
+    `api://${config.get('azureAd.apiClientId')}/Portal.Access`
+  )
 }
 
 /**

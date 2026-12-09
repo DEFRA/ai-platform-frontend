@@ -7,7 +7,8 @@
  * What the page says when the backend refused the reason (it checks it again).
  * @param {string} code - The backend's error code.
  * @param {number} reasonMax
- * @returns {string | undefined} The words, or undefined when the code is not about the reason.
+ * @returns {string | undefined} The words, or undefined when the code is not
+ *   about the reason.
  */
 function reasonCodeText (code, reasonMax) {
   return {

@@ -1,6 +1,7 @@
 import createFetchMock from 'vitest-fetch-mock'
 
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import {
   signInViaOidc,
@@ -79,18 +80,22 @@ describe('the session page', () => {
     })
   }
 
-  test('GET /session/status says how many seconds are left on each limit and when the warning shows', async () => {
-    vi.setSystemTime(START + 10 * MINUTE)
+  test(
+    'GET /session/status says how many seconds are left on each limit ' +
+      'and when the warning shows',
+    async () => {
+      vi.setSystemTime(START + 10 * MINUTE)
 
-    const { statusCode, result } = await status()
+      const { statusCode, result } = await status()
 
-    expect(statusCode).toBe(statusCodes.ok)
-    expect(result).toEqual({
-      idleSeconds: 20 * 60,
-      maxAgeSeconds: 8 * 60 * 60 - 10 * 60,
-      warningSeconds: 120
-    })
-  })
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toEqual({
+        idleSeconds: 20 * 60,
+        maxAgeSeconds: 8 * 60 * 60 - 10 * 60,
+        warningSeconds: 120
+      })
+    }
+  )
 
   test('GET /session/status is not kept by a browser', async () => {
     const { headers } = await status()
@@ -98,29 +103,36 @@ describe('the session page', () => {
     expect(headers['cache-control']).toBe('no-store')
   })
 
-  test('GET /session/status sends a signed-out visitor to sign in', async () => {
-    const { statusCode, headers } = await server.inject({
-      method: 'GET',
-      url: '/session/status'
-    })
+  test(
+    'GET /session/status sends a ' + 'signed-out visitor to sign in',
+    async () => {
+      const { statusCode, headers } = await server.inject({
+        method: 'GET',
+        url: '/session/status'
+      })
 
-    expect(statusCode).toBe(statusCodes.found)
-    expect(headers.location).toBe('/sign-in?returnTo=%2Fsession%2Fstatus')
-  })
+      expect(statusCode).toBe(statusCodes.found)
+      expect(headers.location).toBe('/sign-in?returnTo=%2Fsession%2Fstatus')
+    }
+  )
 
-  test('POST /session/extend restarts the idle time and answers with the new times', async () => {
-    vi.setSystemTime(START + 29 * MINUTE)
+  test(
+    'POST /session/extend restarts the idle time and answers with the ' +
+      'new times',
+    async () => {
+      vi.setSystemTime(START + 29 * MINUTE)
 
-    const { statusCode, result } = await extend()
+      const { statusCode, result } = await extend()
 
-    expect(statusCode).toBe(statusCodes.ok)
-    expect(result.idleSeconds).toBe(30 * 60)
-    expect(result.maxAgeSeconds).toBe(8 * 60 * 60 - 29 * 60)
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result.idleSeconds).toBe(30 * 60)
+      expect(result.maxAgeSeconds).toBe(8 * 60 * 60 - 29 * 60)
 
-    vi.setSystemTime(START + 58 * MINUTE)
-    const later = await status()
-    expect(later.result.idleSeconds).toBe(60)
-  })
+      vi.setSystemTime(START + 58 * MINUTE)
+      const later = await status()
+      expect(later.result.idleSeconds).toBe(60)
+    }
+  )
 
   test('POST /session/extend cannot move the 8 hour limit', async () => {
     for (let minutes = 29; minutes < 7 * 60 + 59; minutes += 29) {
@@ -141,32 +153,39 @@ describe('the session page', () => {
     expect(statusCode).toBe(statusCodes.forbidden)
   })
 
-  test('a signed-in page carries the closed timeout dialog with the time left, a signed-out page does not', async () => {
-    fetchMock.mockResponse(JSON.stringify({ items: [] }))
-    vi.setSystemTime(START + 10 * MINUTE)
+  test(
+    'a signed-in page carries the closed timeout dialog with the time ' +
+      'left, a signed-out page does not',
+    async () => {
+      fetchMock.mockResponse(JSON.stringify({ items: [] }))
+      vi.setSystemTime(START + 10 * MINUTE)
 
-    const signedIn = await server.inject({
-      method: 'GET',
-      url: '/models',
-      headers: { cookie: cookieHeader(cookies) }
-    })
-    const signedOut = await server.inject({ method: 'GET', url: '/models' })
+      const signedIn = await server.inject({
+        method: 'GET',
+        url: '/models',
+        headers: { cookie: cookieHeader(cookies) }
+      })
+      const signedOut = await server.inject({ method: 'GET', url: '/models' })
 
-    expect(signedIn.payload).toContain('data-module="app-session-timeout"')
-    expect(signedIn.payload).toContain('data-idle-seconds="1800"')
-    expect(signedIn.payload).toContain(
-      `data-max-age-seconds="${8 * 60 * 60 - 10 * 60}"`
-    )
-    expect(signedIn.payload).toContain(`value="${cookies.crumb}"`)
-    expect(signedOut.payload).not.toContain('app-session-timeout')
-  })
+      expect(signedIn.payload).toContain('data-module="app-session-timeout"')
+      expect(signedIn.payload).toContain('data-idle-seconds="1800"')
+      expect(signedIn.payload).toContain(
+        `data-max-age-seconds="${8 * 60 * 60 - 10 * 60}"`
+      )
+      expect(signedIn.payload).toContain(`value="${cookies.crumb}"`)
+      expect(signedOut.payload).not.toContain('app-session-timeout')
+    }
+  )
 
-  test('POST /session/extend does not keep a session that has already ended', async () => {
-    vi.setSystemTime(START + 31 * MINUTE)
+  test(
+    'POST /session/extend does not keep a session that has already ' + 'ended',
+    async () => {
+      vi.setSystemTime(START + 31 * MINUTE)
 
-    const { statusCode, headers } = await extend()
+      const { statusCode, headers } = await extend()
 
-    expect(statusCode).toBe(statusCodes.found)
-    expect(headers.location).toBe('/signed-out?reason=idle')
-  })
+      expect(statusCode).toBe(statusCodes.found)
+      expect(headers.location).toBe('/signed-out?reason=idle')
+    }
+  )
 })

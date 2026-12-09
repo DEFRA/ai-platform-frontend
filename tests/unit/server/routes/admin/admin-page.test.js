@@ -1,5 +1,10 @@
-import { ApiError } from '../../../../../src/server/common/helpers/api-client.js'
-import { adminDeploymentUrl, adminTabs, isCallFailure } from '../../../../../src/server/routes/admin/admin-page.js'
+import { ApiError } from
+  '../../../../../src/server/common/helpers/api-client.js'
+import {
+  adminDeploymentUrl,
+  adminTabs,
+  isCallFailure
+} from '../../../../../src/server/routes/admin/admin-page.js'
 
 describe('whether a call failed', () => {
   test.each([
@@ -24,15 +29,27 @@ describe('whether a call failed', () => {
 })
 
 describe('the admin tabs', () => {
-  test('lists Teams, Team deployments, Platform deployments, Usage and Audit log, in that order', () => {
-    expect(adminTabs('teams')).toEqual([
-      { text: 'Teams', href: '/admin/teams', current: true },
-      { text: 'Team deployments', href: '/admin/deployments', current: false },
-      { text: 'Platform deployments', href: '/admin/platform', current: false },
-      { text: 'Usage', href: '/admin/usage', current: false },
-      { text: 'Audit log', href: '/admin/audit', current: false }
-    ])
-  })
+  test(
+    'lists Teams, Team deployments, Platform deployments, Usage and ' +
+      'Audit log, in that order',
+    () => {
+      expect(adminTabs('teams')).toEqual([
+        { text: 'Teams', href: '/admin/teams', current: true },
+        {
+          text: 'Team deployments',
+          href: '/admin/deployments',
+          current: false
+        },
+        {
+          text: 'Platform deployments',
+          href: '/admin/platform',
+          current: false
+        },
+        { text: 'Usage', href: '/admin/usage', current: false },
+        { text: 'Audit log', href: '/admin/audit', current: false }
+      ])
+    }
+  )
 
   test('marks Team deployments as the current one on its pages', () => {
     expect(adminTabs('deployments').map(({ current }) => current)).toEqual([

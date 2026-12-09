@@ -36,7 +36,8 @@ function searchField ({ min, max }) {
       'string.base': enterSearch,
       'string.empty': enterSearch,
       'any.required': enterSearch,
-      'string.min': `Enter at least ${min} characters of their name or email address`,
+      'string.min':
+        `Enter at least ${min} characters of their name or email ` + 'address',
       'string.max': `Name or email address must be ${max} characters or fewer`
     })
 }

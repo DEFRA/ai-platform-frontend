@@ -11,7 +11,8 @@ import {
 const REFERENCE_PREFIX = 'AIP-'
 const REFERENCE_LENGTH = 5
 
-// Only these two links help support on a failure, and only https ones are shown.
+// Only these two links help support on a failure, and only https ones are
+// shown.
 const PIPELINE_LINK_LABELS = {
   submitRun: 'Submit run',
   applyRun: 'Apply run'
@@ -28,7 +29,10 @@ function supportReference (operationId) {
     return null
   }
 
-  return `${REFERENCE_PREFIX}${operationId.slice(-REFERENCE_LENGTH).toUpperCase()}`
+  return (
+    `${REFERENCE_PREFIX}` +
+    `${operationId.slice(-REFERENCE_LENGTH).toUpperCase()}`
+  )
 }
 
 function timeOf (at) {
@@ -49,7 +53,8 @@ function stepHint (step) {
  * The backend's progress steps as step list items: a step the backend calls
  * `pending` is waiting, and each one with a time carries it as its hint
  * ("10:41", or "Started at 10:42" for the one in progress).
- * @param {Array<{label: string, state: string, at?: string | null}> | null | undefined} progressSteps
+ * @param {Array<{label: string, state: string, at?: string | null}> | null |
+ *   undefined} progressSteps
  * @returns {Array<{text: string, state: string, hint?: string}>}
  */
 function buildStepItems (progressSteps) {

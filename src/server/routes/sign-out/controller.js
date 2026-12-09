@@ -13,7 +13,8 @@ const signOutController = {
     resetSession(request)
 
     // Entra ID is the only sign-in mechanism, so sign-out always ends the Entra
-    // session too; falling back to '/' only if the end-session URL can't be built.
+    // session too; falling back to '/' only if the end-session URL can't be
+    // built.
     try {
       const oidcConfig = await getOidcConfig()
       const endSessionUrl = client.buildEndSessionUrl(oidcConfig, {

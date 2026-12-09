@@ -67,7 +67,8 @@ function environmentList (environments) {
  */
 function loadDeployment (request, teamId, environment) {
   return apiClient(request).get(
-    `${DEPLOYMENTS_API}/${encodeURIComponent(teamId)}/${encodeURIComponent(environment)}`
+    `${DEPLOYMENTS_API}/${encodeURIComponent(teamId)}/` +
+      `${encodeURIComponent(environment)}`
   )
 }
 

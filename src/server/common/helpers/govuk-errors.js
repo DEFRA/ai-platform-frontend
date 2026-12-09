@@ -1,5 +1,6 @@
 /**
- * Converts a Joi ValidationError into the GOV.UK error summary + per-field error shapes.
+ * Converts a Joi ValidationError into the GOV.UK error summary + per-field
+ * error shapes.
  */
 function buildErrorSummary (error) {
   return error.details.map((detail) => ({

@@ -6,7 +6,8 @@
  * @param {string} options.all - What the first item, with no value, says.
  * @param {Array<{value: string, text: string}>} options.choices
  * @param {string} options.selected - The value asked for, or ''.
- * @param {(value: string) => string} options.unknownText - What a value not on the list says.
+ * @param {(value: string) => string} options.unknownText - What a value not
+ *   on the list says.
  * @returns {Array<{value: string, text: string, selected: boolean}>}
  */
 function selectItems ({ all, choices, selected, unknownText }) {

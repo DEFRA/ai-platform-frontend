@@ -73,10 +73,15 @@ describe('environment-view', () => {
   })
 
   describe('formatWhen', () => {
-    test('says "Today at" a time for today and the date for another day', () => {
-      expect(formatWhen('2026-11-12T10:20:00.000Z', NOW)).toBe('Today at 10:20')
-      expect(formatWhen('2026-11-10T10:20:00.000Z', NOW)).toBe('10 November')
-    })
+    test(
+      'says "Today at" a time for today ' + 'and the date for another day',
+      () => {
+        expect(formatWhen('2026-11-12T10:20:00.000Z', NOW)).toBe(
+          'Today at 10:20'
+        )
+        expect(formatWhen('2026-11-10T10:20:00.000Z', NOW)).toBe('10 November')
+      }
+    )
 
     test('is empty when there is no time', () => {
       expect(formatWhen(null, NOW)).toBe('')
@@ -84,42 +89,46 @@ describe('environment-view', () => {
   })
 
   describe('buildStrip', () => {
-    test('has an item per slot, marks the current one and links only the available ones', () => {
-      expect(buildStrip('flood-risk-team', 'infradev')).toEqual([
-        {
-          code: 'infradev',
-          name: 'Infradev',
-          displayName: 'Development',
-          available: true,
-          current: true,
-          href: '/environments/flood-risk-team/infradev'
-        },
-        {
-          code: 'qa',
-          name: 'QA',
-          displayName: 'Test',
-          available: false,
-          current: false,
-          href: null
-        },
-        {
-          code: 'preprod',
-          name: 'PREPROD',
-          displayName: 'Pre-production',
-          available: false,
-          current: false,
-          href: null
-        },
-        {
-          code: 'prod',
-          name: 'PROD',
-          displayName: 'Production',
-          available: false,
-          current: false,
-          href: null
-        }
-      ])
-    })
+    test(
+      'has an item per slot, marks the current one and links only the ' +
+        'available ones',
+      () => {
+        expect(buildStrip('flood-risk-team', 'infradev')).toEqual([
+          {
+            code: 'infradev',
+            name: 'Infradev',
+            displayName: 'Development',
+            available: true,
+            current: true,
+            href: '/environments/flood-risk-team/infradev'
+          },
+          {
+            code: 'qa',
+            name: 'QA',
+            displayName: 'Test',
+            available: false,
+            current: false,
+            href: null
+          },
+          {
+            code: 'preprod',
+            name: 'PREPROD',
+            displayName: 'Pre-production',
+            available: false,
+            current: false,
+            href: null
+          },
+          {
+            code: 'prod',
+            name: 'PROD',
+            displayName: 'Production',
+            available: false,
+            current: false,
+            href: null
+          }
+        ])
+      }
+    )
 
     test('marks nothing current when no environment is chosen', () => {
       expect(buildStrip('flood-risk-team').some(({ current }) => current)).toBe(
@@ -139,90 +148,108 @@ describe('environment-view', () => {
       })
     }
 
-    test('shows an available environment with its models, applications, token limit and latest change', () => {
-      const [infradev] = cards([
-        summary({
-          latestOperation: operation({ createdAt: '2026-11-12T10:20:00.000Z' })
+    test(
+      'shows an available environment with its models, applications, ' +
+        'token limit and latest change',
+      () => {
+        const [infradev] = cards([
+          summary({
+            latestOperation: operation({
+              createdAt: '2026-11-12T10:20:00.000Z'
+            })
+          })
+        ])
+
+        expect(infradev).toMatchObject({
+          code: 'infradev',
+          name: 'Infradev',
+          displayName: 'Development',
+          available: true,
+          tag: { text: 'Available', tagClass: 'govuk-tag--green' },
+          href: '/environments/flood-risk-team/infradev',
+          linkText: 'View Infradev',
+          setUp: true
         })
-      ])
-
-      expect(infradev).toMatchObject({
-        code: 'infradev',
-        name: 'Infradev',
-        displayName: 'Development',
-        available: true,
-        tag: { text: 'Available', tagClass: 'govuk-tag--green' },
-        href: '/environments/flood-risk-team/infradev',
-        linkText: 'View Infradev',
-        setUp: true
-      })
-      expect(infradev.rows).toEqual([
-        { key: 'Models', value: '3' },
-        { key: 'Applications', value: '0 of 20' },
-        { key: 'Tokens a minute', value: '1,000' },
-        { key: 'Latest change', value: 'Deploy GPT-4o: Done, today at 10:20' }
-      ])
-    })
-
-    test('says there is no change yet and no limits when the team has none', () => {
-      const [infradev] = cards([
-        summary({ limits: null, latestOperation: null })
-      ])
-
-      expect(infradev.rows.slice(2)).toEqual([
-        { key: 'Tokens a minute', value: 'Not set up yet' },
-        { key: 'Latest change', value: 'None yet' }
-      ])
-    })
-
-    test('keeps a card for each slot, saying Not available yet, with no actions', () => {
-      const unavailable = cards([summary()]).slice(1)
-
-      expect(unavailable.map(({ code }) => code)).toEqual([
-        'qa',
-        'preprod',
-        'prod'
-      ])
-
-      for (const card of unavailable) {
-        expect(card).toMatchObject({
-          available: false,
-          tag: { text: 'Not available yet', tagClass: 'govuk-tag--grey' },
-          href: null,
-          setUpUrl: null
-        })
-        expect(card.message).toBe(
-          `You cannot use ${card.name} yet. It opens to teams here when it is ready.`
-        )
+        expect(infradev.rows).toEqual([
+          { key: 'Models', value: '3' },
+          { key: 'Applications', value: '0 of 20' },
+          { key: 'Tokens a minute', value: '1,000' },
+          { key: 'Latest change', value: 'Deploy GPT-4o: Done, today at 10:20' }
+        ])
       }
-    })
+    )
 
-    test('offers to set up an available environment the team has not set up, and to deploy in the first one', () => {
-      config.set('teamEnvironments', ['infradev', 'qa'])
+    test(
+      'says there is no change yet and ' + 'no limits when the team has none',
+      () => {
+        const [infradev] = cards([
+          summary({ limits: null, latestOperation: null })
+        ])
 
-      const [infradev, qa] = cards([
-        summary({
-          setUp: false,
-          limits: null,
-          models: { count: 0, items: [] }
-        }),
-        summary({
-          environment: 'qa',
-          setUp: false,
-          limits: null,
-          models: { count: 0, items: [] }
-        })
-      ])
+        expect(infradev.rows.slice(2)).toEqual([
+          { key: 'Tokens a minute', value: 'Not set up yet' },
+          { key: 'Latest change', value: 'None yet' }
+        ])
+      }
+    )
 
-      expect(infradev.setUp).toBe(false)
-      expect(infradev.setUpUrl).toBeNull()
-      expect(infradev.notSetUp).toBe(
-        'Not set up yet. Deploy a model to set up Infradev.'
-      )
-      expect(qa.setUpUrl).toBe('/environments/flood-risk-team/qa/set-up')
-      expect(qa.notSetUp).toBe('Not set up yet.')
-      expect(qa.setUpText).toBe('Set up QA')
-    })
+    test(
+      'keeps a card for each slot, saying Not available yet, with no ' +
+        'actions',
+      () => {
+        const unavailable = cards([summary()]).slice(1)
+
+        expect(unavailable.map(({ code }) => code)).toEqual([
+          'qa',
+          'preprod',
+          'prod'
+        ])
+
+        for (const card of unavailable) {
+          expect(card).toMatchObject({
+            available: false,
+            tag: { text: 'Not available yet', tagClass: 'govuk-tag--grey' },
+            href: null,
+            setUpUrl: null
+          })
+          expect(card.message).toBe(
+            `You cannot use ${card.name} yet. It opens to teams here ` +
+              'when it is ready.'
+          )
+        }
+      }
+    )
+
+    test(
+      'offers to set up an available environment the team has not set ' +
+        'up, and to deploy in the first one',
+      () => {
+        config.set('teamEnvironments', ['infradev', 'qa'])
+
+        const [infradev, qa] = cards([
+          summary({
+            setUp: false,
+            limits: null,
+            models: { count: 0, items: [] }
+          }),
+          summary({
+            environment: 'qa',
+            setUp: false,
+            limits: null,
+            models: { count: 0, items: [] }
+          })
+        ])
+
+        expect(infradev.setUp).toBe(false)
+        expect(infradev.setUpUrl).toBeNull()
+        expect(infradev.notSetUp).toBe(
+          'Not set up yet. Deploy a model to set up Infradev.'
+        )
+        expect(qa.setUpUrl).toBe('/environments/flood-risk-team/qa/set-up')
+        expect(qa.notSetUp).toBe('Not set up yet.')
+        expect(qa.setUpText).toBe('Set up QA')
+      }
+    )
 
     test('shows a paused environment as paused', () => {
       const [infradev] = cards([summary({ paused: true })])
@@ -236,12 +263,16 @@ describe('environment-view', () => {
       )
     })
 
-    test('says it could not read an available environment the backend sent nothing for', () => {
-      const [infradev] = cards([])
+    test(
+      'says it could not read an available environment the backend ' +
+        'sent nothing for',
+      () => {
+        const [infradev] = cards([])
 
-      expect(infradev.rows).toBeNull()
-      expect(infradev.unreadable).toBe(true)
-    })
+        expect(infradev.rows).toBeNull()
+        expect(infradev.unreadable).toBe(true)
+      }
+    )
   })
 
   describe('buildEnvironmentPage', () => {
@@ -270,49 +301,59 @@ describe('environment-view', () => {
       })
     }
 
-    test('names the environment and the team, with the strip and the deploy action', () => {
-      const view = page()
+    test(
+      'names the environment and the team, with the strip and the ' +
+        'deploy action',
+      () => {
+        const view = page()
 
-      expect(view.heading).toBe('Infradev')
-      expect(view.caption).toBe('Flood Risk Team')
-      expect(view.displayName).toBe('Development')
-      expect(view.deployUrl).toBe(
-        '/connect/team/start?teamId=flood-risk-team&environment=infradev'
-      )
-      expect(view.strip.find(({ current }) => current).code).toBe('infradev')
-    })
-
-    test('lists each model with its state, and lets only an admin remove a ready one', () => {
-      const detail = {
-        ...summary(),
-        models: [
-          deployment(),
-          deployment({
-            _id: 'deployment-2',
-            modelSlug: 'gpt-4-1-mini',
-            status: 'deploying'
-          })
-        ],
-        limitBounds: null,
-        pendingLimits: null
+        expect(view.heading).toBe('Infradev')
+        expect(view.caption).toBe('Flood Risk Team')
+        expect(view.displayName).toBe('Development')
+        expect(view.deployUrl).toBe(
+          '/connect/team/start?teamId=flood-risk-team&environment=infradev'
+        )
+        expect(view.strip.find(({ current }) => current).code).toBe('infradev')
       }
-      const admin = page({ detail }).models
-      const member = page({ detail, isAdmin: false }).models
+    )
 
-      expect(admin.map(({ name, statusText }) => [name, statusText])).toEqual([
-        ['GPT-4o', 'Ready to use'],
-        ['GPT-4.1 mini', 'Setting up']
-      ])
-      expect(admin[0].removeUrl).toBe(
-        '/teams/flood-risk-team/models/deployment-1/remove'
-      )
-      expect(admin[1].removeUrl).toBeNull()
-      expect(admin[1].detail).toEqual({
-        text: 'See progress',
-        href: '/connect/team/request/flood-risk-team/deployment-2'
-      })
-      expect(member.every(({ removeUrl }) => removeUrl === null)).toBe(true)
-    })
+    test(
+      'lists each model with its state, and lets only an admin remove ' +
+        'a ready one',
+      () => {
+        const detail = {
+          ...summary(),
+          models: [
+            deployment(),
+            deployment({
+              _id: 'deployment-2',
+              modelSlug: 'gpt-4-1-mini',
+              status: 'deploying'
+            })
+          ],
+          limitBounds: null,
+          pendingLimits: null
+        }
+        const admin = page({ detail }).models
+        const member = page({ detail, isAdmin: false }).models
+
+        expect(admin.map(({ name, statusText }) => [name, statusText])).toEqual(
+          [
+            ['GPT-4o', 'Ready to use'],
+            ['GPT-4.1 mini', 'Setting up']
+          ]
+        )
+        expect(admin[0].removeUrl).toBe(
+          '/teams/flood-risk-team/models/deployment-1/remove'
+        )
+        expect(admin[1].removeUrl).toBeNull()
+        expect(admin[1].detail).toEqual({
+          text: 'See progress',
+          href: '/connect/team/request/flood-risk-team/deployment-2'
+        })
+        expect(member.every(({ removeUrl }) => removeUrl === null)).toBe(true)
+      }
+    )
 
     test('shows the limits, and offers Change to an admin only', () => {
       expect(page().limits).toEqual({
@@ -340,79 +381,94 @@ describe('environment-view', () => {
       )
     })
 
-    test('has no limits to show or change when the environment is not set up', () => {
-      const view = page({
-        detail: {
-          ...summary({ setUp: false, limits: null }),
-          models: [],
-          limitBounds: null,
-          pendingLimits: null
-        }
-      })
-
-      expect(view.setUp).toBe(false)
-      expect(view.limits).toBeNull()
-    })
-
-    test('is in progress while a change is open or a model is still changing', () => {
-      expect(page().inProgress).toBe(false)
-      expect(
-        page({
-          operations: { open: [operation({ open: true })], recent: [] }
-        }).inProgress
-      ).toBe(true)
-      expect(
-        page({
+    test(
+      'has no limits to show or change when the environment is not set ' + 'up',
+      () => {
+        const view = page({
           detail: {
-            ...summary(),
-            models: [deployment({ status: 'deploying' })],
+            ...summary({ setUp: false, limits: null }),
+            models: [],
             limitBounds: null,
             pendingLimits: null
           }
-        }).inProgress
-      ).toBe(true)
-    })
-
-    test('lists the changes in progress and the recent changes of this environment', () => {
-      const view = page({
-        operations: {
-          open: [operation({ id: 'op-2', open: true })],
-          recent: [operation()]
-        }
-      })
-
-      expect(view.changes.map(({ id }) => id)).toEqual(['op-2'])
-      expect(view.recent).toEqual([
-        expect.objectContaining({
-          when: 'Today at 10:20',
-          change: 'Deploy GPT-4o',
-          environmentName: 'Infradev',
-          result: { text: 'Done', tagClass: 'govuk-tag--green' }
         })
-      ])
-    })
 
-    test('builds the client secrets section from the environment read, and has no single secret row', () => {
-      const view = page({
-        detail: {
-          ...summary(),
-          clientSecrets: clientSecretsOf([clientSecretItem()]),
-          models: [deployment()],
-          limitBounds: null,
-          pendingLimits: null
-        }
-      })
+        expect(view.setUp).toBe(false)
+        expect(view.limits).toBeNull()
+      }
+    )
 
-      expect(view.clientSecrets).toMatchObject({
-        state: 'allowed',
-        countText: '1 of 3 client secrets in use'
-      })
-      expect(view).not.toHaveProperty('secret')
-      expect(
-        page({ detail: { ...summary(), clientSecrets: undefined, models: [] } })
-          .clientSecrets
-      ).toBeNull()
-    })
+    test(
+      'is in progress while a change is open or a model is still ' + 'changing',
+      () => {
+        expect(page().inProgress).toBe(false)
+        expect(
+          page({
+            operations: { open: [operation({ open: true })], recent: [] }
+          }).inProgress
+        ).toBe(true)
+        expect(
+          page({
+            detail: {
+              ...summary(),
+              models: [deployment({ status: 'deploying' })],
+              limitBounds: null,
+              pendingLimits: null
+            }
+          }).inProgress
+        ).toBe(true)
+      }
+    )
+
+    test(
+      'lists the changes in progress and the recent changes of this ' +
+        'environment',
+      () => {
+        const view = page({
+          operations: {
+            open: [operation({ id: 'op-2', open: true })],
+            recent: [operation()]
+          }
+        })
+
+        expect(view.changes.map(({ id }) => id)).toEqual(['op-2'])
+        expect(view.recent).toEqual([
+          expect.objectContaining({
+            when: 'Today at 10:20',
+            change: 'Deploy GPT-4o',
+            environmentName: 'Infradev',
+            result: { text: 'Done', tagClass: 'govuk-tag--green' }
+          })
+        ])
+      }
+    )
+
+    test(
+      'builds the client secrets section from the environment read, ' +
+        'and has no single secret row',
+      () => {
+        const view = page({
+          detail: {
+            ...summary(),
+            clientSecrets: clientSecretsOf([clientSecretItem()]),
+            models: [deployment()],
+            limitBounds: null,
+            pendingLimits: null
+          }
+        })
+
+        expect(view.clientSecrets).toMatchObject({
+          state: 'allowed',
+          countText: '1 of 3 client secrets in use'
+        })
+        expect(view).not.toHaveProperty('secret')
+        expect(
+          page({
+            detail: { ...summary(), clientSecrets: undefined, models: [] }
+          }).clientSecrets
+        ).toBeNull()
+      }
+    )
   })
 
   describe('with credentials disabled', () => {
@@ -459,58 +515,72 @@ describe('environment-view', () => {
       })
     }
 
-    test('says credentials are disabled, leaves the environment Available and never says why', () => {
-      const view = page()
+    test(
+      'says credentials are disabled, leaves the environment Available ' +
+        'and never says why',
+      () => {
+        const view = page()
 
-      expect(view.credentialsBanner).toEqual({
-        heading: 'Credentials are disabled',
-        message: expect.stringContaining('remove an application')
-      })
-      expect(view.tag.text).toBe('Available')
-      expect(view.lockBanner).toBeNull()
-      expect(JSON.stringify(view.credentialsBanner)).not.toMatch(
-        /reason|because/i
-      )
-    })
+        expect(view.credentialsBanner).toEqual({
+          heading: 'Credentials are disabled',
+          message: expect.stringContaining('remove an application')
+        })
+        expect(view.tag.text).toBe('Available')
+        expect(view.lockBanner).toBeNull()
+        expect(JSON.stringify(view.credentialsBanner)).not.toMatch(
+          /reason|because/i
+        )
+      }
+    )
 
-    test('does not offer removing an application when the environment is disabled too', () => {
-      const view = page(
-        {},
-        { teamDisabled: true, disabledEnvironments: ['infradev'] }
-      )
+    test(
+      'does not offer removing an application when the environment is ' +
+        'disabled too',
+      () => {
+        const view = page(
+          {},
+          { teamDisabled: true, disabledEnvironments: ['infradev'] }
+        )
 
-      expect(view.credentialsBanner.message).toContain('revoke a client secret')
-      expect(view.credentialsBanner.message).not.toContain(
-        'remove an application'
-      )
-      expect(view.applications.items[0].removeUrl).toBeNull()
-    })
+        expect(view.credentialsBanner.message).toContain(
+          'revoke a client secret'
+        )
+        expect(view.credentialsBanner.message).not.toContain(
+          'remove an application'
+        )
+        expect(view.applications.items[0].removeUrl).toBeNull()
+      }
+    )
 
-    test('greys add, view, rotate, Federate and Change, and keeps Revoke and Remove', () => {
-      const view = page()
+    test(
+      'greys add, view, rotate, Federate and Change, and keeps Revoke ' +
+        'and Remove',
+      () => {
+        const view = page()
 
-      expect(view.clientSecrets).toMatchObject({
-        addUrl: null,
-        addLocked: true
-      })
-      expect(view.clientSecrets.items[0].actions).toEqual([
-        { text: 'View', href: null },
-        { text: 'Rotate', href: null },
-        {
-          text: 'Revoke',
-          href: '/teams/flood-risk-team/client-secrets/cred-1/revoke'
-        }
-      ])
-      expect(view.applications).toMatchObject({
-        federateUrl: null,
-        federateLocked: true
-      })
-      expect(view.applications.items[0]).toMatchObject({
-        changeUrl: null,
-        removeUrl: expect.stringContaining('/applications/app-1/remove'),
-        lockedActions: ['Change']
-      })
-    })
+        expect(view.clientSecrets).toMatchObject({
+          addUrl: null,
+          addLocked: true
+        })
+        expect(view.clientSecrets.items[0].actions).toEqual([
+          { text: 'View', href: null },
+          { text: 'Rotate', href: null },
+          {
+            text: 'Revoke',
+            href: '/teams/flood-risk-team/client-secrets/cred-1/revoke'
+          }
+        ])
+        expect(view.applications).toMatchObject({
+          federateUrl: null,
+          federateLocked: true
+        })
+        expect(view.applications.items[0]).toMatchObject({
+          changeUrl: null,
+          removeUrl: expect.stringContaining('/applications/app-1/remove'),
+          lockedActions: ['Change']
+        })
+      }
+    )
 
     test('leaves models, limits and Deploy a model open', () => {
       const view = page()
@@ -590,108 +660,131 @@ describe('environment-view', () => {
       })
     }
 
-    test('tags a disabled environment Disabled where it said Available, and ahead of Paused', () => {
-      expect(page(infradevLocked).tag).toEqual({
-        text: 'Disabled',
-        tagClass: 'govuk-tag--grey'
-      })
-      expect(
-        page(infradevLocked, {
-          detail: {
-            ...summary({ paused: true }),
-            models: [],
-            limitBounds: null
+    test(
+      'tags a disabled environment Disabled where it said Available, ' +
+        'and ahead of Paused',
+      () => {
+        expect(page(infradevLocked).tag).toEqual({
+          text: 'Disabled',
+          tagClass: 'govuk-tag--grey'
+        })
+        expect(
+          page(infradevLocked, {
+            detail: {
+              ...summary({ paused: true }),
+              models: [],
+              limitBounds: null
+            }
+          }).tag.text
+        ).toBe('Disabled')
+      }
+    )
+
+    test(
+      'believes the environment read when it says the environment is ' +
+        'disabled, though the team lists none',
+      () => {
+        const view = page(disabledTeam, {
+          detail: { ...summary({ disabled: true }), models: [deployment()] }
+        })
+
+        expect(view.tag.text).toBe('Disabled')
+        expect(view.models[0].removeLocked).toBe(true)
+        expect(view.lockBanner).toEqual({
+          heading: 'This environment is disabled',
+          message: 'You can view it but you cannot change it.'
+        })
+      }
+    )
+
+    test(
+      'greys every environment action of a disabled environment, and ' +
+        'keeps Revoke',
+      () => {
+        const view = page(infradevLocked)
+
+        expect(view.models[0]).toMatchObject({
+          removeUrl: null,
+          removeLocked: true
+        })
+        expect(view.clientSecrets).toMatchObject({
+          addUrl: null,
+          addLocked: true
+        })
+        expect(view.clientSecrets.items[0].actions).toEqual([
+          { text: 'View', href: null },
+          { text: 'Rotate', href: null },
+          {
+            text: 'Revoke',
+            href: '/teams/flood-risk-team/client-secrets/cred-1/revoke'
           }
-        }).tag.text
-      ).toBe('Disabled')
-    })
+        ])
+        expect(view.limits).toMatchObject({
+          changeUrl: null,
+          changeLocked: true
+        })
+        expect(view.applications).toMatchObject({
+          federateUrl: null,
+          federateLocked: true
+        })
+        expect(view.applications.items[0]).toMatchObject({
+          changeUrl: null,
+          removeUrl: null,
+          lockedActions: ['Change', 'Remove']
+        })
+        expect(view.deployLocked).toBe(true)
+      }
+    )
 
-    test('believes the environment read when it says the environment is disabled, though the team lists none', () => {
-      const view = page(disabledTeam, {
-        detail: { ...summary({ disabled: true }), models: [deployment()] }
-      })
+    test(
+      'leaves an environment that is not disabled fully usable for a ' +
+        'disabled team, with no banner of the team on its page',
+      () => {
+        const view = page(disabledTeam)
 
-      expect(view.tag.text).toBe('Disabled')
-      expect(view.models[0].removeLocked).toBe(true)
-      expect(view.lockBanner).toEqual({
-        heading: 'This environment is disabled',
-        message: 'You can view it but you cannot change it.'
-      })
-    })
+        expect(view.tag.text).toBe('Available')
+        expect(view.models[0].removeUrl).toBe(
+          '/teams/flood-risk-team/models/deployment-1/remove'
+        )
+        expect(view.models[0].removeLocked).toBe(false)
+        expect(view.clientSecrets.addLocked).toBe(false)
+        expect(
+          view.clientSecrets.items[0].actions.every(({ href }) => href)
+        ).toBe(true)
+        expect(view.limits.changeUrl).toBe(
+          '/environments/flood-risk-team/infradev/limits'
+        )
+        expect(view.applications.items[0].changeUrl).toContain('/change')
+        expect(view.deployLocked).toBe(false)
+        expect(view.teamLocked).toBe(true)
+        expect(view.lockBanner).toBeNull()
+      }
+    )
 
-    test('greys every environment action of a disabled environment, and keeps Revoke', () => {
-      const view = page(infradevLocked)
+    test(
+      'says on the page of a disabled environment of an active team ' +
+        'that the environment is disabled',
+      () => {
+        const view = page({
+          teamDisabled: false,
+          disabledEnvironments: ['infradev']
+        })
 
-      expect(view.models[0]).toMatchObject({
-        removeUrl: null,
-        removeLocked: true
-      })
-      expect(view.clientSecrets).toMatchObject({
-        addUrl: null,
-        addLocked: true
-      })
-      expect(view.clientSecrets.items[0].actions).toEqual([
-        { text: 'View', href: null },
-        { text: 'Rotate', href: null },
-        {
-          text: 'Revoke',
-          href: '/teams/flood-risk-team/client-secrets/cred-1/revoke'
-        }
-      ])
-      expect(view.limits).toMatchObject({
-        changeUrl: null,
-        changeLocked: true
-      })
-      expect(view.applications).toMatchObject({
-        federateUrl: null,
-        federateLocked: true
-      })
-      expect(view.applications.items[0]).toMatchObject({
-        changeUrl: null,
-        removeUrl: null,
-        lockedActions: ['Change', 'Remove']
-      })
-      expect(view.deployLocked).toBe(true)
-    })
+        expect(view.lockBanner.heading).toBe('This environment is disabled')
+        expect(view.teamLocked).toBe(false)
+      }
+    )
 
-    test('leaves an environment that is not disabled fully usable for a disabled team, with no banner of the team on its page', () => {
-      const view = page(disabledTeam)
+    test(
+      'has no banner and nothing greyed ' + 'for a team that is not disabled',
+      () => {
+        const view = page({ teamDisabled: false, disabledEnvironments: [] })
 
-      expect(view.tag.text).toBe('Available')
-      expect(view.models[0].removeUrl).toBe(
-        '/teams/flood-risk-team/models/deployment-1/remove'
-      )
-      expect(view.models[0].removeLocked).toBe(false)
-      expect(view.clientSecrets.addLocked).toBe(false)
-      expect(
-        view.clientSecrets.items[0].actions.every(({ href }) => href)
-      ).toBe(true)
-      expect(view.limits.changeUrl).toBe(
-        '/environments/flood-risk-team/infradev/limits'
-      )
-      expect(view.applications.items[0].changeUrl).toContain('/change')
-      expect(view.deployLocked).toBe(false)
-      expect(view.teamLocked).toBe(true)
-      expect(view.lockBanner).toBeNull()
-    })
-
-    test('says on the page of a disabled environment of an active team that the environment is disabled', () => {
-      const view = page({
-        teamDisabled: false,
-        disabledEnvironments: ['infradev']
-      })
-
-      expect(view.lockBanner.heading).toBe('This environment is disabled')
-      expect(view.teamLocked).toBe(false)
-    })
-
-    test('has no banner and nothing greyed for a team that is not disabled', () => {
-      const view = page({ teamDisabled: false, disabledEnvironments: [] })
-
-      expect(view.lockBanner).toBeNull()
-      expect(view.deployLocked).toBe(false)
-      expect(view.models[0].removeLocked).toBe(false)
-    })
+        expect(view.lockBanner).toBeNull()
+        expect(view.deployLocked).toBe(false)
+        expect(view.models[0].removeLocked).toBe(false)
+      }
+    )
 
     test('shows no greyed action to a member, who has none', () => {
       const view = page(infradevLocked, { isAdmin: false })
@@ -701,71 +794,87 @@ describe('environment-view', () => {
       expect(view.applications.items[0].lockedActions).toEqual([])
     })
 
-    test('lets a disabled team set up an environment and deploy in it, because a disabled team still deploys', () => {
-      config.set('teamEnvironments', ['infradev', 'qa'])
+    test(
+      'lets a disabled team set up an environment and deploy in it, ' +
+        'because a disabled team still deploys',
+      () => {
+        config.set('teamEnvironments', ['infradev', 'qa'])
 
-      const view = buildEnvironmentPage({
-        team,
-        isAdmin: true,
-        environment: { environment: 'qa', registryName: 'QA', name: 'Test' },
-        detail: { ...summary({ environment: 'qa', setUp: false }), models: [] },
-        operations: { open: [], recent: [] },
-        modelNames,
-        lock: disabledTeam,
-        now: NOW
-      })
+        const view = buildEnvironmentPage({
+          team,
+          isAdmin: true,
+          environment: { environment: 'qa', registryName: 'QA', name: 'Test' },
+          detail: {
+            ...summary({ environment: 'qa', setUp: false }),
+            models: []
+          },
+          operations: { open: [], recent: [] },
+          modelNames,
+          lock: disabledTeam,
+          now: NOW
+        })
 
-      expect(view.deployLocked).toBe(false)
-      expect(view.setUpUrl).toBe('/environments/flood-risk-team/qa/set-up')
-      expect(view).not.toHaveProperty('setUpLocked')
-    })
-
-    test('has the overview card of a disabled environment tagged Disabled, and of one the team lists, whatever the environment read says', () => {
-      const [fromRead] = buildCards({
-        team,
-        summaries: [summary({ disabled: true })],
-        modelNames,
-        now: NOW
-      })
-      const [fromTeam] = buildCards({
-        team,
-        summaries: [summary()],
-        modelNames,
-        lock: infradevLocked,
-        now: NOW
-      })
-
-      expect(fromRead.tag.text).toBe('Disabled')
-      expect(fromTeam.tag.text).toBe('Disabled')
-    })
-
-    test('lets a disabled team set up another environment from the cards, as for the first', () => {
-      config.set('teamEnvironments', ['infradev', 'qa'])
-
-      const notSetUp = {
-        setUp: false,
-        limits: null,
-        models: { count: 0, items: [] }
+        expect(view.deployLocked).toBe(false)
+        expect(view.setUpUrl).toBe('/environments/flood-risk-team/qa/set-up')
+        expect(view).not.toHaveProperty('setUpLocked')
       }
-      const [infradev, qa] = buildCards({
-        team,
-        summaries: [
-          summary(notSetUp),
-          summary({ environment: 'qa', ...notSetUp })
-        ],
-        modelNames,
-        lock: disabledTeam,
-        now: NOW
-      })
+    )
 
-      expect(infradev).not.toHaveProperty('setUpLocked')
-      expect(qa).toMatchObject({
-        setUpUrl: '/environments/flood-risk-team/qa/set-up',
-        setUpText: 'Set up QA'
-      })
-      expect(qa).not.toHaveProperty('setUpLocked')
-      expect(qa.tag.text).toBe('Available')
-    })
+    test(
+      'has the overview card of a disabled environment tagged ' +
+        'Disabled, and of one the team lists, whatever the environment ' +
+        'read says',
+      () => {
+        const [fromRead] = buildCards({
+          team,
+          summaries: [summary({ disabled: true })],
+          modelNames,
+          now: NOW
+        })
+        const [fromTeam] = buildCards({
+          team,
+          summaries: [summary()],
+          modelNames,
+          lock: infradevLocked,
+          now: NOW
+        })
+
+        expect(fromRead.tag.text).toBe('Disabled')
+        expect(fromTeam.tag.text).toBe('Disabled')
+      }
+    )
+
+    test(
+      'lets a disabled team set up another environment from the cards, ' +
+        'as for the first',
+      () => {
+        config.set('teamEnvironments', ['infradev', 'qa'])
+
+        const notSetUp = {
+          setUp: false,
+          limits: null,
+          models: { count: 0, items: [] }
+        }
+        const [infradev, qa] = buildCards({
+          team,
+          summaries: [
+            summary(notSetUp),
+            summary({ environment: 'qa', ...notSetUp })
+          ],
+          modelNames,
+          lock: disabledTeam,
+          now: NOW
+        })
+
+        expect(infradev).not.toHaveProperty('setUpLocked')
+        expect(qa).toMatchObject({
+          setUpUrl: '/environments/flood-risk-team/qa/set-up',
+          setUpText: 'Set up QA'
+        })
+        expect(qa).not.toHaveProperty('setUpLocked')
+        expect(qa.tag.text).toBe('Available')
+      }
+    )
   })
 
   describe('what the cards and the page leave unsaid', () => {
@@ -782,20 +891,54 @@ describe('environment-view', () => {
       expect(infradev.rows.at(-1).value).toBe('Deploy GPT-4o: Done')
     })
 
-    test('offers to set up an environment that is not set up, unless it is the first, where a deploy is the way', () => {
-      config.set('teamEnvironments', ['infradev', 'qa'])
+    test(
+      'offers to set up an environment that is not set up, unless it ' +
+        'is the first, where a deploy is the way',
+      () => {
+        config.set('teamEnvironments', ['infradev', 'qa'])
 
-      const notSetUp = (environment) =>
-        buildEnvironmentPage({
+        const notSetUp = (environment) =>
+          buildEnvironmentPage({
+            team,
+            isAdmin: true,
+            environment: {
+              environment,
+              registryName: environment.toUpperCase(),
+              name: environment
+            },
+            detail: {
+              ...summary({ environment, setUp: false, limits: null }),
+              models: [],
+              limitBounds: null,
+              pendingLimits: null
+            },
+            operations: { open: [], recent: [] },
+            modelNames,
+            now: NOW
+          })
+
+        expect(notSetUp('qa').setUpUrl).toBe(
+          '/environments/flood-risk-team/qa/set-up'
+        )
+        expect(notSetUp('infradev').setUpUrl).toBeNull()
+      }
+    )
+
+    test(
+      'says a limit the team file does not hold is not set, rather ' + 'than 0',
+      () => {
+        const view = buildEnvironmentPage({
           team,
           isAdmin: true,
           environment: {
-            environment,
-            registryName: environment.toUpperCase(),
-            name: environment
+            environment: 'infradev',
+            registryName: 'Infradev',
+            name: 'Development'
           },
           detail: {
-            ...summary({ environment, setUp: false, limits: null }),
+            ...summary({
+              limits: { tokensPerMinute: null, requestsPerMinute: null }
+            }),
             models: [],
             limitBounds: null,
             pendingLimits: null
@@ -805,38 +948,11 @@ describe('environment-view', () => {
           now: NOW
         })
 
-      expect(notSetUp('qa').setUpUrl).toBe(
-        '/environments/flood-risk-team/qa/set-up'
-      )
-      expect(notSetUp('infradev').setUpUrl).toBeNull()
-    })
-
-    test('says a limit the team file does not hold is not set, rather than 0', () => {
-      const view = buildEnvironmentPage({
-        team,
-        isAdmin: true,
-        environment: {
-          environment: 'infradev',
-          registryName: 'Infradev',
-          name: 'Development'
-        },
-        detail: {
-          ...summary({
-            limits: { tokensPerMinute: null, requestsPerMinute: null }
-          }),
-          models: [],
-          limitBounds: null,
-          pendingLimits: null
-        },
-        operations: { open: [], recent: [] },
-        modelNames,
-        now: NOW
-      })
-
-      expect(view.limits).toMatchObject({
-        tokensPerMinute: 'Not set',
-        requestsPerMinute: 'Not set'
-      })
-    })
+        expect(view.limits).toMatchObject({
+          tokensPerMinute: 'Not set',
+          requestsPerMinute: 'Not set'
+        })
+      }
+    )
   })
 })

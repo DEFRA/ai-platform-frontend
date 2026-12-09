@@ -16,17 +16,21 @@ describe('the platform settings wording', () => {
     expect(settingsName(TAG)).toBe('v0.2.0')
   })
 
-  test('names a tag in full, however long: the old short ID cut a name to seven characters', () => {
-    expect(settingsName('v0.12.10')).toBe('v0.12.10')
-    expect(
-      whatChanged({
-        release: 'v0.16.1',
-        previousRelease: 'v0.16.1',
-        settings: 'v10.12.100',
-        previousSettings: 'v10.12.99'
-      })
-    ).toBe('settings v10.12.100')
-  })
+  test(
+    'names a tag in full, however long: the old short ID cut a name to ' +
+      'seven characters',
+    () => {
+      expect(settingsName('v0.12.10')).toBe('v0.12.10')
+      expect(
+        whatChanged({
+          release: 'v0.16.1',
+          previousRelease: 'v0.16.1',
+          settings: 'v10.12.100',
+          previousSettings: 'v10.12.99'
+        })
+      ).toBe('settings v10.12.100')
+    }
+  )
 
   test.each([
     ['nothing', undefined],
@@ -37,16 +41,20 @@ describe('the platform settings wording', () => {
     expect(settingsName(value)).toBeNull()
   })
 
-  test('accepts only a vX.Y.Z tag as settings the backend can list or compare', () => {
-    expect(TAG_PATTERN.test('v0.1.0')).toBe(true)
-    expect(TAG_PATTERN.test('v10.20.30')).toBe(true)
-    expect(TAG_PATTERN.test('0.1.0')).toBe(false)
-    expect(TAG_PATTERN.test('v01.1.0')).toBe(false)
-    expect(TAG_PATTERN.test('v0.1')).toBe(false)
-    expect(TAG_PATTERN.test('v0.1.0-rc1')).toBe(false)
-    expect(TAG_PATTERN.test('v0.1.0\n')).toBe(false)
-    expect(TAG_PATTERN.test('../etc')).toBe(false)
-  })
+  test(
+    'accepts only a vX.Y.Z tag as settings the backend can list or ' +
+      'compare',
+    () => {
+      expect(TAG_PATTERN.test('v0.1.0')).toBe(true)
+      expect(TAG_PATTERN.test('v10.20.30')).toBe(true)
+      expect(TAG_PATTERN.test('0.1.0')).toBe(false)
+      expect(TAG_PATTERN.test('v01.1.0')).toBe(false)
+      expect(TAG_PATTERN.test('v0.1')).toBe(false)
+      expect(TAG_PATTERN.test('v0.1.0-rc1')).toBe(false)
+      expect(TAG_PATTERN.test('v0.1.0\n')).toBe(false)
+      expect(TAG_PATTERN.test('../etc')).toBe(false)
+    }
+  )
 
   describe('compareReleaseTags', () => {
     test.each([
@@ -85,16 +93,19 @@ describe('the platform settings wording', () => {
   })
 
   describe('onlySettingsChanged', () => {
-    test('is true for a pin that changed the settings and kept the release', () => {
-      expect(
-        onlySettingsChanged({
-          release: 'v0.16.1',
-          previousRelease: 'v0.16.1',
-          settings: TAG,
-          previousSettings: OTHER
-        })
-      ).toBe(true)
-    })
+    test(
+      'is true for a pin that changed ' + 'the settings and kept the release',
+      () => {
+        expect(
+          onlySettingsChanged({
+            release: 'v0.16.1',
+            previousRelease: 'v0.16.1',
+            settings: TAG,
+            previousSettings: OTHER
+          })
+        ).toBe(true)
+      }
+    )
 
     test.each([
       [
@@ -128,17 +139,21 @@ describe('the platform settings wording', () => {
   })
 
   describe('whatChanged', () => {
-    test('is the release when the settings did not change, or are not recorded', () => {
-      expect(
-        whatChanged({
-          release: 'v0.16.1',
-          previousRelease: 'v0.16.0',
-          settings: TAG,
-          previousSettings: TAG
-        })
-      ).toBe('v0.16.1')
-      expect(whatChanged({ release: 'v0.16.1' })).toBe('v0.16.1')
-    })
+    test(
+      'is the release when the settings did not change, or are not ' +
+        'recorded',
+      () => {
+        expect(
+          whatChanged({
+            release: 'v0.16.1',
+            previousRelease: 'v0.16.0',
+            settings: TAG,
+            previousSettings: TAG
+          })
+        ).toBe('v0.16.1')
+        expect(whatChanged({ release: 'v0.16.1' })).toBe('v0.16.1')
+      }
+    )
 
     test('is the settings when only they changed', () => {
       expect(
@@ -151,23 +166,26 @@ describe('the platform settings wording', () => {
       ).toBe('settings v0.2.0')
     })
 
-    test('is both when both changed, and when there was no release before', () => {
-      expect(
-        whatChanged({
-          release: 'v0.16.1',
-          previousRelease: 'v0.16.0',
-          settings: TAG,
-          previousSettings: OTHER
-        })
-      ).toBe('v0.16.1 and settings v0.2.0')
-      expect(
-        whatChanged({
-          release: 'v0.16.1',
-          settings: TAG,
-          previousSettings: null
-        })
-      ).toBe('v0.16.1 and settings v0.2.0')
-    })
+    test(
+      'is both when both changed, and ' + 'when there was no release before',
+      () => {
+        expect(
+          whatChanged({
+            release: 'v0.16.1',
+            previousRelease: 'v0.16.0',
+            settings: TAG,
+            previousSettings: OTHER
+          })
+        ).toBe('v0.16.1 and settings v0.2.0')
+        expect(
+          whatChanged({
+            release: 'v0.16.1',
+            settings: TAG,
+            previousSettings: null
+          })
+        ).toBe('v0.16.1 and settings v0.2.0')
+      }
+    )
   })
 
   test('starts a sentence with a capital only for "settings"', () => {

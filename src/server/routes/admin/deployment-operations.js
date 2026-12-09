@@ -54,7 +54,10 @@ function refusalText (action, target, error) {
       ? ': its change is no longer there'
       : ' in its current state'
 
-  return `${ACTION_NAMES[action]} could not be done for ${target.name}${reason}. Check the table and try again`
+  return (
+    `${ACTION_NAMES[action]} could not be done for ` +
+    `${target.name}${reason}. Check the table and try again`
+  )
 }
 
 function refusedView (h, { deployment, action, target, error }) {
@@ -117,7 +120,9 @@ async function runAction (request, h, action) {
 
   setAccountNotification(request, {
     type: 'success',
-    message: `${ACTION_NAMES[action]} requested for ${target.name}. The table shows where it is.`
+    message:
+      `${ACTION_NAMES[action]} requested for ${target.name}. The table ` +
+      'shows where it is.'
   })
 
   return h

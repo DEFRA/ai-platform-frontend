@@ -73,7 +73,8 @@ function buildPagination (result, filters) {
 
 /**
  * One row of the list.
- * @param {{id: string, name: string, status?: string, environments: string[], memberCount: number}} team
+ * @param {{id: string, name: string, status?: string, environments: string[],
+ *   memberCount: number}} team
  * @returns {object}
  */
 function buildTeamRow (team) {
@@ -93,7 +94,8 @@ function buildTeamRow (team) {
  * Reads a page of the teams for a Platform Admin.
  * @param {import('@hapi/hapi').Request} request
  * @param {{search?: string, status?: string, page?: string}} query
- * @returns {Promise<{rows: object[], page: number, pageSize: number, total: number}>}
+ * @returns {Promise<{rows: object[], page: number, pageSize: number, total:
+ *   number}>}
  */
 async function loadAdminTeamList (request, query) {
   const params = new URLSearchParams(query).toString()
@@ -144,7 +146,8 @@ function queryErrors ({ search, status, page }, limits) {
 }
 
 const BAD_PAGE_MESSAGE =
-  'The page number must be a whole number, 1 or more. Search again to start from the first page'
+  'The page number must be a whole number, 1 or more. Search again ' +
+  'to start from the first page'
 
 export {
   STATUS_FILTERS,

@@ -1,8 +1,10 @@
 import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
-import { formatDate } from '../../../../../src/config/nunjucks/filters/format-date.js'
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { formatDate } from
+  '../../../../../src/config/nunjucks/filters/format-date.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
@@ -140,13 +142,17 @@ describe('the manage page', () => {
       return { ...response, $: load(response.result) }
     }
 
-    test('shows the renewal cap the backend returns, not a copy of its own', async () => {
-      const { $ } = await getManage([ownKey()], [sampleModel], '/manage', 5)
+    test(
+      'shows the renewal cap the backend ' + 'returns, not a copy of its own',
+      async () => {
+        const { $ } = await getManage([ownKey()], [sampleModel], '/manage', 5)
 
-      expect($('[data-testid="access-lead"]').text().trim()).toBe(
-        'Keys for trying models on your own. A key works for 7 days, and you can renew it up to 5 times.'
-      )
-    })
+        expect($('[data-testid="access-lead"]').text().trim()).toBe(
+          'Keys for trying models on your own. A key works for 7 days, ' +
+            'and you can renew it up to 5 times.'
+        )
+      }
+    )
 
     test('redirects to /sign-in when signed out', async () => {
       const { statusCode, headers } = await server.inject({
@@ -158,203 +164,254 @@ describe('the manage page', () => {
       expect(headers.location).toBe('/sign-in?returnTo=%2Fmanage')
     })
 
-    test('has the heading and lead, with the days and renewals the platform allows', async () => {
-      const { $, statusCode } = await getManage([ownKey()])
+    test(
+      'has the heading and lead, with the days and renewals the ' +
+        'platform allows',
+      async () => {
+        const { $, statusCode } = await getManage([ownKey()])
 
-      expect(statusCode).toBe(statusCodes.ok)
-      expect($('h1').text().trim()).toBe('Personal access')
-      expect($('[data-testid="access-lead"]').text().trim()).toBe(
-        'Keys for trying models on your own. A key works for 7 days, and you can renew it up to 3 times.'
-      )
-    })
-
-    test('for a person with only their own key: the model, the date and days left, and View, Renew and Revoke, with no tag', async () => {
-      const expiresAt = inDays(5)
-      const { $ } = await getManage([ownKey({ expiresAt })])
-      const rows = $('[data-testid="keys-table-row"]')
-
-      expect($('th[scope="col"]').first().text()).toBe('Model')
-      expect($('th[scope="col"]').eq(1).text()).toBe('Expires')
-      expect(rows).toHaveLength(1)
-      expect(rows.find('td').eq(0).text().trim()).toBe('GPT-4o')
-      expect(rows.find('td').eq(1).text().trim()).toBe(
-        `${longDate(expiresAt)}, in 5 days`
-      )
-      expect(rows.find('[data-testid="key-renewed-hint"]')).toHaveLength(0)
-      expect(rows.find('.govuk-tag')).toHaveLength(0)
-      expect(
-        rows.find('[data-testid="credential-action-view"]').attr('href')
-      ).toBe('/manage/credentials/cred-1')
-      expect(rows.find('[data-testid="credential-action-renew"]')).toHaveLength(
-        1
-      )
-      expect(
-        rows.find('[data-testid="credential-action-revoke"]')
-      ).toHaveLength(1)
-    })
-
-    test('says "in 1 day" and "today" at the end of the key’s life', async () => {
-      const { $ } = await getManage([
-        ownKey({ _id: 'cred-1', expiresAt: inDays(1) }),
-        ownKey({
-          _id: 'cred-2',
-          expiresAt: new Date(NOW.getTime() + HOUR_MS).toISOString()
-        })
-      ])
-      const cells = $('[data-testid="keys-table-row"]').find('td:nth-child(2)')
-
-      expect(cells.eq(0).text()).toContain(', in 1 day')
-      expect(cells.eq(0).text()).not.toContain('days')
-      expect(cells.eq(1).text()).toContain(', today')
-    })
-
-    test('hints "Renewed once" and "Renewed {n} times" when a key has been renewed', async () => {
-      const { $ } = await getManage([
-        ownKey({ _id: 'cred-1', renewalCount: 1, renewalsRemaining: 2 }),
-        ownKey({ _id: 'cred-2', renewalCount: 2, renewalsRemaining: 1 })
-      ])
-      const hints = $('[data-testid="key-renewed-hint"]')
-
-      expect(hints.eq(0).text()).toBe('Renewed once')
-      expect(hints.eq(1).text()).toBe('Renewed 2 times')
-    })
-
-    test('an expired key says when it expired, and can still be renewed while renewals remain', async () => {
-      const expiresAt = inDays(-2)
-      const { $ } = await getManage([
-        ownKey({
-          status: 'expired',
-          expiresAt,
-          renewalCount: 1,
-          renewalsRemaining: 2
-        })
-      ])
-      const row = $('[data-testid="keys-table-row"]')
-
-      expect(row.find('td').eq(1).text()).toContain(
-        `Expired on ${longDate(expiresAt)}`
-      )
-      expect(row.find('td').eq(1).text()).not.toContain(' in ')
-      expect(row.find('[data-testid="key-renewed-hint"]').text()).toBe(
-        'Renewed once'
-      )
-      expect(row.find('[data-testid="credential-action-renew"]')).toHaveLength(
-        1
-      )
-      expect(row.find('[data-testid="key-get-new"]')).toHaveLength(0)
-      expect(row.find('.govuk-tag')).toHaveLength(0)
-    })
-
-    test('an expired key renewed as often as allowed says so, and offers "Get a new key" instead of any other action', async () => {
-      const { $ } = await getManage([
-        ownKey({
-          status: 'expired',
-          expiresAt: inDays(-1),
-          renewalCount: 3,
-          renewalsRemaining: 0
-        })
-      ])
-      const row = $('[data-testid="keys-table-row"]')
-
-      expect(row.find('[data-testid="key-renewed-hint"]').text()).toBe(
-        'Renewed 3 times, so it cannot be renewed again'
-      )
-      expect(row.find('[data-testid="key-get-new"]').attr('href')).toBe(
-        '/connect/shared/start?modelSlug=gpt-4o'
-      )
-      expect(row.find('[data-testid="credential-actions"]')).toHaveLength(0)
-      expect(row.find('td').last().hasClass('govuk-table__cell--numeric')).toBe(
-        true
-      )
-      expect(
-        row.find('[data-testid="key-renewed-hint"]').hasClass('app-table-hint')
-      ).toBe(true)
-    })
-
-    test('an active key with no renewals left shows no Renew, and no “cannot be renewed again” hint', async () => {
-      const { $ } = await getManage([
-        ownKey({ renewalCount: 3, renewalsRemaining: 0 })
-      ])
-      const row = $('[data-testid="keys-table-row"]')
-
-      expect(row.find('[data-testid="credential-action-renew"]')).toHaveLength(
-        0
-      )
-      expect(row.find('[data-testid="credential-action-revoke"]')).toHaveLength(
-        1
-      )
-      expect(row.find('[data-testid="key-renewed-hint"]').text()).toBe(
-        'Renewed 3 times'
-      )
-    })
-
-    test('links to try another model on their own, and to Teams in an inset', async () => {
-      const { $ } = await getManage([ownKey()])
-
-      expect($('[data-testid="access-try-another"]').attr('href')).toBe(
-        '/connect/shared/start'
-      )
-      expect($('[data-testid="access-try-another"]').text()).toBe(
-        'Try another model on your own'
-      )
-      expect($('[data-testid="access-teams-inset"]').text()).toContain(
-        'Your teams’ models and client secrets are on each team’s page.'
-      )
-      expect($('[data-testid="access-go-to-teams"]').attr('href')).toBe(
-        '/teams'
-      )
-      expect($('[data-testid="access-go-to-teams"]').text()).toBe('Go to Teams')
-    })
-
-    test('shows no key yet, still with both links, when there is nothing to list', async () => {
-      const { $, statusCode } = await getManage([])
-
-      expect(statusCode).toBe(statusCodes.ok)
-      expect($('[data-testid="keys-empty"]').text()).toBe(
-        'You do not have a key yet.'
-      )
-      expect($('[data-testid="keys-table"]')).toHaveLength(0)
-      expect($('[data-testid="access-try-another"]')).toHaveLength(1)
-      expect($('[data-testid="access-go-to-teams"]')).toHaveLength(1)
-    })
-
-    test('lists the keys 10 to a page, with the pagination keeping the key chosen', async () => {
-      const { $ } = await getManage(
-        Array.from({ length: 12 }, (_, index) =>
-          ownKey({ _id: `cred-${index + 1}` })
+        expect(statusCode).toBe(statusCodes.ok)
+        expect($('h1').text().trim()).toBe('Personal access')
+        expect($('[data-testid="access-lead"]').text().trim()).toBe(
+          'Keys for trying models on your own. A key works for 7 days, ' +
+            'and you can renew it up to 3 times.'
         )
-      )
+      }
+    )
 
-      expect($('[data-testid="keys-table-row"]')).toHaveLength(10)
-      expect($('[data-testid="table-pagination-summary"]').text()).toBe(
-        'Showing 1 to 10 of 12 keys'
-      )
-      expect($('.govuk-pagination__next a').attr('href')).toBe(
-        '/manage?key=cred-1&page=2'
-      )
-    })
+    test(
+      'for a person with only their own key: the model, the date and ' +
+        'days left, and View, Renew and Revoke, with no tag',
+      async () => {
+        const expiresAt = inDays(5)
+        const { $ } = await getManage([ownKey({ expiresAt })])
+        const rows = $('[data-testid="keys-table-row"]')
 
-    test('shows the rest of the keys on the second page, still with the usage of the key chosen', async () => {
-      const { $ } = await getManage(
-        Array.from({ length: 12 }, (_, index) =>
-          ownKey({ _id: `cred-${index + 1}` })
-        ),
-        [sampleModel],
-        '/manage?page=2&days=30'
-      )
+        expect($('th[scope="col"]').first().text()).toBe('Model')
+        expect($('th[scope="col"]').eq(1).text()).toBe('Expires')
+        expect(rows).toHaveLength(1)
+        expect(rows.find('td').eq(0).text().trim()).toBe('GPT-4o')
+        expect(rows.find('td').eq(1).text().trim()).toBe(
+          `${longDate(expiresAt)}, in 5 days`
+        )
+        expect(rows.find('[data-testid="key-renewed-hint"]')).toHaveLength(0)
+        expect(rows.find('.govuk-tag')).toHaveLength(0)
+        expect(
+          rows.find('[data-testid="credential-action-view"]').attr('href')
+        ).toBe('/manage/credentials/cred-1')
+        expect(
+          rows.find('[data-testid="credential-action-renew"]')
+        ).toHaveLength(1)
+        expect(
+          rows.find('[data-testid="credential-action-revoke"]')
+        ).toHaveLength(1)
+      }
+    )
 
-      expect($('[data-testid="keys-table-row"]')).toHaveLength(2)
-      expect($('[data-testid="table-pagination-summary"]').text()).toBe(
-        'Showing 11 to 12 of 12 keys'
-      )
-      expect($('.govuk-pagination__prev a').attr('href')).toBe(
-        '/manage?key=cred-1&days=30&page=1'
-      )
-      expect($('[data-testid="filter-bar"] input[name="page"]').val()).toBe('2')
-      expect($('[data-testid="key-usage-period"]').text()).toContain(
-        'the last 30 days'
-      )
-    })
+    test(
+      'says "in 1 day" and "today" ' + 'at the end of the key’s life',
+      async () => {
+        const { $ } = await getManage([
+          ownKey({ _id: 'cred-1', expiresAt: inDays(1) }),
+          ownKey({
+            _id: 'cred-2',
+            expiresAt: new Date(NOW.getTime() + HOUR_MS).toISOString()
+          })
+        ])
+        const cells = $('[data-testid="keys-table-row"]').find(
+          'td:nth-child(2)'
+        )
+
+        expect(cells.eq(0).text()).toContain(', in 1 day')
+        expect(cells.eq(0).text()).not.toContain('days')
+        expect(cells.eq(1).text()).toContain(', today')
+      }
+    )
+
+    test(
+      'hints "Renewed once" and "Renewed {n} times" when a key has ' +
+        'been renewed',
+      async () => {
+        const { $ } = await getManage([
+          ownKey({ _id: 'cred-1', renewalCount: 1, renewalsRemaining: 2 }),
+          ownKey({ _id: 'cred-2', renewalCount: 2, renewalsRemaining: 1 })
+        ])
+        const hints = $('[data-testid="key-renewed-hint"]')
+
+        expect(hints.eq(0).text()).toBe('Renewed once')
+        expect(hints.eq(1).text()).toBe('Renewed 2 times')
+      }
+    )
+
+    test(
+      'an expired key says when it expired, and can still be renewed ' +
+        'while renewals remain',
+      async () => {
+        const expiresAt = inDays(-2)
+        const { $ } = await getManage([
+          ownKey({
+            status: 'expired',
+            expiresAt,
+            renewalCount: 1,
+            renewalsRemaining: 2
+          })
+        ])
+        const row = $('[data-testid="keys-table-row"]')
+
+        expect(row.find('td').eq(1).text()).toContain(
+          `Expired on ${longDate(expiresAt)}`
+        )
+        expect(row.find('td').eq(1).text()).not.toContain(' in ')
+        expect(row.find('[data-testid="key-renewed-hint"]').text()).toBe(
+          'Renewed once'
+        )
+        expect(
+          row.find('[data-testid="credential-action-renew"]')
+        ).toHaveLength(1)
+        expect(row.find('[data-testid="key-get-new"]')).toHaveLength(0)
+        expect(row.find('.govuk-tag')).toHaveLength(0)
+      }
+    )
+
+    test(
+      'an expired key renewed as often as allowed says so, and offers ' +
+        '"Get a new key" instead of any other action',
+      async () => {
+        const { $ } = await getManage([
+          ownKey({
+            status: 'expired',
+            expiresAt: inDays(-1),
+            renewalCount: 3,
+            renewalsRemaining: 0
+          })
+        ])
+        const row = $('[data-testid="keys-table-row"]')
+
+        expect(row.find('[data-testid="key-renewed-hint"]').text()).toBe(
+          'Renewed 3 times, so it cannot be renewed again'
+        )
+        expect(row.find('[data-testid="key-get-new"]').attr('href')).toBe(
+          '/connect/shared/start?modelSlug=gpt-4o'
+        )
+        expect(row.find('[data-testid="credential-actions"]')).toHaveLength(0)
+        expect(
+          row.find('td').last().hasClass('govuk-table__cell--numeric')
+        ).toBe(true)
+        expect(
+          row
+            .find('[data-testid="key-renewed-hint"]')
+            .hasClass('app-table-hint')
+        ).toBe(true)
+      }
+    )
+
+    test(
+      'an active key with no renewals left shows no Renew, and no ' +
+        '“cannot be renewed again” hint',
+      async () => {
+        const { $ } = await getManage([
+          ownKey({ renewalCount: 3, renewalsRemaining: 0 })
+        ])
+        const row = $('[data-testid="keys-table-row"]')
+
+        expect(
+          row.find('[data-testid="credential-action-renew"]')
+        ).toHaveLength(0)
+        expect(
+          row.find('[data-testid="credential-action-revoke"]')
+        ).toHaveLength(1)
+        expect(row.find('[data-testid="key-renewed-hint"]').text()).toBe(
+          'Renewed 3 times'
+        )
+      }
+    )
+
+    test(
+      'links to try another model on their own, and to Teams in an ' + 'inset',
+      async () => {
+        const { $ } = await getManage([ownKey()])
+
+        expect($('[data-testid="access-try-another"]').attr('href')).toBe(
+          '/connect/shared/start'
+        )
+        expect($('[data-testid="access-try-another"]').text()).toBe(
+          'Try another model on your own'
+        )
+        expect($('[data-testid="access-teams-inset"]').text()).toContain(
+          'Your teams’ models and client secrets are on each team’s page.'
+        )
+        expect($('[data-testid="access-go-to-teams"]').attr('href')).toBe(
+          '/teams'
+        )
+        expect($('[data-testid="access-go-to-teams"]').text()).toBe(
+          'Go to Teams'
+        )
+      }
+    )
+
+    test(
+      'shows no key yet, still with both links, when there is nothing ' +
+        'to list',
+      async () => {
+        const { $, statusCode } = await getManage([])
+
+        expect(statusCode).toBe(statusCodes.ok)
+        expect($('[data-testid="keys-empty"]').text()).toBe(
+          'You do not have a key yet.'
+        )
+        expect($('[data-testid="keys-table"]')).toHaveLength(0)
+        expect($('[data-testid="access-try-another"]')).toHaveLength(1)
+        expect($('[data-testid="access-go-to-teams"]')).toHaveLength(1)
+      }
+    )
+
+    test(
+      'lists the keys 10 to a page, with the pagination keeping the ' +
+        'key chosen',
+      async () => {
+        const { $ } = await getManage(
+          Array.from({ length: 12 }, (_, index) =>
+            ownKey({ _id: `cred-${index + 1}` })
+          )
+        )
+
+        expect($('[data-testid="keys-table-row"]')).toHaveLength(10)
+        expect($('[data-testid="table-pagination-summary"]').text()).toBe(
+          'Showing 1 to 10 of 12 keys'
+        )
+        expect($('.govuk-pagination__next a').attr('href')).toBe(
+          '/manage?key=cred-1&page=2'
+        )
+      }
+    )
+
+    test(
+      'shows the rest of the keys on the second page, still with the ' +
+        'usage of the key chosen',
+      async () => {
+        const { $ } = await getManage(
+          Array.from({ length: 12 }, (_, index) =>
+            ownKey({ _id: `cred-${index + 1}` })
+          ),
+          [sampleModel],
+          '/manage?page=2&days=30'
+        )
+
+        expect($('[data-testid="keys-table-row"]')).toHaveLength(2)
+        expect($('[data-testid="table-pagination-summary"]').text()).toBe(
+          'Showing 11 to 12 of 12 keys'
+        )
+        expect($('.govuk-pagination__prev a').attr('href')).toBe(
+          '/manage?key=cred-1&days=30&page=1'
+        )
+        expect($('[data-testid="filter-bar"] input[name="page"]').val()).toBe(
+          '2'
+        )
+        expect($('[data-testid="key-usage-period"]').text()).toContain(
+          'the last 30 days'
+        )
+      }
+    )
 
     test('shows no pagination when every key fits on one page', async () => {
       const { $ } = await getManage([ownKey()])
@@ -362,23 +419,28 @@ describe('the manage page', () => {
       expect($('[data-testid="table-pagination-summary"]')).toHaveLength(0)
     })
 
-    test('hides failed, pending and revoked keys, which were never or are no longer usable', async () => {
-      const { $ } = await getManage([
-        ownKey({ _id: 'cred-failed-1', status: 'failed' }),
-        ownKey({ _id: 'cred-failed-2', status: 'failed' }),
-        ownKey({ _id: 'cred-pending', status: 'pending' }),
-        ownKey({ _id: 'cred-revoked', status: 'revoked' })
-      ])
+    test(
+      'hides failed, pending and revoked keys, which were never or are ' +
+        'no longer usable',
+      async () => {
+        const { $ } = await getManage([
+          ownKey({ _id: 'cred-failed-1', status: 'failed' }),
+          ownKey({ _id: 'cred-failed-2', status: 'failed' }),
+          ownKey({ _id: 'cred-pending', status: 'pending' }),
+          ownKey({ _id: 'cred-revoked', status: 'revoked' })
+        ])
 
-      expect($('[data-testid="keys-table-row"]')).toHaveLength(0)
-      expect($('[data-testid="keys-empty"]')).toHaveLength(1)
-    })
+        expect($('[data-testid="keys-table-row"]')).toHaveLength(0)
+        expect($('[data-testid="keys-empty"]')).toHaveLength(1)
+      }
+    )
 
     test.each([
       ['a team member', 'member'],
       ['a team admin', 'admin']
     ])(
-      'for %s, shows only their own key: no team row, no team model, no client secret, and no team lookup',
+      'for %s, shows only their own key: no team row, no team model, ' +
+        'no client secret, and no team lookup',
       async (_who, role) => {
         const { $, result } = await getManage([
           ownKey(),
@@ -409,294 +471,343 @@ describe('the manage page', () => {
       }
     )
 
-    test('says there is no key when the only credential is a team client secret', async () => {
-      const { $ } = await getManage([
-        {
-          ...sampleCredential,
-          teamId: 'team-3',
-          tier: 'team',
-          allowedDeployments: ['gpt-4o']
+    test(
+      'says there is no key when the only credential is a team client ' +
+        'secret',
+      async () => {
+        const { $ } = await getManage([
+          {
+            ...sampleCredential,
+            teamId: 'team-3',
+            tier: 'team',
+            allowedDeployments: ['gpt-4o']
+          }
+        ])
+
+        expect($('[data-testid="keys-empty"]')).toHaveLength(1)
+        expect($('[data-testid="keys-table-row"]')).toHaveLength(0)
+      }
+    )
+
+    test(
+      'keeps a research key personal even when its stamped teamId no ' +
+        'longer matches any current team',
+      async () => {
+        const { $ } = await getManage([
+          ownKey({ _id: 'cred-stale-team', teamId: 'team-old' })
+        ])
+
+        expect($('[data-testid="keys-table-row"]')).toHaveLength(1)
+        expect($('[data-testid="keys-empty"]')).toHaveLength(0)
+      }
+    )
+
+    test(
+      'shows no date for a key without ' + 'an expiry, rather than failing',
+      async () => {
+        const { $, statusCode } = await getManage([ownKey({ expiresAt: null })])
+
+        expect(statusCode).toBe(statusCodes.ok)
+        expect($('[data-testid="keys-table-row"] td').eq(1).text().trim()).toBe(
+          ''
+        )
+      }
+    )
+
+    test(
+      'falls back to the model slug when the catalogue does not list ' +
+        'the model',
+      async () => {
+        const { $ } = await getManage([ownKey()], [])
+
+        expect(
+          $('[data-testid="keys-table-row"] td').first().text().trim()
+        ).toBe('gpt-4o')
+      }
+    )
+  })
+
+  test(
+    'POST /manage/credentials/{id}/' + 'renew shows a success banner',
+    async () => {
+      const cookies = await signIn(server)
+
+      fetchMock.mockResponseOnce(
+        JSON.stringify({ ...sampleCredential, renewalCount: 1 })
+      )
+
+      const postRenew = await server.inject({
+        method: 'POST',
+        url: '/manage/credentials/cred-1/renew',
+        headers: { cookie: cookieHeader(cookies) },
+        payload: { crumb: cookies.crumb }
+      })
+
+      expect(postRenew.statusCode).toBe(303)
+      expect(postRenew.headers.location).toBe('/manage?key=cred-1')
+
+      const redirectCookies = mergeCookies(cookies, postRenew)
+      fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
+      fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: '/manage',
+        headers: { cookie: cookieHeader(redirectCookies) }
+      })
+
+      expect(result).toEqual(expect.stringContaining('Credential renewed'))
+    }
+  )
+
+  test(
+    'POST /manage/credentials/{id}/renew returns to the key renewed, ' +
+      'so its usage and new time left are shown',
+    async () => {
+      const cookies = await signIn(server)
+      const renewedAt = new Date(
+        Date.now() + 7 * 24 * 60 * 60 * 1000
+      ).toISOString()
+      const first = {
+        ...sampleCredential,
+        tier: 'research',
+        expiresAt: renewedAt
+      }
+      const second = {
+        ...first,
+        _id: 'cred-2',
+        modelSlug: 'gpt-5-mini',
+        renewalCount: 1,
+        renewalsRemaining: 2
+      }
+
+      mockApi(fetchMock, { 'POST /v1/credentials/cred-2/renew': second })
+
+      const postRenew = await server.inject({
+        method: 'POST',
+        url: '/manage/credentials/cred-2/renew',
+        headers: { cookie: cookieHeader(cookies) },
+        payload: { crumb: cookies.crumb }
+      })
+
+      expect(postRenew.headers.location).toBe('/manage?key=cred-2')
+
+      mockApi(fetchMock, {
+        'GET /v1/credentials': { items: [first, second] },
+        'GET /v1/models': {
+          items: [
+            sampleModel,
+            { slug: 'gpt-5-mini', displayName: 'GPT-5 mini' }
+          ]
+        },
+        'GET /v1/credentials/cred-2/usage?days=7': {
+          source: 'log-analytics',
+          totals: { requests: 1, totalTokens: 10 },
+          byDay: [{ day: '2026-10-22', totalTokens: 10 }],
+          key: {
+            expiresAt: renewedAt,
+            renewalsUsed: 1,
+            renewalCap: 3,
+            validDays: 7
+          }
         }
-      ])
+      })
 
-      expect($('[data-testid="keys-empty"]')).toHaveLength(1)
-      expect($('[data-testid="keys-table-row"]')).toHaveLength(0)
-    })
+      const response = await server.inject({
+        method: 'GET',
+        url: postRenew.headers.location,
+        headers: { cookie: cookieHeader(mergeCookies(cookies, postRenew)) }
+      })
+      const $ = load(response.result)
 
-    test('keeps a research key personal even when its stamped teamId no longer matches any current team', async () => {
-      const { $ } = await getManage([
-        ownKey({ _id: 'cred-stale-team', teamId: 'team-old' })
-      ])
+      expect($('#key option[selected]').text()).toBe('GPT-5 mini')
+      expect($('[data-testid="key-card-key"]').text()).toMatch(/\d days left/)
+      expect($('[data-testid="key-card-key"]').text()).toContain(
+        'Renewed 1 of 3 times'
+      )
+      expect(response.result).toContain('Credential renewed')
+    }
+  )
 
-      expect($('[data-testid="keys-table-row"]')).toHaveLength(1)
-      expect($('[data-testid="keys-empty"]')).toHaveLength(0)
-    })
+  test(
+    'POST /manage/credentials/{id}/renew shows an error banner once ' +
+      'the cap is reached',
+    async () => {
+      const cookies = await signIn(server)
 
-    test('shows no date for a key without an expiry, rather than failing', async () => {
-      const { $, statusCode } = await getManage([ownKey({ expiresAt: null })])
+      fetchMock.mockResponseOnce(
+        JSON.stringify({
+          statusCode: 403,
+          error: 'Forbidden',
+          message: 'Renewal cap reached for this credential',
+          code: 'renewal-cap-reached'
+        }),
+        { status: 403 }
+      )
+
+      const postRenew = await server.inject({
+        method: 'POST',
+        url: '/manage/credentials/cred-1/renew',
+        headers: { cookie: cookieHeader(cookies) },
+        payload: { crumb: cookies.crumb }
+      })
+
+      expect(postRenew.statusCode).toBe(303)
+      expect(postRenew.headers.location).toBe('/manage?key=cred-1')
+
+      const redirectCookies = mergeCookies(cookies, postRenew)
+      fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
+      fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: '/manage',
+        headers: { cookie: cookieHeader(redirectCookies) }
+      })
+
+      expect(result).toEqual(
+        expect.stringContaining('Renewal cap reached for this credential')
+      )
+    }
+  )
+
+  test(
+    'GET /manage/credentials/{id}/' + 'revoke shows the confirm page',
+    async () => {
+      const cookies = await signIn(server)
+
+      fetchMock.mockResponseOnce(JSON.stringify(sampleCredential))
+      fetchMock.mockResponseOnce(JSON.stringify(sampleModel))
+
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: '/manage/credentials/cred-1/revoke',
+        headers: { cookie: cookieHeader(cookies) }
+      })
 
       expect(statusCode).toBe(statusCodes.ok)
-      expect($('[data-testid="keys-table-row"] td').eq(1).text().trim()).toBe(
-        ''
-      )
-    })
-
-    test('falls back to the model slug when the catalogue does not list the model', async () => {
-      const { $ } = await getManage([ownKey()], [])
-
-      expect($('[data-testid="keys-table-row"] td').first().text().trim()).toBe(
-        'gpt-4o'
-      )
-    })
-  })
-
-  test('POST /manage/credentials/{id}/renew shows a success banner', async () => {
-    const cookies = await signIn(server)
-
-    fetchMock.mockResponseOnce(
-      JSON.stringify({ ...sampleCredential, renewalCount: 1 })
-    )
-
-    const postRenew = await server.inject({
-      method: 'POST',
-      url: '/manage/credentials/cred-1/renew',
-      headers: { cookie: cookieHeader(cookies) },
-      payload: { crumb: cookies.crumb }
-    })
-
-    expect(postRenew.statusCode).toBe(303)
-    expect(postRenew.headers.location).toBe('/manage?key=cred-1')
-
-    const redirectCookies = mergeCookies(cookies, postRenew)
-    fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
-    fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
-
-    const { result } = await server.inject({
-      method: 'GET',
-      url: '/manage',
-      headers: { cookie: cookieHeader(redirectCookies) }
-    })
-
-    expect(result).toEqual(expect.stringContaining('Credential renewed'))
-  })
-
-  test('POST /manage/credentials/{id}/renew returns to the key renewed, so its usage and new time left are shown', async () => {
-    const cookies = await signIn(server)
-    const renewedAt = new Date(
-      Date.now() + 7 * 24 * 60 * 60 * 1000
-    ).toISOString()
-    const first = {
-      ...sampleCredential,
-      tier: 'research',
-      expiresAt: renewedAt
+      expect(result).toEqual(expect.stringContaining('GPT-4o'))
     }
-    const second = {
-      ...first,
-      _id: 'cred-2',
-      modelSlug: 'gpt-5-mini',
-      renewalCount: 1,
-      renewalsRemaining: 2
+  )
+
+  test(
+    'POST /manage/credentials/{id}/' + 'revoke with "no" takes no action',
+    async () => {
+      const cookies = await signIn(server)
+      fetchMock.mockClear()
+
+      const { statusCode, headers } = await server.inject({
+        method: 'POST',
+        url: '/manage/credentials/cred-1/revoke',
+        headers: { cookie: cookieHeader(cookies) },
+        payload: { crumb: cookies.crumb, confirmRevoke: 'no' }
+      })
+
+      expect(statusCode).toBe(303)
+      expect(headers.location).toBe('/manage')
+      expect(fetchMock.mock.calls).toHaveLength(0)
     }
+  )
 
-    mockApi(fetchMock, { 'POST /v1/credentials/cred-2/renew': second })
+  test(
+    'POST /manage/credentials/{id}/revoke with "yes" revokes and shows ' +
+      'a banner',
+    async () => {
+      const cookies = await signIn(server)
 
-    const postRenew = await server.inject({
-      method: 'POST',
-      url: '/manage/credentials/cred-2/renew',
-      headers: { cookie: cookieHeader(cookies) },
-      payload: { crumb: cookies.crumb }
-    })
+      fetchMock.mockResponseOnce(JSON.stringify(sampleCredential))
+      fetchMock.mockResponseOnce(null, { status: 204 })
 
-    expect(postRenew.headers.location).toBe('/manage?key=cred-2')
+      const postRevoke = await server.inject({
+        method: 'POST',
+        url: '/manage/credentials/cred-1/revoke',
+        headers: { cookie: cookieHeader(cookies) },
+        payload: { crumb: cookies.crumb, confirmRevoke: 'yes' }
+      })
 
-    mockApi(fetchMock, {
-      'GET /v1/credentials': { items: [first, second] },
-      'GET /v1/models': {
-        items: [sampleModel, { slug: 'gpt-5-mini', displayName: 'GPT-5 mini' }]
-      },
-      'GET /v1/credentials/cred-2/usage?days=7': {
-        source: 'log-analytics',
-        totals: { requests: 1, totalTokens: 10 },
-        byDay: [{ day: '2026-10-22', totalTokens: 10 }],
-        key: {
-          expiresAt: renewedAt,
-          renewalsUsed: 1,
-          renewalCap: 3,
-          validDays: 7
-        }
-      }
-    })
+      expect(postRevoke.statusCode).toBe(303)
 
-    const response = await server.inject({
-      method: 'GET',
-      url: postRenew.headers.location,
-      headers: { cookie: cookieHeader(mergeCookies(cookies, postRenew)) }
-    })
-    const $ = load(response.result)
+      const redirectCookies = mergeCookies(cookies, postRevoke)
+      fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
+      fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
 
-    expect($('#key option[selected]').text()).toBe('GPT-5 mini')
-    expect($('[data-testid="key-card-key"]').text()).toMatch(/\d days left/)
-    expect($('[data-testid="key-card-key"]').text()).toContain(
-      'Renewed 1 of 3 times'
-    )
-    expect(response.result).toContain('Credential renewed')
-  })
+      const { result } = await server.inject({
+        method: 'GET',
+        url: '/manage',
+        headers: { cookie: cookieHeader(redirectCookies) }
+      })
 
-  test('POST /manage/credentials/{id}/renew shows an error banner once the cap is reached', async () => {
-    const cookies = await signIn(server)
+      expect(result).toEqual(expect.stringContaining('Credential revoked'))
+    }
+  )
 
-    fetchMock.mockResponseOnce(
-      JSON.stringify({
-        statusCode: 403,
-        error: 'Forbidden',
-        message: 'Renewal cap reached for this credential',
-        code: 'renewal-cap-reached'
-      }),
-      { status: 403 }
-    )
+  test(
+    'POST /manage/credentials/{id}/' + 'revoke rejects an unselected radio',
+    async () => {
+      const cookies = await signIn(server)
 
-    const postRenew = await server.inject({
-      method: 'POST',
-      url: '/manage/credentials/cred-1/renew',
-      headers: { cookie: cookieHeader(cookies) },
-      payload: { crumb: cookies.crumb }
-    })
+      fetchMock.mockResponseOnce(JSON.stringify(sampleCredential))
+      fetchMock.mockResponseOnce(JSON.stringify(sampleModel))
 
-    expect(postRenew.statusCode).toBe(303)
-    expect(postRenew.headers.location).toBe('/manage?key=cred-1')
+      const { statusCode, result } = await server.inject({
+        method: 'POST',
+        url: '/manage/credentials/cred-1/revoke',
+        headers: { cookie: cookieHeader(cookies) },
+        payload: { crumb: cookies.crumb }
+      })
 
-    const redirectCookies = mergeCookies(cookies, postRenew)
-    fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
-    fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(result).toEqual(expect.stringContaining('There is a problem'))
+    }
+  )
 
-    const { result } = await server.inject({
-      method: 'GET',
-      url: '/manage',
-      headers: { cookie: cookieHeader(redirectCookies) }
-    })
+  test(
+    'GET /manage/credentials/{id}/revoke redirects to /manage for an ' +
+      'unknown id',
+    async () => {
+      const cookies = await signIn(server)
 
-    expect(result).toEqual(
-      expect.stringContaining('Renewal cap reached for this credential')
-    )
-  })
+      fetchMock.mockResponseOnce(
+        JSON.stringify({
+          statusCode: 404,
+          error: 'Not Found',
+          message: 'Not Found'
+        }),
+        { status: 404 }
+      )
 
-  test('GET /manage/credentials/{id}/revoke shows the confirm page', async () => {
-    const cookies = await signIn(server)
+      const { statusCode, headers } = await server.inject({
+        method: 'GET',
+        url: '/manage/credentials/unknown-id/revoke',
+        headers: { cookie: cookieHeader(cookies) }
+      })
 
-    fetchMock.mockResponseOnce(JSON.stringify(sampleCredential))
-    fetchMock.mockResponseOnce(JSON.stringify(sampleModel))
+      expect(statusCode).toBe(303)
+      expect(headers.location).toBe('/manage')
+    }
+  )
 
-    const { result, statusCode } = await server.inject({
-      method: 'GET',
-      url: '/manage/credentials/cred-1/revoke',
-      headers: { cookie: cookieHeader(cookies) }
-    })
+  test(
+    'GET /manage/credentials/{id} ' + 'shows the persistent detail page',
+    async () => {
+      const cookies = await signIn(server)
 
-    expect(statusCode).toBe(statusCodes.ok)
-    expect(result).toEqual(expect.stringContaining('GPT-4o'))
-  })
+      fetchMock.mockResponseOnce(JSON.stringify(sampleCredential))
+      fetchMock.mockResponseOnce(JSON.stringify(sampleModel))
 
-  test('POST /manage/credentials/{id}/revoke with "no" takes no action', async () => {
-    const cookies = await signIn(server)
-    fetchMock.mockClear()
+      const { statusCode, result } = await server.inject({
+        method: 'GET',
+        url: '/manage/credentials/cred-1',
+        headers: { cookie: cookieHeader(cookies) }
+      })
 
-    const { statusCode, headers } = await server.inject({
-      method: 'POST',
-      url: '/manage/credentials/cred-1/revoke',
-      headers: { cookie: cookieHeader(cookies) },
-      payload: { crumb: cookies.crumb, confirmRevoke: 'no' }
-    })
-
-    expect(statusCode).toBe(303)
-    expect(headers.location).toBe('/manage')
-    expect(fetchMock.mock.calls).toHaveLength(0)
-  })
-
-  test('POST /manage/credentials/{id}/revoke with "yes" revokes and shows a banner', async () => {
-    const cookies = await signIn(server)
-
-    fetchMock.mockResponseOnce(JSON.stringify(sampleCredential))
-    fetchMock.mockResponseOnce(null, { status: 204 })
-
-    const postRevoke = await server.inject({
-      method: 'POST',
-      url: '/manage/credentials/cred-1/revoke',
-      headers: { cookie: cookieHeader(cookies) },
-      payload: { crumb: cookies.crumb, confirmRevoke: 'yes' }
-    })
-
-    expect(postRevoke.statusCode).toBe(303)
-
-    const redirectCookies = mergeCookies(cookies, postRevoke)
-    fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
-    fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
-
-    const { result } = await server.inject({
-      method: 'GET',
-      url: '/manage',
-      headers: { cookie: cookieHeader(redirectCookies) }
-    })
-
-    expect(result).toEqual(expect.stringContaining('Credential revoked'))
-  })
-
-  test('POST /manage/credentials/{id}/revoke rejects an unselected radio', async () => {
-    const cookies = await signIn(server)
-
-    fetchMock.mockResponseOnce(JSON.stringify(sampleCredential))
-    fetchMock.mockResponseOnce(JSON.stringify(sampleModel))
-
-    const { statusCode, result } = await server.inject({
-      method: 'POST',
-      url: '/manage/credentials/cred-1/revoke',
-      headers: { cookie: cookieHeader(cookies) },
-      payload: { crumb: cookies.crumb }
-    })
-
-    expect(statusCode).toBe(statusCodes.badRequest)
-    expect(result).toEqual(expect.stringContaining('There is a problem'))
-  })
-
-  test('GET /manage/credentials/{id}/revoke redirects to /manage for an unknown id', async () => {
-    const cookies = await signIn(server)
-
-    fetchMock.mockResponseOnce(
-      JSON.stringify({
-        statusCode: 404,
-        error: 'Not Found',
-        message: 'Not Found'
-      }),
-      { status: 404 }
-    )
-
-    const { statusCode, headers } = await server.inject({
-      method: 'GET',
-      url: '/manage/credentials/unknown-id/revoke',
-      headers: { cookie: cookieHeader(cookies) }
-    })
-
-    expect(statusCode).toBe(303)
-    expect(headers.location).toBe('/manage')
-  })
-
-  test('GET /manage/credentials/{id} shows the persistent detail page', async () => {
-    const cookies = await signIn(server)
-
-    fetchMock.mockResponseOnce(JSON.stringify(sampleCredential))
-    fetchMock.mockResponseOnce(JSON.stringify(sampleModel))
-
-    const { statusCode, result } = await server.inject({
-      method: 'GET',
-      url: '/manage/credentials/cred-1',
-      headers: { cookie: cookieHeader(cookies) }
-    })
-
-    expect(statusCode).toBe(statusCodes.ok)
-    expect(result).toEqual(expect.stringContaining('GPT-4o'))
-    expect(result).toEqual(expect.stringContaining('ab12'))
-    expect(result).toEqual(expect.stringContaining('Renew'))
-    expect(result).toEqual(expect.stringContaining('Revoke this credential'))
-  })
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toEqual(expect.stringContaining('GPT-4o'))
+      expect(result).toEqual(expect.stringContaining('ab12'))
+      expect(result).toEqual(expect.stringContaining('Renew'))
+      expect(result).toEqual(expect.stringContaining('Revoke this credential'))
+    }
+  )
 
   test.each([
     [
@@ -707,7 +818,8 @@ describe('the manage page', () => {
     ['sandbox', 'Sandbox', 'https://deploytestdefra.azure-api.net/research/'],
     [null, 'Sandbox', 'https://deploytestdefra.azure-api.net/research/']
   ])(
-    'GET /manage/credentials/{id} for a research key issued in %s says so and shows that gateway',
+    'GET /manage/credentials/{id} for a research key issued in %s ' +
+      'says so and shows that gateway',
     async (environment, expectedName, expectedHost) => {
       const cookies = await signIn(server)
 
@@ -729,67 +841,79 @@ describe('the manage page', () => {
     }
   )
 
-  test('GET /manage/credentials/{id} shows a red tag for a revoked credential', async () => {
-    const cookies = await signIn(server)
+  test(
+    'GET /manage/credentials/{id} shows a red tag for a revoked ' +
+      'credential',
+    async () => {
+      const cookies = await signIn(server)
 
-    fetchMock.mockResponseOnce(
-      JSON.stringify({ ...sampleCredential, status: 'revoked' })
-    )
-    fetchMock.mockResponseOnce(JSON.stringify(sampleModel))
+      fetchMock.mockResponseOnce(
+        JSON.stringify({ ...sampleCredential, status: 'revoked' })
+      )
+      fetchMock.mockResponseOnce(JSON.stringify(sampleModel))
 
-    const { result } = await server.inject({
-      method: 'GET',
-      url: '/manage/credentials/cred-1',
-      headers: { cookie: cookieHeader(cookies) }
-    })
+      const { result } = await server.inject({
+        method: 'GET',
+        url: '/manage/credentials/cred-1',
+        headers: { cookie: cookieHeader(cookies) }
+      })
 
-    expect(result).toEqual(expect.stringContaining('govuk-tag--red'))
-  })
+      expect(result).toEqual(expect.stringContaining('govuk-tag--red'))
+    }
+  )
 
-  test('GET /manage/credentials/{id} shows a not found page for an unknown id', async () => {
-    const cookies = await signIn(server)
+  test(
+    'GET /manage/credentials/{id} shows a not found page for an ' +
+      'unknown id',
+    async () => {
+      const cookies = await signIn(server)
 
-    fetchMock.mockResponseOnce(
-      JSON.stringify({
-        statusCode: 404,
-        error: 'Not Found',
-        message: 'Not Found'
-      }),
-      { status: 404 }
-    )
+      fetchMock.mockResponseOnce(
+        JSON.stringify({
+          statusCode: 404,
+          error: 'Not Found',
+          message: 'Not Found'
+        }),
+        { status: 404 }
+      )
 
-    const { statusCode, result } = await server.inject({
-      method: 'GET',
-      url: '/manage/credentials/unknown-id',
-      headers: { cookie: cookieHeader(cookies) }
-    })
+      const { statusCode, result } = await server.inject({
+        method: 'GET',
+        url: '/manage/credentials/unknown-id',
+        headers: { cookie: cookieHeader(cookies) }
+      })
 
-    expect(statusCode).toBe(statusCodes.notFound)
-    expect(result).toEqual(expect.stringContaining('Credential not found'))
-  })
+      expect(statusCode).toBe(statusCodes.notFound)
+      expect(result).toEqual(expect.stringContaining('Credential not found'))
+    }
+  )
 
-  test('GET /manage/credentials/{id} shows a "View full key" link for an active research credential', async () => {
-    const cookies = await signIn(server)
+  test(
+    'GET /manage/credentials/{id} shows a "View full key" link for an ' +
+      'active research credential',
+    async () => {
+      const cookies = await signIn(server)
 
-    fetchMock.mockResponseOnce(JSON.stringify(sampleCredential))
-    fetchMock.mockResponseOnce(JSON.stringify(sampleModel))
+      fetchMock.mockResponseOnce(JSON.stringify(sampleCredential))
+      fetchMock.mockResponseOnce(JSON.stringify(sampleModel))
 
-    const { result } = await server.inject({
-      method: 'GET',
-      url: '/manage/credentials/cred-1',
-      headers: { cookie: cookieHeader(cookies) }
-    })
+      const { result } = await server.inject({
+        method: 'GET',
+        url: '/manage/credentials/cred-1',
+        headers: { cookie: cookieHeader(cookies) }
+      })
 
-    expect(result).toEqual(
-      expect.stringContaining('/manage/credentials/cred-1/view')
-    )
-    expect(result).toContain('View full key')
-    expect(result).toMatch(
-      /Access\s*<\/dt>\s*<dd[^>]*>\s*On your own \(free trial\)/
-    )
-    expect(result).not.toContain('Research (free trial)')
-    expect(result).not.toContain('View full client secret')
-  })
+      expect(result).toEqual(
+        expect.stringContaining('/manage/credentials/cred-1/view')
+      )
+      expect(result).toContain('View full key')
+      expect(result).toMatch(
+        /Access\s*<\/dt>\s*<dd[^>]*>\s*On your own \(free trial\)/
+      )
+      expect(result).not.toContain('Research (free trial)')
+      expect(result).not.toContain('View full client secret')
+    }
+  )
 
   test('GET /manage/credentials/{id}/view shows the reason form', async () => {
     const cookies = await signIn(server)
@@ -811,106 +935,118 @@ describe('the manage page', () => {
     expect(result).not.toContain('client secret')
   })
 
-  test('POST /manage/credentials/{id}/view without a reason re-renders with an error', async () => {
-    const cookies = await signIn(server)
+  test(
+    'POST /manage/credentials/{id}/view without a reason re-renders ' +
+      'with an error',
+    async () => {
+      const cookies = await signIn(server)
 
-    fetchMock.mockResponseOnce(JSON.stringify(sampleCredential))
-    fetchMock.mockResponseOnce(JSON.stringify(sampleModel))
+      fetchMock.mockResponseOnce(JSON.stringify(sampleCredential))
+      fetchMock.mockResponseOnce(JSON.stringify(sampleModel))
 
-    const { statusCode, result } = await server.inject({
-      method: 'POST',
-      url: '/manage/credentials/cred-1/view',
-      headers: { cookie: cookieHeader(cookies) },
-      payload: { crumb: cookies.crumb, reason: '' }
-    })
+      const { statusCode, result } = await server.inject({
+        method: 'POST',
+        url: '/manage/credentials/cred-1/view',
+        headers: { cookie: cookieHeader(cookies) },
+        payload: { crumb: cookies.crumb, reason: '' }
+      })
 
-    expect(statusCode).toBe(statusCodes.badRequest)
-    expect(result).toEqual(expect.stringContaining('There is a problem'))
-  })
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(result).toEqual(expect.stringContaining('There is a problem'))
+    }
+  )
 
-  test('POST /manage/credentials/{id}/view with a reason reveals the secret once', async () => {
-    const cookies = await signIn(server)
+  test(
+    'POST /manage/credentials/{id}/view with a reason reveals the ' +
+      'secret once',
+    async () => {
+      const cookies = await signIn(server)
 
-    fetchMock.mockResponseOnce(JSON.stringify(sampleCredential))
-    fetchMock.mockResponseOnce(JSON.stringify({ secret: 'full_mock_secret' }))
+      fetchMock.mockResponseOnce(JSON.stringify(sampleCredential))
+      fetchMock.mockResponseOnce(JSON.stringify({ secret: 'full_mock_secret' }))
 
-    const postReveal = await server.inject({
-      method: 'POST',
-      url: '/manage/credentials/cred-1/view',
-      headers: { cookie: cookieHeader(cookies) },
-      payload: { crumb: cookies.crumb, reason: 'Debugging a failed call' }
-    })
+      const postReveal = await server.inject({
+        method: 'POST',
+        url: '/manage/credentials/cred-1/view',
+        headers: { cookie: cookieHeader(cookies) },
+        payload: { crumb: cookies.crumb, reason: 'Debugging a failed call' }
+      })
 
-    expect(postReveal.statusCode).toBe(303)
-    expect(postReveal.headers.location).toBe(
-      '/manage/credentials/cred-1/revealed'
-    )
+      expect(postReveal.statusCode).toBe(303)
+      expect(postReveal.headers.location).toBe(
+        '/manage/credentials/cred-1/revealed'
+      )
 
-    const redirectCookies = mergeCookies(cookies, postReveal)
-    const getRevealed = await server.inject({
-      method: 'GET',
-      url: '/manage/credentials/cred-1/revealed',
-      headers: { cookie: cookieHeader(redirectCookies) }
-    })
+      const redirectCookies = mergeCookies(cookies, postReveal)
+      const getRevealed = await server.inject({
+        method: 'GET',
+        url: '/manage/credentials/cred-1/revealed',
+        headers: { cookie: cookieHeader(redirectCookies) }
+      })
 
-    expect(getRevealed.statusCode).toBe(statusCodes.ok)
-    expect(getRevealed.headers['cache-control']).toEqual(
-      expect.stringContaining('no-store')
-    )
-    expect(getRevealed.result).toEqual(
-      expect.stringContaining('full_mock_secret')
-    )
-    expect(getRevealed.result).toContain('Copy key')
-    expect(getRevealed.result).not.toContain('client secret')
+      expect(getRevealed.statusCode).toBe(statusCodes.ok)
+      expect(getRevealed.headers['cache-control']).toEqual(
+        expect.stringContaining('no-store')
+      )
+      expect(getRevealed.result).toEqual(
+        expect.stringContaining('full_mock_secret')
+      )
+      expect(getRevealed.result).toContain('Copy key')
+      expect(getRevealed.result).not.toContain('client secret')
 
-    const cookiesAfterRevealed = mergeCookies(redirectCookies, getRevealed)
-    const getRevealedAgain = await server.inject({
-      method: 'GET',
-      url: '/manage/credentials/cred-1/revealed',
-      headers: { cookie: cookieHeader(cookiesAfterRevealed) }
-    })
+      const cookiesAfterRevealed = mergeCookies(redirectCookies, getRevealed)
+      const getRevealedAgain = await server.inject({
+        method: 'GET',
+        url: '/manage/credentials/cred-1/revealed',
+        headers: { cookie: cookieHeader(cookiesAfterRevealed) }
+      })
 
-    expect(getRevealedAgain.statusCode).toBe(303)
-    expect(getRevealedAgain.headers.location).toBe('/manage')
-  })
+      expect(getRevealedAgain.statusCode).toBe(303)
+      expect(getRevealedAgain.headers.location).toBe('/manage')
+    }
+  )
 
-  test('POST /manage/credentials/{id}/view shows a banner when the credential has been revoked', async () => {
-    const cookies = await signIn(server)
+  test(
+    'POST /manage/credentials/{id}/view shows a banner when the ' +
+      'credential has been revoked',
+    async () => {
+      const cookies = await signIn(server)
 
-    fetchMock.mockResponseOnce(
-      JSON.stringify({ ...sampleCredential, status: 'revoked' })
-    )
-    fetchMock.mockResponseOnce(
-      JSON.stringify({
-        code: 'credential-revoked',
-        message: 'Credential has been revoked'
-      }),
-      { status: 409 }
-    )
+      fetchMock.mockResponseOnce(
+        JSON.stringify({ ...sampleCredential, status: 'revoked' })
+      )
+      fetchMock.mockResponseOnce(
+        JSON.stringify({
+          code: 'credential-revoked',
+          message: 'Credential has been revoked'
+        }),
+        { status: 409 }
+      )
 
-    const postReveal = await server.inject({
-      method: 'POST',
-      url: '/manage/credentials/cred-1/view',
-      headers: { cookie: cookieHeader(cookies) },
-      payload: { crumb: cookies.crumb, reason: 'Debugging a failed call' }
-    })
+      const postReveal = await server.inject({
+        method: 'POST',
+        url: '/manage/credentials/cred-1/view',
+        headers: { cookie: cookieHeader(cookies) },
+        payload: { crumb: cookies.crumb, reason: 'Debugging a failed call' }
+      })
 
-    expect(postReveal.statusCode).toBe(303)
-    expect(postReveal.headers.location).toBe('/manage')
+      expect(postReveal.statusCode).toBe(303)
+      expect(postReveal.headers.location).toBe('/manage')
 
-    const redirectCookies = mergeCookies(cookies, postReveal)
-    fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
-    fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
-    const getManage = await server.inject({
-      method: 'GET',
-      url: '/manage',
-      headers: { cookie: cookieHeader(redirectCookies) }
-    })
+      const redirectCookies = mergeCookies(cookies, postReveal)
+      fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
+      fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
+      const getManage = await server.inject({
+        method: 'GET',
+        url: '/manage',
+        headers: { cookie: cookieHeader(redirectCookies) }
+      })
 
-    expect(getManage.result).toEqual(
-      expect.stringContaining('This credential has been revoked.')
-    )
-  })
+      expect(getManage.result).toEqual(
+        expect.stringContaining('This credential has been revoked.')
+      )
+    }
+  )
 
   describe('Your allowance and usage', () => {
     const soon = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString()
@@ -957,63 +1093,74 @@ describe('the manage page', () => {
 
     const text = ($, selector) => $(selector).text().replace(/\s+/g, ' ').trim()
 
-    test('shows what the key has used today against what the model allows', async () => {
-      const $ = await getManage({
-        'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
-      })
-      const today = '[data-testid="key-card-today"]'
+    test(
+      'shows what the key has used today ' + 'against what the model allows',
+      async () => {
+        const $ = await getManage({
+          'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
+        })
+        const today = '[data-testid="key-card-today"]'
 
-      expect($('[data-testid="key-usage-heading"]').text()).toBe(
-        'Your allowance and usage'
-      )
-      expect(text($, `${today} .app-stat-card__value`)).toBe('80,000')
-      expect(text($, `${today} .app-stat-card__label`)).toBe('Used today')
-      expect(text($, today)).toContain('80% of 100,000 tokens a day')
-      expect(text($, `${today} .govuk-tag`)).toBe('Near the limit')
-      expect($(`${today} svg.app-bar`)).toHaveLength(1)
-      expect(text($, '[data-testid="key-allowance-lead"]')).toContain(
-        'What your GPT-4o key can use'
-      )
-      expect($('[data-testid="key-allowance-lead"] a').attr('href')).toBe(
-        '/connect/team/start'
-      )
-    })
+        expect($('[data-testid="key-usage-heading"]').text()).toBe(
+          'Your allowance and usage'
+        )
+        expect(text($, `${today} .app-stat-card__value`)).toBe('80,000')
+        expect(text($, `${today} .app-stat-card__label`)).toBe('Used today')
+        expect(text($, today)).toContain('80% of 100,000 tokens a day')
+        expect(text($, `${today} .govuk-tag`)).toBe('Near the limit')
+        expect($(`${today} svg.app-bar`)).toHaveLength(1)
+        expect(text($, '[data-testid="key-allowance-lead"]')).toContain(
+          'What your GPT-4o key can use'
+        )
+        expect($('[data-testid="key-allowance-lead"] a').attr('href')).toBe(
+          '/connect/team/start'
+        )
+      }
+    )
 
-    test('shows the period’s tokens and requests, the calls a minute and how long the key has left', async () => {
-      const $ = await getManage({
-        'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
-      })
+    test(
+      'shows the period’s tokens and requests, the calls a minute and ' +
+        'how long the key has left',
+      async () => {
+        const $ = await getManage({
+          'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
+        })
 
-      expect(text($, '[data-testid="key-card-period"]')).toBe(
-        '250k Tokens, last 7 days'
-      )
-      expect(text($, '[data-testid="key-card-requests"]')).toContain(
-        '42 Requests, last 7 days Limit: 60 a minute'
-      )
-      expect(text($, '[data-testid="key-card-key"]')).toMatch(
-        /\d days left Your key/
-      )
-      expect(text($, '[data-testid="key-card-key"]')).toContain(
-        'A key works for 7 days. Renewed 0 of 3 times.'
-      )
-    })
+        expect(text($, '[data-testid="key-card-period"]')).toBe(
+          '250k Tokens, last 7 days'
+        )
+        expect(text($, '[data-testid="key-card-requests"]')).toContain(
+          '42 Requests, last 7 days Limit: 60 a minute'
+        )
+        expect(text($, '[data-testid="key-card-key"]')).toMatch(
+          /\d days left Your key/
+        )
+        expect(text($, '[data-testid="key-card-key"]')).toContain(
+          'A key works for 7 days. Renewed 0 of 3 times.'
+        )
+      }
+    )
 
-    test('draws the tokens each day against the allowance, with a legend and a table', async () => {
-      const $ = await getManage({
-        'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
-      })
+    test(
+      'draws the tokens each day against the allowance, with a legend ' +
+        'and a table',
+      async () => {
+        const $ = await getManage({
+          'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
+        })
 
-      expect($('.govuk-summary-card__title').text()).toBe('Tokens each day')
-      expect($('[data-testid="key-usage-chart"] svg[role="img"]')).toHaveLength(
-        1
-      )
-      expect($('[data-testid="key-usage-chart"] [style]')).toHaveLength(0)
-      expect(text($, '[data-testid="key-usage-legend"]')).toBe(
-        'Under 80% of your allowance 80% or more All of it'
-      )
-      expect($('[data-testid="key-usage-table"] tbody tr')).toHaveLength(2)
-      expect(text($, '[data-testid="key-usage-reached"]')).toBe('')
-    })
+        expect($('.govuk-summary-card__title').text()).toBe('Tokens each day')
+        expect(
+          $('[data-testid="key-usage-chart"] svg[role="img"]')
+        ).toHaveLength(1)
+        expect($('[data-testid="key-usage-chart"] [style]')).toHaveLength(0)
+        expect(text($, '[data-testid="key-usage-legend"]')).toBe(
+          'Under 80% of your allowance 80% or more All of it'
+        )
+        expect($('[data-testid="key-usage-table"] tbody tr')).toHaveLength(2)
+        expect(text($, '[data-testid="key-usage-reached"]')).toBe('')
+      }
+    )
 
     test('says the day the allowance was used up', async () => {
       const $ = await getManage({
@@ -1036,7 +1183,8 @@ describe('the manage page', () => {
       })
 
       expect(text($, '[data-testid="key-usage-example"]')).toBe(
-        'These figures are examples. They are made up for testing and are not what your key used.'
+        'These figures are examples. They are made up for testing ' +
+          'and are not what your key used.'
       )
     })
 
@@ -1069,34 +1217,40 @@ describe('the manage page', () => {
         }
       }
 
-      test('has a Key drop-down of the keys, the first shown to start with, and reads only that key’s usage', async () => {
-        const $ = await getManage({
-          ...models,
-          'GET /v1/credentials': { items: [key, second] },
-          'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
-        })
-        const form = $('[data-testid="filter-bar"]')
+      test(
+        'has a Key drop-down of the keys, the first shown to start ' +
+          'with, and reads only that key’s usage',
+        async () => {
+          const $ = await getManage({
+            ...models,
+            'GET /v1/credentials': { items: [key, second] },
+            'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
+          })
+          const form = $('[data-testid="filter-bar"]')
 
-        expect(form.find('label[for="key"]').text().trim()).toBe('Key')
-        expect(
-          form
-            .find('#key option')
-            .map(
-              (_, option) =>
-                `${$(option).text()}:${$(option).attr('selected') ?? ''}`
-            )
-            .get()
-        ).toEqual(['GPT-4o:selected', 'GPT-5 mini:'])
-        expect(form.find('label[for="days"]').text().trim()).toBe('Period')
-        expect(text($, '[data-testid="key-usage-period"]')).toContain('GPT-4o')
-        expect(
-          fetchMock.mock.calls
-            .map(([url]) => String(url))
-            .filter((url) => url.includes('/usage'))
-        ).toEqual([
-          expect.stringContaining('/v1/credentials/cred-1/usage?days=7')
-        ])
-      })
+          expect(form.find('label[for="key"]').text().trim()).toBe('Key')
+          expect(
+            form
+              .find('#key option')
+              .map(
+                (_, option) =>
+                  `${$(option).text()}:${$(option).attr('selected') ?? ''}`
+              )
+              .get()
+          ).toEqual(['GPT-4o:selected', 'GPT-5 mini:'])
+          expect(form.find('label[for="days"]').text().trim()).toBe('Period')
+          expect(text($, '[data-testid="key-usage-period"]')).toContain(
+            'GPT-4o'
+          )
+          expect(
+            fetchMock.mock.calls
+              .map(([url]) => String(url))
+              .filter((url) => url.includes('/usage'))
+          ).toEqual([
+            expect.stringContaining('/v1/credentials/cred-1/usage?days=7')
+          ])
+        }
+      )
 
       test('shows the key asked for, with its own allowance', async () => {
         const $ = await getManage(
@@ -1135,93 +1289,115 @@ describe('the manage page', () => {
         expect($('#days option[selected]').text()).toBe('Last 30 days')
       })
 
-      test('lists only the keys that still work: an expired or revoked one drops out', async () => {
-        const $ = await getManage({
-          ...models,
-          'GET /v1/credentials': {
-            items: [
-              key,
-              {
-                ...second,
-                _id: 'cred-expired',
-                status: 'expired',
-                expiresAt: '2026-01-01T00:00:00.000Z'
-              },
-              { ...second, _id: 'cred-revoked', status: 'revoked' },
-              { ...second, _id: 'cred-4' }
-            ]
-          },
-          'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
-        })
-
-        expect(
-          $('#key option')
-            .map((_, option) => $(option).attr('value'))
-            .get()
-        ).toEqual(['cred-1', 'cred-4'])
-        expect($('[data-testid="keys-table-row"]')).toHaveLength(3)
-      })
-
-      test('shows the first working key when the one asked for has been revoked or has expired, and no Key drop-down for one key', async () => {
-        const $ = await getManage(
-          {
+      test(
+        'lists only the keys that still work: an expired or revoked ' +
+          'one drops out',
+        async () => {
+          const $ = await getManage({
             ...models,
             'GET /v1/credentials': {
               items: [
                 key,
                 {
                   ...second,
+                  _id: 'cred-expired',
                   status: 'expired',
                   expiresAt: '2026-01-01T00:00:00.000Z'
+                },
+                { ...second, _id: 'cred-revoked', status: 'revoked' },
+                { ...second, _id: 'cred-4' }
+              ]
+            },
+            'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
+          })
+
+          expect(
+            $('#key option')
+              .map((_, option) => $(option).attr('value'))
+              .get()
+          ).toEqual(['cred-1', 'cred-4'])
+          expect($('[data-testid="keys-table-row"]')).toHaveLength(3)
+        }
+      )
+
+      test(
+        'shows the first working key when the one asked for has been ' +
+          'revoked or has expired, and no Key drop-down for one key',
+        async () => {
+          const $ = await getManage(
+            {
+              ...models,
+              'GET /v1/credentials': {
+                items: [
+                  key,
+                  {
+                    ...second,
+                    status: 'expired',
+                    expiresAt: '2026-01-01T00:00:00.000Z'
+                  }
+                ]
+              },
+              'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
+            },
+            '/manage?key=cred-2'
+          )
+
+          expect(text($, '[data-testid="key-usage-period"]')).toContain(
+            'GPT-4o'
+          )
+          expect($('#key')).toHaveLength(0)
+          expect($('#days')).toHaveLength(1)
+        }
+      )
+
+      test(
+        'tells two keys for the same ' + 'model apart in the drop-down',
+        async () => {
+          const $ = await getManage({
+            'GET /v1/credentials': {
+              items: [
+                { ...key, environment: 'infradev', keyHint: 'aaaa' },
+                {
+                  ...key,
+                  _id: 'cred-2',
+                  environment: 'sandbox',
+                  keyHint: 'bbbb'
                 }
               ]
             },
             'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
-          },
-          '/manage?key=cred-2'
-        )
+          })
 
-        expect(text($, '[data-testid="key-usage-period"]')).toContain('GPT-4o')
-        expect($('#key')).toHaveLength(0)
-        expect($('#days')).toHaveLength(1)
-      })
-
-      test('tells two keys for the same model apart in the drop-down', async () => {
-        const $ = await getManage({
-          'GET /v1/credentials': {
-            items: [
-              { ...key, environment: 'infradev', keyHint: 'aaaa' },
-              { ...key, _id: 'cred-2', environment: 'sandbox', keyHint: 'bbbb' }
-            ]
-          },
-          'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
-        })
-
-        expect(
-          $('#key option')
-            .map((_, option) => $(option).text())
-            .get()
-        ).toEqual([
-          'GPT-4o (Development, ending aaaa)',
-          'GPT-4o (Sandbox, ending bbbb)'
-        ])
-      })
-    })
-
-    test('has a Period drop-down but no Key drop-down for a single key, 7 days to start with', async () => {
-      const $ = await getManage({
-        'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
-      })
-      const form = $('[data-testid="filter-bar"]')
-
-      expect(form.attr('action')).toBe('/manage#your-usage')
-      expect(form.find('label[for="key"]')).toHaveLength(0)
-      expect(form.find('label[for="days"]').text().trim()).toBe('Period')
-      expect(form.find('option[selected]').text()).toBe('Last 7 days')
-      expect(text($, '[data-testid="key-usage-period"]')).toContain(
-        'the last 7 days'
+          expect(
+            $('#key option')
+              .map((_, option) => $(option).text())
+              .get()
+          ).toEqual([
+            'GPT-4o (Development, ending aaaa)',
+            'GPT-4o (Sandbox, ending bbbb)'
+          ])
+        }
       )
     })
+
+    test(
+      'has a Period drop-down but no Key drop-down for a single key, 7 ' +
+        'days to start with',
+      async () => {
+        const $ = await getManage({
+          'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
+        })
+        const form = $('[data-testid="filter-bar"]')
+
+        expect(form.attr('action')).toBe('/manage#your-usage')
+        expect(form.find('label[for="key"]')).toHaveLength(0)
+        expect(form.find('label[for="days"]').text().trim()).toBe('Period')
+        expect(form.find('option[selected]').text()).toBe('Last 7 days')
+        expect(text($, '[data-testid="key-usage-period"]')).toContain(
+          'the last 7 days'
+        )
+      }
+    )
 
     test('reads the period chosen, and says so', async () => {
       const $ = await getManage(
@@ -1240,168 +1416,194 @@ describe('the manage page', () => {
       )
     })
 
-    test('shows no used-today card, marker or legend when the model has no default allowance', async () => {
-      const $ = await getManage({
-        'GET /v1/models': { items: [sampleModel] },
-        'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
-      })
+    test(
+      'shows no used-today card, marker or legend when the model has ' +
+        'no default allowance',
+      async () => {
+        const $ = await getManage({
+          'GET /v1/models': { items: [sampleModel] },
+          'GET /v1/credentials/cred-1/usage?days=7': keyUsage()
+        })
 
-      expect($('[data-testid="key-card-today"]')).toHaveLength(0)
-      expect($('[data-testid="key-usage-legend"]')).toHaveLength(0)
-      expect(
-        $('[data-testid="key-usage-chart"] .app-chart__marker')
-      ).toHaveLength(0)
-    })
+        expect($('[data-testid="key-card-today"]')).toHaveLength(0)
+        expect($('[data-testid="key-usage-legend"]')).toHaveLength(0)
+        expect(
+          $('[data-testid="key-usage-chart"] .app-chart__marker')
+        ).toHaveLength(0)
+      }
+    )
 
-    test('says usage could not be checked for a key, and still shows the page', async () => {
-      const $ = await getManage({})
+    test(
+      'says usage could not be checked for a key, and still shows the ' +
+        'page',
+      async () => {
+        const $ = await getManage({})
 
-      expect($('h1').text().trim()).toBe('Personal access')
-      expect($('[data-testid="keys-table-row"]')).toHaveLength(1)
-      expect($('[data-testid="key-usage-unavailable"]').text()).toBe(
-        'We could not check usage for this key just now.'
-      )
-      expect(text($, '[data-testid="key-card-today"]')).toContain(
-        'Not available Used today Allowance: 100,000 tokens a day'
-      )
-      expect(text($, '[data-testid="key-card-requests"]')).toContain(
-        '60 Requests a minute'
-      )
-      expect($('[data-testid="key-card-key"]')).toHaveLength(1)
-      expect($('[data-testid="key-usage-chart"]')).toHaveLength(0)
-    })
+        expect($('h1').text().trim()).toBe('Personal access')
+        expect($('[data-testid="keys-table-row"]')).toHaveLength(1)
+        expect($('[data-testid="key-usage-unavailable"]').text()).toBe(
+          'We could not check usage for this key just now.'
+        )
+        expect(text($, '[data-testid="key-card-today"]')).toContain(
+          'Not available Used today Allowance: 100,000 tokens a day'
+        )
+        expect(text($, '[data-testid="key-card-requests"]')).toContain(
+          '60 Requests a minute'
+        )
+        expect($('[data-testid="key-card-key"]')).toHaveLength(1)
+        expect($('[data-testid="key-usage-chart"]')).toHaveLength(0)
+      }
+    )
 
-    test('says what it will show, and where to get a key, when the person has none', async () => {
-      const $ = await getManage({ 'GET /v1/credentials': { items: [] } })
+    test(
+      'says what it will show, and where to get a key, when the person ' +
+        'has none',
+      async () => {
+        const $ = await getManage({ 'GET /v1/credentials': { items: [] } })
 
-      expect($('[data-testid="key-usage-heading"]').text()).toBe(
-        'Your allowance and usage'
-      )
-      expect(text($, '[data-testid="key-usage-empty"]')).toContain(
-        'You do not have a key yet'
-      )
-      expect($('[data-testid="key-usage-empty"] a').attr('href')).toBe(
-        '/connect/shared/start'
-      )
-      expect($('[data-testid="key-usage-cards"]')).toHaveLength(0)
-      expect($('[data-testid="filter-bar"]')).toHaveLength(0)
-    })
+        expect($('[data-testid="key-usage-heading"]').text()).toBe(
+          'Your allowance and usage'
+        )
+        expect(text($, '[data-testid="key-usage-empty"]')).toContain(
+          'You do not have a key yet'
+        )
+        expect($('[data-testid="key-usage-empty"] a').attr('href')).toBe(
+          '/connect/shared/start'
+        )
+        expect($('[data-testid="key-usage-cards"]')).toHaveLength(0)
+        expect($('[data-testid="filter-bar"]')).toHaveLength(0)
+      }
+    )
 
-    test('says the key has expired, and shows no allowance, drop-down or usage for it', async () => {
-      const $ = await getManage({
-        'GET /v1/credentials': {
-          items: [
-            { ...key, status: 'expired', expiresAt: '2026-01-01T00:00:00.000Z' }
-          ]
-        }
-      })
+    test(
+      'says the key has expired, and shows no allowance, drop-down or ' +
+        'usage for it',
+      async () => {
+        const $ = await getManage({
+          'GET /v1/credentials': {
+            items: [
+              {
+                ...key,
+                status: 'expired',
+                expiresAt: '2026-01-01T00:00:00.000Z'
+              }
+            ]
+          }
+        })
 
-      expect(text($, '[data-testid="key-usage-empty"]')).toContain(
-        'Your key has expired'
-      )
-      expect($('[data-testid="key-usage-cards"]')).toHaveLength(0)
-      expect($('[data-testid="filter-bar"]')).toHaveLength(0)
-      expect($('[data-testid="keys-table-row"]')).toHaveLength(1)
-    })
+        expect(text($, '[data-testid="key-usage-empty"]')).toContain(
+          'Your key has expired'
+        )
+        expect($('[data-testid="key-usage-cards"]')).toHaveLength(0)
+        expect($('[data-testid="filter-bar"]')).toHaveLength(0)
+        expect($('[data-testid="keys-table-row"]')).toHaveLength(1)
+      }
+    )
   })
 
-  describe('a team client secret is managed on the team’s page, not here', () => {
-    const teamCredential = {
-      ...sampleCredential,
-      _id: 'cred-team',
-      tier: 'team',
-      teamId: 'team-1',
-      allowedDeployments: ['gpt-4o']
-    }
+  describe(
+    'a team client secret is managed ' + 'on the team’s page, not here',
+    () => {
+      const teamCredential = {
+        ...sampleCredential,
+        _id: 'cred-team',
+        tier: 'team',
+        teamId: 'team-1',
+        allowedDeployments: ['gpt-4o']
+      }
 
-    function calledWithMethod (method) {
-      return fetchMock.mock.calls.some(([, init]) => init?.method === method)
-    }
+      function calledWithMethod (method) {
+        return fetchMock.mock.calls.some(([, init]) => init?.method === method)
+      }
 
-    test('GET /manage/credentials/{id} is not found', async () => {
-      const cookies = await signIn(server)
-
-      fetchMock.mockResponseOnce(JSON.stringify(teamCredential))
-
-      const { statusCode, result } = await server.inject({
-        method: 'GET',
-        url: '/manage/credentials/cred-team',
-        headers: { cookie: cookieHeader(cookies) }
-      })
-
-      expect(statusCode).toBe(statusCodes.notFound)
-      expect(result).toContain('Credential not found')
-    })
-
-    test.each(['revoke', 'view'])(
-      'GET /manage/credentials/{id}/%s goes back to the access page',
-      async (step) => {
+      test('GET /manage/credentials/{id} is not found', async () => {
         const cookies = await signIn(server)
 
         fetchMock.mockResponseOnce(JSON.stringify(teamCredential))
 
-        const { statusCode, headers } = await server.inject({
+        const { statusCode, result } = await server.inject({
           method: 'GET',
-          url: `/manage/credentials/cred-team/${step}`,
-          headers: { cookie: cookieHeader(cookies) }
-        })
-
-        expect(statusCode).toBe(303)
-        expect(headers.location).toBe('/manage')
-      }
-    )
-
-    test('POST /manage/credentials/{id}/revoke does not revoke it', async () => {
-      const cookies = await signIn(server)
-
-      fetchMock.mockClear()
-      fetchMock.mockResponseOnce(JSON.stringify(teamCredential))
-
-      const { statusCode, headers } = await server.inject({
-        method: 'POST',
-        url: '/manage/credentials/cred-team/revoke',
-        headers: { cookie: cookieHeader(cookies) },
-        payload: { crumb: cookies.crumb, confirmRevoke: 'yes' }
-      })
-
-      expect(statusCode).toBe(303)
-      expect(headers.location).toBe('/manage')
-      expect(calledWithMethod('DELETE')).toBe(false)
-    })
-
-    test('POST /manage/credentials/{id}/view does not reveal it', async () => {
-      const cookies = await signIn(server)
-
-      fetchMock.mockClear()
-      fetchMock.mockResponseOnce(JSON.stringify(teamCredential))
-
-      const { statusCode, headers } = await server.inject({
-        method: 'POST',
-        url: '/manage/credentials/cred-team/view',
-        headers: { cookie: cookieHeader(cookies) },
-        payload: { crumb: cookies.crumb, reason: 'Debugging a failed call' }
-      })
-
-      expect(statusCode).toBe(303)
-      expect(headers.location).toBe('/manage')
-      expect(calledWithMethod('POST')).toBe(false)
-    })
-
-    test.each(['rotate', 'rotated'])(
-      'GET /manage/credentials/{id}/%s is no longer a page',
-      async (step) => {
-        const cookies = await signIn(server)
-
-        const { statusCode } = await server.inject({
-          method: 'GET',
-          url: `/manage/credentials/cred-team/${step}`,
+          url: '/manage/credentials/cred-team',
           headers: { cookie: cookieHeader(cookies) }
         })
 
         expect(statusCode).toBe(statusCodes.notFound)
-      }
-    )
-  })
+        expect(result).toContain('Credential not found')
+      })
+
+      test.each(['revoke', 'view'])(
+        'GET /manage/credentials/{id}/%s goes back to the access page',
+        async (step) => {
+          const cookies = await signIn(server)
+
+          fetchMock.mockResponseOnce(JSON.stringify(teamCredential))
+
+          const { statusCode, headers } = await server.inject({
+            method: 'GET',
+            url: `/manage/credentials/cred-team/${step}`,
+            headers: { cookie: cookieHeader(cookies) }
+          })
+
+          expect(statusCode).toBe(303)
+          expect(headers.location).toBe('/manage')
+        }
+      )
+
+      test(
+        'POST /manage/credentials/' + '{id}/revoke does not revoke it',
+        async () => {
+          const cookies = await signIn(server)
+
+          fetchMock.mockClear()
+          fetchMock.mockResponseOnce(JSON.stringify(teamCredential))
+
+          const { statusCode, headers } = await server.inject({
+            method: 'POST',
+            url: '/manage/credentials/cred-team/revoke',
+            headers: { cookie: cookieHeader(cookies) },
+            payload: { crumb: cookies.crumb, confirmRevoke: 'yes' }
+          })
+
+          expect(statusCode).toBe(303)
+          expect(headers.location).toBe('/manage')
+          expect(calledWithMethod('DELETE')).toBe(false)
+        }
+      )
+
+      test('POST /manage/credentials/{id}/view hides it', async () => {
+        const cookies = await signIn(server)
+
+        fetchMock.mockClear()
+        fetchMock.mockResponseOnce(JSON.stringify(teamCredential))
+
+        const { statusCode, headers } = await server.inject({
+          method: 'POST',
+          url: '/manage/credentials/cred-team/view',
+          headers: { cookie: cookieHeader(cookies) },
+          payload: { crumb: cookies.crumb, reason: 'Debugging a failed call' }
+        })
+
+        expect(statusCode).toBe(303)
+        expect(headers.location).toBe('/manage')
+        expect(calledWithMethod('POST')).toBe(false)
+      })
+
+      test.each(['rotate', 'rotated'])(
+        'GET /manage/credentials/{id}/%s is no longer a page',
+        async (step) => {
+          const cookies = await signIn(server)
+
+          const { statusCode } = await server.inject({
+            method: 'GET',
+            url: `/manage/credentials/cred-team/${step}`,
+            headers: { cookie: cookieHeader(cookies) }
+          })
+
+          expect(statusCode).toBe(statusCodes.notFound)
+        }
+      )
+    }
+  )
 
   describe('a key that is gone, refused or cannot be read', () => {
     const KEY = '/v1/credentials/cred-1'
@@ -1414,25 +1616,29 @@ describe('the manage page', () => {
       })
     }
 
-    test('does not hide a backend fault reading the key behind a redirect', async () => {
-      const cookies = await signIn(server)
+    test(
+      'does not hide a backend fault ' + 'reading the key behind a redirect',
+      async () => {
+        const cookies = await signIn(server)
 
-      backend({ [`GET ${KEY}`]: reply(500, { code: 'internal-error' }) })
+        backend({ [`GET ${KEY}`]: reply(500, { code: 'internal-error' }) })
 
-      const { statusCode } = await server.inject({
-        method: 'GET',
-        url: '/manage/credentials/cred-1/revoke',
-        headers: { cookie: cookieHeader(cookies) }
-      })
+        const { statusCode } = await server.inject({
+          method: 'GET',
+          url: '/manage/credentials/cred-1/revoke',
+          headers: { cookie: cookieHeader(cookies) }
+        })
 
-      expect(statusCode).toBe(statusCodes.internalServerError)
-    })
+        expect(statusCode).toBe(statusCodes.internalServerError)
+      }
+    )
 
     test.each([
       ['revoke', { confirmRevoke: '' }],
       ['view', { reason: '' }]
     ])(
-      'POST %s with a bad answer goes back to Personal access when the key is gone',
+      'POST %s with a bad answer goes back to Personal access when ' +
+        'the key is gone',
       async (step, payload) => {
         const cookies = await signIn(server)
 
@@ -1470,52 +1676,60 @@ describe('the manage page', () => {
       expect(page.result).not.toContain('govuk-notification-banner')
     })
 
-    test('revoke carries on quietly when the key goes between the check and the delete', async () => {
-      const cookies = await signIn(server)
+    test(
+      'revoke carries on quietly when the key goes between the check ' +
+        'and the delete',
+      async () => {
+        const cookies = await signIn(server)
 
-      backend({
-        [`GET ${KEY}`]: { ...sampleCredential, tier: 'research' },
-        [`DELETE ${KEY}`]: reply(404, { code: 'not-found' })
-      })
+        backend({
+          [`GET ${KEY}`]: { ...sampleCredential, tier: 'research' },
+          [`DELETE ${KEY}`]: reply(404, { code: 'not-found' })
+        })
 
-      const response = await server.inject({
-        method: 'POST',
-        url: '/manage/credentials/cred-1/revoke',
-        headers: { cookie: cookieHeader(cookies) },
-        payload: { crumb: cookies.crumb, confirmRevoke: 'yes' }
-      })
-      const page = await server.inject({
-        method: 'GET',
-        url: '/manage',
-        headers: { cookie: cookieHeader(mergeCookies(cookies, response)) }
-      })
+        const response = await server.inject({
+          method: 'POST',
+          url: '/manage/credentials/cred-1/revoke',
+          headers: { cookie: cookieHeader(cookies) },
+          payload: { crumb: cookies.crumb, confirmRevoke: 'yes' }
+        })
+        const page = await server.inject({
+          method: 'GET',
+          url: '/manage',
+          headers: { cookie: cookieHeader(mergeCookies(cookies, response)) }
+        })
 
-      expect(response.statusCode).toBe(statusCodes.seeOther)
-      expect(page.result).not.toContain('Credential revoked.')
-    })
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(page.result).not.toContain('Credential revoked.')
+      }
+    )
 
-    test('says the key has been revoked when the backend refuses to show a revoked key', async () => {
-      const cookies = await signIn(server)
+    test(
+      'says the key has been revoked when the backend refuses to show ' +
+        'a revoked key',
+      async () => {
+        const cookies = await signIn(server)
 
-      backend({
-        [`GET ${KEY}`]: { ...sampleCredential, tier: 'research' },
-        [`POST ${KEY}/reveal`]: reply(409, { code: 'credential-revoked' })
-      })
+        backend({
+          [`GET ${KEY}`]: { ...sampleCredential, tier: 'research' },
+          [`POST ${KEY}/reveal`]: reply(409, { code: 'credential-revoked' })
+        })
 
-      const refused = await server.inject({
-        method: 'POST',
-        url: '/manage/credentials/cred-1/view',
-        headers: { cookie: cookieHeader(cookies) },
-        payload: { crumb: cookies.crumb, reason: 'Debugging a failed call' }
-      })
-      const page = await server.inject({
-        method: 'GET',
-        url: '/manage',
-        headers: { cookie: cookieHeader(mergeCookies(cookies, refused)) }
-      })
+        const refused = await server.inject({
+          method: 'POST',
+          url: '/manage/credentials/cred-1/view',
+          headers: { cookie: cookieHeader(cookies) },
+          payload: { crumb: cookies.crumb, reason: 'Debugging a failed call' }
+        })
+        const page = await server.inject({
+          method: 'GET',
+          url: '/manage',
+          headers: { cookie: cookieHeader(mergeCookies(cookies, refused)) }
+        })
 
-      expect(refused.headers.location).toBe('/manage')
-      expect(page.result).toContain('This credential has been revoked.')
-    })
+        expect(refused.headers.location).toBe('/manage')
+        expect(page.result).toContain('This credential has been revoked.')
+      }
+    )
   })
 })

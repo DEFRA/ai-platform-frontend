@@ -24,47 +24,62 @@ describe('environment-names', () => {
     config.set('researchEnvironment', configuredResearch)
   })
 
-  test('names the environments the platform knows (D12) and passes an unknown code through', () => {
-    expect(environmentName('dev')).toBe('Development')
-    expect(environmentName('infradev')).toBe('Development')
-    expect(environmentName('qa')).toBe('Test')
-    expect(environmentName('preprod')).toBe('Pre-production')
-    expect(environmentName('prod')).toBe('Production')
-    expect(environmentName('made-up')).toBe('made-up')
-  })
+  test(
+    'names the environments the platform knows (D12) and passes an ' +
+      'unknown code through',
+    () => {
+      expect(environmentName('dev')).toBe('Development')
+      expect(environmentName('infradev')).toBe('Development')
+      expect(environmentName('qa')).toBe('Test')
+      expect(environmentName('preprod')).toBe('Pre-production')
+      expect(environmentName('prod')).toBe('Production')
+      expect(environmentName('made-up')).toBe('made-up')
+    }
+  )
 
   describe('teamEnvironmentList', () => {
-    test('lists dev, qa, preprod and prod in order under their names, available when configured', () => {
-      config.set('teamEnvironments', ['dev', 'qa'])
+    test(
+      'lists dev, qa, preprod and prod in order under their names, ' +
+        'available when configured',
+      () => {
+        config.set('teamEnvironments', ['dev', 'qa'])
 
-      expect(teamEnvironmentList()).toEqual([
-        { environment: 'dev', name: 'Development', available: true },
-        { environment: 'qa', name: 'Test', available: true },
-        { environment: 'preprod', name: 'Pre-production', available: false },
-        { environment: 'prod', name: 'Production', available: false }
-      ])
-    })
+        expect(teamEnvironmentList()).toEqual([
+          { environment: 'dev', name: 'Development', available: true },
+          { environment: 'qa', name: 'Test', available: true },
+          { environment: 'preprod', name: 'Pre-production', available: false },
+          { environment: 'prod', name: 'Production', available: false }
+        ])
+      }
+    )
 
-    test('keeps the order whatever order the environments are configured in', () => {
-      config.set('teamEnvironments', ['prod', 'qa', 'dev'])
+    test(
+      'keeps the order whatever order the environments are configured ' + 'in',
+      () => {
+        config.set('teamEnvironments', ['prod', 'qa', 'dev'])
 
-      expect(teamEnvironmentList().map((item) => item.environment)).toEqual([
-        'dev',
-        'qa',
-        'preprod',
-        'prod'
-      ])
-    })
+        expect(teamEnvironmentList().map((item) => item.environment)).toEqual([
+          'dev',
+          'qa',
+          'preprod',
+          'prod'
+        ])
+      }
+    )
 
-    test('puts infradev in the dev slot, reading Development, when it is configured', () => {
-      config.set('teamEnvironments', ['infradev'])
+    test(
+      'puts infradev in the dev slot, reading Development, when it is ' +
+        'configured',
+      () => {
+        config.set('teamEnvironments', ['infradev'])
 
-      expect(teamEnvironmentList()[0]).toEqual({
-        environment: 'infradev',
-        name: 'Development',
-        available: true
-      })
-    })
+        expect(teamEnvironmentList()[0]).toEqual({
+          environment: 'infradev',
+          name: 'Development',
+          available: true
+        })
+      }
+    )
 
     test('prefers dev when both dev and infradev are configured', () => {
       config.set('teamEnvironments', ['infradev', 'dev'])
@@ -72,29 +87,37 @@ describe('environment-names', () => {
       expect(teamEnvironmentList()[0].environment).toBe('dev')
     })
 
-    test('shows every environment as not available yet when none is configured, and ignores codes outside the list', () => {
-      config.set('teamEnvironments', ['sandbox'])
+    test(
+      'shows every environment as not available yet when none is ' +
+        'configured, and ignores codes outside the list',
+      () => {
+        config.set('teamEnvironments', ['sandbox'])
 
-      expect(teamEnvironmentList().map((item) => item.available)).toEqual([
-        false,
-        false,
-        false,
-        false
-      ])
-    })
+        expect(teamEnvironmentList().map((item) => item.available)).toEqual([
+          false,
+          false,
+          false,
+          false
+        ])
+      }
+    )
   })
 
   describe('environmentPlaces', () => {
-    test('lists each place in order with every code that can fill it and the code the teams use for it', () => {
-      config.set('teamEnvironments', ['infradev', 'qa'])
+    test(
+      'lists each place in order with every code that can fill it and ' +
+        'the code the teams use for it',
+      () => {
+        config.set('teamEnvironments', ['infradev', 'qa'])
 
-      expect(environmentPlaces()).toEqual([
-        { codes: ['dev', 'infradev'], environment: 'infradev' },
-        { codes: ['qa'], environment: 'qa' },
-        { codes: ['preprod'], environment: 'preprod' },
-        { codes: ['prod'], environment: 'prod' }
-      ])
-    })
+        expect(environmentPlaces()).toEqual([
+          { codes: ['dev', 'infradev'], environment: 'infradev' },
+          { codes: ['qa'], environment: 'qa' },
+          { codes: ['preprod'], environment: 'preprod' },
+          { codes: ['prod'], environment: 'prod' }
+        ])
+      }
+    )
   })
 
   describe('defaultTeamEnvironment', () => {
@@ -104,11 +127,14 @@ describe('environment-names', () => {
       expect(defaultTeamEnvironment()).toBe('qa')
     })
 
-    test('is infradev on the test instance, where it fills the dev slot', () => {
-      config.set('teamEnvironments', ['infradev', 'qa'])
+    test(
+      'is infradev on the test instance, ' + 'where it fills the dev slot',
+      () => {
+        config.set('teamEnvironments', ['infradev', 'qa'])
 
-      expect(defaultTeamEnvironment()).toBe('infradev')
-    })
+        expect(defaultTeamEnvironment()).toBe('infradev')
+      }
+    )
 
     test('is undefined when nothing is available', () => {
       config.set('teamEnvironments', [])
@@ -118,14 +144,18 @@ describe('environment-names', () => {
   })
 
   describe('environment addresses', () => {
-    test('the set up address is the team slug and the registry code, under the Environments section', () => {
-      expect(environmentSetUpUrl('flood-risk-mapping', 'qa')).toBe(
-        '/environments/flood-risk-mapping/qa/set-up'
-      )
-      expect(environmentSetUpUrl('flood-risk-mapping', 'infradev')).toBe(
-        '/environments/flood-risk-mapping/infradev/set-up'
-      )
-    })
+    test(
+      'the set up address is the team slug and the registry code, ' +
+        'under the Environments section',
+      () => {
+        expect(environmentSetUpUrl('flood-risk-mapping', 'qa')).toBe(
+          '/environments/flood-risk-mapping/qa/set-up'
+        )
+        expect(environmentSetUpUrl('flood-risk-mapping', 'infradev')).toBe(
+          '/environments/flood-risk-mapping/infradev/set-up'
+        )
+      }
+    )
 
     test('the environment page and the overview are built the same way', () => {
       expect(environmentPageUrl('flood-risk-mapping', 'infradev')).toBe(
@@ -148,13 +178,16 @@ describe('environment-names', () => {
   })
 
   describe('environmentRegistryName', () => {
-    test('names Infradev as the registry does, and the others in capitals', () => {
-      expect(environmentRegistryName('infradev')).toBe('Infradev')
-      expect(environmentRegistryName('dev')).toBe('DEV')
-      expect(environmentRegistryName('qa')).toBe('QA')
-      expect(environmentRegistryName('preprod')).toBe('PREPROD')
-      expect(environmentRegistryName('prod')).toBe('PROD')
-    })
+    test(
+      'names Infradev as the registry ' + 'does, and the others in capitals',
+      () => {
+        expect(environmentRegistryName('infradev')).toBe('Infradev')
+        expect(environmentRegistryName('dev')).toBe('DEV')
+        expect(environmentRegistryName('qa')).toBe('QA')
+        expect(environmentRegistryName('preprod')).toBe('PREPROD')
+        expect(environmentRegistryName('prod')).toBe('PROD')
+      }
+    )
   })
 
   describe('environmentFromAddress', () => {
@@ -178,30 +211,40 @@ describe('environment-names', () => {
       }
     )
 
-    test('finds an environment by the lower case name an old address used', () => {
-      config.set('teamEnvironments', ['infradev', 'qa'])
+    test(
+      'finds an environment by the lower ' + 'case name an old address used',
+      () => {
+        config.set('teamEnvironments', ['infradev', 'qa'])
 
-      expect(environmentFromName('development')?.environment).toBe('infradev')
-      expect(environmentFromName('test')?.environment).toBe('qa')
-      expect(environmentFromName('pre-production')?.environment).toBe('preprod')
-      expect(environmentFromName('nowhere')).toBeUndefined()
-    })
+        expect(environmentFromName('development')?.environment).toBe('infradev')
+        expect(environmentFromName('test')?.environment).toBe('qa')
+        expect(environmentFromName('pre-production')?.environment).toBe(
+          'preprod'
+        )
+        expect(environmentFromName('nowhere')).toBeUndefined()
+      }
+    )
   })
 
-  test('takes a credential to the environment it was issued in, whatever the tier', () => {
-    expect(
-      credentialEnvironmentName({ tier: 'team', environment: 'infradev' })
-    ).toBe('Development')
-    expect(
-      credentialEnvironmentName({ tier: 'research', environment: 'infradev' })
-    ).toBe('Development')
-    expect(
-      credentialEnvironmentName({ tier: 'research', environment: 'sandbox' })
-    ).toBe('Sandbox')
-  })
+  test(
+    'takes a credential to the environment it was issued in, whatever ' +
+      'the tier',
+    () => {
+      expect(
+        credentialEnvironmentName({ tier: 'team', environment: 'infradev' })
+      ).toBe('Development')
+      expect(
+        credentialEnvironmentName({ tier: 'research', environment: 'infradev' })
+      ).toBe('Development')
+      expect(
+        credentialEnvironmentName({ tier: 'research', environment: 'sandbox' })
+      ).toBe('Sandbox')
+    }
+  )
 
   test.each([null, undefined])(
-    'takes a credential with environment %s to the Sandbox it predates environments in',
+    'takes a credential with environment %s to the Sandbox it ' +
+      'predates environments in',
     (environment) => {
       expect(credentialEnvironment({ tier: 'research', environment })).toBe(
         'sandbox'

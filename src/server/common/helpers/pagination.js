@@ -67,8 +67,10 @@ const TABLE_PAGE_SIZE = 10
  * that is not a whole number of 1 or more is the first, and one past the last
  * is the last, so a table never shows an empty page.
  * @param {unknown[]} rows - Every row of the table.
- * @param {{page?: string, href: (page: number) => string, pageSize?: number}} options - `href` is the address of a page of the table.
- * @returns {{rows: unknown[], page: number, pageSize: number, total: number, first: number, last: number, pagination: object | null}}
+ * @param {{page?: string, href: (page: number) => string, pageSize?: number}}
+ *   options - `href` is the address of a page of the table.
+ * @returns {{rows: unknown[], page: number, pageSize: number, total: number,
+ *   first: number, last: number, pagination: object | null}}
  */
 function pageOfRows (
   rows,

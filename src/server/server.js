@@ -69,7 +69,8 @@ async function createServer () {
     contentSecurityPolicy,
     { plugin: crumb, options: { restful: false } },
     requireSignInGlobally,
-    router // Register all the controllers/routes defined in src/server/router.js
+    // Register all the controllers/routes defined in src/server/router.js
+    router
   ])
 
   server.ext('onPreResponse', catchAll)

@@ -18,7 +18,8 @@ const MOVING_KEYS = new Set([
   'PageDown'
 ])
 const HINT =
-  'Choosing a team opens its environments. With a keyboard, press Enter after choosing.'
+  'Choosing a team opens its environments. With a keyboard, press ' +
+  'Enter after choosing.'
 
 // The hint is only true with script, so script adds it. A form can word it
 // for what its selectors change (`data-switch-hint`).

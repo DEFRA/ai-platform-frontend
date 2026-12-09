@@ -27,14 +27,22 @@ const NOT_AVAILABLE = 'That application is not available to remove.'
 // cannot tell which application a token came from, so a token already issued
 // keeps working until it expires; Disable credentials is the immediate stop.
 const REMOVE_EFFECT =
-  'Removing cannot be undone. This application’s federated credential is removed, so it gets no new token. A token already issued to it keeps working until it expires, up to 2 hours. To stop calls now, also use Disable credentials on this deployment. The team’s other applications and its secrets are not changed. The team is not told why.'
+  'Removing cannot be undone. This application’s federated ' +
+  'credential is removed, so it gets no new token. A token already ' +
+  'issued to it keeps working until it expires, up to 2 hours. To ' +
+  'stop calls now, also use Disable credentials on this deployment. ' +
+  'The team’s other applications and its secrets are not changed. ' +
+  'The team is not told why.'
 
 function deploymentUrl (deployment) {
   return adminDeploymentUrl(deployment.team.id, deployment.environment)
 }
 
 function removeUrl (deployment, federationId) {
-  return `${deploymentUrl(deployment)}/federations/${encodeURIComponent(federationId)}/remove`
+  return (
+    `${deploymentUrl(deployment)}/federations/` +
+    `${encodeURIComponent(federationId)}/remove`
+  )
 }
 
 // The application the page is for, when the deployment holds it and it can be
@@ -90,7 +98,9 @@ function notAvailable (request, h, deployment) {
 function inProgress (request, h, deployment, application) {
   return backToDeployment(request, h, deployment, {
     type: 'info',
-    message: `${application.name} is being set up and cannot be removed yet. Try again when it is ready.`
+    message:
+      `${application.name} is being set up and cannot be removed yet. ` +
+      'Try again when it is ready.'
   })
 }
 
@@ -142,7 +152,9 @@ async function remove (request, h, { deployment, application, form }) {
 
   try {
     const result = await apiClient(request).post(
-      `${DEPLOYMENTS_API}/${encodeURIComponent(teamId)}/${encodeURIComponent(environment)}/federations/${encodeURIComponent(application.id)}/remove`,
+      `${DEPLOYMENTS_API}/${encodeURIComponent(teamId)}/` +
+        `${encodeURIComponent(environment)}/federations/` +
+        `${encodeURIComponent(application.id)}/remove`,
       { reason },
       {
         idempotencyKey: federationRemoveKey(request, {

@@ -1,7 +1,4 @@
-import {
-  mergeCookies,
-  cookieHeader
-} from './oidc-session-helpers.js'
+import { mergeCookies, cookieHeader } from './oidc-session-helpers.js'
 
 /**
  * Shared fixtures and steps for tests that drive the team connect journey

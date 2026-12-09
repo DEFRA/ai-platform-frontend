@@ -1,12 +1,16 @@
 import net from 'node:net'
 
-import { createMockProvider, settingsFromEnv } from '../../../dev/mock-oidc-provider.js'
+import {
+  createMockProvider,
+  settingsFromEnv
+} from '../../../dev/mock-oidc-provider.js'
 import { config } from '../../../src/config/config.js'
 import {
   getAppToken,
   resetAppToken
 } from '../../../src/server/common/helpers/access-token.js'
-import { resetOidcConfig } from '../../../src/server/common/helpers/oidc-client.js'
+import { resetOidcConfig } from
+  '../../../src/server/common/helpers/oidc-client.js'
 
 // The test setup replaces getAppToken for every other file.
 vi.unmock('../../../src/server/common/helpers/access-token.js')
@@ -77,15 +81,19 @@ describe('the frontend app token from the bundled mock OIDC provider', () => {
     vi.restoreAllMocks()
   })
 
-  test('getAppToken() gets an app-only token for the API, in the configured tenant', async () => {
-    const token = await getAppToken()
+  test(
+    'getAppToken() gets an app-only token for the API, in the ' +
+      'configured tenant',
+    async () => {
+      const token = await getAppToken()
 
-    expect(claimsOf(token)).toMatchObject({
-      iss: issuer,
-      aud: API,
-      tid: TENANT,
-      idtyp: 'app',
-      azp: CLIENT
-    })
-  })
+      expect(claimsOf(token)).toMatchObject({
+        iss: issuer,
+        aud: API,
+        tid: TENANT,
+        idtyp: 'app',
+        azp: CLIENT
+      })
+    }
+  )
 })

@@ -11,10 +11,7 @@ import {
   credentialsDisabledPage,
   teamDisabledPage
 } from '../../common/helpers/team-lock.js'
-import {
-  changeQuerySchema,
-  isChange
-} from '../connect/team-journey.js'
+import { changeQuerySchema, isChange } from '../connect/team-journey.js'
 import { isNotFound } from '../teams/team-view.js'
 import { isDisabled } from './environment-view.js'
 import {
@@ -119,7 +116,8 @@ async function choicesFromSummaries (request, team, lock) {
  * backend's dry run, in one call. An environment it will not take at all is
  * not offered; one that refuses this application is offered, and refuses it
  * with its reason when chosen.
- * @returns {Promise<{codes: Map<string, string | null>, known: Set<string>, offered: string[]}>}
+ * @returns {Promise<{codes: Map<string, string | null>, known: Set<string>,
+ *   offered: string[]}>}
  */
 async function choicesFromDryRun (request, team, pending) {
   const candidates = teamEnvironmentList()
@@ -215,9 +213,13 @@ function environmentsView (
 function nothingOffered (h, team, pending) {
   return errorPage(h, {
     status: statusCodes.conflict,
-    heading: `${subjectOf(pending)} cannot get a passwordless credential anywhere just now`,
+    heading:
+      `${subjectOf(pending)} cannot get a passwordless credential ` +
+      'anywhere just now',
     message:
-      'Your team has no environment set up with room for another application. Set one up, or remove an application you no longer use.',
+      'Your team has no environment set up with room for another ' +
+      'application. Set one up, or remove an application you no ' +
+      'longer use.',
     back: {
       href: teamEnvironmentsUrl(team.slug),
       text: 'Back to all environments'
@@ -320,7 +322,8 @@ async function refusalsBeforeConfirming (request, team, pending) {
  * since the dry run). Nothing was queued.
  * @param {import('@hapi/hapi').Request} request
  * @param {import('@hapi/hapi').ResponseToolkit} h
- * @param {{team: object, pending: object, refusals: Array<{environment: string, code: string}>}} context
+ * @param {{team: object, pending: object, refusals: Array<{environment:
+ *   string, code: string}>}} context
  * @returns {Promise<import('@hapi/hapi').ResponseObject>}
  */
 async function refusedEnvironmentsView (

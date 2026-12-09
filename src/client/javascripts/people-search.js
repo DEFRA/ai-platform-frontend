@@ -199,7 +199,8 @@ function keepDescribedBy (input, ids) {
  * Turns the add-member page's name field into a combobox. It does nothing on
  * a page without the form.
  * @param {ParentNode} [root]
- * @returns {{input: HTMLInputElement, oid: HTMLInputElement} | null} The field and the hidden `oid`, or null when there is nothing to enhance.
+ * @returns {{input: HTMLInputElement, oid: HTMLInputElement} | null} The
+ *   field and the hidden `oid`, or null when there is nothing to enhance.
  */
 function initPeopleSearch (root = document) {
   const form = root.querySelector(FORM_SELECTOR)

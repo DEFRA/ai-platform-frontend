@@ -8,10 +8,7 @@ import {
   credentialEnvironment,
   credentialEnvironmentName
 } from '../../common/helpers/environment-names.js'
-import {
-  filterBarOf,
-  periodSelectOf
-} from '../../common/helpers/filter-bar.js'
+import { filterBarOf, periodSelectOf } from '../../common/helpers/filter-bar.js'
 import { buildGatewayRequest } from '../../common/helpers/gateway-request.js'
 import {
   buildErrorSummary,
@@ -73,7 +70,9 @@ async function revokeContent (request, credential) {
 
   return {
     heading: 'Are you sure you want to revoke this credential?',
-    warning: `Revoking ${model.displayName} cannot be undone. You will need to connect again to get a new credential.`,
+    warning:
+      `Revoking ${model.displayName} cannot be undone. You will need ` +
+      'to connect again to get a new credential.',
     legend: 'Are you sure you want to revoke this credential?',
     yesText: 'Yes, revoke this credential',
     noText: 'No, take me back to personal access'
@@ -191,7 +190,9 @@ const manageController = {
                   : []),
                 periodSelectOf(days)
               ],
-              hint: 'Choosing a key or a period updates the usage. With a keyboard, press Enter after choosing.'
+              hint:
+                  'Choosing a key or a period updates the usage. With a ' +
+                  'keyboard, press Enter after choosing.'
             })
             : null,
           notificationBanner: notificationBannerParams(
@@ -213,7 +214,8 @@ const manageController = {
               pageTitle: 'Credential not found',
               heading: 'Credential not found',
               message:
-                'This credential does not exist, or you do not have access to it.',
+                'This credential does not exist, or you do not have ' +
+                'access to it.',
               actionHref: '/manage',
               actionText: 'Go to personal access'
             })
@@ -398,7 +400,8 @@ const manageController = {
             return h
               .view('manage/reveal', {
                 pageTitle: `Error: View the full ${SECRET_NAME}`,
-                heading: `View the full ${SECRET_NAME} for ${model.displayName}`,
+                heading:
+                  `View the full ${SECRET_NAME} for ` + `${model.displayName}`,
                 secretName: SECRET_NAME,
                 values: request.payload,
                 errorSummary: buildErrorSummary(error),

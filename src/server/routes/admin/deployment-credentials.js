@@ -56,7 +56,10 @@ function withEnvironments (url, environments) {
 }
 
 function pageTitle (deployment, heading, isError = false) {
-  return `${isError ? 'Error: ' : ''}${heading} - ${deployment.team.name} - Admin`
+  return (
+    `${isError ? 'Error: ' : ''}${heading} - ${deployment.team.name} - ` +
+    'Admin'
+  )
 }
 
 /**
@@ -150,7 +153,9 @@ function doneView (h, deployment, action, environments) {
 
 function failedView (h, deployment, action, { done, failed }) {
   const copy = CREDENTIAL_ACTIONS[action]
-  const heading = `We could not ${copy.notDone} the credentials in ${environmentList(failed)}`
+  const heading =
+    `We could not ${copy.notDone} the credentials in ` +
+    `${environmentList(failed)}`
   const retry = withEnvironments(
     actionUrl(deployment, action, copy.needsReason ? '/reason' : ''),
     failed
@@ -168,7 +173,10 @@ function failedView (h, deployment, action, { done, failed }) {
 }
 
 function credentialsPath (deployment, environment, action) {
-  return `${DEPLOYMENTS_API}/${encodeURIComponent(deployment.team.id)}/${encodeURIComponent(environment)}/credentials/${action}`
+  return (
+    `${DEPLOYMENTS_API}/${encodeURIComponent(deployment.team.id)}/` +
+    `${encodeURIComponent(environment)}/credentials/${action}`
+  )
 }
 
 // One environment: the call, with the reason and a key of its own for Disable.
@@ -441,8 +449,10 @@ function doneController (action) {
 /**
  * Wraps a page's handler so what the backend refuses is shown as the Admin
  * area shows it.
- * @param {(request: import('@hapi/hapi').Request, h: import('@hapi/hapi').ResponseToolkit) => Promise<unknown>} handler
- * @returns {(request: import('@hapi/hapi').Request, h: import('@hapi/hapi').ResponseToolkit) => Promise<unknown>}
+ * @param {(request: import('@hapi/hapi').Request, h:
+ *   import('@hapi/hapi').ResponseToolkit) => Promise<unknown>} handler
+ * @returns {(request: import('@hapi/hapi').Request, h:
+ *   import('@hapi/hapi').ResponseToolkit) => Promise<unknown>}
  */
 function guarded (handler) {
   return async (request, h) => {

@@ -4,7 +4,8 @@
 // follow and the reference to quote. The backend decides the steps and their
 // states; nothing here restates its state names.
 import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
-import { environmentRegistryName } from '../../common/helpers/environment-names.js'
+import { environmentRegistryName } from
+  '../../common/helpers/environment-names.js'
 import { joinNames } from '../connect/team-model-choices.js'
 import { maskIfAddress } from '../teams/team-view.js'
 
@@ -62,7 +63,8 @@ function stepHint (step) {
 /**
  * The backend's steps as step list items: each with its time as the hint,
  * "Started at" for the one in progress and "Failed at" for the one that failed.
- * @param {Array<{label: string, status: string, at: string | null}> | undefined} steps
+ * @param {Array<{label: string, status: string, at: string | null}> |
+ *   undefined} steps
  * @returns {Array<{text: string, state: string, hint: string | undefined}>}
  */
 function buildOperationSteps (steps) {
@@ -74,7 +76,11 @@ function buildOperationSteps (steps) {
 }
 
 function limitsPhrase ({ limits }, verb) {
-  return `${verb} limits to ${numberFormat.format(limits.tokensPerMinute)} tokens and ${numberFormat.format(limits.requestsPerMinute)} requests a minute`
+  return (
+    `${verb} limits to ${numberFormat.format(limits.tokensPerMinute)} ` +
+    `tokens and ${numberFormat.format(limits.requestsPerMinute)} ` +
+    'requests a minute'
+  )
 }
 
 // The model changes grouped under their verb, in the order first seen:
@@ -205,7 +211,8 @@ function stepText (operation) {
 
 /**
  * One change as a page shows it.
- * @param {object} operation - An operation as the backend's team routes give it.
+ * @param {object} operation - An operation as the backend's team routes give
+ *   it.
  * @param {{modelNames: Record<string, string>}} context
  * @returns {object}
  */

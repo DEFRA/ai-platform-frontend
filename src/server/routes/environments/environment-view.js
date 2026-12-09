@@ -50,7 +50,8 @@ const NO_LOCK = { teamDisabled: false, disabledEnvironments: [] }
  * itself and in the team's list; either is enough to grey its actions.
  * @param {{disabledEnvironments: string[]}} lock
  * @param {string} environment - The environment code.
- * @param {{disabled?: boolean} | null | undefined} summary - The environment as read.
+ * @param {{disabled?: boolean} | null | undefined} summary - The environment
+ *   as read.
  * @returns {boolean}
  */
 function isDisabled (lock, environment, summary) {
@@ -73,7 +74,10 @@ function statusTag ({ disabled, paused }) {
  * @returns {string}
  */
 function requestUrl (team, deployment) {
-  return `/connect/team/request/${encodeURIComponent(team.slug)}/${encodeURIComponent(deployment._id)}`
+  return (
+    `/connect/team/request/${encodeURIComponent(team.slug)}/` +
+    `${encodeURIComponent(deployment._id)}`
+  )
 }
 
 /**
@@ -127,7 +131,8 @@ function slots () {
  * one is marked; one the team cannot use yet has no link.
  * @param {string} teamSlug
  * @param {string} [current] - The environment code of the page.
- * @returns {Array<{code: string, name: string, displayName: string, available: boolean, current: boolean, href: string | null}>}
+ * @returns {Array<{code: string, name: string, displayName: string,
+ *   available: boolean, current: boolean, href: string | null}>}
  */
 function buildStrip (teamSlug, current) {
   return slots().map((slot) => ({
@@ -216,7 +221,8 @@ function availableCard (slot, summary, { team, modelNames, now, lock }) {
  * @param {{slug: string}} params.team
  * @param {object[]} params.summaries - The backend's environments, by code.
  * @param {Record<string, string>} params.modelNames
- * @param {{teamDisabled: boolean, disabledEnvironments: string[]}} [params.lock] - What is locked for the team.
+ * @param {{teamDisabled: boolean, disabledEnvironments: string[]}}
+ *   [params.lock] - What is locked for the team.
  * @param {Date} [params.now]
  * @returns {object[]}
  */
@@ -234,7 +240,9 @@ function buildCards ({
         tag: TAG_NOT_AVAILABLE,
         href: null,
         setUpUrl: null,
-        message: `You cannot use ${slot.name} yet. It opens to teams here when it is ready.`
+        message:
+          `You cannot use ${slot.name} yet. It opens to teams here ` +
+          'when it is ready.'
       }
     }
 
@@ -301,7 +309,10 @@ function limitsView ({ team, environment, detail, isAdmin, locked }) {
     tokensPerMinute: limitText(detail.limits.tokensPerMinute),
     requestsPerMinute: limitText(detail.limits.requestsPerMinute),
     pending: pendingLimits
-      ? `Changing to ${numberFormat.format(pendingLimits.tokensPerMinute)} tokens and ${numberFormat.format(pendingLimits.requestsPerMinute)} requests a minute`
+      ? 'Changing to ' +
+        `${numberFormat.format(pendingLimits.tokensPerMinute)} tokens ` +
+        `and ${numberFormat.format(pendingLimits.requestsPerMinute)} ` +
+        'requests a minute'
       : null,
     changeUrl:
       changeable && !locked
@@ -318,12 +329,16 @@ function limitsView ({ team, environment, detail, isAdmin, locked }) {
  * @param {object} params
  * @param {{_id: string, slug: string, name: string}} params.team
  * @param {boolean} params.isAdmin
- * @param {{environment: string, registryName: string, name: string}} params.environment - The environment from `environmentFromAddress`.
+ * @param {{environment: string, registryName: string, name: string}}
+ *   params.environment - The environment from `environmentFromAddress`.
  * @param {object} params.detail - The backend's environment read.
- * @param {{open: object[], recent: object[]}} params.operations - This environment's changes.
+ * @param {{open: object[], recent: object[]}} params.operations - This
+ *   environment's changes.
  * @param {Record<string, string>} params.modelNames
- * @param {Record<string, object>} [params.catalogue] - The catalogue's models by slug, for the call a model takes.
- * @param {{teamDisabled: boolean, disabledEnvironments: string[]}} [params.lock] - What is locked for the team.
+ * @param {Record<string, object>} [params.catalogue] - The catalogue's models
+ *   by slug, for the call a model takes.
+ * @param {{teamDisabled: boolean, disabledEnvironments: string[]}}
+ *   [params.lock] - What is locked for the team.
  * @param {Date} [params.now]
  * @returns {object}
  */

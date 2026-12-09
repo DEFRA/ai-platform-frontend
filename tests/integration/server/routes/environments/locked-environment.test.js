@@ -2,7 +2,8 @@ import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
 import { config } from '../../../../../src/config/config.js'
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
@@ -182,128 +183,152 @@ describe('environments of a disabled team', () => {
   }
 
   describe('the overview', () => {
-    test('shows the banner and the status, leaves an environment that was not ticked Available and keeps Deploy a model open', async () => {
-      backend(DISABLED)
+    test(
+      'shows the banner and the status, leaves an environment that was ' +
+        'not ticked Available and keeps Deploy a model open',
+      async () => {
+        backend(DISABLED)
 
-      const { response, $ } = await get(OVERVIEW_URL)
+        const { response, $ } = await get(OVERVIEW_URL)
 
-      expect(response.statusCode).toBe(statusCodes.ok)
-      expect(text($, '[data-testid="team-status"]')).toBe('Status: Disabled')
-      expect(text($, '[data-testid="team-lock-banner"]')).toContain(
-        'This team is disabled'
-      )
-      expect(
-        text(
-          $,
-          '[data-testid="environment-card-infradev"] [data-testid="card-tag"]'
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect(text($, '[data-testid="team-status"]')).toBe('Status: Disabled')
+        expect(text($, '[data-testid="team-lock-banner"]')).toContain(
+          'This team is disabled'
         )
-      ).toBe('Available')
-      expect($(`${TOP_ACTIONS} a[data-testid="deploy-a-model"]`)).toHaveLength(
-        1
-      )
-    })
-
-    test('says Disabled where a card said Available, and greys Deploy a model, for a disabled environment', async () => {
-      backend(INFRADEV_DISABLED, {
-        [`GET ${TEAM_PATH}/environments`]: environmentsRead([
-          summary({ disabled: true })
-        ])
-      })
-
-      const { $ } = await get(OVERVIEW_URL)
-      const deploy = $(`${TOP_ACTIONS} [data-testid="deploy-a-model"]`)
-
-      expect(
-        text(
-          $,
-          '[data-testid="environment-card-infradev"] [data-testid="card-tag"]'
-        )
-      ).toBe('Disabled')
-      expect(deploy.is('button')).toBe(true)
-      expect(deploy.attr('disabled')).toBeDefined()
-      expect(deploy.attr('href')).toBeUndefined()
-    })
-
-    test('greys Create Passwordless Credential when every environment with room is disabled, and keeps it open when one is not', async () => {
-      backend(INFRADEV_DISABLED, {
-        [`GET ${TEAM_PATH}/environments`]: environmentsRead([
-          summary({ disabled: true })
-        ])
-      })
-
-      const greyed = (await get(OVERVIEW_URL)).$(
-        `${TOP_ACTIONS} [data-testid="federate-an-application"]`
-      )
-
-      expect(greyed.is('button')).toBe(true)
-      expect(greyed.attr('disabled')).toBeDefined()
-
-      backend(INFRADEV_DISABLED, {
-        [`GET ${TEAM_PATH}/environments`]: environmentsRead([
-          summary({ disabled: true }),
-          summary({ environment: 'qa' })
-        ])
-      })
-
-      const open = (await get(OVERVIEW_URL)).$(
-        `${TOP_ACTIONS} [data-testid="federate-an-application"]`
-      )
-
-      expect(open.is('a')).toBe(true)
-    })
-
-    test('still offers setting up another environment as a link while the team is disabled, because a disabled team can still set one up', async () => {
-      const notSetUp = {
-        environment: 'qa',
-        setUp: false,
-        limits: null,
-        models: { count: 0, items: [] }
+        expect(
+          text(
+            $,
+            '[data-testid="environment-card-infradev"] [data-testid="card-tag"]'
+          )
+        ).toBe('Available')
+        expect(
+          $(`${TOP_ACTIONS} a[data-testid="deploy-a-model"]`)
+        ).toHaveLength(1)
       }
+    )
 
-      backend(DISABLED, {
-        [`GET ${TEAM_PATH}/environments`]: environmentsRead([
-          summary(),
-          summary(notSetUp)
-        ])
-      })
+    test(
+      'says Disabled where a card said Available, and greys Deploy a ' +
+        'model, for a disabled environment',
+      async () => {
+        backend(INFRADEV_DISABLED, {
+          [`GET ${TEAM_PATH}/environments`]: environmentsRead([
+            summary({ disabled: true })
+          ])
+        })
 
-      const { $ } = await get(OVERVIEW_URL)
+        const { $ } = await get(OVERVIEW_URL)
+        const deploy = $(`${TOP_ACTIONS} [data-testid="deploy-a-model"]`)
 
-      expect($('a[data-testid="set-up-environment"]').attr('href')).toBe(
-        QA_SET_UP_URL
-      )
-      expect($('[data-testid="set-up-environment-locked"]')).toHaveLength(0)
-    })
+        expect(
+          text(
+            $,
+            '[data-testid="environment-card-infradev"] [data-testid="card-tag"]'
+          )
+        ).toBe('Disabled')
+        expect(deploy.is('button')).toBe(true)
+        expect(deploy.attr('disabled')).toBeDefined()
+        expect(deploy.attr('href')).toBeUndefined()
+      }
+    )
 
-    test('offers setting up an environment as a link when the team is not disabled', async () => {
-      backend(ACTIVE, {
-        [`GET ${TEAM_PATH}/environments`]: environmentsRead([
-          summary(),
-          summary({
-            environment: 'qa',
-            setUp: false,
-            limits: null,
-            models: { count: 0, items: [] }
-          })
-        ])
-      })
+    test(
+      'greys Create Passwordless Credential when every environment ' +
+        'with room is disabled, and keeps it open when one is not',
+      async () => {
+        backend(INFRADEV_DISABLED, {
+          [`GET ${TEAM_PATH}/environments`]: environmentsRead([
+            summary({ disabled: true })
+          ])
+        })
 
-      const { $ } = await get(OVERVIEW_URL)
+        const greyed = (await get(OVERVIEW_URL)).$(
+          `${TOP_ACTIONS} [data-testid="federate-an-application"]`
+        )
 
-      expect($('a[data-testid="set-up-environment"]').attr('href')).toBe(
-        QA_SET_UP_URL
-      )
-      expect($('[data-testid="team-lock-banner"]')).toHaveLength(0)
-    })
+        expect(greyed.is('button')).toBe(true)
+        expect(greyed.attr('disabled')).toBeDefined()
 
-    test('shows the page as it was before the lock when the team cannot be read for it, since the backend refuses a locked change anyway', async () => {
-      backend(reply(502, { code: 'upstream-unavailable' }))
+        backend(INFRADEV_DISABLED, {
+          [`GET ${TEAM_PATH}/environments`]: environmentsRead([
+            summary({ disabled: true }),
+            summary({ environment: 'qa' })
+          ])
+        })
 
-      const { response, $ } = await get(OVERVIEW_URL)
+        const open = (await get(OVERVIEW_URL)).$(
+          `${TOP_ACTIONS} [data-testid="federate-an-application"]`
+        )
 
-      expect(response.statusCode).toBe(statusCodes.ok)
-      expect($('[data-testid="team-lock-banner"]')).toHaveLength(0)
-    })
+        expect(open.is('a')).toBe(true)
+      }
+    )
+
+    test(
+      'still offers setting up another environment as a link while the ' +
+        'team is disabled, because a disabled team can still set one up',
+      async () => {
+        const notSetUp = {
+          environment: 'qa',
+          setUp: false,
+          limits: null,
+          models: { count: 0, items: [] }
+        }
+
+        backend(DISABLED, {
+          [`GET ${TEAM_PATH}/environments`]: environmentsRead([
+            summary(),
+            summary(notSetUp)
+          ])
+        })
+
+        const { $ } = await get(OVERVIEW_URL)
+
+        expect($('a[data-testid="set-up-environment"]').attr('href')).toBe(
+          QA_SET_UP_URL
+        )
+        expect($('[data-testid="set-up-environment-locked"]')).toHaveLength(0)
+      }
+    )
+
+    test(
+      'offers setting up an environment as a link when the team is not ' +
+        'disabled',
+      async () => {
+        backend(ACTIVE, {
+          [`GET ${TEAM_PATH}/environments`]: environmentsRead([
+            summary(),
+            summary({
+              environment: 'qa',
+              setUp: false,
+              limits: null,
+              models: { count: 0, items: [] }
+            })
+          ])
+        })
+
+        const { $ } = await get(OVERVIEW_URL)
+
+        expect($('a[data-testid="set-up-environment"]').attr('href')).toBe(
+          QA_SET_UP_URL
+        )
+        expect($('[data-testid="team-lock-banner"]')).toHaveLength(0)
+      }
+    )
+
+    test(
+      'shows the page as it was before the lock when the team cannot ' +
+        'be read for it, since the backend refuses a locked change anyway',
+      async () => {
+        backend(reply(502, { code: 'upstream-unavailable' }))
+
+        const { response, $ } = await get(OVERVIEW_URL)
+
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect($('[data-testid="team-lock-banner"]')).toHaveLength(0)
+      }
+    )
   })
 
   describe('Recent changes', () => {
@@ -326,80 +351,95 @@ describe('environments of a disabled team', () => {
         .get()
     }
 
-    test('lists the platform team’s disable and enable among the other changes, newest first, with no reason and no name', async () => {
-      backend(ACTIVE, {
-        [`GET ${TEAM_PATH}/operations`]: operationsAnswer({
-          recent: [doneOperation({ createdAt: '2026-11-12T10:44:00.000Z' })]
-        }),
-        [`GET ${TEAM_PATH}/status-changes`]: {
-          items: [enabled, disabled]
-        }
-      })
-
-      const { $, response } = await get(OVERVIEW_URL)
-
-      expect(rows($).map(([, change]) => change)).toEqual([
-        'Team enabled by the platform team',
-        'Team disabled by the platform team in Infradev',
-        'Deploy GPT-4o in Infradev'
-      ])
-      expect(text($, '[data-testid="section-recent"]')).not.toMatch(
-        /reason|Jo Bloggs|@/
-      )
-      expect(response.result).not.toContain('"reason"')
-    })
-
-    test('asks for the same row limit as the operations, and keeps to it', async () => {
-      const recent = Array.from({ length: 10 }, (_, index) =>
-        doneOperation({
-          id: `op-${index}`,
-          createdAt: `2026-11-12T10:${String(10 + index)}:00.000Z`
+    test(
+      'lists the platform team’s disable and enable among the other ' +
+        'changes, newest first, with no reason and no name',
+      async () => {
+        backend(ACTIVE, {
+          [`GET ${TEAM_PATH}/operations`]: operationsAnswer({
+            recent: [doneOperation({ createdAt: '2026-11-12T10:44:00.000Z' })]
+          }),
+          [`GET ${TEAM_PATH}/status-changes`]: {
+            items: [enabled, disabled]
+          }
         })
-      )
 
-      backend(ACTIVE, {
-        [`GET ${TEAM_PATH}/operations`]: operationsAnswer({ recent }),
-        [`GET ${TEAM_PATH}/status-changes`]: { items: [enabled] }
-      })
+        const { $, response } = await get(OVERVIEW_URL)
 
-      const { $ } = await get(OVERVIEW_URL)
-
-      expect(statusChangeRead()[0].searchParams.get('limit')).toBe('10')
-      expect($('[data-testid="recent-change"]')).toHaveLength(10)
-      expect(rows($)[0][1]).toBe('Team enabled by the platform team')
-    })
-
-    test('says it could not read the changes when the status changes could not be read, on the overview and the environment page', async () => {
-      backend(ACTIVE, {
-        [`GET ${TEAM_PATH}/status-changes`]: reply(502, {
-          code: 'upstream-unavailable'
-        })
-      })
-
-      for (const url of [OVERVIEW_URL, INFRADEV_URL]) {
-        const { response, $ } = await get(url)
-
-        expect(response.statusCode).toBe(statusCodes.ok)
-        expect(text($, '[data-testid="section-recent"]')).toContain(
-          'We could not read the changes just now.'
+        expect(rows($).map(([, change]) => change)).toEqual([
+          'Team enabled by the platform team',
+          'Team disabled by the platform team in Infradev',
+          'Deploy GPT-4o in Infradev'
+        ])
+        expect(text($, '[data-testid="section-recent"]')).not.toMatch(
+          /reason|Jo Bloggs|@/
         )
+        expect(response.result).not.toContain('"reason"')
       }
-    })
+    )
 
-    test('reads the status changes of the environment alone on its page, and shows them without the environment named', async () => {
-      backend(ACTIVE, {
-        [`GET ${TEAM_PATH}/status-changes`]: { items: [disabled] }
-      })
+    test(
+      'asks for the same row limit as ' + 'the operations, and keeps to it',
+      async () => {
+        const recent = Array.from({ length: 10 }, (_, index) =>
+          doneOperation({
+            id: `op-${index}`,
+            createdAt: `2026-11-12T10:${String(10 + index)}:00.000Z`
+          })
+        )
 
-      const { $ } = await get(INFRADEV_URL)
+        backend(ACTIVE, {
+          [`GET ${TEAM_PATH}/operations`]: operationsAnswer({ recent }),
+          [`GET ${TEAM_PATH}/status-changes`]: { items: [enabled] }
+        })
 
-      expect(statusChangeRead().at(-1).searchParams.get('environment')).toBe(
-        'infradev'
-      )
-      expect(rows($).map(([, change]) => change)).toEqual([
-        'Team disabled by the platform team'
-      ])
-    })
+        const { $ } = await get(OVERVIEW_URL)
+
+        expect(statusChangeRead()[0].searchParams.get('limit')).toBe('10')
+        expect($('[data-testid="recent-change"]')).toHaveLength(10)
+        expect(rows($)[0][1]).toBe('Team enabled by the platform team')
+      }
+    )
+
+    test(
+      'says it could not read the changes when the status changes ' +
+        'could not be read, on the overview and the environment page',
+      async () => {
+        backend(ACTIVE, {
+          [`GET ${TEAM_PATH}/status-changes`]: reply(502, {
+            code: 'upstream-unavailable'
+          })
+        })
+
+        for (const url of [OVERVIEW_URL, INFRADEV_URL]) {
+          const { response, $ } = await get(url)
+
+          expect(response.statusCode).toBe(statusCodes.ok)
+          expect(text($, '[data-testid="section-recent"]')).toContain(
+            'We could not read the changes just now.'
+          )
+        }
+      }
+    )
+
+    test(
+      'reads the status changes of the environment alone on its page, ' +
+        'and shows them without the environment named',
+      async () => {
+        backend(ACTIVE, {
+          [`GET ${TEAM_PATH}/status-changes`]: { items: [disabled] }
+        })
+
+        const { $ } = await get(INFRADEV_URL)
+
+        expect(statusChangeRead().at(-1).searchParams.get('environment')).toBe(
+          'infradev'
+        )
+        expect(rows($).map(([, change]) => change)).toEqual([
+          'Team disabled by the platform team'
+        ])
+      }
+    )
   })
 
   describe('an environment’s page', () => {
@@ -415,143 +455,180 @@ describe('environments of a disabled team', () => {
       })
     }
 
-    test('tags a disabled environment Disabled, explains it in a banner, and greys every environment action but revoking the client secret', async () => {
-      backendFor(INFRADEV_DISABLED)
+    test(
+      'tags a disabled environment Disabled, explains it in a banner, ' +
+        'and greys every environment action but revoking the client ' +
+        'secret',
+      async () => {
+        backendFor(INFRADEV_DISABLED)
 
-      const { response, $ } = await get(INFRADEV_URL)
+        const { response, $ } = await get(INFRADEV_URL)
 
-      expect(response.statusCode).toBe(statusCodes.ok)
-      expect(text($, '[data-testid="environment-tag"]')).toBe('Disabled')
-      expect(text($, '[data-testid="team-lock-banner"]')).toContain(
-        'This environment is disabled'
-      )
-
-      const deploy = $('[data-testid="deploy-a-model"]')
-
-      expect(deploy.is('button')).toBe(true)
-      expect(deploy.attr('disabled')).toBeDefined()
-      expect($('a[data-testid="model-remove"]')).toHaveLength(0)
-      expect($('[data-testid="model-remove-locked"]')).toHaveLength(2)
-      expect($('a[href$="/view"], a[href$="/rotate"]')).toHaveLength(0)
-      expect(text($, '[data-testid="client-secret-view-locked"]')).toContain(
-        'View'
-      )
-      expect(text($, '[data-testid="client-secret-rotate-locked"]')).toContain(
-        'Rotate'
-      )
-      expect(
-        $('[data-testid="client-secret-row"] a[href$="/revoke"]')
-      ).toHaveLength(1)
-      expect($('a[data-testid="add-client-secret"]')).toHaveLength(0)
-      expect(
-        $(
-          '[data-testid="section-client-secrets"] button[data-testid="add-client-secret"]'
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect(text($, '[data-testid="environment-tag"]')).toBe('Disabled')
+        expect(text($, '[data-testid="team-lock-banner"]')).toContain(
+          'This environment is disabled'
         )
-      ).toHaveLength(1)
-      expect($('a[data-testid="change-limits"]')).toHaveLength(0)
-      expect($('[data-testid="change-limits-locked"]')).toHaveLength(1)
-      expect(
-        $(
-          '[data-testid="section-applications"] [data-testid="federate-an-application"]'
-        ).is('button')
-      ).toBe(true)
-      expect($('a[data-testid="application-change"]')).toHaveLength(0)
-      expect($('a[data-testid="application-remove"]')).toHaveLength(0)
-      expect($('[data-testid="application-change-locked"]')).toHaveLength(1)
-      expect($('[data-testid="application-remove-locked"]')).toHaveLength(1)
-    })
 
-    test('says only the environment is disabled when the team is active', async () => {
-      backendFor(INFRADEV_ONLY)
+        const deploy = $('[data-testid="deploy-a-model"]')
 
-      const { $ } = await get(INFRADEV_URL)
-
-      expect(text($, '[data-testid="environment-tag"]')).toBe('Disabled')
-      expect(text($, '[data-testid="team-lock-banner"]')).toContain(
-        'This environment is disabled'
-      )
-      expect($('[data-testid="team-status"]')).toHaveLength(0)
-    })
-
-    test('leaves an environment that is not disabled fully usable for a disabled team, with no banner of the team on its page', async () => {
-      backendFor(DISABLED)
-
-      const { $ } = await get(INFRADEV_URL)
-
-      expect(text($, '[data-testid="environment-tag"]')).toBe('Available')
-      expect($('[data-testid="team-lock-banner"]')).toHaveLength(0)
-      expect($('a[data-testid="deploy-a-model"]')).toHaveLength(1)
-      expect($('a[data-testid="model-remove"]')).toHaveLength(2)
-      expect($('a[data-testid="change-limits"]')).toHaveLength(1)
-      expect($('a[data-testid="application-change"]')).toHaveLength(1)
-      expect($('[data-testid="model-remove-locked"]')).toHaveLength(0)
-    })
-
-    test('shows a member the banner and nothing greyed, since they had no change to make', async () => {
-      backendFor(
-        teamRead(
-          { status: 'disabled', disabledEnvironments: ['infradev'] },
-          'user'
+        expect(deploy.is('button')).toBe(true)
+        expect(deploy.attr('disabled')).toBeDefined()
+        expect($('a[data-testid="model-remove"]')).toHaveLength(0)
+        expect($('[data-testid="model-remove-locked"]')).toHaveLength(2)
+        expect($('a[href$="/view"], a[href$="/rotate"]')).toHaveLength(0)
+        expect(text($, '[data-testid="client-secret-view-locked"]')).toContain(
+          'View'
         )
-      )
+        expect(
+          text($, '[data-testid="client-secret-rotate-locked"]')
+        ).toContain('Rotate')
+        expect(
+          $('[data-testid="client-secret-row"] a[href$="/revoke"]')
+        ).toHaveLength(1)
+        expect($('a[data-testid="add-client-secret"]')).toHaveLength(0)
+        expect(
+          $(
+            '[data-testid="section-client-secrets"] ' +
+              'button[data-testid="add-client-secret"]'
+          )
+        ).toHaveLength(1)
+        expect($('a[data-testid="change-limits"]')).toHaveLength(0)
+        expect($('[data-testid="change-limits-locked"]')).toHaveLength(1)
+        expect(
+          $(
+            '[data-testid="section-applications"] ' +
+              '[data-testid="federate-an-application"]'
+          ).is('button')
+        ).toBe(true)
+        expect($('a[data-testid="application-change"]')).toHaveLength(0)
+        expect($('a[data-testid="application-remove"]')).toHaveLength(0)
+        expect($('[data-testid="application-change-locked"]')).toHaveLength(1)
+        expect($('[data-testid="application-remove-locked"]')).toHaveLength(1)
+      }
+    )
 
-      const { $ } = await get(INFRADEV_URL)
+    test(
+      'says only the environment is ' + 'disabled when the team is active',
+      async () => {
+        backendFor(INFRADEV_ONLY)
 
-      expect($('[data-testid="team-lock-banner"]')).toHaveLength(1)
-      expect($('[data-testid="model-remove-locked"]')).toHaveLength(0)
-      expect($('[data-testid="change-limits-locked"]')).toHaveLength(0)
-    })
+        const { $ } = await get(INFRADEV_URL)
+
+        expect(text($, '[data-testid="environment-tag"]')).toBe('Disabled')
+        expect(text($, '[data-testid="team-lock-banner"]')).toContain(
+          'This environment is disabled'
+        )
+        expect($('[data-testid="team-status"]')).toHaveLength(0)
+      }
+    )
+
+    test(
+      'leaves an environment that is not disabled fully usable for a ' +
+        'disabled team, with no banner of the team on its page',
+      async () => {
+        backendFor(DISABLED)
+
+        const { $ } = await get(INFRADEV_URL)
+
+        expect(text($, '[data-testid="environment-tag"]')).toBe('Available')
+        expect($('[data-testid="team-lock-banner"]')).toHaveLength(0)
+        expect($('a[data-testid="deploy-a-model"]')).toHaveLength(1)
+        expect($('a[data-testid="model-remove"]')).toHaveLength(2)
+        expect($('a[data-testid="change-limits"]')).toHaveLength(1)
+        expect($('a[data-testid="application-change"]')).toHaveLength(1)
+        expect($('[data-testid="model-remove-locked"]')).toHaveLength(0)
+      }
+    )
+
+    test(
+      'shows a member the banner and nothing greyed, since they had no ' +
+        'change to make',
+      async () => {
+        backendFor(
+          teamRead(
+            { status: 'disabled', disabledEnvironments: ['infradev'] },
+            'user'
+          )
+        )
+
+        const { $ } = await get(INFRADEV_URL)
+
+        expect($('[data-testid="team-lock-banner"]')).toHaveLength(1)
+        expect($('[data-testid="model-remove-locked"]')).toHaveLength(0)
+        expect($('[data-testid="change-limits-locked"]')).toHaveLength(0)
+      }
+    )
   })
 
   describe('a change asked for a page of its own', () => {
-    test('shows changing the limits in a disabled environment as the 409 page, with a link back, and the same posted', async () => {
-      backend(INFRADEV_DISABLED)
+    test(
+      'shows changing the limits in a disabled environment as the 409 ' +
+        'page, with a link back, and the same posted',
+      async () => {
+        backend(INFRADEV_DISABLED)
 
-      expectCannotChange(await get(LIMITS_URL), INFRADEV_URL)
-      expectCannotChange(
-        await post(LIMITS_URL, {
-          tokensPerMinute: '100',
-          requestsPerMinute: '10'
-        }),
-        INFRADEV_URL
-      )
-      expect(writes()).toEqual([])
-    })
+        expectCannotChange(await get(LIMITS_URL), INFRADEV_URL)
+        expectCannotChange(
+          await post(LIMITS_URL, {
+            tokensPerMinute: '100',
+            requestsPerMinute: '10'
+          }),
+          INFRADEV_URL
+        )
+        expect(writes()).toEqual([])
+      }
+    )
 
-    test('still offers the limits in an environment the admin did not tick', async () => {
-      backend(DISABLED)
+    test(
+      'still offers the limits in an ' + 'environment the admin did not tick',
+      async () => {
+        backend(DISABLED)
 
-      const { response } = await get(LIMITS_URL)
+        const { response } = await get(LIMITS_URL)
 
-      expect(response.statusCode).toBe(statusCodes.ok)
-    })
+        expect(response.statusCode).toBe(statusCodes.ok)
+      }
+    )
 
-    test('shows the limits page as the environment’s when the environment read says it is disabled', async () => {
-      backend(ACTIVE, {
-        [`GET ${TEAM_PATH}/environments/infradev`]: detail({ disabled: true })
-      })
+    test(
+      'shows the limits page as the environment’s when the environment ' +
+        'read says it is disabled',
+      async () => {
+        backend(ACTIVE, {
+          [`GET ${TEAM_PATH}/environments/infradev`]: detail({ disabled: true })
+        })
 
-      const { response, $ } = await get(LIMITS_URL)
+        const { response, $ } = await get(LIMITS_URL)
 
-      expect(response.statusCode).toBe(statusCodes.conflict)
-      expect(text($, 'main')).toContain(
-        'This environment is disabled. You can view it but not change it.'
-      )
-    })
+        expect(response.statusCode).toBe(statusCodes.conflict)
+        expect(text($, 'main')).toContain(
+          'This environment is disabled. You can view it but not change it.'
+        )
+      }
+    )
 
-    test('does not refuse setting up an environment while the team is disabled: a disabled team can still set one up', async () => {
-      backend(DISABLED)
+    test(
+      'does not refuse setting up an environment while the team is ' +
+        'disabled: a disabled team can still set one up',
+      async () => {
+        backend(DISABLED)
 
-      const { response } = await get(QA_SET_UP_URL)
+        const { response } = await get(QA_SET_UP_URL)
 
-      expect(response.statusCode).not.toBe(statusCodes.conflict)
-    })
+        expect(response.statusCode).not.toBe(statusCodes.conflict)
+      }
+    )
 
-    test('shows setting up an environment that is itself disabled as the 409 page', async () => {
-      backend(teamRead({ status: 'active', disabledEnvironments: ['qa'] }))
+    test(
+      'shows setting up an environment that is itself disabled as the ' +
+        '409 page',
+      async () => {
+        backend(teamRead({ status: 'active', disabledEnvironments: ['qa'] }))
 
-      expectCannotChange(await get(QA_SET_UP_URL), `${OVERVIEW_URL}/qa`)
-    })
+        expectCannotChange(await get(QA_SET_UP_URL), `${OVERVIEW_URL}/qa`)
+      }
+    )
 
     test.each([
       ['change', 'GET'],
@@ -574,41 +651,49 @@ describe('environments of a disabled team', () => {
       }
     )
 
-    test('shows removing an application as the 409 page when the backend refuses it with team-disabled', async () => {
-      backend(ACTIVE, {
-        [`GET ${TEAM_PATH}/environments/infradev`]: detail({
-          applications: applicationsOf([federatedApplication()])
-        }),
-        [`DELETE ${TEAM_PATH}/environments/infradev/federations/app-1`]:
-          TEAM_DISABLED
-      })
+    test(
+      'shows removing an application as the 409 page when the backend ' +
+        'refuses it with team-disabled',
+      async () => {
+        backend(ACTIVE, {
+          [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+            applications: applicationsOf([federatedApplication()])
+          }),
+          [`DELETE ${TEAM_PATH}/environments/infradev/federations/app-1`]:
+            TEAM_DISABLED
+        })
 
-      const { response, $ } = await post(
-        `${INFRADEV_URL}/applications/app-1/remove`
-      )
+        const { response, $ } = await post(
+          `${INFRADEV_URL}/applications/app-1/remove`
+        )
 
-      expect(response.statusCode).toBe(statusCodes.conflict)
-      expect(text($, 'h1')).toBe(CANNOT_CHANGE)
-    })
+        expect(response.statusCode).toBe(statusCodes.conflict)
+        expect(text($, 'h1')).toBe(CANNOT_CHANGE)
+      }
+    )
 
-    test('shows changing the limits as the 409 page when the backend refuses it with team-disabled', async () => {
-      backend(ACTIVE, {
-        [`PUT ${TEAM_PATH}/environments/infradev/limits`]: TEAM_DISABLED
-      })
+    test(
+      'shows changing the limits as the 409 page when the backend ' +
+        'refuses it with team-disabled',
+      async () => {
+        backend(ACTIVE, {
+          [`PUT ${TEAM_PATH}/environments/infradev/limits`]: TEAM_DISABLED
+        })
 
-      await post(LIMITS_URL, {
-        tokensPerMinute: '100',
-        requestsPerMinute: '10'
-      })
+        await post(LIMITS_URL, {
+          tokensPerMinute: '100',
+          requestsPerMinute: '10'
+        })
 
-      const key = (await get(`${LIMITS_URL}/check`))
-        .$('input[name="key"]')
-        .attr('value')
-      const { response, $ } = await post(`${LIMITS_URL}/check`, { key })
+        const key = (await get(`${LIMITS_URL}/check`))
+          .$('input[name="key"]')
+          .attr('value')
+        const { response, $ } = await post(`${LIMITS_URL}/check`, { key })
 
-      expect(response.statusCode).toBe(statusCodes.conflict)
-      expect(text($, 'h1')).toBe(CANNOT_CHANGE)
-    })
+        expect(response.statusCode).toBe(statusCodes.conflict)
+        expect(text($, 'h1')).toBe(CANNOT_CHANGE)
+      }
+    )
   })
 
   describe('the Federate journey', () => {
@@ -619,164 +704,198 @@ describe('environments of a disabled team', () => {
       return get(`${FEDERATE_URL}/environments`)
     }
 
-    test('does not offer an environment the dry run says is disabled, and offers the others', async () => {
-      config.set('teamEnvironments', ['infradev', 'qa', 'preprod'])
-      backend(ACTIVE, {
-        [`POST ${FEDERATIONS_PATH}/check`]: dryRun({
-          infradev: 'team-disabled'
-        })
-      })
-
-      const { response, $ } = await toEnvironments()
-
-      expect(response.statusCode).toBe(statusCodes.ok)
-      expect(
-        $('input[name="environments"]')
-          .map((_, input) => $(input).val())
-          .get()
-      ).toEqual(['qa', 'preprod'])
-    })
-
-    test('still asks which environment when only one is left because the others are disabled, so people see where it will go', async () => {
-      backend(ACTIVE, {
-        [`POST ${FEDERATIONS_PATH}/check`]: dryRun({
-          infradev: 'team-disabled'
-        })
-      })
-
-      const { response, $ } = await toEnvironments()
-
-      expect(response.statusCode).toBe(statusCodes.ok)
-      expect(
-        $('input[name="environments"]')
-          .map((_, input) => $(input).val())
-          .get()
-      ).toEqual(['qa'])
-    })
-
-    test('says the environment is disabled, as the 409 page, when every environment that could take it is', async () => {
-      config.set('teamEnvironments', ['infradev'])
-      backend(ACTIVE, {
-        [`POST ${FEDERATIONS_PATH}/check`]: dryRun({
-          infradev: 'team-disabled'
-        })
-      })
-
-      const { response, $ } = await toEnvironments()
-
-      expect(response.statusCode).toBe(statusCodes.conflict)
-      expect(text($, 'h1')).toBe(CANNOT_CHANGE)
-      expect(text($, 'main')).toContain('This environment is disabled')
-    })
-
-    describe('the environments question straight after the host, before the application is named', () => {
-      function offeredEnvironments ($) {
-        return $('input[name="environments"]')
-          .map((_, input) => $(input).val())
-          .get()
-      }
-
-      async function afterHost () {
-        await post(FEDERATE_URL, { host: 'cdp' })
-
-        return get(`${FEDERATE_URL}/environments`)
-      }
-
-      test.each([
-        [
-          'the environment read says it is disabled',
-          ACTIVE,
-          [summary({ disabled: true }), summary({ environment: 'qa' })]
-        ],
-        [
-          'the team lists it as disabled',
-          INFRADEV_ONLY,
-          [summary(), summary({ environment: 'qa' })]
-        ]
-      ])(
-        'does not offer or accept an environment when %s',
-        async (_, read, summaries) => {
-          backend(read, {
-            [`GET ${TEAM_PATH}/environments`]: environmentsRead(summaries)
+    test(
+      'does not offer an environment the dry run says is disabled, and ' +
+        'offers the others',
+      async () => {
+        config.set('teamEnvironments', ['infradev', 'qa', 'preprod'])
+        backend(ACTIVE, {
+          [`POST ${FEDERATIONS_PATH}/check`]: dryRun({
+            infradev: 'team-disabled'
           })
-
-          const { response, $ } = await afterHost()
-
-          expect(response.statusCode).toBe(statusCodes.ok)
-          expect(offeredEnvironments($)).toEqual(['qa'])
-
-          const posted = await post(`${FEDERATE_URL}/environments`, {
-            environments: ['infradev']
-          })
-
-          expect(posted.response.statusCode).toBe(statusCodes.badRequest)
-          expect(text(posted.$, '.govuk-error-summary')).toContain(
-            'Select environments from the list'
-          )
-        }
-      )
-
-      test('says the environment is disabled, as the 409 page, when every environment with room is', async () => {
-        backend(INFRADEV_DISABLED, {
-          [`GET ${TEAM_PATH}/environments`]: environmentsRead([
-            summary({ disabled: true })
-          ])
         })
 
-        const { response, $ } = await afterHost()
+        const { response, $ } = await toEnvironments()
+
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect(
+          $('input[name="environments"]')
+            .map((_, input) => $(input).val())
+            .get()
+        ).toEqual(['qa', 'preprod'])
+      }
+    )
+
+    test(
+      'still asks which environment when only one is left because the ' +
+        'others are disabled, so people see where it will go',
+      async () => {
+        backend(ACTIVE, {
+          [`POST ${FEDERATIONS_PATH}/check`]: dryRun({
+            infradev: 'team-disabled'
+          })
+        })
+
+        const { response, $ } = await toEnvironments()
+
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect(
+          $('input[name="environments"]')
+            .map((_, input) => $(input).val())
+            .get()
+        ).toEqual(['qa'])
+      }
+    )
+
+    test(
+      'says the environment is disabled, as the 409 page, when every ' +
+        'environment that could take it is',
+      async () => {
+        config.set('teamEnvironments', ['infradev'])
+        backend(ACTIVE, {
+          [`POST ${FEDERATIONS_PATH}/check`]: dryRun({
+            infradev: 'team-disabled'
+          })
+        })
+
+        const { response, $ } = await toEnvironments()
 
         expect(response.statusCode).toBe(statusCodes.conflict)
         expect(text($, 'h1')).toBe(CANNOT_CHANGE)
         expect(text($, 'main')).toContain('This environment is disabled')
-      })
-    })
+      }
+    )
 
-    test('names a disabled environment in words when the backend refuses it on confirming', async () => {
-      backend(ACTIVE, {
-        [`POST ${FEDERATIONS_PATH}`]: reply(409, {
-          statusCode: 409,
-          code: 'federation-refused',
-          message: 'Refused',
-          environments: [{ environment: 'infradev', code: 'team-disabled' }]
+    describe(
+      'the environments question straight after the host, before the ' +
+        'application is named',
+      () => {
+        function offeredEnvironments ($) {
+          return $('input[name="environments"]')
+            .map((_, input) => $(input).val())
+            .get()
+        }
+
+        async function afterHost () {
+          await post(FEDERATE_URL, { host: 'cdp' })
+
+          return get(`${FEDERATE_URL}/environments`)
+        }
+
+        test.each([
+          [
+            'the environment read says it is disabled',
+            ACTIVE,
+            [summary({ disabled: true }), summary({ environment: 'qa' })]
+          ],
+          [
+            'the team lists it as disabled',
+            INFRADEV_ONLY,
+            [summary(), summary({ environment: 'qa' })]
+          ]
+        ])(
+          'does not offer or accept an environment when %s',
+          async (_, read, summaries) => {
+            backend(read, {
+              [`GET ${TEAM_PATH}/environments`]: environmentsRead(summaries)
+            })
+
+            const { response, $ } = await afterHost()
+
+            expect(response.statusCode).toBe(statusCodes.ok)
+            expect(offeredEnvironments($)).toEqual(['qa'])
+
+            const posted = await post(`${FEDERATE_URL}/environments`, {
+              environments: ['infradev']
+            })
+
+            expect(posted.response.statusCode).toBe(statusCodes.badRequest)
+            expect(text(posted.$, '.govuk-error-summary')).toContain(
+              'Select environments from the list'
+            )
+          }
+        )
+
+        test(
+          'says the environment is disabled, as the 409 page, when every ' +
+            'environment with room is',
+          async () => {
+            backend(INFRADEV_DISABLED, {
+              [`GET ${TEAM_PATH}/environments`]: environmentsRead([
+                summary({ disabled: true })
+              ])
+            })
+
+            const { response, $ } = await afterHost()
+
+            expect(response.statusCode).toBe(statusCodes.conflict)
+            expect(text($, 'h1')).toBe(CANNOT_CHANGE)
+            expect(text($, 'main')).toContain('This environment is disabled')
+          }
+        )
+      }
+    )
+
+    test(
+      'names a disabled environment in words when the backend refuses ' +
+        'it on confirming',
+      async () => {
+        backend(ACTIVE, {
+          [`POST ${FEDERATIONS_PATH}`]: reply(409, {
+            statusCode: 409,
+            code: 'federation-refused',
+            message: 'Refused',
+            environments: [{ environment: 'infradev', code: 'team-disabled' }]
+          })
         })
-      })
-      await toEnvironments()
-      await post(`${FEDERATE_URL}/environments`, { environments: ['infradev'] })
+        await toEnvironments()
+        await post(`${FEDERATE_URL}/environments`, {
+          environments: ['infradev']
+        })
 
-      const key = (await get(`${FEDERATE_URL}/check`))
-        .$('input[name="key"]')
-        .attr('value')
-      const { response, $ } = await post(`${FEDERATE_URL}/check`, { key })
+        const key = (await get(`${FEDERATE_URL}/check`))
+          .$('input[name="key"]')
+          .attr('value')
+        const { response, $ } = await post(`${FEDERATE_URL}/check`, { key })
 
-      expect(response.statusCode).toBe(statusCodes.conflict)
-      expect(text($, '.govuk-error-summary')).toContain(
-        'Infradev is disabled. You can view it but not change it'
-      )
-    })
+        expect(response.statusCode).toBe(statusCodes.conflict)
+        expect(text($, '.govuk-error-summary')).toContain(
+          'Infradev is disabled. You can view it but not change it'
+        )
+      }
+    )
   })
 
   describe('the request journey', () => {
-    test('does not start a request in a disabled environment: the 409 page, with a link back to its page', async () => {
-      backend(INFRADEV_DISABLED)
+    test(
+      'does not start a request in a disabled environment: the 409 ' +
+        'page, with a link back to its page',
+      async () => {
+        backend(INFRADEV_DISABLED)
 
-      const { response, $ } = await get(
-        `/connect/team/start?teamId=${sampleTeam.slug}&environment=infradev`
-      )
+        const { response, $ } = await get(
+          `/connect/team/start?teamId=${sampleTeam.slug}&environment=infradev`
+        )
 
-      expect(response.statusCode).toBe(statusCodes.conflict)
-      expect(text($, 'h1')).toBe(CANNOT_CHANGE)
-      expect($(`main a[href="${INFRADEV_URL}"]`)).toHaveLength(1)
-    })
+        expect(response.statusCode).toBe(statusCodes.conflict)
+        expect(text($, 'h1')).toBe(CANNOT_CHANGE)
+        expect($(`main a[href="${INFRADEV_URL}"]`)).toHaveLength(1)
+      }
+    )
 
-    test('starts one in an environment that was not ticked, though the team is disabled', async () => {
-      backend(DISABLED)
+    test(
+      'starts one in an environment that was not ticked, though the ' +
+        'team is disabled',
+      async () => {
+        backend(DISABLED)
 
-      const { response } = await get(
-        `/connect/team/start?teamId=${sampleTeam.slug}&environment=infradev`
-      )
+        const { response } = await get(
+          `/connect/team/start?teamId=${sampleTeam.slug}&environment=infradev`
+        )
 
-      expect(response.statusCode).toBe(statusCodes.found)
-      expect(response.headers.location).toBe('/connect/team/model')
-    })
+        expect(response.statusCode).toBe(statusCodes.found)
+        expect(response.headers.location).toBe('/connect/team/model')
+      }
+    )
   })
 })

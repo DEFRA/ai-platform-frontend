@@ -429,7 +429,10 @@ function errorMessageForCode (error, model) {
   }
 
   if (error.code === 'credential-expired-use-renew') {
-    return 'Your credential for this model has expired. Renew it instead of requesting a new one.'
+    return (
+      'Your credential for this model has expired. Renew it instead of ' +
+      'requesting a new one.'
+    )
   }
 
   if (error.code === 'model-not-eligible') {

@@ -24,17 +24,22 @@ function environmentLine (slot, summary) {
     return 'Not set up yet'
   }
 
-  return `${plural(summary.models.count, 'model')}, ${plural(summary.applications.used, 'application')}`
+  return (
+    `${plural(summary.models.count, 'model')}, ` +
+    `${plural(summary.applications.used, 'application')}`
+  )
 }
 
 /**
  * What the Overview tab says of a team's environments, from the backend's read
- * of them: for each environment slot the team's models and applications, or that
+ * of them: for each environment slot the team's models and applications, or
+ * that
  * it is not available yet, and the models the team uses by name.
  * @param {{slug: string}} team
  * @param {object[]} summaries - The backend's environments.
  * @param {Record<string, string>} modelNames - Display names by slug.
- * @returns {{environments: object[], models: object[], environmentsUrl: string}}
+ * @returns {{environments: object[], models: object[], environmentsUrl:
+ *   string}}
  */
 function buildOverviewTab (team, summaries, modelNames) {
   return {
@@ -65,7 +70,8 @@ function buildOverviewTab (team, summaries, modelNames) {
  * add to it, so a failure to read them leaves the slugs.
  * @param {import('@hapi/hapi').Request} request
  * @param {{slug: string}} team
- * @returns {Promise<{unavailable: boolean, environmentsUrl: string, environments?: object[], models?: object[]}>}
+ * @returns {Promise<{unavailable: boolean, environmentsUrl: string,
+ *   environments?: object[], models?: object[]}>}
  */
 async function loadOverviewTab (request, team) {
   const [environments, catalogue] = await Promise.allSettled([

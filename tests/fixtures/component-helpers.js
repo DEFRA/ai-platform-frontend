@@ -42,7 +42,9 @@ export function renderComponent (componentName, params, callBlock) {
   let macroString = `{%- from "${macroPath}" import ${macroName} -%}`
 
   if (callBlock) {
-    macroString += `{%- call ${macroName}(${macroParams}) -%}${callBlock}{%- endcall -%}`
+    macroString +=
+      `{%- call ${macroName}(${macroParams}) -%}${callBlock}{%- ` +
+      'endcall -%}'
   } else {
     macroString += `{{- ${macroName}(${macroParams}) -}}`
   }

@@ -61,17 +61,23 @@ describe('Model table component', () => {
     expect($try.text()).toContain('Try it')
   })
 
-  test('links "Add to a team" into the team journey with the model, with the hint "Runs in the UK or EU"', () => {
-    const $table = renderComponent('model-table', { models: [ukModel] })
-    const $cell = $table('[data-testid="model-table-team"]')
+  test(
+    'links "Add to a team" into the team journey with the model, with ' +
+      'the hint "Runs in the UK or EU"',
+    () => {
+      const $table = renderComponent('model-table', { models: [ukModel] })
+      const $cell = $table('[data-testid="model-table-team"]')
 
-    expect($cell.find('a').attr('href')).toBe(
-      '/connect/team/start?modelSlug=gpt-4o'
-    )
-    expect($cell.find('a').text()).toContain('Add to a team')
-    expect($cell.find('.govuk-hint').text().trim()).toBe('Runs in the UK or EU')
-    expect($cell.find('.govuk-hint').hasClass('app-table-hint')).toBe(true)
-  })
+      expect($cell.find('a').attr('href')).toBe(
+        '/connect/team/start?modelSlug=gpt-4o'
+      )
+      expect($cell.find('a').text()).toContain('Add to a team')
+      expect($cell.find('.govuk-hint').text().trim()).toBe(
+        'Runs in the UK or EU'
+      )
+      expect($cell.find('.govuk-hint').hasClass('app-table-hint')).toBe(true)
+    }
+  )
 
   test.each(['Not for teams yet', 'Not in the UK or EU yet'])(
     'Should say "%s" in plain words, with no link',

@@ -2,7 +2,8 @@ import { differenceInCalendarDays } from 'date-fns'
 
 import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
 
-// How the Personal access page shapes what a person holds: the keys they can use
+// How the Personal access page shapes what a person holds: the keys they can
+// use
 // on their own. A team's models and client secret are on the team's page.
 
 const TEAM_TIER = 'team'

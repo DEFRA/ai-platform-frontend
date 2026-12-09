@@ -30,7 +30,8 @@ const DEFAULTS = {
   postLogoutRedirectUri: 'http://localhost:3000/'
 }
 
-// Entra's azpacr: how the client authenticated (0 public, 1 secret, 2 certificate or federated).
+// Entra's azpacr: how the client authenticated (0 public, 1 secret, 2
+// certificate or federated).
 const AZPACR_CLIENT_SECRET = '1'
 const MS_PER_SECOND = 1000
 
@@ -89,7 +90,8 @@ function createMockProvider (settings) {
         client_id: settings.clientId,
         client_secret: settings.clientSecret,
         redirect_uris: [settings.redirectUri],
-        // Must be registered or the frontend's sign-out (RP-initiated logout) is rejected.
+        // Must be registered or the frontend's sign-out (RP-initiated logout)
+        // is rejected.
         post_logout_redirect_uris: [settings.postLogoutRedirectUri],
         response_types: ['code'],
         grant_types: [
@@ -137,7 +139,8 @@ function createMockProvider (settings) {
     },
     features: {
       devInteractions: { enabled: false },
-      // Explicit: required to expose the end-session endpoint the frontend's sign-out redirects to.
+      // Explicit: required to expose the end-session endpoint the frontend's
+      // sign-out redirects to.
       rpInitiatedLogout: { enabled: true },
       clientCredentials: { enabled: true },
       // The API registration: every token the frontend asks for is for it, as a
@@ -156,7 +159,8 @@ function createMockProvider (settings) {
       }
     },
     // Entra's v2 claims on the access token. A person's token has `scp`, `acct`
-    // and the person's claims; the frontend's own has `idtyp` `app` and none of those.
+    // and the person's claims; the frontend's own has `idtyp` `app` and none of
+    // those.
     extraTokenClaims (_ctx, token) {
       if (token.kind !== 'AccessToken' && token.kind !== 'ClientCredentials') {
         return undefined

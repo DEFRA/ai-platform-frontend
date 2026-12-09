@@ -54,12 +54,16 @@ describe('the team disable key', () => {
     reason: 'Suspected misuse'
   }
 
-  test('is a version 4 UUID, the same for a retry of the same form and reason', () => {
-    expect(teamDisableKey(request, disable)).toMatch(UUID_V4)
-    expect(teamDisableKey(request, disable)).toBe(
-      teamDisableKey(request, { ...disable })
-    )
-  })
+  test(
+    'is a version 4 UUID, the same for a retry of the same form and ' +
+      'reason',
+    () => {
+      expect(teamDisableKey(request, disable)).toMatch(UUID_V4)
+      expect(teamDisableKey(request, disable)).toBe(
+        teamDisableKey(request, { ...disable })
+      )
+    }
+  )
 
   test.each([
     ['team', { teamId: 'team-2' }],

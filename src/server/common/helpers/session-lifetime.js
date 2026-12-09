@@ -49,7 +49,8 @@ function sessionEndReason (request, now = Date.now()) {
  * limit, and how long before the end the warning shows.
  * @param {object} request
  * @param {number} [now] epoch milliseconds
- * @returns {{ idleSeconds: number, maxAgeSeconds: number, warningSeconds: number } | undefined}
+ * @returns {{ idleSeconds: number, maxAgeSeconds: number, warningSeconds:
+ *   number } | undefined}
  */
 function sessionTimes (request, now = Date.now()) {
   const remaining = sessionRemaining(request, now)

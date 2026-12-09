@@ -58,7 +58,8 @@ function homeSingleTeamCardsOf (item, monthName) {
             note:
               item.forecast.carbonKg === null
                 ? null
-                : `Forecast ${formatCarbon(item.forecast.carbonKg)} ${FORECAST_NOTE}`
+                : `Forecast ${formatCarbon(item.forecast.carbonKg)} ` +
+                  `${FORECAST_NOTE}`
           }
         ]
       : [])
@@ -67,10 +68,16 @@ function homeSingleTeamCardsOf (item, monthName) {
 
 function homeIntroOf (ready, monthName) {
   if (ready.length === 1) {
-    return `A short overview of what ${ready[0].name} has used so far in ${monthName}.`
+    return (
+      `A short overview of what ${ready[0].name} has used so far in ` +
+      `${monthName}.`
+    )
   }
 
-  return `A short overview of your top four teams by tokens used so far in ${monthName ?? 'this month'}.`
+  return (
+    'A short overview of your top four teams by tokens used so far in ' +
+    `${monthName ?? 'this month'}.`
+  )
 }
 
 /**
@@ -105,7 +112,9 @@ function homeUsageOf (summary) {
         }
       : {
           href: '/usage',
-          text: 'See the rest of your teams and all the detail on the Usage page'
+          text:
+            'See the rest of your teams and all the detail on the ' +
+            'Usage page'
         },
     intro: homeIntroOf(ready, monthName),
     isMock: ready.some((item) => item.source === 'mock'),

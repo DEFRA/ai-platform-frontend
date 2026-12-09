@@ -38,7 +38,8 @@ describe('reading the audit query', () => {
         other: 'x'
       })
     ).toBe(
-      'team=team-1&environment=infradev&person=Jo+Smith&action=team.create&actorType=team-admin&page=2'
+      'team=team-1&environment=infradev&person=Jo+Smith&' +
+        'action=team.create&actorType=team-admin&page=2'
     )
   })
 
@@ -48,20 +49,25 @@ describe('reading the audit query', () => {
     ).toBe('')
   })
 
-  test('turns the UK days into the first and last instants of the days, as UTC', () => {
-    expect(
-      api({
-        'from-day': '29',
-        'from-month': '3',
-        'from-year': '2026',
-        'to-day': '25',
-        'to-month': '10',
-        'to-year': '2026'
-      })
-    ).toBe(
-      `from=${encodeURIComponent('2026-03-29T00:00:00.000Z')}&to=${encodeURIComponent('2026-10-25T23:59:59.999Z')}`
-    )
-  })
+  test(
+    'turns the UK days into the first and last instants of the days, ' +
+      'as UTC',
+    () => {
+      expect(
+        api({
+          'from-day': '29',
+          'from-month': '3',
+          'from-year': '2026',
+          'to-day': '25',
+          'to-month': '10',
+          'to-year': '2026'
+        })
+      ).toBe(
+        `from=${encodeURIComponent('2026-03-29T00:00:00.000Z')}&to=` +
+          `${encodeURIComponent('2026-10-25T23:59:59.999Z')}`
+      )
+    }
+  )
 
   test('takes one end of the range alone, and the same day for both', () => {
     expect(api({ 'to-day': '1', 'to-month': '7', 'to-year': '2026' })).toBe(
@@ -95,7 +101,8 @@ describe('reading the audit query', () => {
 
   describe('errors', () => {
     test.each([['a'], ['x'.repeat(MAX_PERSON_LENGTH + 1)]])(
-      'Should refuse a person of the wrong length (%#) on the Person field, with no API query',
+      'Should refuse a person of the wrong length (%#) on the Person ' +
+        'field, with no API query',
       (person) => {
         const { apiQuery, errors } = readAuditQuery({ person })
 
@@ -136,14 +143,18 @@ describe('reading the audit query', () => {
       expect(errors.fieldErrors.from.text).toBe(text)
     })
 
-    test('points the incomplete date’s link at the first part that is missing, and marks only the missing parts', () => {
-      const { errors } = readAuditQuery({ 'to-day': '1', 'to-year': '2026' })
+    test(
+      'points the incomplete date’s link at the first part that is ' +
+        'missing, and marks only the missing parts',
+      () => {
+        const { errors } = readAuditQuery({ 'to-day': '1', 'to-year': '2026' })
 
-      expect(errors.errorSummary).toEqual([
-        { text: 'To date must include a month', href: '#to-month' }
-      ])
-      expect(errors.dateErrors.to).toEqual(['month'])
-    })
+        expect(errors.errorSummary).toEqual([
+          { text: 'To date must include a month', href: '#to-month' }
+        ])
+        expect(errors.dateErrors.to).toEqual(['month'])
+      }
+    )
 
     test.each([
       [{ day: '31', month: '4', year: '2026' }],
@@ -177,28 +188,32 @@ describe('reading the audit query', () => {
       ).toBeNull()
     })
 
-    test('refuses From after To, on the To field, but allows the same day', () => {
-      const { apiQuery, errors } = readAuditQuery({
-        'from-day': '2',
-        'from-month': '7',
-        'from-year': '2026',
-        'to-day': '1',
-        'to-month': '7',
-        'to-year': '2026'
-      })
+    test(
+      'refuses From after To, on the ' + 'To field, but allows the same day',
+      () => {
+        const { apiQuery, errors } = readAuditQuery({
+          'from-day': '2',
+          'from-month': '7',
+          'from-year': '2026',
+          'to-day': '1',
+          'to-month': '7',
+          'to-year': '2026'
+        })
 
-      expect(apiQuery).toBeNull()
-      expect(errors.errorSummary).toEqual([
-        {
-          text: 'To date must be the same as or after the From date',
-          href: '#to-day'
-        }
-      ])
-      expect(errors.dateErrors.to).toEqual(['day', 'month', 'year'])
-    })
+        expect(apiQuery).toBeNull()
+        expect(errors.errorSummary).toEqual([
+          {
+            text: 'To date must be the same as or after the From date',
+            href: '#to-day'
+          }
+        ])
+        expect(errors.dateErrors.to).toEqual(['day', 'month', 'year'])
+      }
+    )
 
     test.each([['0'], ['abc'], ['-1'], ['1.5']])(
-      'Should say the page number is wrong when page is %s, linking to the form, not a field that is fine',
+      'Should say the page number is wrong when page is %s, linking ' +
+        'to the form, not a field that is fine',
       (page) => {
         const { errors } = readAuditQuery({ page })
 
@@ -263,20 +278,24 @@ describe('the audit URL', () => {
     expect(auditUrl({})).toBe('/admin/audit')
   })
 
-  test('carries the filters as typed, encoded, and the page after the first', () => {
-    const { filters } = readAuditQuery({
-      team: 'team 1',
-      person: 'a&b',
-      'from-day': '1',
-      'from-month': '7',
-      'from-year': '2026'
-    })
+  test(
+    'carries the filters as typed, encoded, and the page after the ' + 'first',
+    () => {
+      const { filters } = readAuditQuery({
+        team: 'team 1',
+        person: 'a&b',
+        'from-day': '1',
+        'from-month': '7',
+        'from-year': '2026'
+      })
 
-    expect(auditUrl(filters, 3)).toBe(
-      '/admin/audit?team=team+1&person=a%26b&from-day=1&from-month=7&from-year=2026&page=3'
-    )
-    expect(auditUrl(filters, 1)).not.toContain('page=')
-  })
+      expect(auditUrl(filters, 3)).toBe(
+        '/admin/audit?team=team+1&person=a%26b&from-day=1&' +
+          'from-month=7&from-year=2026&page=3'
+      )
+      expect(auditUrl(filters, 1)).not.toContain('page=')
+    }
+  )
 })
 
 describe('the audit form query', () => {

@@ -21,18 +21,22 @@ describe('Session timeout component', () => {
     expect($dialog.attr('open')).toBeUndefined()
   })
 
-  test('names the dialog by its heading and describes it by the countdown text', () => {
-    const $dialog = $('dialog')
+  test(
+    'names the dialog by its heading and describes it by the countdown ' +
+      'text',
+    () => {
+      const $dialog = $('dialog')
 
-    expect(
-      $(`#${$dialog.attr('aria-labelledby')}`)
-        .text()
-        .trim()
-    ).toBe('You are about to be signed out')
-    expect($(`#${$dialog.attr('aria-describedby')}`).text()).toContain(
-      'we will sign you out in'
-    )
-  })
+      expect(
+        $(`#${$dialog.attr('aria-labelledby')}`)
+          .text()
+          .trim()
+      ).toBe('You are about to be signed out')
+      expect($(`#${$dialog.attr('aria-describedby')}`).text()).toContain(
+        'we will sign you out in'
+      )
+    }
+  )
 
   test('hands the times and addresses to the script', () => {
     const $dialog = $('dialog')
@@ -44,27 +48,40 @@ describe('Session timeout component', () => {
     expect($dialog.data('signed-out-url')).toBe('/signed-out')
   })
 
-  test('offers staying signed in as the primary action, posting with the CSRF token', () => {
-    const $form = $('form[data-timeout-extend]')
+  test(
+    'offers staying signed in as the primary action, posting with the ' +
+      'CSRF token',
+    () => {
+      const $form = $('form[data-timeout-extend]')
 
-    expect($form.attr('method')).toBe('post')
-    expect($form.attr('action')).toBe('/session/extend')
-    expect($form.find('input[name="crumb"]').val()).toBe('crumb-1')
-    expect($form.find('button').text().trim()).toBe('Stay signed in')
-    expect($form.find('button').hasClass('govuk-button')).toBe(true)
-  })
+      expect($form.attr('method')).toBe('post')
+      expect($form.attr('action')).toBe('/session/extend')
+      expect($form.find('input[name="crumb"]').val()).toBe('crumb-1')
+      expect($form.find('button').text().trim()).toBe('Stay signed in')
+      expect($form.find('button').hasClass('govuk-button')).toBe(true)
+    }
+  )
 
-  test('offers signing out as the secondary action, with the CSRF token', () => {
-    const $form = $('form[action="/sign-out"]')
+  test(
+    'offers signing out as the secondary ' + 'action, with the CSRF token',
+    () => {
+      const $form = $('form[action="/sign-out"]')
 
-    expect($form.find('input[name="crumb"]').val()).toBe('crumb-1')
-    expect($form.find('button').text().trim()).toBe('Sign out')
-    expect($form.find('button').hasClass('govuk-button--secondary')).toBe(true)
-  })
+      expect($form.find('input[name="crumb"]').val()).toBe('crumb-1')
+      expect($form.find('button').text().trim()).toBe('Sign out')
+      expect($form.find('button').hasClass('govuk-button--secondary')).toBe(
+        true
+      )
+    }
+  )
 
-  test('has a polite live region for the countdown and a hidden note for the overall limit', () => {
-    expect($('[data-timeout-announcement]').attr('role')).toBe('status')
-    expect($('[data-timeout-announcement]').attr('aria-live')).toBe('polite')
-    expect($('[data-timeout-overall-note]').attr('hidden')).toBeDefined()
-  })
+  test(
+    'has a polite live region for the countdown and a hidden note for ' +
+      'the overall limit',
+    () => {
+      expect($('[data-timeout-announcement]').attr('role')).toBe('status')
+      expect($('[data-timeout-announcement]').attr('aria-live')).toBe('polite')
+      expect($('[data-timeout-overall-note]').attr('hidden')).toBeDefined()
+    }
+  )
 })

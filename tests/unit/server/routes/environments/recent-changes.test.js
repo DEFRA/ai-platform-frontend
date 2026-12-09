@@ -7,41 +7,49 @@ import {
 const NOW = new Date('2026-11-16T12:00:00.000Z')
 
 describe('building the status change rows', () => {
-  test('says a disable and an enable in the platform team’s words, with no reason and no name', () => {
-    const rows = buildStatusChangeRows(
-      [
-        {
-          change: 'disabled',
-          environments: ['infradev', 'qa'],
-          at: '2026-11-16T10:00:00.000Z'
-        },
-        { change: 'enabled', environments: [], at: '2026-11-15T09:00:00.000Z' }
-      ],
-      { now: NOW }
-    )
+  test(
+    'says a disable and an enable in the platform team’s words, with ' +
+      'no reason and no name',
+    () => {
+      const rows = buildStatusChangeRows(
+        [
+          {
+            change: 'disabled',
+            environments: ['infradev', 'qa'],
+            at: '2026-11-16T10:00:00.000Z'
+          },
+          {
+            change: 'enabled',
+            environments: [],
+            at: '2026-11-15T09:00:00.000Z'
+          }
+        ],
+        { now: NOW }
+      )
 
-    expect(rows).toEqual([
-      {
-        id: 'status-disabled-2026-11-16T10:00:00.000Z',
-        createdAt: '2026-11-16T10:00:00.000Z',
-        when: 'Today at 10:00',
-        change: 'Team disabled by the platform team',
-        environmentName: 'Infradev and QA',
-        result: { text: 'Done', tagClass: 'govuk-tag--green' },
-        failure: null
-      },
-      {
-        id: 'status-enabled-2026-11-15T09:00:00.000Z',
-        createdAt: '2026-11-15T09:00:00.000Z',
-        when: '15 November',
-        change: 'Team enabled by the platform team',
-        environmentName: null,
-        result: { text: 'Done', tagClass: 'govuk-tag--green' },
-        failure: null
-      }
-    ])
-    expect(JSON.stringify(rows)).not.toMatch(/reason|@/)
-  })
+      expect(rows).toEqual([
+        {
+          id: 'status-disabled-2026-11-16T10:00:00.000Z',
+          createdAt: '2026-11-16T10:00:00.000Z',
+          when: 'Today at 10:00',
+          change: 'Team disabled by the platform team',
+          environmentName: 'Infradev and QA',
+          result: { text: 'Done', tagClass: 'govuk-tag--green' },
+          failure: null
+        },
+        {
+          id: 'status-enabled-2026-11-15T09:00:00.000Z',
+          createdAt: '2026-11-15T09:00:00.000Z',
+          when: '15 November',
+          change: 'Team enabled by the platform team',
+          environmentName: null,
+          result: { text: 'Done', tagClass: 'govuk-tag--green' },
+          failure: null
+        }
+      ])
+      expect(JSON.stringify(rows)).not.toMatch(/reason|@/)
+    }
+  )
 
   test('names three environments in a list', () => {
     const [row] = buildStatusChangeRows([
@@ -55,15 +63,19 @@ describe('building the status change rows', () => {
     expect(row.environmentName).toBe('Infradev, QA and PROD')
   })
 
-  test('reads a change with no environment list as none, and leaves out a change it has no words for', () => {
-    const rows = buildStatusChangeRows([
-      { change: 'disabled', at: '2026-11-16T10:00:00.000Z' },
-      { change: 'archived', at: '2026-11-16T10:01:00.000Z' }
-    ])
+  test(
+    'reads a change with no environment list as none, and leaves out a ' +
+      'change it has no words for',
+    () => {
+      const rows = buildStatusChangeRows([
+        { change: 'disabled', at: '2026-11-16T10:00:00.000Z' },
+        { change: 'archived', at: '2026-11-16T10:01:00.000Z' }
+      ])
 
-    expect(rows).toHaveLength(1)
-    expect(rows[0].environmentName).toBeNull()
-  })
+      expect(rows).toHaveLength(1)
+      expect(rows[0].environmentName).toBeNull()
+    }
+  )
 })
 
 describe('merging recent changes', () => {

@@ -1,8 +1,5 @@
 import { mockApi, reply } from './api-mock.js'
-import {
-  mergeCookies,
-  cookieHeader
-} from './oidc-session-helpers.js'
+import { mergeCookies, cookieHeader } from './oidc-session-helpers.js'
 import { sampleTeam } from './team-connect-helpers.js'
 
 /**

@@ -91,7 +91,8 @@ function canTry (model) {
  *   Sweden Central, North Europe, West Europe).
  * - "Not in the UK or EU yet": team SKUs, but none that qualify.
  * - "Not for teams yet": no team SKU.
- * @param {{skus?: Array<{name?: string, tiers?: string[], regions?: string[]}>, regions?: string[]}} model
+ * @param {{skus?: Array<{name?: string, tiers?: string[], regions?:
+ *   string[]}>, regions?: string[]}} model
  * @returns {string}
  */
 function teamAvailability (model) {
@@ -112,7 +113,8 @@ function teamAvailability (model) {
  * The first region a team deployment of the model would run in, as it is
  * written in the catalogue, or undefined when no team SKU qualifies. A SKU
  * with no regions of its own takes the model's.
- * @param {{skus?: Array<{name?: string, tiers?: string[], regions?: string[]}>, regions?: string[]}} model
+ * @param {{skus?: Array<{name?: string, tiers?: string[], regions?:
+ *   string[]}>, regions?: string[]}} model
  * @returns {string | undefined}
  */
 function teamRegion (model) {
@@ -165,7 +167,8 @@ const SHOW_OPTIONS = {
 
 /**
  * Narrows the models that can be had to the ones a "Show" choice names:
- * "team" keeps those that run in the UK or EU, "research" those that can be tried.
+ * "team" keeps those that run in the UK or EU, "research" those that can be
+ * tried.
  * @param {Array<{canTry: boolean, teamAvailability: string}>} models
  * @param {'all' | 'team' | 'research'} show
  * @returns {object[]}

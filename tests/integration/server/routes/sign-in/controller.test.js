@@ -1,6 +1,7 @@
 import createFetchMock from 'vitest-fetch-mock'
 
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import {
   signInViaOidc,
@@ -63,25 +64,32 @@ describe('signing in', () => {
     expect(headers.location).toBe('/auth/login')
   })
 
-  test('GET /sign-in preserves returnTo when redirecting to Entra ID login', async () => {
-    const { statusCode, headers } = await server.inject({
-      method: 'GET',
-      url: '/sign-in?returnTo=%2Fconnect'
-    })
+  test(
+    'GET /sign-in preserves returnTo ' + 'when redirecting to Entra ID login',
+    async () => {
+      const { statusCode, headers } = await server.inject({
+        method: 'GET',
+        url: '/sign-in?returnTo=%2Fconnect'
+      })
 
-    expect(statusCode).toBe(statusCodes.seeOther)
-    expect(headers.location).toBe('/auth/login?returnTo=%2Fconnect')
-  })
+      expect(statusCode).toBe(statusCodes.seeOther)
+      expect(headers.location).toBe('/auth/login?returnTo=%2Fconnect')
+    }
+  )
 
-  test('GET /sign-in forwards prompt=select_account so users can pick a different account', async () => {
-    const { statusCode, headers } = await server.inject({
-      method: 'GET',
-      url: '/sign-in?prompt=select_account'
-    })
+  test(
+    'GET /sign-in forwards prompt=select_account so users can pick a ' +
+      'different account',
+    async () => {
+      const { statusCode, headers } = await server.inject({
+        method: 'GET',
+        url: '/sign-in?prompt=select_account'
+      })
 
-    expect(statusCode).toBe(statusCodes.seeOther)
-    expect(headers.location).toBe('/auth/login?prompt=select_account')
-  })
+      expect(statusCode).toBe(statusCodes.seeOther)
+      expect(headers.location).toBe('/auth/login?prompt=select_account')
+    }
+  )
 
   test('GET /sign-in rejects an unsupported prompt value', async () => {
     const { statusCode } = await server.inject({
@@ -92,19 +100,23 @@ describe('signing in', () => {
     expect(statusCode).toBe(statusCodes.badRequest)
   })
 
-  test('nav shows "Sign out" instead of "Sign in" on the very next page after finishing sign-in', async () => {
-    const cookies = await signInViaOidc(server, fetchMock)
+  test(
+    'nav shows "Sign out" instead of "Sign in" on the very next page ' +
+      'after finishing sign-in',
+    async () => {
+      const cookies = await signInViaOidc(server, fetchMock)
 
-    fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
-    const { statusCode, result } = await server.inject({
-      method: 'GET',
-      url: '/models',
-      headers: { cookie: cookieHeader(cookies) }
-    })
+      fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
+      const { statusCode, result } = await server.inject({
+        method: 'GET',
+        url: '/models',
+        headers: { cookie: cookieHeader(cookies) }
+      })
 
-    expect(statusCode).toBe(statusCodes.ok)
-    expect(result).toEqual(expect.stringContaining('Signed in as'))
-    expect(result).toEqual(expect.stringContaining('Sign out'))
-    expect(result).not.toEqual(expect.stringContaining('>Sign in<'))
-  })
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toEqual(expect.stringContaining('Signed in as'))
+      expect(result).toEqual(expect.stringContaining('Sign out'))
+      expect(result).not.toEqual(expect.stringContaining('>Sign in<'))
+    }
+  )
 })

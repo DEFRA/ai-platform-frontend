@@ -1,7 +1,10 @@
 import * as client from 'openid-client'
 
 import { config } from '../../../../../src/config/config.js'
-import { getOidcConfig, resetOidcConfig } from '../../../../../src/server/common/helpers/oidc-client.js'
+import {
+  getOidcConfig,
+  resetOidcConfig
+} from '../../../../../src/server/common/helpers/oidc-client.js'
 import {
   API_CLIENT_ID,
   CLIENT_ID,
@@ -42,7 +45,8 @@ function stubConfig (values) {
   )
 }
 
-// Makes a grant the way access-token.js does, so what Entra is sent can be read.
+// Makes a grant the way access-token.js does, so what Entra is sent can be
+// read.
 function clientCredentials (oidcConfig) {
   return client.clientCredentialsGrant(oidcConfig, { scope: 'scope-1' })
 }
@@ -78,18 +82,22 @@ describe('getting the OIDC config', () => {
       }
     )
 
-    test('tries discovery again after a failure, instead of keeping the failure', async () => {
-      stubConfig({})
-      const down = interceptDiscovery({ answer: [503, { error: 'down' }] })
-      const up = interceptDiscovery()
+    test(
+      'tries discovery again after a failure, instead of keeping the ' +
+        'failure',
+      async () => {
+        stubConfig({})
+        const down = interceptDiscovery({ answer: [503, { error: 'down' }] })
+        const up = interceptDiscovery()
 
-      await expect(getOidcConfig()).rejects.toThrow()
-      const oidcConfig = await getOidcConfig()
+        await expect(getOidcConfig()).rejects.toThrow()
+        const oidcConfig = await getOidcConfig()
 
-      expect(down.requests).toHaveLength(1)
-      expect(up.requests).toHaveLength(1)
-      expect(oidcConfig.serverMetadata()).toEqual(entraMetadata())
-    })
+        expect(down.requests).toHaveLength(1)
+        expect(up.requests).toHaveLength(1)
+        expect(oidcConfig.serverMetadata()).toEqual(entraMetadata())
+      }
+    )
   })
 
   describe('with a client secret (localhost)', () => {
@@ -106,40 +114,49 @@ describe('getting the OIDC config', () => {
       expect(first.clientMetadata().client_id).toBe(CLIENT_ID)
     })
 
-    test('proves itself on a grant with the client secret, and not with an assertion', async () => {
-      stubConfig({})
-      interceptDiscovery()
-      const token = interceptTokenEndpoint(tokenResponse())
-      const oidcConfig = await getOidcConfig(GRANT)
+    test(
+      'proves itself on a grant with the client secret, and not with ' +
+        'an assertion',
+      async () => {
+        stubConfig({})
+        interceptDiscovery()
+        const token = interceptTokenEndpoint(tokenResponse())
+        const oidcConfig = await getOidcConfig(GRANT)
 
-      await clientCredentials(oidcConfig)
+        await clientCredentials(oidcConfig)
 
-      expect(token.requests).toEqual([
-        {
-          grant_type: 'client_credentials',
-          scope: 'scope-1',
-          client_id: CLIENT_ID,
-          client_secret: CLIENT_SECRET
-        }
-      ])
-    })
+        expect(token.requests).toEqual([
+          {
+            grant_type: 'client_credentials',
+            scope: 'scope-1',
+            client_id: CLIENT_ID,
+            client_secret: CLIENT_SECRET
+          }
+        ])
+      }
+    )
 
-    test('discovers from the mock issuer when configured outside production', async () => {
-      stubConfig({
-        'azureAd.mockIssuerUrl': 'http://localhost:3100',
-        isProduction: false
-      })
-      const mock = interceptDiscovery({
-        host: 'http://localhost:3100',
-        path: '/.well-known/openid-configuration',
-        answer: [200, entraMetadata('http://localhost:3100/')]
-      })
+    test(
+      'discovers from the mock issuer when configured outside ' + 'production',
+      async () => {
+        stubConfig({
+          'azureAd.mockIssuerUrl': 'http://localhost:3100',
+          isProduction: false
+        })
+        const mock = interceptDiscovery({
+          host: 'http://localhost:3100',
+          path: '/.well-known/openid-configuration',
+          answer: [200, entraMetadata('http://localhost:3100/')]
+        })
 
-      const oidcConfig = await getOidcConfig()
+        const oidcConfig = await getOidcConfig()
 
-      expect(mock.requests).toHaveLength(1)
-      expect(oidcConfig.serverMetadata().issuer).toBe('http://localhost:3100/')
-    })
+        expect(mock.requests).toHaveLength(1)
+        expect(oidcConfig.serverMetadata().issuer).toBe(
+          'http://localhost:3100/'
+        )
+      }
+    )
 
     test('ignores the mock issuer in production', async () => {
       stubConfig({
@@ -191,114 +208,140 @@ describe('getting the OIDC config', () => {
       expect(config.get).not.toHaveBeenCalledWith('azureAd.clientSecret')
     })
 
-    test('asks CDP Web Identity for a token for the configured audience', async () => {
-      interceptDiscovery()
-      const identity = interceptWebIdentity(
-        webIdentityGives(assertionExpiring(5))
-      )
-
-      await getOidcConfig(GRANT)
-
-      expect(identity.requests).toEqual([
-        expect.objectContaining({
-          Action: 'GetWebIdentityToken',
-          'Audience.member.1': audience
-        })
-      ])
-    })
-
-    test('sends the token as the client assertion on a grant, with no client secret', async () => {
-      interceptDiscovery()
-      const assertion = assertionExpiring(5)
-      interceptWebIdentity(webIdentityGives(assertion))
-      const token = interceptTokenEndpoint(tokenResponse())
-
-      await clientCredentials(await getOidcConfig(GRANT))
-
-      expect(token.requests).toEqual([
-        {
-          grant_type: 'client_credentials',
-          scope: 'scope-1',
-          client_id: CLIENT_ID,
-          client_assertion_type:
-            'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
-          client_assertion: assertion
-        }
-      ])
-    })
-
-    test('keeps the token while it is valid, and sends a new one when it has expired', async () => {
-      interceptDiscovery()
-      const first = assertionExpiring(5, 'first')
-      const second = assertionExpiring(10, 'second')
-      const identity = interceptWebIdentity(
-        webIdentityGives(first),
-        webIdentityGives(second)
-      )
-      const token = interceptTokenEndpoint(
-        tokenResponse(),
-        tokenResponse(),
-        tokenResponse()
-      )
-
-      await clientCredentials(await getOidcConfig(GRANT))
-      vi.setSystemTime(START + 4 * MINUTE)
-      await clientCredentials(await getOidcConfig(GRANT))
-      vi.setSystemTime(START + 6 * MINUTE)
-      await clientCredentials(await getOidcConfig(GRANT))
-
-      expect(token.requests.map((sent) => sent.client_assertion)).toEqual([
-        first,
-        first,
-        second
-      ])
-      expect(identity.requests).toHaveLength(2)
-    })
-
-    test('does not give a configuration for a grant when Web Identity gives no token', async () => {
-      interceptDiscovery()
-      interceptWebIdentity(webIdentityGives(''))
-
-      await expect(getOidcConfig(GRANT)).rejects.toThrow(
-        'CDP Web Identity gave no client assertion'
-      )
-    })
-
-    test('does not give a configuration for a grant when Web Identity refuses', async () => {
-      interceptDiscovery()
-      interceptWebIdentity(webIdentityRefuses())
-
-      await expect(getOidcConfig(GRANT)).rejects.toThrow(
-        'CDP Web Identity gave no client assertion'
-      )
-    })
-
-    describe('for the sign-in and sign-out addresses, which are not grants', () => {
-      test('does not ask CDP Web Identity for anything', async () => {
+    test(
+      'asks CDP Web Identity for a ' + 'token for the configured audience',
+      async () => {
         interceptDiscovery()
         const identity = interceptWebIdentity(
           webIdentityGives(assertionExpiring(5))
         )
 
-        const oidcConfig = await getOidcConfig()
+        await getOidcConfig(GRANT)
 
-        expect(oidcConfig.serverMetadata()).toEqual(entraMetadata())
-        expect(identity.scope.isDone()).toBe(false)
-      })
+        expect(identity.requests).toEqual([
+          expect.objectContaining({
+            Action: 'GetWebIdentityToken',
+            'Audience.member.1': audience
+          })
+        ])
+      }
+    )
 
-      test('still gives the configuration when Web Identity is refusing, so sign-out can end the Entra session', async () => {
+    test(
+      'sends the token as the client assertion on a grant, with no ' +
+        'client secret',
+      async () => {
         interceptDiscovery()
-        interceptWebIdentity(webIdentityRefuses())
+        const assertion = assertionExpiring(5)
+        interceptWebIdentity(webIdentityGives(assertion))
+        const token = interceptTokenEndpoint(tokenResponse())
 
-        const oidcConfig = await getOidcConfig()
+        await clientCredentials(await getOidcConfig(GRANT))
 
-        expect(oidcConfig.serverMetadata().end_session_endpoint).toBe(
-          entraMetadata().end_session_endpoint
+        expect(token.requests).toEqual([
+          {
+            grant_type: 'client_credentials',
+            scope: 'scope-1',
+            client_id: CLIENT_ID,
+            client_assertion_type:
+              'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
+            client_assertion: assertion
+          }
+        ])
+      }
+    )
+
+    test(
+      'keeps the token while it is valid, and sends a new one when it ' +
+        'has expired',
+      async () => {
+        interceptDiscovery()
+        const first = assertionExpiring(5, 'first')
+        const second = assertionExpiring(10, 'second')
+        const identity = interceptWebIdentity(
+          webIdentityGives(first),
+          webIdentityGives(second)
         )
+        const token = interceptTokenEndpoint(
+          tokenResponse(),
+          tokenResponse(),
+          tokenResponse()
+        )
+
+        await clientCredentials(await getOidcConfig(GRANT))
+        vi.setSystemTime(START + 4 * MINUTE)
+        await clientCredentials(await getOidcConfig(GRANT))
+        vi.setSystemTime(START + 6 * MINUTE)
+        await clientCredentials(await getOidcConfig(GRANT))
+
+        expect(token.requests.map((sent) => sent.client_assertion)).toEqual([
+          first,
+          first,
+          second
+        ])
+        expect(identity.requests).toHaveLength(2)
+      }
+    )
+
+    test(
+      'does not give a configuration for a grant when Web Identity ' +
+        'gives no token',
+      async () => {
+        interceptDiscovery()
+        interceptWebIdentity(webIdentityGives(''))
+
         await expect(getOidcConfig(GRANT)).rejects.toThrow(
           'CDP Web Identity gave no client assertion'
         )
-      })
-    })
+      }
+    )
+
+    test(
+      'does not give a configuration for a grant when Web Identity ' +
+        'refuses',
+      async () => {
+        interceptDiscovery()
+        interceptWebIdentity(webIdentityRefuses())
+
+        await expect(getOidcConfig(GRANT)).rejects.toThrow(
+          'CDP Web Identity gave no client assertion'
+        )
+      }
+    )
+
+    describe(
+      'for the sign-in and sign-out ' + 'addresses, which are not grants',
+      () => {
+        test('does not ask CDP Web Identity for anything', async () => {
+          interceptDiscovery()
+          const identity = interceptWebIdentity(
+            webIdentityGives(assertionExpiring(5))
+          )
+
+          const oidcConfig = await getOidcConfig()
+
+          expect(oidcConfig.serverMetadata()).toEqual(entraMetadata())
+          expect(identity.scope.isDone()).toBe(false)
+        })
+
+        test(
+          'still gives the configuration when Web Identity is refusing, ' +
+            'so sign-out can end the Entra session',
+          async () => {
+            interceptDiscovery()
+            interceptWebIdentity(webIdentityRefuses())
+
+            const oidcConfig = await getOidcConfig()
+
+            expect(oidcConfig.serverMetadata().end_session_endpoint).toBe(
+              entraMetadata().end_session_endpoint
+            )
+            await expect(getOidcConfig(GRANT)).rejects.toThrow(
+              'CDP Web Identity gave no client assertion'
+            )
+          }
+        )
+      }
+    )
   })
 })

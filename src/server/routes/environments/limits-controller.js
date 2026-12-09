@@ -48,7 +48,9 @@ function adminRequired (h, { slug, environment }) {
   return errorPage(h, {
     status: statusCodes.forbidden,
     heading: 'You cannot change the limits',
-    message: `Only a team admin can change the limits in ${environment.registryName}.`,
+    message:
+      'Only a team admin can change the limits in ' +
+      `${environment.registryName}.`,
     back: {
       href: environmentPageUrl(slug, environment.environment),
       text: `Back to ${environment.registryName}`
@@ -60,7 +62,9 @@ function notSetUp (h, { slug, environment }) {
   return errorPage(h, {
     status: statusCodes.conflict,
     heading: `${environment.registryName} is not set up yet`,
-    message: `${environment.registryName} is not set up yet, so it has no limits to change.`,
+    message:
+      `${environment.registryName} is not set up yet, so it has no ` +
+      'limits to change.',
     back: {
       href: environmentPageUrl(slug, environment.environment),
       text: `Back to ${environment.registryName}`
@@ -180,7 +184,8 @@ function inputValue (value) {
 
 function hint (field, { bounds, detail }) {
   const { min, max } = bounds[field]
-  const range = `Between ${numberFormat.format(min)} and ${numberFormat.format(max)}.`
+  const range =
+    `Between ${numberFormat.format(min)} and ` + `${numberFormat.format(max)}.`
   const pending = limitText(detail.pendingLimits?.[field])
   const held = limitText(detail.limits?.[field])
 
@@ -262,7 +267,8 @@ function limitsChangedNotification (environment) {
     type: 'success',
     heading: `The limits in ${environment.registryName} are being changed`,
     message:
-      'This usually takes a few minutes. You can follow it under Changes in progress.'
+      'This usually takes a few minutes. You can follow it under ' +
+      'Changes in progress.'
   }
 }
 
@@ -303,7 +309,9 @@ function refusal (h, error, context) {
       team,
       environment,
       pending,
-      errorMessage: `Your team already has these limits in ${environment.registryName}. Change them, or go back.`
+      errorMessage:
+        'Your team already has these limits in ' +
+        `${environment.registryName}. Change them, or go back.`
     }).code(statusCodes.conflict)
   }
 
@@ -320,7 +328,8 @@ function refusal (h, error, context) {
       status: statusCodes.conflict,
       heading: 'Check your answers again',
       message:
-        'Something changed since you checked these limits. Check your answers again.',
+        'Something changed since you checked these limits. Check ' +
+        'your answers again.',
       back: {
         href: limitsUrl(slug, environment.environment),
         text: 'Change the limits'
@@ -411,7 +420,8 @@ const limitsController = {
 
         return h
           .redirect(
-            `${limitsUrl(result.team.slug, result.environment.environment)}/check`
+            `${limitsUrl(result.team.slug, result.environment.environment)}/` +
+              'check'
           )
           .code(statusCodes.seeOther)
       }
@@ -468,7 +478,8 @@ const limitsController = {
               ...result,
               pending,
               errorMessage:
-                'We could not read your answers. Check the answers shown, then change the limits.'
+                'We could not read your answers. Check the answers ' +
+                'shown, then change the limits.'
             })
               .code(statusCodes.badRequest)
               .takeover()
@@ -498,7 +509,8 @@ const limitsController = {
             ...result,
             pending,
             errorMessage:
-              'Your answers changed in another window. Check the answers shown now, then change the limits.'
+              'Your answers changed in another window. Check the ' +
+              'answers shown now, then change the limits.'
           }).code(statusCodes.conflict)
         }
 
@@ -544,7 +556,8 @@ function failed (request, h, error, context) {
     return checkView(h, {
       ...context,
       errorMessage:
-        'We could not change the limits just now. Check your answers and try again.'
+        'We could not change the limits just now. Check your answers ' +
+        'and try again.'
     }).code(statusCodes.serviceUnavailable)
   }
 

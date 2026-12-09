@@ -16,7 +16,10 @@ function searchSchema ({ search }) {
 }
 
 function invalidMessage ({ search }) {
-  return `Enter ${search.min} to ${search.max} characters of a name or email address`
+  return (
+    `Enter ${search.min} to ${search.max} characters of a name or ` +
+    'email address'
+  )
 }
 
 const MESSAGES = {
@@ -52,7 +55,8 @@ function refusal (h, error, messages) {
 }
 
 // Signed out is answered before the limits are read: the backend refuses the
-// app-only token on them, and the page needs the 401 to send the person to sign in.
+// app-only token on them, and the page needs the 401 to send the person to sign
+// in.
 const signedOutOrLimits = {
   onPostAuth: {
     async method (request, h) {
@@ -77,8 +81,10 @@ const signedOutOrLimits = {
  * act on, rather than the redirect to sign in that other pages get.
  * @param {object} scope
  * @param {(request: object) => string} scope.ref - The team, from the address.
- * @param {(teamRef: string) => string} [scope.pathOf] - The team's address on the backend.
- * @param {{forbidden: string, notFound: string}} scope.messages - What the box says when refused.
+ * @param {(teamRef: string) => string} [scope.pathOf] - The team's address on
+ *   the backend.
+ * @param {{forbidden: string, notFound: string}} scope.messages - What the
+ *   box says when refused.
  */
 function createPeopleSearchController ({ ref, pathOf, messages }) {
   return {

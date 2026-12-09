@@ -35,15 +35,19 @@ describe('Step list component', () => {
     expect($items.eq(2).hasClass('app-step-list__item--waiting')).toBe(true)
   })
 
-  test('puts visually hidden state text before each label and hides the circle from assistive technology', () => {
-    const $steps = renderComponent('step-list', { items })
-    const $first = $steps('[data-testid="step-list-item"]').first()
+  test(
+    'puts visually hidden state text before each label and hides the ' +
+      'circle from assistive technology',
+    () => {
+      const $steps = renderComponent('step-list', { items })
+      const $first = $steps('[data-testid="step-list-item"]').first()
 
-    expect($first.find('.govuk-visually-hidden').text()).toBe('Done: ')
-    expect($first.find('.app-step-list__marker').attr('aria-hidden')).toBe(
-      'true'
-    )
-  })
+      expect($first.find('.govuk-visually-hidden').text()).toBe('Done: ')
+      expect($first.find('.app-step-list__marker').attr('aria-hidden')).toBe(
+        'true'
+      )
+    }
+  )
 
   test('marks only the current step with aria-current', () => {
     const $steps = renderComponent('step-list', { items })
@@ -72,20 +76,25 @@ describe('Step list component', () => {
     expect(labels($steps)).toEqual(['Not started: Odd'])
   })
 
-  test('shows a failed step as failed, with its own look and no aria-current', () => {
-    const $steps = renderComponent('step-list', {
-      items: [
-        { text: 'Request received', state: 'done' },
-        { text: 'Checks passed', state: 'failed', hint: 'Failed at 10:43' }
-      ]
-    })
-    const $failed = $steps('[data-testid="step-list-item"]').eq(1)
+  test(
+    'shows a failed step as failed, with its own look and no ' + 'aria-current',
+    () => {
+      const $steps = renderComponent('step-list', {
+        items: [
+          { text: 'Request received', state: 'done' },
+          { text: 'Checks passed', state: 'failed', hint: 'Failed at 10:43' }
+        ]
+      })
+      const $failed = $steps('[data-testid="step-list-item"]').eq(1)
 
-    expect(labels($steps)[1]).toBe('Failed: Checks passed')
-    expect($failed.hasClass('app-step-list__item--failed')).toBe(true)
-    expect($steps('[aria-current="step"]')).toHaveLength(0)
-    expect($failed.find('.app-step-list__hint').text()).toBe('Failed at 10:43')
-  })
+      expect(labels($steps)[1]).toBe('Failed: Checks passed')
+      expect($failed.hasClass('app-step-list__item--failed')).toBe(true)
+      expect($steps('[aria-current="step"]')).toHaveLength(0)
+      expect($failed.find('.app-step-list__hint').text()).toBe(
+        'Failed at 10:43'
+      )
+    }
+  )
 
   test('escapes text and hints and adds any extra classes', () => {
     const $steps = renderComponent('step-list', {

@@ -10,19 +10,22 @@ function readDeploymentsQuery (query, limits = limitsFixture) {
 }
 
 describe('reading the deployments query', () => {
-  test('reads nothing as no filters and asks for what the backend defaults', () => {
-    expect(readDeploymentsQuery({})).toEqual({
-      filters: {
-        environment: '',
-        search: '',
-        model: '',
-        status: '',
-        credential: ''
-      },
-      apiQuery: '',
-      errors: null
-    })
-  })
+  test(
+    'reads nothing as no filters and ' + 'asks for what the backend defaults',
+    () => {
+      expect(readDeploymentsQuery({})).toEqual({
+        filters: {
+          environment: '',
+          search: '',
+          model: '',
+          status: '',
+          credential: ''
+        },
+        apiQuery: '',
+        errors: null
+      })
+    }
+  )
 
   test('sends only what was given, trimmed, in a fixed order', () => {
     const { filters, apiQuery, errors } = readDeploymentsQuery({
@@ -37,7 +40,8 @@ describe('reading the deployments query', () => {
     expect(errors).toBeNull()
     expect(filters.search).toBe('flood')
     expect(apiQuery).toBe(
-      'environment=infradev&search=flood&model=gpt-4o&status=needs-attention&credential=disabled&page=2'
+      'environment=infradev&search=flood&model=gpt-4o&' +
+        'status=needs-attention&credential=disabled&page=2'
     )
   })
 
@@ -80,31 +84,38 @@ describe('reading the deployments query', () => {
     expect(errors.fieldErrors[field].text).toBe(text)
   })
 
-  test('says an environment or model that cannot be one, with a link that goes somewhere on the page', () => {
-    const { errors } = readDeploymentsQuery({
-      environment: 'Not An Environment!',
-      model: 'x'.repeat(101)
-    })
+  test(
+    'says an environment or model that cannot be one, with a link that ' +
+      'goes somewhere on the page',
+    () => {
+      const { errors } = readDeploymentsQuery({
+        environment: 'Not An Environment!',
+        model: 'x'.repeat(101)
+      })
 
-    expect(errors.errorSummary).toEqual([
-      { text: 'Choose a model from the list', href: '#model' },
-      {
-        text: 'Choose an environment from the tabs',
-        href: FORM_ANCHOR
-      }
-    ])
-    expect(errors.fieldErrors.model.text).toBe('Choose a model from the list')
-    expect(errors.fieldErrors.environment).toBeUndefined()
-  })
+      expect(errors.errorSummary).toEqual([
+        { text: 'Choose a model from the list', href: '#model' },
+        {
+          text: 'Choose an environment from the tabs',
+          href: FORM_ANCHOR
+        }
+      ])
+      expect(errors.fieldErrors.model.text).toBe('Choose a model from the list')
+      expect(errors.fieldErrors.environment).toBeUndefined()
+    }
+  )
 
   test.each([['0'], ['-1'], ['1.5'], ['abc']])(
-    'says page %s is not a whole number of 1 or more, linking to the search field',
+    'says page %s is not a whole number of 1 or more, linking to the ' +
+      'search field',
     (page) => {
       const { errors } = readDeploymentsQuery({ page })
 
       expect(errors.errorSummary).toEqual([
         {
-          text: 'The page number must be a whole number, 1 or more. Filter again to start from the first page',
+          text:
+            'The page number must be a whole number, 1 or more. Filter ' +
+            'again to start from the first page',
           href: '#search'
         }
       ])
@@ -131,14 +142,19 @@ describe('the deployments URL', () => {
     credential: ''
   }
 
-  test('keeps the environment and the filters in the address, and a page after the first', () => {
-    expect(deploymentsUrl(filters)).toBe(
-      '/admin/deployments?environment=infradev&search=flood&status=ready'
-    )
-    expect(deploymentsUrl(filters, 3)).toBe(
-      '/admin/deployments?environment=infradev&search=flood&status=ready&page=3'
-    )
-  })
+  test(
+    'keeps the environment and the filters in the address, and a page ' +
+      'after the first',
+    () => {
+      expect(deploymentsUrl(filters)).toBe(
+        '/admin/deployments?environment=infradev&search=flood&status=ready'
+      )
+      expect(deploymentsUrl(filters, 3)).toBe(
+        '/admin/deployments?environment=infradev&search=flood&' +
+          'status=ready&page=3'
+      )
+    }
+  )
 
   test('is the bare address with nothing to keep', () => {
     expect(deploymentsUrl({})).toBe('/admin/deployments')

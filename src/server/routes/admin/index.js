@@ -1,7 +1,8 @@
 import { adminAuditController } from './audit.js'
 import { adminController } from './controller.js'
 import { adminCredentialsController } from './deployment-credentials.js'
-import { adminFederationRemoveController } from './deployment-federation-remove.js'
+import { adminFederationRemoveController } from
+  './deployment-federation-remove.js'
 import { adminOperationController } from './deployment-operations.js'
 import { adminSecretRevokeController } from './deployment-secret-revoke.js'
 import { adminDeploymentController } from './deployment.js'
@@ -206,7 +207,8 @@ const routes = [
 
 /**
  * Sets up the Platform Admin area (B31): the Teams tab (every team, a team's
- * page, adding and removing its members, disabling and enabling it), the Deployments tab (each team's
+ * page, adding and removing its members, disabling and enabling it), the
+ * Deployments tab (each team's
  * deployment in an environment, its health and its credentials) and the Audit
  * log tab. Protected by the global
  * sign-in gate (src/server/plugins/require-sign-in-globally.js); who may use

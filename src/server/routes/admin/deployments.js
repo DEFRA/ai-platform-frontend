@@ -78,7 +78,8 @@ function modelItems (options, selected) {
   })
 }
 
-// What the page shows of the list before anything has been asked of the backend.
+// What the page shows of the list before anything has been asked of the
+// backend.
 const NOT_SEARCHED = {
   searched: false,
   pastEnd: null,

@@ -103,7 +103,10 @@ const SMALL_AMOUNT = 10
 function compact (value, divisor, suffix) {
   const scaled = value / divisor
 
-  return `${scaled >= CARD_DIGITS_FROM ? scaled.toFixed(0) : scaled.toFixed(1)}${suffix}`
+  return (
+    `${scaled >= CARD_DIGITS_FROM ? scaled.toFixed(0) : scaled.toFixed(1)}` +
+    `${suffix}`
+  )
 }
 
 /**

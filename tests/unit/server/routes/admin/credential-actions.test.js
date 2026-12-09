@@ -26,10 +26,14 @@ describe('whether an action is offered', () => {
     }
   )
 
-  test('offers nothing for an action it does not know, including the removed whole-environment revoke', () => {
-    expect(isOffered('delete', 'active')).toBe(false)
-    expect(isOffered('revoke', 'active')).toBe(false)
-  })
+  test(
+    'offers nothing for an action it does not know, including the ' +
+      'removed whole-environment revoke',
+    () => {
+      expect(isOffered('delete', 'active')).toBe(false)
+      expect(isOffered('revoke', 'active')).toBe(false)
+    }
+  )
 
   test('Disable and Enable follow the block, whatever is under it', () => {
     expect(isOffered('enable', { status: 'disabled', held: 'revoked' })).toBe(
@@ -66,11 +70,19 @@ describe('the credential actions', () => {
     expect(CREDENTIAL_ACTIONS.enable.needsReason).toBe(false)
   })
 
-  test('says what is true for Disable, calls stopping within 60 seconds, and that the team is not told why', () => {
-    expect(CREDENTIAL_ACTIONS.disable.effect).toBe(
-      'Calls using the team’s credentials in these environments stop within 60 seconds. The team cannot create new credentials, view or rotate its secrets, deploy models or change anything else there, and can only view the environment. The team is not told why.'
-    )
-  })
+  test(
+    'says what is true for Disable, calls stopping within 60 seconds, ' +
+      'and that the team is not told why',
+    () => {
+      expect(CREDENTIAL_ACTIONS.disable.effect).toBe(
+        'Calls using the team’s credentials in these environments stop ' +
+          'within 60 seconds. The team cannot create new credentials, ' +
+          'view or rotate its secrets, deploy models or change anything ' +
+          'else there, and can only view the environment. The team is ' +
+          'not told why.'
+      )
+    }
+  )
 
   test('has a secondary button to disable and a plain one to enable', () => {
     expect(CREDENTIAL_ACTIONS.disable.buttonClasses).toBe(
@@ -92,37 +104,51 @@ const deployment = {
 }
 
 describe('the environment choices', () => {
-  test('lists the environments the action is offered for, the current one ticked', () => {
-    expect(
-      environmentChoices('disable', deployment, ['infradev']).map(
-        ({ value, text, checked }) => ({ value, text, checked })
+  test(
+    'lists the environments the action is offered for, the current one ' +
+      'ticked',
+    () => {
+      expect(
+        environmentChoices('disable', deployment, ['infradev']).map(
+          ({ value, text, checked }) => ({ value, text, checked })
+        )
+      ).toEqual([
+        { value: 'infradev', text: 'Development', checked: true },
+        { value: 'prod', text: 'Production', checked: false },
+        { value: 'preprod', text: 'Pre-production', checked: false }
+      ])
+    }
+  )
+
+  test(
+    'says why Disable is still offered for a revoked or missing ' +
+      'credential',
+    () => {
+      const items = environmentChoices('disable', deployment, [])
+
+      expect(items.find(({ value }) => value === 'prod').hint.text).toBe(
+        'Its credential is revoked. Disabling stops a new one being created.'
       )
-    ).toEqual([
-      { value: 'infradev', text: 'Development', checked: true },
-      { value: 'prod', text: 'Production', checked: false },
-      { value: 'preprod', text: 'Pre-production', checked: false }
-    ])
-  })
+      expect(items.find(({ value }) => value === 'preprod').hint.text).toBe(
+        'It has no credential yet. Disabling stops one being created.'
+      )
+      expect(
+        items.find(({ value }) => value === 'infradev').hint
+      ).toBeUndefined()
+    }
+  )
 
-  test('says why Disable is still offered for a revoked or missing credential', () => {
-    const items = environmentChoices('disable', deployment, [])
-
-    expect(items.find(({ value }) => value === 'prod').hint.text).toBe(
-      'Its credential is revoked. Disabling stops a new one being created.'
-    )
-    expect(items.find(({ value }) => value === 'preprod').hint.text).toBe(
-      'It has no credential yet. Disabling stops one being created.'
-    )
-    expect(items.find(({ value }) => value === 'infradev').hint).toBeUndefined()
-  })
-
-  test('reads an environment’s credential from the list, and none for one the team lacks', () => {
-    expect(credentialIn(deployment, 'qa')).toEqual({
-      status: 'disabled',
-      held: 'active'
-    })
-    expect(credentialIn(deployment, 'nowhere')).toBeNull()
-  })
+  test(
+    'reads an environment’s credential from the list, and none for one ' +
+      'the team lacks',
+    () => {
+      expect(credentialIn(deployment, 'qa')).toEqual({
+        status: 'disabled',
+        held: 'active'
+      })
+      expect(credentialIn(deployment, 'nowhere')).toBeNull()
+    }
+  )
 
   test('lists for Enable only the environments that are disabled', () => {
     expect(
@@ -132,19 +158,23 @@ describe('the environment choices', () => {
     ).toEqual([{ value: 'qa', checked: true }])
   })
 
-  test('reads the current environment’s state from the page’s own credential when the list has no entry', () => {
-    expect(
-      environmentChoices(
-        'enable',
-        {
-          environment: 'infradev',
-          credential: { status: 'disabled' },
-          environments: []
-        },
-        []
-      ).map(({ value }) => value)
-    ).toEqual(['infradev'])
-  })
+  test(
+    'reads the current environment’s state from the page’s own ' +
+      'credential when the list has no entry',
+    () => {
+      expect(
+        environmentChoices(
+          'enable',
+          {
+            environment: 'infradev',
+            credential: { status: 'disabled' },
+            environments: []
+          },
+          []
+        ).map(({ value }) => value)
+      ).toEqual(['infradev'])
+    }
+  )
 })
 
 describe('reading the environments', () => {
@@ -155,9 +185,12 @@ describe('reading the environments', () => {
     expect(readEnvironments({})).toEqual([])
   })
 
-  test('reads a comma list from an address, and ignores blanks and repeats', () => {
-    expect(readEnvironments('qa, prod,,qa ')).toEqual(['qa', 'prod'])
-  })
+  test(
+    'reads a comma list from an address, ' + 'and ignores blanks and repeats',
+    () => {
+      expect(readEnvironments('qa, prod,,qa ')).toEqual(['qa', 'prod'])
+    }
+  )
 
   test('ignores what is not text', () => {
     expect(readEnvironments([1, null, 'qa'])).toEqual(['qa'])
@@ -183,15 +216,22 @@ describe('resolving the environments', () => {
     })
   })
 
-  test('says an environment the action is not offered for is not on the list', () => {
-    expect(resolveEnvironments('enable', deployment, ['infradev'])).toEqual({
-      problem: 'not-offered'
-    })
-  })
+  test(
+    'says an environment the action is not offered for is not on the ' + 'list',
+    () => {
+      expect(resolveEnvironments('enable', deployment, ['infradev'])).toEqual({
+        problem: 'not-offered'
+      })
+    }
+  )
 
-  test('says an environment the team does not have is unknown, before anything else', () => {
-    expect(
-      resolveEnvironments('disable', deployment, ['infradev', 'nowhere'])
-    ).toEqual({ problem: 'unknown' })
-  })
+  test(
+    'says an environment the team does not have is unknown, before ' +
+      'anything else',
+    () => {
+      expect(
+        resolveEnvironments('disable', deployment, ['infradev', 'nowhere'])
+      ).toEqual({ problem: 'unknown' })
+    }
+  )
 })

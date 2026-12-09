@@ -50,38 +50,53 @@ describe('the action label', () => {
     expect(actionLabel({ action, code: null })).toBe(label)
   })
 
-  test('offers the federation remove and the operation retry and reconcile to the Action filter, by their labels', () => {
-    expect(
-      ACTION_OPTIONS.filter(
-        ({ value }) =>
-          value === 'admin.federation.remove' ||
-          value.startsWith('admin.operation.')
-      ).map(({ value, text }) => [value, text])
-    ).toEqual([
-      ['admin.operation.reconcile', 'Reconciled a team’s change'],
-      ['admin.federation.remove', 'Removed a team’s federated application'],
-      ['admin.operation.retry', 'Retried a team’s change']
-    ])
-  })
+  test(
+    'offers the federation remove and the operation retry and ' +
+      'reconcile to the Action filter, by their labels',
+    () => {
+      expect(
+        ACTION_OPTIONS.filter(
+          ({ value }) =>
+            value === 'admin.federation.remove' ||
+            value.startsWith('admin.operation.')
+        ).map(({ value, text }) => [value, text])
+      ).toEqual([
+        ['admin.operation.reconcile', 'Reconciled a team’s change'],
+        ['admin.federation.remove', 'Removed a team’s federated application'],
+        ['admin.operation.retry', 'Retried a team’s change']
+      ])
+    }
+  )
 
-  test('offers the team disable and enable actions to the Action filter, by their labels', () => {
-    expect(
-      ACTION_OPTIONS.filter(({ value }) => value.startsWith('admin.team.')).map(
-        ({ value, text }) => [value, text]
-      )
-    ).toEqual([
-      ['admin.team.disable', 'Disabled a team'],
-      ['admin.team.enable', 'Enabled a team']
-    ])
-  })
+  test(
+    'offers the team disable and enable actions to the Action filter, ' +
+      'by their labels',
+    () => {
+      expect(
+        ACTION_OPTIONS.filter(({ value }) =>
+          value.startsWith('admin.team.')
+        ).map(({ value, text }) => [value, text])
+      ).toEqual([
+        ['admin.team.disable', 'Disabled a team'],
+        ['admin.team.enable', 'Enabled a team']
+      ])
+    }
+  )
 
-  test('offers the two whole-environment credential actions to the Action filter, by their labels, and no whole-environment revoke', () => {
-    expect(
-      ACTION_OPTIONS.filter(({ value }) =>
-        value.startsWith('admin.credentials.')
-      ).map(({ text }) => text)
-    ).toEqual(['Disabled a team’s credentials', 'Enabled a team’s credentials'])
-  })
+  test(
+    'offers the two whole-environment credential actions to the Action ' +
+      'filter, by their labels, and no whole-environment revoke',
+    () => {
+      expect(
+        ACTION_OPTIONS.filter(({ value }) =>
+          value.startsWith('admin.credentials.')
+        ).map(({ text }) => text)
+      ).toEqual([
+        'Disabled a team’s credentials',
+        'Enabled a team’s credentials'
+      ])
+    }
+  )
 
   test('says a platform deployment, and offers it to the Action filter', () => {
     expect(actionLabel({ action: 'admin.platform.deploy', code: null })).toBe(
@@ -93,21 +108,29 @@ describe('the action label', () => {
     ).toBe('Deployed a platform release')
   })
 
-  test('says how a platform deployment ended, and offers it to the Action filter', () => {
-    expect(
-      actionLabel({ action: 'platformPin.transition', code: 'deploy-failed' })
-    ).toBe('Platform deployment changed state')
-    expect(
-      ACTION_OPTIONS.find(({ value }) => value === 'platformPin.transition')
-        ?.text
-    ).toBe('Platform deployment changed state')
-  })
+  test(
+    'says how a platform deployment ended, and offers it to the Action ' +
+      'filter',
+    () => {
+      expect(
+        actionLabel({ action: 'platformPin.transition', code: 'deploy-failed' })
+      ).toBe('Platform deployment changed state')
+      expect(
+        ACTION_OPTIONS.find(({ value }) => value === 'platformPin.transition')
+          ?.text
+      ).toBe('Platform deployment changed state')
+    }
+  )
 
-  test('shows the removed whole-environment revoke as its code, as for any action with no label', () => {
-    expect(actionLabel({ action: 'admin.credentials.revoke' })).toBe(
-      'admin.credentials.revoke'
-    )
-  })
+  test(
+    'shows the removed whole-environment revoke as its code, as for ' +
+      'any action with no label',
+    () => {
+      expect(actionLabel({ action: 'admin.credentials.revoke' })).toBe(
+        'admin.credentials.revoke'
+      )
+    }
+  )
 
   test('shows the action as it is when it has no label yet', () => {
     expect(actionLabel({ action: 'admin.team.archive', code: null })).toBe(

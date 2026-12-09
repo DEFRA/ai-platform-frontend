@@ -40,7 +40,9 @@ function applicationNotFound (h, { team, environment }) {
   return errorPage(h, {
     status: statusCodes.notFound,
     heading: 'Application not found',
-    message: `This application is not in ${environment.registryName}, or it has been removed.`,
+    message:
+      `This application is not in ${environment.registryName}, or it ` +
+      'has been removed.',
     back: backTo(team, environment)
   })
 }
@@ -49,7 +51,9 @@ function adminRequired (h, { team, environment }) {
   return errorPage(h, {
     status: statusCodes.forbidden,
     heading: 'You cannot change this application',
-    message: `Only a team admin can change or remove an application in ${environment.registryName}.`,
+    message:
+      'Only a team admin can change or remove an application in ' +
+      `${environment.registryName}.`,
     back: backTo(team, environment)
   })
 }
@@ -59,7 +63,9 @@ function notNow (h, { team, environment, application }) {
     status: statusCodes.conflict,
     heading: `${application.name} cannot be changed just now`,
     message:
-      'An application can be changed once it is ready to use, and removed once it is ready or has failed. Wait for it to finish, then try again.',
+      'An application can be changed once it is ready to use, and ' +
+      'removed once it is ready or has failed. Wait for it to ' +
+      'finish, then try again.',
     back: backTo(team, environment)
   })
 }
@@ -196,9 +202,12 @@ function removeView (h, { team, environment, application, errorMessage }) {
 function removeNotification ({ environment, application }) {
   return {
     type: 'success',
-    heading: `${application.name} is being removed from ${environment.registryName}`,
+    heading:
+      `${application.name} is being removed from ` +
+      `${environment.registryName}`,
     message:
-      'This usually takes a few minutes. You can follow it under Changes in progress.'
+      'This usually takes a few minutes. You can follow it under ' +
+      'Changes in progress.'
   }
 }
 

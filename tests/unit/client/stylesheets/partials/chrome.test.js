@@ -10,12 +10,19 @@ function compileChrome () {
 }
 
 describe('Defra primary navigation', () => {
-  test('makes the mobile menu toggle white on the green bar when it is not focused', () => {
-    const rule = compileChrome().match(
-      /\.defra-primary-nav \.govuk-service-navigation__toggle:not\(:focus\)\s*\{([^}]*)\}/
-    )
+  test(
+    'makes the mobile menu toggle white on the green bar when it is ' +
+      'not focused',
+    () => {
+      const rule = compileChrome().match(
+        new RegExp(
+          /\.defra-primary-nav \.govuk-service-navigation__toggle/.source +
+            /:not\(:focus\)\s*\{([^}]*)\}/.source
+        )
+      )
 
-    expect(rule).not.toBeNull()
-    expect(rule[1]).toMatch(/color:\s*#fff(fff)?\b/)
-  })
+      expect(rule).not.toBeNull()
+      expect(rule[1]).toMatch(/color:\s*#fff(fff)?\b/)
+    }
+  )
 })

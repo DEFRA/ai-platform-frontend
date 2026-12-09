@@ -74,7 +74,10 @@ function maskEmail (email) {
     return 'Hidden'
   }
 
-  return `${localPart.slice(0, 1)}${'*'.repeat(Math.max(localPart.length - 1, 1))}@${domain}`
+  return (
+    `${localPart.slice(0, 1)}` +
+    `${'*'.repeat(Math.max(localPart.length - 1, 1))}@${domain}`
+  )
 }
 
 // A name is an address when Entra gave no name and sign-in fell back to the
@@ -91,7 +94,9 @@ function maskIfAddress (name) {
  * backend's rule, answered when a change is tried.
  * @param {import('@hapi/hapi').Request} request
  * @param {string} teamRef - The team's slug (or id).
- * @returns {Promise<{team: object, members: object[], isAdmin: boolean, lock: {teamDisabled: boolean, disabledEnvironments: string[]}, environments: Array<{environment: string, limits: object}>}>}
+ * @returns {Promise<{team: object, members: object[], isAdmin: boolean, lock:
+ *   {teamDisabled: boolean, disabledEnvironments: string[]}, environments:
+ *   Array<{environment: string, limits: object}>}>}
  */
 async function loadTeamForView (request, teamRef) {
   const sessionUser = getSessionUser(request)

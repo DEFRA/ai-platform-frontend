@@ -27,11 +27,19 @@ function describe (ms) {
 
 function explanation (reason) {
   if (reason === 'idle') {
-    return `For your security, we signed you out because you did not use this service for ${describe(config.get('session.idleTimeoutMs'))}.`
+    return (
+      'For your security, we signed you out because you did not use ' +
+      'this service for ' +
+      `${describe(config.get('session.idleTimeoutMs'))}.`
+    )
   }
 
   if (reason === 'expired') {
-    return `For your security, we sign you out ${describe(config.get('session.maxAgeMs'))} after you signed in, however much you use the service.`
+    return (
+      'For your security, we sign you out ' +
+      `${describe(config.get('session.maxAgeMs'))} after you signed ` +
+      'in, however much you use the service.'
+    )
   }
 
   return undefined
@@ -57,7 +65,8 @@ const signedOutController = {
         pageTitle: 'You are still signed in',
         heading: 'You are still signed in',
         explanation:
-          'We could not check how much time you have left, but you are still signed in.',
+          'We could not check how much time you have left, but you ' +
+          'are still signed in.',
         continueHref: safeReturn || '/'
       })
     }

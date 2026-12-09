@@ -7,7 +7,8 @@ import {
 
 /**
  * Where the team's environment pages used to be: the set-up page was at
- * `/teams/{slug}/{environment name}` and the Models tab at `/teams/{slug}/models`.
+ * `/teams/{slug}/{environment name}` and the Models tab at
+ * `/teams/{slug}/models`.
  * Both now belong to the Environments and deployments section, so each answers
  * with a permanent redirect rather than a page of its own.
  */

@@ -1,7 +1,8 @@
 import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
-import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
+import { statusCodes } from
+  '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
@@ -164,35 +165,44 @@ describe('admin revoking one client secret', () => {
       expect(headers.location).toContain('/sign-in')
     })
 
-    test('names the secret by the end of its key, says it cannot be undone and that the other secrets stay, with a red button, a form key and Cancel', async () => {
-      mockApi(fetchMock, { [`GET ${DETAIL}`]: detail() })
+    test(
+      'names the secret by the end of its key, says it cannot be ' +
+        'undone and that the other secrets stay, with a red button, a ' +
+        'form key and Cancel',
+      async () => {
+        mockApi(fetchMock, { [`GET ${DETAIL}`]: detail() })
 
-      const { statusCode, result } = await get(REVOKE)
-      const $ = load(result)
+        const { statusCode, result } = await get(REVOKE)
+        const $ = load(result)
 
-      expect(statusCode).toBe(statusCodes.ok)
-      expect($('h1').text()).toBe('Revoke the secret ending a1b2')
-      expect($('title').text()).toContain(
-        'Revoke the secret ending a1b2 - Flood Risk Team - Admin'
-      )
-      expect(text($('[data-testid="credentials-effect"]'))).toBe(
-        'Revoking cannot be undone. No new token can be made with this secret. A token already issued with it keeps working until it expires, up to 2 hours. To stop calls now, also use Disable credentials on this deployment. The team’s other secrets are not changed. The team is not told why.'
-      )
-      expect(text($('[data-testid="credentials-effect"]'))).not.toContain(
-        'stops working'
-      )
-      expect(text($('[data-testid="credentials-submit"]'))).toBe(
-        'Revoke secret'
-      )
-      expect($('[data-testid="credentials-submit"]').attr('class')).toContain(
-        'govuk-button--warning'
-      )
-      expect($('input[name="formKey"]').attr('value')).toMatch(UUID_V4)
-      expect($('main input[name="crumb"]')).toHaveLength(1)
-      expect($('[data-testid="credentials-cancel"]').attr('href')).toBe(PAGE)
-      expect($('.govuk-back-link').attr('href')).toBe(PAGE)
-      expect(writes()).toEqual([])
-    })
+        expect(statusCode).toBe(statusCodes.ok)
+        expect($('h1').text()).toBe('Revoke the secret ending a1b2')
+        expect($('title').text()).toContain(
+          'Revoke the secret ending a1b2 - Flood Risk Team - Admin'
+        )
+        expect(text($('[data-testid="credentials-effect"]'))).toBe(
+          'Revoking cannot be undone. No new token can be made with ' +
+            'this secret. A token already issued with it keeps working ' +
+            'until it expires, up to 2 hours. To stop calls now, also ' +
+            'use Disable credentials on this deployment. The team’s ' +
+            'other secrets are not changed. The team is not told why.'
+        )
+        expect(text($('[data-testid="credentials-effect"]'))).not.toContain(
+          'stops working'
+        )
+        expect(text($('[data-testid="credentials-submit"]'))).toBe(
+          'Revoke secret'
+        )
+        expect($('[data-testid="credentials-submit"]').attr('class')).toContain(
+          'govuk-button--warning'
+        )
+        expect($('input[name="formKey"]').attr('value')).toMatch(UUID_V4)
+        expect($('main input[name="crumb"]')).toHaveLength(1)
+        expect($('[data-testid="credentials-cancel"]').attr('href')).toBe(PAGE)
+        expect($('.govuk-back-link').attr('href')).toBe(PAGE)
+        expect(writes()).toEqual([])
+      }
+    )
 
     test.each([
       ['an expired secret', 's2'],
@@ -213,97 +223,115 @@ describe('admin revoking one client secret', () => {
       }
     )
 
-    test('shows the 403 page when the backend refuses the person, and changes nothing', async () => {
-      mockApi(fetchMock, {
-        [`GET ${DETAIL}`]: answer(403, 'platform-admin-required')
-      })
+    test(
+      'shows the 403 page when the backend refuses the person, and ' +
+        'changes nothing',
+      async () => {
+        mockApi(fetchMock, {
+          [`GET ${DETAIL}`]: answer(403, 'platform-admin-required')
+        })
 
-      const { statusCode, result } = await post(REVOKE, { reason: 'Leaked' })
+        const { statusCode, result } = await post(REVOKE, { reason: 'Leaked' })
 
-      expect(statusCode).toBe(statusCodes.forbidden)
-      expect(load(result)('h1').text()).toBe(
-        'Only a Platform Admin can use this page'
-      )
-      expect(writes()).toEqual([])
-    })
+        expect(statusCode).toBe(statusCodes.forbidden)
+        expect(load(result)('h1').text()).toBe(
+          'Only a Platform Admin can use this page'
+        )
+        expect(writes()).toEqual([])
+      }
+    )
 
-    test('shows the 404 page for a deployment the backend does not have', async () => {
-      mockApi(fetchMock, {
-        [`GET ${DETAIL}`]: answer(404, 'deployment-not-found')
-      })
+    test(
+      'shows the 404 page for a ' + 'deployment the backend does not have',
+      async () => {
+        mockApi(fetchMock, {
+          [`GET ${DETAIL}`]: answer(404, 'deployment-not-found')
+        })
 
-      const { statusCode, result } = await get(REVOKE)
+        const { statusCode, result } = await get(REVOKE)
 
-      expect(statusCode).toBe(statusCodes.notFound)
-      expect(load(result)('h1').text()).toBe('Deployment not found')
-    })
+        expect(statusCode).toBe(statusCodes.notFound)
+        expect(load(result)('h1').text()).toBe('Deployment not found')
+      }
+    )
   })
 
   describe('revoking', () => {
-    test('sends the reason for that one secret with a key of its own, and says it was revoked on the deployment', async () => {
-      mockApi(fetchMock, {
-        [`GET ${DETAIL}`]: detail(),
-        [`POST ${REVOKE_API}`]: {
-          environment: 'infradev',
-          credentialId: 's1',
-          revoked: true
-        }
-      })
+    test(
+      'sends the reason for that one secret with a key of its own, and ' +
+        'says it was revoked on the deployment',
+      async () => {
+        mockApi(fetchMock, {
+          [`GET ${DETAIL}`]: detail(),
+          [`POST ${REVOKE_API}`]: {
+            environment: 'infradev',
+            credentialId: 's1',
+            revoked: true
+          }
+        })
 
-      const response = await post(REVOKE, {
-        reason: `  ${REASON}  `,
-        formKey: FORM_ID
-      })
-      const sent = writes()
-      const page = load((await follow(response)).result)
+        const response = await post(REVOKE, {
+          reason: `  ${REASON}  `,
+          formKey: FORM_ID
+        })
+        const sent = writes()
+        const page = load((await follow(response)).result)
 
-      expect(response.statusCode).toBe(statusCodes.seeOther)
-      expect(response.headers.location).toBe(PAGE)
-      expect(sent).toEqual([
-        {
-          path: REVOKE_API,
-          body: { reason: REASON },
-          key: expect.stringMatching(UUID_V4)
-        }
-      ])
-      expect(text(page('[data-testid="team-notification"]'))).toContain(
-        'Revoked the secret ending a1b2.'
-      )
-    })
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(response.headers.location).toBe(PAGE)
+        expect(sent).toEqual([
+          {
+            path: REVOKE_API,
+            body: { reason: REASON },
+            key: expect.stringMatching(UUID_V4)
+          }
+        ])
+        expect(text(page('[data-testid="team-notification"]'))).toContain(
+          'Revoked the secret ending a1b2.'
+        )
+      }
+    )
 
-    test('says it was already revoked when the backend revoked nothing', async () => {
-      mockApi(fetchMock, {
-        [`GET ${DETAIL}`]: detail(),
-        [`POST ${REVOKE_API}`]: {
-          environment: 'infradev',
-          credentialId: 's1',
-          revoked: false
-        }
-      })
+    test(
+      'says it was already revoked ' + 'when the backend revoked nothing',
+      async () => {
+        mockApi(fetchMock, {
+          [`GET ${DETAIL}`]: detail(),
+          [`POST ${REVOKE_API}`]: {
+            environment: 'infradev',
+            credentialId: 's1',
+            revoked: false
+          }
+        })
 
-      const response = await post(REVOKE, { reason: 'Leaked' })
-      const page = load((await follow(response)).result)
+        const response = await post(REVOKE, { reason: 'Leaked' })
+        const page = load((await follow(response)).result)
 
-      expect(text(page('[data-testid="team-notification"]'))).toContain(
-        'The secret ending a1b2 was already revoked.'
-      )
-    })
+        expect(text(page('[data-testid="team-notification"]'))).toContain(
+          'The secret ending a1b2 was already revoked.'
+        )
+      }
+    )
 
-    test('sends the same key when the same form is sent again with the same reason, and another for another reason', async () => {
-      mockApi(fetchMock, {
-        [`GET ${DETAIL}`]: detail(),
-        [`POST ${REVOKE_API}`]: {}
-      })
+    test(
+      'sends the same key when the same form is sent again with the ' +
+        'same reason, and another for another reason',
+      async () => {
+        mockApi(fetchMock, {
+          [`GET ${DETAIL}`]: detail(),
+          [`POST ${REVOKE_API}`]: {}
+        })
 
-      await post(REVOKE, { formKey: FORM_ID, reason: 'One reason' })
-      await post(REVOKE, { formKey: FORM_ID, reason: 'One reason' })
-      await post(REVOKE, { formKey: FORM_ID, reason: 'Another reason' })
+        await post(REVOKE, { formKey: FORM_ID, reason: 'One reason' })
+        await post(REVOKE, { formKey: FORM_ID, reason: 'One reason' })
+        await post(REVOKE, { formKey: FORM_ID, reason: 'Another reason' })
 
-      const [first, again, other] = writes().map(({ key }) => key)
+        const [first, again, other] = writes().map(({ key }) => key)
 
-      expect(again).toBe(first)
-      expect(other).not.toBe(first)
-    })
+        expect(again).toBe(first)
+        expect(other).not.toBe(first)
+      }
+    )
 
     test.each([
       ['an empty reason', ''],
@@ -342,48 +370,62 @@ describe('admin revoking one client secret', () => {
       }
     )
 
-    test('sends the person back to the deployment, with a notice, when the backend no longer finds the secret', async () => {
-      mockApi(fetchMock, {
-        [`GET ${DETAIL}`]: detail(),
-        [`POST ${REVOKE_API}`]: answer(404, 'credential-not-found')
-      })
+    test(
+      'sends the person back to the deployment, with a notice, when ' +
+        'the backend no longer finds the secret',
+      async () => {
+        mockApi(fetchMock, {
+          [`GET ${DETAIL}`]: detail(),
+          [`POST ${REVOKE_API}`]: answer(404, 'credential-not-found')
+        })
 
-      const response = await post(REVOKE, { reason: 'Leaked' })
+        const response = await post(REVOKE, { reason: 'Leaked' })
 
-      expect(response.statusCode).toBe(statusCodes.seeOther)
-      expect(response.headers.location).toBe(PAGE)
-    })
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(response.headers.location).toBe(PAGE)
+      }
+    )
 
-    test('says it could not revoke the secret, and offers Try again, when the backend fails, without the reason in the page or any log', async () => {
-      mockApi(fetchMock, {
-        [`GET ${DETAIL}`]: detail(),
-        [`POST ${REVOKE_API}`]: answer(502, 'upstream-unavailable')
-      })
+    test(
+      'says it could not revoke the secret, and offers Try again, when ' +
+        'the backend fails, without the reason in the page or any log',
+      async () => {
+        mockApi(fetchMock, {
+          [`GET ${DETAIL}`]: detail(),
+          [`POST ${REVOKE_API}`]: answer(502, 'upstream-unavailable')
+        })
 
-      const { statusCode, result } = await post(REVOKE, { reason: REASON })
-      const $ = load(result)
+        const { statusCode, result } = await post(REVOKE, { reason: REASON })
+        const $ = load(result)
 
-      expect(statusCode).toBe(statusCodes.badGateway)
-      expect($('h1').text()).toBe('We could not revoke the secret ending a1b2')
-      expect($('[data-testid="credentials-retry"]').attr('href')).toBe(REVOKE)
-      expect(result).not.toContain('misusing')
-      expect(JSON.stringify(logged)).not.toContain('jo.smith')
-      expect(JSON.stringify(logged)).not.toContain('misusing')
-    })
+        expect(statusCode).toBe(statusCodes.badGateway)
+        expect($('h1').text()).toBe(
+          'We could not revoke the secret ending a1b2'
+        )
+        expect($('[data-testid="credentials-retry"]').attr('href')).toBe(REVOKE)
+        expect(result).not.toContain('misusing')
+        expect(JSON.stringify(logged)).not.toContain('jo.smith')
+        expect(JSON.stringify(logged)).not.toContain('misusing')
+      }
+    )
 
-    test('lets the 403 of a person who lost the role through to the 403 page, and revokes nothing', async () => {
-      mockApi(fetchMock, {
-        [`GET ${DETAIL}`]: detail(),
-        [`POST ${REVOKE_API}`]: answer(403, 'platform-admin-required')
-      })
+    test(
+      'lets the 403 of a person who lost the role through to the 403 ' +
+        'page, and revokes nothing',
+      async () => {
+        mockApi(fetchMock, {
+          [`GET ${DETAIL}`]: detail(),
+          [`POST ${REVOKE_API}`]: answer(403, 'platform-admin-required')
+        })
 
-      const { statusCode, result } = await post(REVOKE, { reason: 'Leaked' })
+        const { statusCode, result } = await post(REVOKE, { reason: 'Leaked' })
 
-      expect(statusCode).toBe(statusCodes.forbidden)
-      expect(load(result)('h1').text()).toBe(
-        'Only a Platform Admin can use this page'
-      )
-    })
+        expect(statusCode).toBe(statusCodes.forbidden)
+        expect(load(result)('h1').text()).toBe(
+          'Only a Platform Admin can use this page'
+        )
+      }
+    )
 
     test('refuses a post with no crumb, and changes nothing', async () => {
       mockApi(fetchMock, { [`GET ${DETAIL}`]: detail() })
@@ -399,15 +441,18 @@ describe('admin revoking one client secret', () => {
       expect(writes()).toEqual([])
     })
 
-    test('does not revoke a secret that is not active, whatever is posted', async () => {
-      mockApi(fetchMock, { [`GET ${DETAIL}`]: detail() })
+    test(
+      'does not revoke a secret that ' + 'is not active, whatever is posted',
+      async () => {
+        mockApi(fetchMock, { [`GET ${DETAIL}`]: detail() })
 
-      const response = await post(`${PAGE}/credentials/s2/revoke`, {
-        reason: 'Leaked'
-      })
+        const response = await post(`${PAGE}/credentials/s2/revoke`, {
+          reason: 'Leaked'
+        })
 
-      expect(response.statusCode).toBe(statusCodes.seeOther)
-      expect(writes()).toEqual([])
-    })
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(writes()).toEqual([])
+      }
+    )
   })
 })

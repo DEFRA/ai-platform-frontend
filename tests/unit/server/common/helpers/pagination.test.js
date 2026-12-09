@@ -17,18 +17,22 @@ describe('building the pagination', () => {
     )
   })
 
-  test('offers Next and both pages for 26 items, with the address from the function given', () => {
-    expect(buildPagination({ page: 1, pageSize: 25, total: 26 }, href)).toEqual(
-      {
+  test(
+    'offers Next and both pages for 26 items, with the address from ' +
+      'the function given',
+    () => {
+      expect(
+        buildPagination({ page: 1, pageSize: 25, total: 26 }, href)
+      ).toEqual({
         previous: undefined,
         next: { href: '/list?page=2' },
         items: [
           { number: 1, href: '/list?page=1', current: true },
           { number: 2, href: '/list?page=2', current: false }
         ]
-      }
-    )
-  })
+      })
+    }
+  )
 
   test('offers Previous on the last page and no Next', () => {
     const pagination = buildPagination(
@@ -40,23 +44,26 @@ describe('building the pagination', () => {
     expect(pagination.next).toBeUndefined()
   })
 
-  test('leaves a gap where pages are left out, but not for a single page', () => {
-    const far = buildPagination({ page: 5, pageSize: 25, total: 250 }, href)
-    const near = buildPagination({ page: 3, pageSize: 25, total: 125 }, href)
+  test(
+    'leaves a gap where pages are left ' + 'out, but not for a single page',
+    () => {
+      const far = buildPagination({ page: 5, pageSize: 25, total: 250 }, href)
+      const near = buildPagination({ page: 3, pageSize: 25, total: 125 }, href)
 
-    expect(far.items.map((item) => item.number ?? '...')).toEqual([
-      1,
-      '...',
-      4,
-      5,
-      6,
-      '...',
-      10
-    ])
-    expect(near.items.map((item) => item.number ?? '...')).toEqual([
-      1, 2, 3, 4, 5
-    ])
-  })
+      expect(far.items.map((item) => item.number ?? '...')).toEqual([
+        1,
+        '...',
+        4,
+        5,
+        6,
+        '...',
+        10
+      ])
+      expect(near.items.map((item) => item.number ?? '...')).toEqual([
+        1, 2, 3, 4, 5
+      ])
+    }
+  )
 })
 
 describe('checking a page number', () => {
@@ -81,15 +88,19 @@ describe('taking a page of rows', () => {
     expect(pageOfRows(rows, { href }).pageSize).toBe(10)
   })
 
-  test('shows the first page when none is asked for, with what it shows and the links', () => {
-    const page = pageOfRows(rows, { href })
+  test(
+    'shows the first page when none is asked for, with what it shows ' +
+      'and the links',
+    () => {
+      const page = pageOfRows(rows, { href })
 
-    expect(page.rows[0]).toBe('row 1')
-    expect(page.rows[9]).toBe('row 10')
-    expect(page).toMatchObject({ page: 1, total: 23, first: 1, last: 10 })
-    expect(page.pagination.next).toEqual({ href: '/list?page=2' })
-    expect(page.pagination.previous).toBeUndefined()
-  })
+      expect(page.rows[0]).toBe('row 1')
+      expect(page.rows[9]).toBe('row 10')
+      expect(page).toMatchObject({ page: 1, total: 23, first: 1, last: 10 })
+      expect(page.pagination.next).toEqual({ href: '/list?page=2' })
+      expect(page.pagination.previous).toBeUndefined()
+    }
+  )
 
   test('shows the rows of the page asked for, and a shorter last page', () => {
     const second = pageOfRows(rows, { page: '2', href })
@@ -115,19 +126,23 @@ describe('taking a page of rows', () => {
     expect(page.rows).toHaveLength(3)
   })
 
-  test('offers no pagination, and no rows to count, when 10 or fewer rows hold everything', () => {
-    expect(pageOfRows(rows.slice(0, 10), { href })).toMatchObject({
-      total: 10,
-      first: 1,
-      last: 10,
-      pagination: null
-    })
-    expect(pageOfRows([], { href })).toMatchObject({
-      rows: [],
-      total: 0,
-      first: 0,
-      last: 0,
-      pagination: null
-    })
-  })
+  test(
+    'offers no pagination, and no rows to count, when 10 or fewer rows ' +
+      'hold everything',
+    () => {
+      expect(pageOfRows(rows.slice(0, 10), { href })).toMatchObject({
+        total: 10,
+        first: 1,
+        last: 10,
+        pagination: null
+      })
+      expect(pageOfRows([], { href })).toMatchObject({
+        rows: [],
+        total: 0,
+        first: 0,
+        last: 0,
+        pagination: null
+      })
+    }
+  )
 })

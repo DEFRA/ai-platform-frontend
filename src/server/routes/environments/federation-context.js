@@ -27,7 +27,8 @@ function unavailablePage (h, { what, back }) {
  * backend failed.
  * @param {import('@hapi/hapi').Request} request
  * @param {import('@hapi/hapi').ResponseToolkit} h
- * @returns {Promise<{team: object, isAdmin: boolean, lock: object} | {page: import('@hapi/hapi').ResponseObject}>}
+ * @returns {Promise<{team: object, isAdmin: boolean, lock: object} | {page:
+ *   import('@hapi/hapi').ResponseObject}>}
  */
 async function loadTeamContext (request, h) {
   const { slug } = request.params

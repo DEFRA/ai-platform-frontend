@@ -20,10 +20,15 @@ function atLeast (version, minimum) {
 }
 
 describe('dependencies', () => {
-  test('the joi that @defra/hapi-auth-oidc loads is outside the advisory range (18.3.1 or later)', () => {
-    const own = packages['node_modules/@defra/hapi-auth-oidc/node_modules/joi']
-    const shared = packages['node_modules/joi']
+  test(
+    'the joi that @defra/hapi-auth-oidc loads is outside the advisory ' +
+      'range (18.3.1 or later)',
+    () => {
+      const own =
+        packages['node_modules/@defra/hapi-auth-oidc/node_modules/joi']
+      const shared = packages['node_modules/joi']
 
-    expect(atLeast((own ?? shared).version, '18.3.1')).toBe(true)
-  })
+      expect(atLeast((own ?? shared).version, '18.3.1')).toBe(true)
+    }
+  )
 })
