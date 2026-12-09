@@ -25,6 +25,7 @@ CDP (Core Delivery Platform) Node.js frontend template — Hapi server + Nunjuck
 - Reusable view components go in `src/server/common/components/<name>/` with a `macro.njk`, `template.njk`, and a `tests/unit/server/common/components/<name>/template.test.js` using the helpers in [tests/fixtures/component-helpers.js](../tests/fixtures/component-helpers.js).
 - Use ES modules (`type: module`) with relative imports that include the `.js` extension; there is no `#/` import alias. `npm run lint:js:fix` keeps the imports in order.
 - Formatting/linting are enforced by ESLint (neostandard, style rules on) and Stylelint; there is no Prettier — don't hand-fix style issues that `npm run lint:js:fix` already covers.
+- Keep JavaScript lines within 80 characters (`@stylistic/max-len`, URLs excepted); wrap long strings, comments and signatures rather than suppressing the rule. Name tests after observable behaviour and restore any state a test changes — see [testing.instructions.md](instructions/testing.instructions.md).
 
 ## Design and content standards
 
