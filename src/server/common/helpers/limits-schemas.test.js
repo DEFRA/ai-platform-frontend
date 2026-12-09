@@ -26,7 +26,9 @@ describe('schemas built from the backend limits', () => {
     )
 
     expect(field.validate('AB').error).toBeUndefined()
-    expect(field.validate('ABC').error).toBeDefined()
+    expect(field.validate('ABC').error.message).toBe(
+      'Enter your service code in the right format, for example FRM'
+    )
   })
 
   test('a member search takes its length from the limits', () => {

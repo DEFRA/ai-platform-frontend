@@ -253,7 +253,7 @@ describe('#details', () => {
       valid: ' xyz ',
       sent: 'xyz',
       invalid: 'TOO-LONG',
-      message: 'Service code must be 3 letters or numbers, for example FRM',
+      message: 'Enter your service code in the right format, for example FRM',
       banner: 'Service code updated.'
     },
     {

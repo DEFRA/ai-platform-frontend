@@ -6,7 +6,6 @@ import accessibleAutocomplete from 'accessible-autocomplete'
 // admin types, and the person chosen goes in a hidden `oid`. Choosing is
 // deliberate: nothing is chosen on blur, and editing the text unchooses.
 
-const MIN_LENGTH = 2
 const DEBOUNCE_MS = 300
 const FORM_SELECTOR = 'form[data-people-search-url]'
 const INPUT_SELECTOR = 'input[data-people-search]'
@@ -64,10 +63,10 @@ async function problemWith(response) {
 /**
  * The search the combobox runs: it waits for typing to pause, drops the one
  * before when a new one starts, and says why when there is nobody to show.
- * @param {{url: string, crumb: string}} endpoint
+ * @param {{url: string, crumb: string, minLength: number}} endpoint
  * @returns {{source: Function, cancel: () => void, message: () => string}}
  */
-function createSearch({ url, crumb }) {
+function createSearch({ url, crumb, minLength }) {
   let timer = null
   let controller = null
   let message = NO_PEOPLE
@@ -116,7 +115,7 @@ function createSearch({ url, crumb }) {
 
     const search = query.trim()
 
-    if (search.length < MIN_LENGTH) {
+    if (search.length < minLength) {
       populate([])
       return
     }
@@ -214,10 +213,13 @@ export function initPeopleSearch(root = document) {
   const chosen = select?.value ? select.selectedOptions[0].textContent : ''
   const oid = hiddenOid(form, select)
   const query = hiddenQuery(form, original.dataset.peopleQuery)
+  // The backend's fewest characters in a search, from the page.
+  const minLength = Number(original.dataset.peopleSearchMin)
   const searchGroup = original.closest('.govuk-form-group')
   const search = createSearch({
     url: form.dataset.peopleSearchUrl,
-    crumb: form.querySelector('input[name="crumb"]').value
+    crumb: form.querySelector('input[name="crumb"]').value,
+    minLength
   })
   const container = original.ownerDocument.createElement('div')
   // The hint, and any error, that describe the field (the select list's error
@@ -238,7 +240,7 @@ export function initPeopleSearch(root = document) {
     id: original.id,
     name: original.name,
     defaultValue: chosen || original.value,
-    minLength: MIN_LENGTH,
+    minLength,
     displayMenu: 'overlay',
     confirmOnBlur: false,
     inputClasses:
@@ -267,7 +269,7 @@ export function initPeopleSearch(root = document) {
 
     // The library does not ask for people for text this short, so it is not
     // told to drop a search that is still on its way.
-    if (input.value.trim().length < MIN_LENGTH) {
+    if (input.value.trim().length < minLength) {
       search.cancel()
     }
   })

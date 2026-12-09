@@ -8,7 +8,7 @@ export function serviceCodeField(limits) {
     .required()
     .messages({
       'string.pattern.base':
-        'Service code must be 3 letters or numbers, for example FRM',
+        'Enter your service code in the right format, for example FRM',
       'string.empty': 'Enter your service code',
       'any.required': 'Enter your service code'
     })

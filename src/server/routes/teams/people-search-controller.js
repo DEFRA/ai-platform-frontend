@@ -4,7 +4,7 @@ import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { ApiError } from '#/server/common/helpers/api-client.js'
 import { getSessionUser } from '#/server/common/helpers/session.js'
 import {
-  limitsExt,
+  useLimits,
   validateWithLimits
 } from '#/server/common/helpers/limits-validation.js'
 import { searchTeamPeople } from './team-people.js'
@@ -51,6 +51,24 @@ function refusal(h, error, messages) {
   })
 }
 
+// Signed out is answered before the limits are read: the backend refuses the
+// app-only token on them, and the page needs the 401 to send the person to sign in.
+const signedOutOrLimits = {
+  onPostAuth: {
+    async method(request, h) {
+      if (!getSessionUser(request)) {
+        return json(h, statusCodes.unauthorized, {
+          message: MESSAGES.signedOut
+        }).takeover()
+      }
+
+      await useLimits(request)
+
+      return h.continue
+    }
+  }
+}
+
 /**
  * The search behind the add-member page's combobox: the people an admin of
  * the team could add, as JSON. It is a POST so that what was typed is never
@@ -67,7 +85,7 @@ export function createPeopleSearchController({ ref, pathOf, messages }) {
     options: {
       app: { public: true },
       plugins: { crumb: { restful: true } },
-      ext: limitsExt,
+      ext: signedOutOrLimits,
       validate: {
         payload: validateWithLimits(searchSchema),
         failAction: (request, h) =>
@@ -77,12 +95,6 @@ export function createPeopleSearchController({ ref, pathOf, messages }) {
       }
     },
     async handler(request, h) {
-      if (!getSessionUser(request)) {
-        return json(h, statusCodes.unauthorized, {
-          message: MESSAGES.signedOut
-        })
-      }
-
       try {
         const people = await searchTeamPeople(
           request,

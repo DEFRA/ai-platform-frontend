@@ -31,7 +31,13 @@ const { document } = window
 // The add-member page's form as the server renders it, for the parts the
 // script touches: the text field with its hint, Search, the select list when
 // there is one (with an error if `error` says so), the role and Add.
-function page({ value = '', query = '', select = null, error = null } = {}) {
+function page({
+  value = '',
+  query = '',
+  select = null,
+  error = null,
+  min = 2
+} = {}) {
   const options = select
     ? `<option value="">Select a person</option>${select.options
         .map(
@@ -49,7 +55,7 @@ function page({ value = '', query = '', select = null, error = null } = {}) {
       <div class="govuk-form-group" id="search-group">
         <label class="govuk-label" for="search">Name or email address</label>
         <div id="search-hint" class="govuk-hint">Enter at least 2 characters</div>
-        <input class="govuk-input" id="search" name="search" type="text" value="${value}" aria-describedby="search-hint" data-people-search data-people-query="${query}">
+        <input class="govuk-input" id="search" name="search" type="text" value="${value}" aria-describedby="search-hint" data-people-search data-people-search-min="${min}" data-people-query="${query}">
       </div>
       <button type="submit" name="action" value="search" data-people-search-button>Search</button>
       ${
@@ -321,6 +327,23 @@ describe('#initPeopleSearch', () => {
         await settle(DEBOUNCE)
 
         expect(fetchMock).not.toHaveBeenCalled()
+      }
+    )
+
+    test.each([
+      [1, 'a', true],
+      [3, 'sa', false],
+      [3, 'sam', true]
+    ])(
+      'with a backend minimum of %i, a search for "%s" is made: %s',
+      async (min, text, searched) => {
+        page({ min })
+        initPeopleSearch()
+
+        await typeAndWait(text)
+        await settle(DEBOUNCE)
+
+        expect(fetchMock).toHaveBeenCalledTimes(searched ? 1 : 0)
       }
     )
 

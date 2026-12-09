@@ -2,6 +2,7 @@ import { renderComponent } from '#/test-helpers/component-helpers.js'
 
 const base = {
   searchUrl: '/teams/flood/members/add/people',
+  searchMin: 3,
   crumb: 'crumb-1',
   idempotencyKey: 'key-1',
   values: { search: '', role: 'user' },
@@ -28,6 +29,7 @@ describe('Add member form component', () => {
     )
     expect($('input#search').attr('data-people-search')).toBeDefined()
     expect($('input#search').attr('data-people-query')).toBe('pri')
+    expect($('input#search').attr('data-people-search-min')).toBe('3')
     expect($('[data-testid="search-people"]').text().trim()).toBe('Search')
     expect($('[data-testid="search-people"]').attr('value')).toBe('search')
   })

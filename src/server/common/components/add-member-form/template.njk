@@ -37,7 +37,7 @@
     },
     hint: { text: "Enter at least " + params.searchMin + " characters of their name or Defra email address" },
     errorMessage: params.fieldErrors.search,
-    attributes: { "data-people-search": "", "data-people-query": params.values.query or "" }
+    attributes: { "data-people-search": "", "data-people-search-min": params.searchMin, "data-people-query": params.values.query or "" }
   }) }}
 
   {{ govukButton({
