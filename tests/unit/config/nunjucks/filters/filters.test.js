@@ -1,6 +1,6 @@
 import { assign } from '../../../../../src/config/nunjucks/filters/filters.js'
 
-describe('assign', () => {
+describe('the assign filter', () => {
   test('merges multiple sources and returns the mutated target object', () => {
     const target = { alpha: 'a' }
     const firstSource = { beta: 'b' }

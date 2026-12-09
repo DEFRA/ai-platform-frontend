@@ -136,7 +136,7 @@ describe('changing and removing an application', () => {
     )
   }
 
-  describe('Change', () => {
+  describe('changing an application', () => {
     test(
       'asks the CDP service question again with what the application ' +
         'has now, naming the application and its environment (AC13)',
@@ -487,7 +487,7 @@ describe('changing and removing an application', () => {
     )
   })
 
-  describe('Remove', () => {
+  describe('removing an application', () => {
     test(
       'warns that the application stops getting new tokens and what ' +
         'happens to the ones it has, before anything is removed (AC19)',

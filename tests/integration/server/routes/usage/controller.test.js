@@ -340,7 +340,7 @@ describe('the usage section', () => {
     )
   })
 
-  describe('Overview', () => {
+  describe('the Overview tab', () => {
     test(
       'shows the figures, the tabs ' + 'and the notices a member needs',
       async () => {
@@ -602,7 +602,7 @@ describe('the usage section', () => {
     )
   })
 
-  describe('Costs', () => {
+  describe('the Costs tab', () => {
     test(
       'shows the cost, the forecast, the cost for a million tokens and ' +
         'the months',
@@ -799,7 +799,7 @@ describe('the usage section', () => {
     )
   })
 
-  describe('Carbon', () => {
+  describe('the Carbon tab', () => {
     test('is not shown while carbon is off', async () => {
       backend()
 

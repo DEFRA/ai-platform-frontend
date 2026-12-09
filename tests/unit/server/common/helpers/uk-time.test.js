@@ -20,7 +20,7 @@ describe('the start and end of a UK day', () => {
     [25, 10, 2026, '2026-10-24T23:00:00.000Z', '2026-10-25T23:59:59.999Z'],
     [30, 10, 2026, '2026-10-30T00:00:00.000Z', '2026-10-30T23:59:59.999Z']
   ])(
-    'Should turn %i/%i/%i into the UK day’s first and last instants',
+    'turns %i/%i/%i into the UK day’s first and last instants',
     (day, month, year, start, end) => {
       expect(startOfUkDay({ day, month, year })).toBe(start)
       expect(endOfUkDay({ day, month, year })).toBe(end)
@@ -51,7 +51,7 @@ describe('UK time display', () => {
     // The hour from 01:00 to 02:00 BST is repeated when the clocks go back.
     ['2026-10-25T00:30:00.000Z', '1:30am BST'],
     ['2026-10-25T01:30:00.000Z', '1:30am GMT']
-  ])('Should name the zone of %s as %s', (iso, expected) => {
+  ])('names the zone of %s as %s', (iso, expected) => {
     expect(formatUkTimeWithZone(iso)).toBe(expected)
   })
 

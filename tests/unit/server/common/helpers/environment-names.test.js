@@ -37,7 +37,7 @@ describe('environment-names', () => {
     }
   )
 
-  describe('teamEnvironmentList', () => {
+  describe('the list of team environments', () => {
     test(
       'lists dev, qa, preprod and prod in order under their names, ' +
         'available when configured',
@@ -103,7 +103,7 @@ describe('environment-names', () => {
     )
   })
 
-  describe('environmentPlaces', () => {
+  describe('the places an environment can fill', () => {
     test(
       'lists each place in order with every code that can fill it and ' +
         'the code the teams use for it',
@@ -120,7 +120,7 @@ describe('environment-names', () => {
     )
   })
 
-  describe('defaultTeamEnvironment', () => {
+  describe('the default team environment', () => {
     test('is the first available environment', () => {
       config.set('teamEnvironments', ['qa', 'prod'])
 
@@ -177,7 +177,7 @@ describe('environment-names', () => {
     })
   })
 
-  describe('environmentRegistryName', () => {
+  describe('the name the registry gives an environment', () => {
     test(
       'names Infradev as the registry ' + 'does, and the others in capitals',
       () => {
@@ -190,7 +190,7 @@ describe('environment-names', () => {
     )
   })
 
-  describe('environmentFromAddress', () => {
+  describe('finding an environment from an address', () => {
     test('finds an available environment by its code', () => {
       config.set('teamEnvironments', ['infradev'])
 

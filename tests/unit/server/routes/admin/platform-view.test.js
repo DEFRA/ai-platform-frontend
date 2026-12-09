@@ -14,7 +14,7 @@ import {
 
 const NOW = new Date('2026-11-26T12:00:00.000Z')
 
-describe('buildCards', () => {
+describe('the platform cards', () => {
   const configured = config.get('teamEnvironments')
 
   beforeEach(() => {
@@ -445,7 +445,7 @@ describe('buildCards', () => {
   })
 })
 
-describe('buildChangesInProgress', () => {
+describe('the changes in progress', () => {
   test(
     'says what is deploying where, who asked, the step it is at and ' +
       'where to follow it',
@@ -600,7 +600,7 @@ describe('buildChangesInProgress', () => {
   })
 })
 
-describe('buildRecentRows', () => {
+describe('the recent changes', () => {
   test(
     'says when, what and how it went, ' + 'newest as the backend gives them',
     () => {

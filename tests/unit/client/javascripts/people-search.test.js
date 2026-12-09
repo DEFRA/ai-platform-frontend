@@ -349,7 +349,7 @@ describe('the people search', () => {
     )
   })
 
-  describe('searching', () => {
+  describe('when the person types to search', () => {
     test(
       'waits for typing to pause, then searches once for what was ' +
         'typed, with the CSRF token',
@@ -582,7 +582,7 @@ describe('the people search', () => {
     )
   })
 
-  describe('choosing', () => {
+  describe('when the person chooses from the list', () => {
     test(
       'Down moves through the list, Enter chooses, and the person goes ' +
         'in the hidden oid',

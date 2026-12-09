@@ -72,7 +72,7 @@ describe('environment-view', () => {
     config.set('teamEnvironments', configured)
   })
 
-  describe('formatWhen', () => {
+  describe('when a change is shown', () => {
     test(
       'says "Today at" a time for today ' + 'and the date for another day',
       () => {
@@ -88,7 +88,7 @@ describe('environment-view', () => {
     })
   })
 
-  describe('buildStrip', () => {
+  describe('the environment strip', () => {
     test(
       'has an item per slot, marks the current one and links only the ' +
         'available ones',
@@ -137,7 +137,7 @@ describe('environment-view', () => {
     })
   })
 
-  describe('buildCards', () => {
+  describe('the environment cards', () => {
     function cards (summaries, extra = {}) {
       return buildCards({
         team,
@@ -275,7 +275,7 @@ describe('environment-view', () => {
     )
   })
 
-  describe('buildEnvironmentPage', () => {
+  describe('the environment page', () => {
     function page (overrides = {}) {
       return buildEnvironmentPage({
         team,

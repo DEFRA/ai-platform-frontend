@@ -7,7 +7,7 @@ describe('the team status tag', () => {
     ['disabled', 'Disabled', 'govuk-tag--grey'],
     ['pending-removal', 'Pending removal', 'govuk-tag--orange'],
     ['removed', 'Removed', 'govuk-tag--red']
-  ])('Should show %s as %s', (status, text, classes) => {
+  ])('shows %s as %s', (status, text, classes) => {
     expect(teamStatusTag(status)).toEqual({ text, classes })
   })
 

@@ -51,7 +51,7 @@ function operation (overrides = {}) {
   }
 }
 
-describe('describeChange', () => {
+describe('describing a change', () => {
   test('says what a model change does, by the model name', () => {
     expect(describeChange(operation(), modelNames)).toEqual({
       plain: 'Deploy GPT-4o',
@@ -189,7 +189,7 @@ describe('describeChange', () => {
   })
 })
 
-describe('buildOperationSteps', () => {
+describe('the steps of an operation', () => {
   test('maps each step to the step list, with its time as the hint', () => {
     expect(
       buildOperationSteps(
@@ -231,7 +231,7 @@ describe('buildOperationSteps', () => {
   })
 })
 
-describe('buildOperationItem', () => {
+describe('the item shown for an operation', () => {
   test('describes a change in progress', () => {
     const item = buildOperationItem(operation(), { modelNames })
 
@@ -438,7 +438,7 @@ describe('buildOperationItem', () => {
   )
 })
 
-describe('askedByText', () => {
+describe('the text saying who asked', () => {
   test('says who asked and the time, with an address masked', () => {
     expect(askedByText('Jo Bloggs', '2026-11-26T11:24:00.000Z')).toBe(
       'Asked for by Jo Bloggs at 11:24'
@@ -456,7 +456,7 @@ describe('askedByText', () => {
   })
 })
 
-describe('stepPosition', () => {
+describe('the position of the step in progress', () => {
   test('says which step is in progress, of how many', () => {
     expect(
       stepPosition(steps(['done', 'done', 'current', 'todo', 'todo']))

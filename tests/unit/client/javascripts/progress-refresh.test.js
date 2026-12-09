@@ -88,7 +88,7 @@ describe('the progress refresh', () => {
 
   const tick = (ms = INTERVAL) => vi.advanceTimersByTimeAsync(ms)
 
-  describe('starting', () => {
+  describe('when the refresh starts', () => {
     test('does nothing on a page with no status to follow', async () => {
       document.body.innerHTML = '<p>Nothing here</p>'
 
@@ -398,7 +398,7 @@ describe('the progress refresh', () => {
     )
   })
 
-  describe('stopping', () => {
+  describe('when the refresh stops', () => {
     test(
       'stops once the status says nothing is in progress, after ' +
         'showing it',

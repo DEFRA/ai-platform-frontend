@@ -853,7 +853,7 @@ describe('the admin Platform tab', () => {
     )
   })
 
-  describe('speed', () => {
+  describe('how often the backend is read', () => {
     test(
       'reads the platform once, and each open deployment once, and ' +
         'nothing else',

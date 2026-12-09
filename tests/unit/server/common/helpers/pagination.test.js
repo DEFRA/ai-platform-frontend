@@ -67,12 +67,12 @@ describe('building the pagination', () => {
 })
 
 describe('checking a page number', () => {
-  test.each([[undefined], ['1'], ['25']])('Should accept %s', (page) => {
+  test.each([[undefined], ['1'], ['25']])('accepts %s', (page) => {
     expect(isBadPage(page)).toBe(false)
   })
 
   test.each([['0'], ['abc'], ['-1'], ['1.5'], ['']])(
-    'Should refuse "%s"',
+    'refuses "%s"',
     (page) => {
       expect(isBadPage(page)).toBe(true)
     }
@@ -113,7 +113,7 @@ describe('taking a page of rows', () => {
   })
 
   test.each([['0'], ['abc'], ['-2'], ['1.5'], ['']])(
-    'Should show the first page for "%s"',
+    'shows the first page for "%s"',
     (page) => {
       expect(pageOfRows(rows, { page, href }).page).toBe(1)
     }

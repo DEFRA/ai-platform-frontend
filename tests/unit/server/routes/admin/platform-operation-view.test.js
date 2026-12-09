@@ -1225,7 +1225,7 @@ describe('buildOperationPage: failed', () => {
   )
 })
 
-describe('needsEnvironment', () => {
+describe('whether a change needs an environment in its words', () => {
   test.each([
     ['a refused check', failed('checks-failed')],
     ['a failed apply', failed('deploy-failed')],

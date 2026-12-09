@@ -272,7 +272,7 @@ describe('admin removing a federated application', () => {
     )
   })
 
-  describe('removing', () => {
+  describe('when the reason is sent to remove the application', () => {
     test(
       'sends the reason for that one application with a key of its own ' +
         'and says the removal was requested',

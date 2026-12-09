@@ -5,7 +5,7 @@ import {
 } from '../../../../../src/server/routes/connect/team-request-view.js'
 
 describe('team-request-view', () => {
-  describe('supportReference', () => {
+  describe('the support reference', () => {
     test(
       'is AIP- and the last five characters of the operation id, in ' +
         'upper case',
@@ -23,7 +23,7 @@ describe('team-request-view', () => {
     })
   })
 
-  describe('buildStepItems', () => {
+  describe('the step items', () => {
     test(
       'gives a done step its time, the step in progress "Started at", ' +
         'and a waiting step nothing',
@@ -68,7 +68,7 @@ describe('team-request-view', () => {
     })
   })
 
-  describe('buildPipelineLinks', () => {
+  describe('the pipeline links', () => {
     test('labels the submit run and the apply run, https only', () => {
       expect(
         buildPipelineLinks({

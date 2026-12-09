@@ -35,7 +35,7 @@ describe('the team people API', () => {
     fetchMock.resetMocks()
   })
 
-  describe('searchTeamPeople', () => {
+  describe('searching for people to add to a team', () => {
     test(
       'posts the search text to the team’s people search as the ' +
         'signed-in person and returns the items',
@@ -72,7 +72,7 @@ describe('the team people API', () => {
     })
   })
 
-  describe('addTeamMember', () => {
+  describe('adding a person to a team', () => {
     test(
       'posts the person’s oid and role with the idempotency key and ' +
         'returns the member',
@@ -123,7 +123,7 @@ describe('the team people API', () => {
     )
   })
 
-  describe('adminTeamPath', () => {
+  describe('the admin path of a team', () => {
     test(
       'searches the admin route for a team’s id when given the admin ' + 'path',
       async () => {
@@ -138,7 +138,7 @@ describe('the team people API', () => {
     )
   })
 
-  describe('personProblem', () => {
+  describe('the problem shown for a person error', () => {
     test.each([
       ['member-exists', 409, 'This person is already a member of this team'],
       [

@@ -80,7 +80,7 @@ describe('building the navigation', () => {
     ['/admin'],
     ['/admin/teams'],
     ['/admin/teams/team-1/members/add']
-  ])('Should highlight only Admin for %s', (path) => {
+  ])('highlights only Admin for %s', (path) => {
     expect(
       currentItems(
         buildNavigation(
@@ -117,7 +117,7 @@ describe('building the navigation', () => {
     ['/usage', 'Usage'],
     ['/usage/flood-risk-mapping/costs', 'Usage'],
     ['/about', 'Help']
-  ])('Should highlight only the item for %s when signed in', (path, text) => {
+  ])('highlights only the item for %s when signed in', (path, text) => {
     expect(
       currentItems(buildNavigation(mockRequest({ path }, { signedIn: true })))
     ).toEqual([text])

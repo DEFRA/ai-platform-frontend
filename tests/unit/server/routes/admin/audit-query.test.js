@@ -99,10 +99,10 @@ describe('reading the audit query', () => {
     expect(filters.from).toEqual({ day: '01', month: '7', year: '2026' })
   })
 
-  describe('errors', () => {
+  describe('when the query has mistakes', () => {
     test.each([['a'], ['x'.repeat(MAX_PERSON_LENGTH + 1)]])(
-      'Should refuse a person of the wrong length (%#) on the Person ' +
-        'field, with no API query',
+      'refuses a person of the wrong length (%#) on the Person field, ' +
+        'with no API query',
       (person) => {
         const { apiQuery, errors } = readAuditQuery({ person })
 
@@ -136,7 +136,7 @@ describe('reading the audit query', () => {
         { 'from-day': '1', 'from-year': '2026' },
         'From date must include a month'
       ]
-    ])('Should say what an incomplete date lacks (%j)', (query, text) => {
+    ])('says what an incomplete date lacks (%j)', (query, text) => {
       const { errors } = readAuditQuery(query)
 
       expect(errors.errorSummary[0].text).toBe(text)
@@ -164,7 +164,7 @@ describe('reading the audit query', () => {
       [{ day: 'ab', month: '1', year: '2026' }],
       [{ day: '1', month: '1', year: '26' }],
       [{ day: '1.5', month: '1', year: '2026' }]
-    ])('Should say a date that is not real is not real (%j)', (parts) => {
+    ])('says a date that is not real is not real (%j)', (parts) => {
       const { errors } = readAuditQuery({
         'to-day': parts.day,
         'to-month': parts.month,
@@ -212,8 +212,7 @@ describe('reading the audit query', () => {
     )
 
     test.each([['0'], ['abc'], ['-1'], ['1.5']])(
-      'Should say the page number is wrong when page is %s, linking ' +
-        'to the form, not a field that is fine',
+      'says the page number is wrong when page is %s, linking to the form',
       (page) => {
         const { errors } = readAuditQuery({ page })
 
@@ -234,7 +233,7 @@ describe('reading the audit query', () => {
       ['action', `a.${'b'.repeat(64)}`, 'Choose an action from the list'],
       ['actorType', 'robot', 'Choose an actor type from the list']
     ])(
-      'Should refuse a %s the backend would refuse (%j), on its own field',
+      'refuses a %s the backend would refuse (%j), on its own field',
       (field, value, text) => {
         const { apiQuery, errors } = readAuditQuery({ [field]: value })
 
@@ -249,7 +248,7 @@ describe('reading the audit query', () => {
       ['environment', 'infradev'],
       ['action', 'team.setMemberRole'],
       ['action', 'admin.credentials.disable']
-    ])('Should let a %s the backend accepts through (%s)', (field, value) => {
+    ])('lets a %s the backend accepts through (%s)', (field, value) => {
       expect(readAuditQuery({ [field]: value }).errors).toBeNull()
     })
 

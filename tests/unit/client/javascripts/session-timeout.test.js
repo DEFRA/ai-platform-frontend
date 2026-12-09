@@ -732,7 +732,7 @@ describe('the session timeout', () => {
     })
   })
 
-  describe('stopping', () => {
+  describe('when the timeout is stopped', () => {
     test('clears its timers and stops listening', async () => {
       start()()
       stop = undefined

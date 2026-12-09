@@ -80,7 +80,7 @@ describe('Model table component', () => {
   )
 
   test.each(['Not for teams yet', 'Not in the UK or EU yet'])(
-    'Should say "%s" in plain words, with no link',
+    'says "%s" in plain words, with no link',
     (teamAvailability) => {
       const $table = renderComponent('model-table', {
         models: [{ ...ukModel, teamAvailability, canAddToTeam: false }]

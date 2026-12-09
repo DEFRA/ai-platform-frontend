@@ -131,7 +131,7 @@ describe('admin Retry and Reconcile a change by its operation', () => {
       .map(([url]) => `POST ${new URL(url).pathname}`)
   }
 
-  describe('requesting', () => {
+  describe('when a retry or reconcile is requested', () => {
     test.each([
       [
         'Retry',

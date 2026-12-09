@@ -311,7 +311,7 @@ describe('the limits page', () => {
     })
   })
 
-  describe('answering', () => {
+  describe('when the person answers the question', () => {
     test(
       'goes to the check page with valid answers, sending nothing to ' +
         'the backend yet',
@@ -545,7 +545,7 @@ describe('the limits page', () => {
     )
   })
 
-  describe('confirming', () => {
+  describe('when the person confirms the change', () => {
     test(
       'asks the backend for one change with an Idempotency-Key, then ' +
         'shows on the environment page that the limits are changing',

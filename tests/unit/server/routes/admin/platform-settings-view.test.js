@@ -56,7 +56,7 @@ describe('the platform settings wording', () => {
     }
   )
 
-  describe('compareReleaseTags', () => {
+  describe('comparing release tags', () => {
     test.each([
       ['an earlier patch', 'v0.1.0', 'v0.1.1', -1],
       ['an earlier minor over a later patch', 'v0.2.9', 'v0.10.0', -1],
@@ -75,7 +75,7 @@ describe('the platform settings wording', () => {
     })
   })
 
-  describe('settingsChanged', () => {
+  describe('whether the settings changed', () => {
     test.each([
       ['named, and the pin before named others', TAG, OTHER, true],
       ['named, and the pin before named none', TAG, null, true],
@@ -92,7 +92,7 @@ describe('the platform settings wording', () => {
     })
   })
 
-  describe('onlySettingsChanged', () => {
+  describe('whether only the settings changed', () => {
     test(
       'is true for a pin that changed ' + 'the settings and kept the release',
       () => {
@@ -138,7 +138,7 @@ describe('the platform settings wording', () => {
     })
   })
 
-  describe('whatChanged', () => {
+  describe('what a change changed', () => {
     test(
       'is the release when the settings did not change, or are not ' +
         'recorded',

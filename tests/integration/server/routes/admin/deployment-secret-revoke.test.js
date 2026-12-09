@@ -256,7 +256,7 @@ describe('admin revoking one client secret', () => {
     )
   })
 
-  describe('revoking', () => {
+  describe('when the reason is sent to revoke the secret', () => {
     test(
       'sends the reason for that one secret with a key of its own, and ' +
         'says it was revoked on the deployment',

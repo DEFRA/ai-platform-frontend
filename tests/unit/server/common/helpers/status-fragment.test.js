@@ -4,7 +4,7 @@ import {
 } from '../../../../../src/server/common/helpers/status-fragment.js'
 
 describe('status-fragment', () => {
-  describe('wantsStatusFragment', () => {
+  describe('whether a request wants only the status fragment', () => {
     test('is true only for ?fragment=status', () => {
       expect(wantsStatusFragment({ query: { fragment: 'status' } })).toBe(true)
     })
@@ -21,7 +21,7 @@ describe('status-fragment', () => {
     })
   })
 
-  describe('statusFragmentUrl', () => {
+  describe('the address of the status fragment', () => {
     test('is the page address with ?fragment=status', () => {
       expect(statusFragmentUrl('/teams/flood-risk-team')).toBe(
         '/teams/flood-risk-team?fragment=status'

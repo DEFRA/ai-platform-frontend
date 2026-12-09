@@ -148,7 +148,7 @@ describe('building a team row', () => {
 
 describe('the query errors', () => {
   test.each([['a'], ['x'.repeat(101)]])(
-    'Should put a search of the wrong length on the search field',
+    'puts a search of the wrong length on the search field',
     (search) => {
       const { errorSummary, fieldErrors } = queryErrors({ search })
 
@@ -172,7 +172,7 @@ describe('the query errors', () => {
   })
 
   test.each([['0'], ['abc'], ['-1'], ['1.5']])(
-    'Should say the page number is wrong, not the search, when page is %s',
+    'says the page number is wrong, not the search, when page is %s',
     (page) => {
       const { errorSummary, fieldErrors } = queryErrors({ page })
 

@@ -29,7 +29,7 @@ function build ({ detail = {}, isAdmin = true } = {}) {
 }
 
 describe('the client secrets view', () => {
-  describe('addresses', () => {
+  describe('the client secret addresses', () => {
     test('are under the environment’s page', () => {
       expect(clientSecretAddUrl('flood-risk-team', 'infradev')).toBe(
         '/environments/flood-risk-team/infradev/client-secrets/add'
@@ -297,7 +297,7 @@ describe('the client secrets view', () => {
     })
   })
 
-  describe('addableSecret', () => {
+  describe('whether a secret can be added', () => {
     const detail = (clientSecrets, setUp = true) => ({ setUp, clientSecrets })
 
     test('is the backend’s code for why a secret cannot be added', () => {
@@ -333,7 +333,7 @@ describe('the client secrets view', () => {
     })
   })
 
-  describe('buildAddedSecret', () => {
+  describe('the secret shown once it is added', () => {
     const environment = { environment: 'infradev', registryName: 'Infradev' }
     const issued = {
       secret: 'the-secret-value',

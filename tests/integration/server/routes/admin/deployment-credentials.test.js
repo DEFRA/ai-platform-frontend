@@ -931,7 +931,7 @@ describe('admin deployment credentials', () => {
     )
   })
 
-  describe('Enable', () => {
+  describe('enabling a team’s credentials', () => {
     const ENABLE = `${PAGE}/credentials/enable`
     const disabledAt = (servicePrincipalDisabledAt) => ({
       credential: { status: 'disabled' },

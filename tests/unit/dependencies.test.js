@@ -19,7 +19,7 @@ function atLeast (version, minimum) {
   return index === -1 || have[index] > need[index]
 }
 
-describe('dependencies', () => {
+describe('the installed dependencies', () => {
   test(
     'the joi that @defra/hapi-auth-oidc loads is outside the advisory ' +
       'range (18.3.1 or later)',

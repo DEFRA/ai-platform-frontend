@@ -14,7 +14,7 @@ describe('the action label', () => {
     ['teamDeployment.request', 'Requested an environment'],
     ['credential.revoke', 'Revoked a credential'],
     ['operation.external', 'Platform operation']
-  ])('Should say %s as "%s"', (action, label) => {
+  ])('says %s as "%s"', (action, label) => {
     expect(actionLabel({ action, code: null })).toBe(label)
   })
 
@@ -24,7 +24,7 @@ describe('the action label', () => {
     ['platform-admin-required', 'Refused: Platform Admin role needed'],
     ['self-add-refused', 'Refused: adding yourself to a team'],
     ['team-disabled', 'Refused: the team is disabled']
-  ])('Should say an access refusal for %s as "%s"', (code, label) => {
+  ])('says an access refusal for %s as "%s"', (code, label) => {
     expect(actionLabel({ action: 'access.denied', code })).toBe(label)
   })
 
@@ -46,7 +46,7 @@ describe('the action label', () => {
     ['admin.operation.reconcile', 'Reconciled a team’s change'],
     ['admin.team.disable', 'Disabled a team'],
     ['admin.team.enable', 'Enabled a team']
-  ])('Should say %s as "%s"', (action, label) => {
+  ])('says the admin action %s as "%s"', (action, label) => {
     expect(actionLabel({ action, code: null })).toBe(label)
   })
 
@@ -146,7 +146,7 @@ describe('the actor type label', () => {
     ['team-member', 'Team member'],
     ['person', 'Person with no team role'],
     ['system', 'System']
-  ])('Should say %s as "%s"', (type, label) => {
+  ])('says the type %s as "%s"', (type, label) => {
     expect(actorTypeLabel(type)).toBe(label)
   })
 

@@ -262,7 +262,7 @@ describe('the platform deploy view', () => {
     )
   })
 
-  describe('reasonNeeded', () => {
+  describe('whether a reason is needed', () => {
     const releases = releasesRead()
 
     test(
@@ -319,7 +319,7 @@ describe('the platform deploy view', () => {
     )
   })
 
-  describe('reasonKind', () => {
+  describe('the kind of reason asked for', () => {
     const releases = releasesRead()
     const earlier = { order: 'rollback' }
 
@@ -358,7 +358,7 @@ describe('the platform deploy view', () => {
     })
   })
 
-  describe('reasonRequiredText', () => {
+  describe('the text saying a reason is required', () => {
     const releases = releasesRead()
 
     test.each([
@@ -381,7 +381,7 @@ describe('the platform deploy view', () => {
     })
   })
 
-  describe('currentSettings', () => {
+  describe('the settings marked current', () => {
     test('is the one the list marks current, else the pin’s, else none', () => {
       expect(currentSettings(settingsRead())).toBe(CURRENT_SETTINGS)
       expect(
@@ -408,7 +408,7 @@ describe('the platform deploy view', () => {
     )
   })
 
-  describe('selectContext', () => {
+  describe('the settings select', () => {
     const options = (settings, selected) =>
       selectContext({ env, releases: releasesRead(), settings, selected })
         .settingsItems

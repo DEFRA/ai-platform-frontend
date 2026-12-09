@@ -178,7 +178,7 @@ describe('getting the OIDC config', () => {
     })
   })
 
-  describe('federated', () => {
+  describe('with federated credentials (CDP Web Identity)', () => {
     const audience = 'api://AzureADTokenExchange'
 
     // The first grant loads the AWS client with the provider, which is slow on

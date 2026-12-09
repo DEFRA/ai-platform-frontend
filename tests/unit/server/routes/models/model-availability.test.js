@@ -30,7 +30,7 @@ function model (fields = {}) {
 }
 
 describe('model-availability', () => {
-  describe('canTry', () => {
+  describe('whether a model can be tried', () => {
     test(
       'is true for an eligible model the backend says is research ' +
         'available',
@@ -77,7 +77,7 @@ describe('model-availability', () => {
     })
   })
 
-  describe('teamAvailability', () => {
+  describe('what is said about a model’s availability to teams', () => {
     test(
       'says "Runs in the UK or EU" for a team SKU that takes the ' +
         'model’s UK regions',
@@ -193,7 +193,7 @@ describe('model-availability', () => {
     })
   })
 
-  describe('isCapacityDuplicate', () => {
+  describe('whether a model is a capacity duplicate', () => {
     test('is true for a slug ending -2 and false otherwise', () => {
       expect(isCapacityDuplicate(model({ slug: 'gpt-4o-2' }))).toBe(true)
       expect(isCapacityDuplicate(model({ slug: 'gpt-4o' }))).toBe(false)
@@ -202,7 +202,7 @@ describe('model-availability', () => {
     })
   })
 
-  describe('groupModels', () => {
+  describe('grouping models for the list', () => {
     const embeddings = model({
       slug: 'text-embedding-3-large',
       eligible: false,
@@ -296,7 +296,7 @@ describe('model-availability', () => {
     )
   })
 
-  describe('teamRegion', () => {
+  describe('the team region of a model', () => {
     test('is the region of a team SKU that runs in the UK or EU', () => {
       expect(teamRegion(model())).toBe('uksouth')
     })
@@ -343,7 +343,7 @@ describe('model-availability', () => {
     })
   })
 
-  describe('filterByShow', () => {
+  describe('filtering models by what to show', () => {
     const models = [
       { slug: 'a', canTry: true, teamAvailability: 'Runs in the UK or EU' },
       { slug: 'b', canTry: true, teamAvailability: 'Not for teams yet' },
