@@ -17,9 +17,11 @@ import {
 
 describe('environment-names', () => {
   const configured = config.get('teamEnvironments')
+  const configuredResearch = config.get('researchEnvironment')
 
   afterEach(() => {
     config.set('teamEnvironments', configured)
+    config.set('researchEnvironment', configuredResearch)
   })
 
   test('names the environments the platform knows (D12) and passes an unknown code through', () => {
@@ -216,7 +218,5 @@ describe('environment-names', () => {
     config.set('researchEnvironment', 'sandbox')
 
     expect(researchEnvironment()).toBe('sandbox')
-
-    config.set('researchEnvironment', 'infradev')
   })
 })

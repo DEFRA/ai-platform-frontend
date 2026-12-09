@@ -172,6 +172,7 @@ function rowFor (result, displayName) {
 }
 
 describe('the models page', () => {
+  const researchEnvironment = config.get('researchEnvironment')
   let server
 
   beforeAll(async () => {
@@ -185,6 +186,10 @@ describe('the models page', () => {
 
   beforeEach(() => {
     fetchMock.resetMocks()
+  })
+
+  afterEach(() => {
+    config.set('researchEnvironment', researchEnvironment)
   })
 
   async function getModels (url = '/models', cookies) {
@@ -774,8 +779,6 @@ describe('the models page', () => {
       config.set('researchEnvironment', 'sandbox')
 
       const { result } = await getDetail()
-
-      config.set('researchEnvironment', 'infradev')
 
       expect(result).toContain(
         'https://deploytestdefra.azure-api.net/research/'

@@ -27,6 +27,11 @@ vi.mock('../../../../../../src/server/common/helpers/logging/logger.js', () => (
 }))
 
 describe('getting the cache engine', () => {
+  const isProduction = config.get('isProduction')
+
+  afterEach(() => {
+    config.set('isProduction', isProduction)
+  })
   describe('When Redis cache engine has been requested', () => {
     beforeEach(() => {
       getCacheEngine('redis')
