@@ -3,10 +3,6 @@
 // flight waits as `queued`, which gets its own wording; the raw GitOps states
 // are never shown (B09).
 import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
-import {
-  DEPLOYMENT_FAILURE_STATUSES as FAILURE_STATUSES,
-  DEPLOYMENT_QUEUED_STATUS as QUEUED_STATUS
-} from '../../common/helpers/deployment-status.js'
 
 const REFERENCE_PREFIX = 'AIP-'
 const REFERENCE_LENGTH = 5
@@ -80,8 +76,11 @@ function buildPipelineLinks (links = {}) {
 }
 
 export {
-  FAILURE_STATUSES,
-  QUEUED_STATUS,
+  DEPLOYMENT_FAILURE_STATUSES as FAILURE_STATUSES,
+  DEPLOYMENT_QUEUED_STATUS as QUEUED_STATUS
+} from '../../common/helpers/deployment-status.js'
+
+export {
   supportReference,
   buildStepItems,
   buildPipelineLinks
