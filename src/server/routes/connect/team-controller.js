@@ -3,25 +3,30 @@ import { randomUUID } from 'node:crypto'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
 import {
-  clearPendingAccess,
-  getSessionUser,
-  setPendingAccess,
-  setRequestedDeployments
-} from '#/server/common/helpers/session.js'
-import { federateAfterRequest } from '#/server/routes/environments/federation-follow-up.js'
+  defaultTeamEnvironment,
+  teamEnvironmentsUrl
+} from '#/server/common/helpers/environment-names.js'
 import {
   buildErrorSummary,
   buildFieldErrors
 } from '#/server/common/helpers/govuk-errors.js'
 import {
-  defaultTeamEnvironment,
-  teamEnvironmentsUrl
-} from '#/server/common/helpers/environment-names.js'
+  limitsExt,
+  validateWithLimits
+} from '#/server/common/helpers/limits-validation.js'
+import {
+  clearPendingAccess,
+  getSessionUser,
+  setPendingAccess,
+  setRequestedDeployments
+} from '#/server/common/helpers/session.js'
 import {
   isTeamDisabledError,
   lockedPage,
   teamLockOf
 } from '#/server/common/helpers/team-lock.js'
+import { federateAfterRequest } from '#/server/routes/environments/federation-follow-up.js'
+import { CREATE_TEAM_VALUE, loadTeamChoices } from './team-choices.js'
 import {
   changeQuerySchema,
   hasCompletedTeamJourney,
@@ -31,17 +36,17 @@ import {
   stepUrl,
   teamJourneyOf
 } from './team-journey.js'
-import { CREATE_TEAM_VALUE, loadTeamChoices } from './team-choices.js'
+import {
+  findChosenTeam,
+  isSingleModelFromItsPage,
+  loadChoicesFor
+} from './team-loaders.js'
 import { pickableSlugs, unavailableSlugs } from './team-model-choices.js'
 import {
   detailsSchema,
   selectModelsSchema,
   selectTeamSchema
 } from './team-schemas.js'
-import {
-  limitsExt,
-  validateWithLimits
-} from '#/server/common/helpers/limits-validation.js'
 import {
   CHECK_URL,
   DETAILS_URL,
@@ -56,11 +61,6 @@ import {
   selectView,
   servicesUnanswered
 } from './team-views.js'
-import {
-  findChosenTeam,
-  isSingleModelFromItsPage,
-  loadChoicesFor
-} from './team-loaders.js'
 
 const querySchema = { query: changeQuerySchema }
 

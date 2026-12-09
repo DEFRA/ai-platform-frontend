@@ -9,8 +9,8 @@ import {
   getSessionUser,
   setPendingFederation
 } from '#/server/common/helpers/session.js'
-import { federateUrl } from './federation-urls.js'
 import { HOSTS } from './federation-answers.js'
+import { federateUrl } from './federation-urls.js'
 
 // The Federate journey, one question to a page: where the application runs,
 // which environments should trust it, then its CDP service or its Azure

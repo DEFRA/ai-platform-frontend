@@ -1,17 +1,8 @@
-import { randomUUID } from 'node:crypto'
 import Joi from 'joi'
+import { randomUUID } from 'node:crypto'
 
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
-import { safeReturnTo } from '#/server/common/helpers/safe-redirect.js'
-import { lockContext } from '#/server/common/helpers/team-lock.js'
-import {
-  getSessionUser,
-  getPendingTeam,
-  setPendingTeam,
-  clearPendingTeam,
-  takeAccountNotification
-} from '#/server/common/helpers/session.js'
 import {
   buildErrorSummary,
   buildFieldErrors
@@ -20,9 +11,18 @@ import {
   limitsExt,
   validateWithLimits
 } from '#/server/common/helpers/limits-validation.js'
+import { safeReturnTo } from '#/server/common/helpers/safe-redirect.js'
+import {
+  getSessionUser,
+  getPendingTeam,
+  setPendingTeam,
+  clearPendingTeam,
+  takeAccountNotification
+} from '#/server/common/helpers/session.js'
+import { lockContext } from '#/server/common/helpers/team-lock.js'
 import { loadOverviewTab } from './overview-tab.js'
-import { loadTeamRows } from './team-list.js'
 import { descriptionField, serviceCodeField } from './team-fields.js'
+import { loadTeamRows } from './team-list.js'
 import { deriveTeamSlug } from './team-slug.js'
 import {
   isNotFound,

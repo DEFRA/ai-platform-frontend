@@ -1,20 +1,9 @@
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
 import {
-  getRequestedDeployments,
-  getSessionUser,
-  setRequestedDeployments,
-  takeAccountNotification
-} from '#/server/common/helpers/session.js'
-import {
   DEPLOYMENT_REMOVED_STATUS,
   DEPLOYMENT_REMOVING_STATUS
 } from '#/server/common/helpers/deployment-status.js'
-import {
-  statusFragmentResponse,
-  statusFragmentUrl,
-  wantsStatusFragment
-} from '#/server/common/helpers/status-fragment.js'
 import {
   defaultTeamEnvironment,
   environmentName,
@@ -24,6 +13,18 @@ import {
   teamEnvironmentList
 } from '#/server/common/helpers/environment-names.js'
 import {
+  getRequestedDeployments,
+  getSessionUser,
+  setRequestedDeployments,
+  takeAccountNotification
+} from '#/server/common/helpers/session.js'
+import {
+  statusFragmentResponse,
+  statusFragmentUrl,
+  wantsStatusFragment
+} from '#/server/common/helpers/status-fragment.js'
+import { federateUrl } from '#/server/routes/environments/federation-urls.js'
+import {
   TEAM_AVAILABILITY,
   teamAvailability
 } from '#/server/routes/models/model-availability.js'
@@ -32,7 +33,6 @@ import {
   teamSecretFor
 } from '#/server/routes/teams/team-secret.js'
 import { loadTeamForView, teamUrl } from '#/server/routes/teams/team-view.js'
-import { federateUrl } from '#/server/routes/environments/federation-urls.js'
 import { joinNames } from './team-model-choices.js'
 import {
   FAILURE_STATUSES,

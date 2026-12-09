@@ -1,5 +1,5 @@
-import { randomUUID } from 'node:crypto'
 import Joi from 'joi'
+import { randomUUID } from 'node:crypto'
 
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import {
@@ -13,17 +13,17 @@ import {
   setAccountNotification,
   setPendingLimits
 } from '#/server/common/helpers/session.js'
-import { isNotFound, loadTeamForView } from '#/server/routes/teams/team-view.js'
 import {
   lockedPage,
   withDisabledEnvironment
 } from '#/server/common/helpers/team-lock.js'
-import { environmentNotFound, errorPage, teamNotFound } from './error-views.js'
+import { isNotFound, loadTeamForView } from '#/server/routes/teams/team-view.js'
 import {
   isUnavailable,
   putTeamLimits,
   readTeamEnvironment
 } from './environments-api.js'
+import { environmentNotFound, errorPage, teamNotFound } from './error-views.js'
 import { parseLimits } from './limits-answers.js'
 
 const numberFormat = new Intl.NumberFormat('en-GB')

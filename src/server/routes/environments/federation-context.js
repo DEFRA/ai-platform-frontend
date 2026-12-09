@@ -1,8 +1,8 @@
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { teamEnvironmentsUrl } from '#/server/common/helpers/environment-names.js'
 import { isNotFound, loadTeamForView } from '#/server/routes/teams/team-view.js'
-import { errorPage, teamNotFound } from './error-views.js'
 import { isUnavailable } from './environments-api.js'
+import { errorPage, teamNotFound } from './error-views.js'
 
 /**
  * The page that says the backend could not be reached or failed, with a way

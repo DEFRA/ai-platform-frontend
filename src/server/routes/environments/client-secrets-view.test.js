@@ -1,4 +1,8 @@
 import {
+  clientSecretItem,
+  clientSecretsOf
+} from '#/test-helpers/environments-helpers.js'
+import {
   addableSecret,
   buildAddedSecret,
   buildClientSecrets,
@@ -6,10 +10,6 @@ import {
   clientSecretAddedUrl,
   secretCount
 } from './client-secrets-view.js'
-import {
-  clientSecretItem,
-  clientSecretsOf
-} from '#/test-helpers/environments-helpers.js'
 
 const team = { _id: 'team-1', slug: 'flood-risk-team', name: 'Flood Risk Team' }
 

@@ -1,8 +1,8 @@
 import createFetchMock from 'vitest-fetch-mock'
 
-import { createServer } from '#/server/server.js'
-import { ApiError } from '#/server/common/helpers/api-error.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { ApiError } from '#/server/common/helpers/api-error.js'
+import { createServer } from '#/server/server.js'
 import { mockApi } from '#/test-helpers/api-mock.js'
 import {
   signInViaOidc,

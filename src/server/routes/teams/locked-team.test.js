@@ -1,19 +1,14 @@
 import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
-import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { createServer } from '#/server/server.js'
 import { mockApi, reply } from '#/test-helpers/api-mock.js'
 import {
   INFRADEV_URL,
   detail,
   operationsAnswer
 } from '#/test-helpers/environments-helpers.js'
-import {
-  cookieHeader,
-  mergeCookies,
-  signInViaOidc
-} from '#/test-helpers/oidc-session-helpers.js'
 import {
   MEMBERS_URL,
   TEAM_PATH,
@@ -22,6 +17,11 @@ import {
   tom,
   you
 } from '#/test-helpers/members-test-helpers.js'
+import {
+  cookieHeader,
+  mergeCookies,
+  signInViaOidc
+} from '#/test-helpers/oidc-session-helpers.js'
 import { sampleModel, sampleTeam } from '#/test-helpers/team-connect-helpers.js'
 
 vi.mock('#/server/common/helpers/oidc-client.js', () => ({

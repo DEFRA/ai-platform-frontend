@@ -6,7 +6,6 @@ import {
   resetAppToken
 } from '#/server/common/helpers/access-token.js'
 import { resetOidcConfig } from '#/server/common/helpers/oidc-client.js'
-
 import { createMockProvider, settingsFromEnv } from './mock-oidc-provider.js'
 
 // The test setup replaces getAppToken for every other file.

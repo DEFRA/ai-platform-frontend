@@ -1,7 +1,7 @@
-import { fileURLToPath } from 'node:url'
-import path from 'path'
-import nunjucks from 'nunjucks'
 import { load } from 'cheerio'
+import { fileURLToPath } from 'node:url'
+import nunjucks from 'nunjucks'
+import path from 'path'
 
 import * as filters from '#/config/nunjucks/filters/filters.js'
 import * as globals from '#/config/nunjucks/globals/globals.js'

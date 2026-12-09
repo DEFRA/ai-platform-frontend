@@ -1,9 +1,9 @@
+import { limitsFixture, limitsWith } from '../../../../test-helpers/limits.js'
 import {
   deploymentsUrl,
   FORM_ANCHOR,
   readDeploymentsQuery as readDeploymentsQueryWith
 } from './deployments-query.js'
-import { limitsFixture, limitsWith } from '../../../../test-helpers/limits.js'
 
 function readDeploymentsQuery (query, limits = limitsFixture) {
   return readDeploymentsQueryWith(query, limits)

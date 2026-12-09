@@ -1,5 +1,5 @@
-import { readReason as readReasonWith } from './credential-reason.js'
 import { limitsFixture } from '../../../../test-helpers/limits.js'
+import { readReason as readReasonWith } from './credential-reason.js'
 
 const MAX_REASON_LENGTH = limitsFixture.reasonMax
 

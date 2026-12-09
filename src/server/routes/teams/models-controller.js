@@ -1,6 +1,5 @@
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
-import { setAccountNotification } from '#/server/common/helpers/session.js'
 import { DEPLOYMENT_REMOVED_STATUS } from '#/server/common/helpers/deployment-status.js'
 import {
   environmentName,
@@ -8,6 +7,7 @@ import {
   environmentRegistryName,
   teamEnvironmentsUrl
 } from '#/server/common/helpers/environment-names.js'
+import { setAccountNotification } from '#/server/common/helpers/session.js'
 import {
   isTeamDisabledError,
   lockedPage

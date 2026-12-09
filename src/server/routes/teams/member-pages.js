@@ -8,8 +8,8 @@ import {
   adminRequiredView as adminRequired,
   loadAdminTeam as loadAdmin
 } from './admin-team.js'
-import { isForbidden, isNotFound, teamUrl } from './team-view.js'
 import { teamPath } from './team-people.js'
+import { isForbidden, isNotFound, teamUrl } from './team-view.js'
 
 // What the member pages share: the Members tab's address, the pages for a
 // person who is not an admin or a member who is not there, and the errors a

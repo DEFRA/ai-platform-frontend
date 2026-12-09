@@ -1,14 +1,14 @@
+import { config } from '#/config/config.js'
+import {
+  clientSecretItem,
+  clientSecretsOf
+} from '#/test-helpers/environments-helpers.js'
 import {
   buildCards,
   buildEnvironmentPage,
   buildStrip,
   formatWhen
 } from './environment-view.js'
-import { config } from '#/config/config.js'
-import {
-  clientSecretItem,
-  clientSecretsOf
-} from '#/test-helpers/environments-helpers.js'
 
 const NOW = new Date('2026-11-12T12:00:00.000Z')
 const modelNames = { 'gpt-4o': 'GPT-4o', 'gpt-4-1-mini': 'GPT-4.1 mini' }

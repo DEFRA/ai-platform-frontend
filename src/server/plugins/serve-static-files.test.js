@@ -1,5 +1,5 @@
-import { startServer } from '#/server/common/helpers/start-server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { startServer } from '#/server/common/helpers/start-server.js'
 
 describe('#serveStaticFiles', () => {
   let server

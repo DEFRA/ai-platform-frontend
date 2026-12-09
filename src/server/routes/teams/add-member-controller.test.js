@@ -1,14 +1,9 @@
 import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
-import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { createServer } from '#/server/server.js'
 import { reply } from '#/test-helpers/api-mock.js'
-import {
-  signInViaOidc,
-  cookieHeader
-} from '#/test-helpers/oidc-session-helpers.js'
-import { sampleTeam } from '#/test-helpers/team-connect-helpers.js'
 import {
   MEMBERS_URL,
   TEAM_PATH,
@@ -16,6 +11,11 @@ import {
   priya,
   you
 } from '#/test-helpers/members-test-helpers.js'
+import {
+  signInViaOidc,
+  cookieHeader
+} from '#/test-helpers/oidc-session-helpers.js'
+import { sampleTeam } from '#/test-helpers/team-connect-helpers.js'
 import { MAX_KEYS } from './add-member-keys.js'
 
 vi.mock('#/server/common/helpers/oidc-client.js', () => ({

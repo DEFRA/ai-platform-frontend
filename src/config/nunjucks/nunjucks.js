@@ -1,7 +1,7 @@
-import path from 'node:path'
-import nunjucks from 'nunjucks'
 import hapiVision from '@hapi/vision'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import nunjucks from 'nunjucks'
 
 import { config } from '../config.js'
 import { context } from './context/context.js'

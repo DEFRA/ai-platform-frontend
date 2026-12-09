@@ -1,14 +1,14 @@
 import { config } from '#/config/config.js'
 import { requireSignIn } from '#/server/common/helpers/require-sign-in.js'
-import { wantsStatusFragment } from '#/server/common/helpers/status-fragment.js'
-import {
-  getSessionUser,
-  resetSession
-} from '#/server/common/helpers/session.js'
 import {
   sessionEndReason,
   touchSession
 } from '#/server/common/helpers/session-lifetime.js'
+import {
+  getSessionUser,
+  resetSession
+} from '#/server/common/helpers/session.js'
+import { wantsStatusFragment } from '#/server/common/helpers/status-fragment.js'
 
 const publicPathPrefixes = [config.get('assetPath'), '/favicon.ico']
 

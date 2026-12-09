@@ -1,8 +1,8 @@
-import { ApiError } from '#/server/common/helpers/api-client.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { ApiError } from '#/server/common/helpers/api-client.js'
 import { environmentRegistryName } from '#/server/common/helpers/environment-names.js'
-import { HOSTS, refusalText } from './federation-answers.js'
 import { postTeamFederations, readTeamEnvironment } from './environments-api.js'
+import { HOSTS, refusalText } from './federation-answers.js'
 
 // The CDP services a team federated in one environment, offered to the next
 // one it sets up (choice B), and the requests that add the ones it confirms.

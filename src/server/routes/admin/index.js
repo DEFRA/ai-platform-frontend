@@ -1,10 +1,10 @@
 import { adminAuditController } from './audit.js'
 import { adminController } from './controller.js'
-import { adminDeploymentController } from './deployment.js'
 import { adminCredentialsController } from './deployment-credentials.js'
 import { adminFederationRemoveController } from './deployment-federation-remove.js'
 import { adminOperationController } from './deployment-operations.js'
 import { adminSecretRevokeController } from './deployment-secret-revoke.js'
+import { adminDeploymentController } from './deployment.js'
 import { adminDeploymentsController } from './deployments.js'
 import {
   adminAddMemberController,

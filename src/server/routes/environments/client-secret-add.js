@@ -1,5 +1,5 @@
-import { randomUUID } from 'node:crypto'
 import Joi from 'joi'
+import { randomUUID } from 'node:crypto'
 
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { apiClient } from '#/server/common/helpers/api-client.js'
@@ -23,12 +23,12 @@ import {
   clientSecretAddUrl,
   clientSecretAddedUrl
 } from './client-secrets-view.js'
-import { environmentNotFound, errorPage, teamNotFound } from './error-views.js'
 import {
   isUnavailable,
   postTeamClientSecret,
   readTeamEnvironment
 } from './environments-api.js'
+import { environmentNotFound, errorPage, teamNotFound } from './error-views.js'
 
 const SECRET_NAME = 'client secret'
 const ENVIRONMENT_NOT_AVAILABLE = 'environment-not-available'

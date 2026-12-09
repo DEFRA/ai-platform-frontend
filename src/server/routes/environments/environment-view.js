@@ -18,10 +18,6 @@ import {
   environmentSetUpUrl,
   teamEnvironmentList
 } from '#/server/common/helpers/environment-names.js'
-import { teamUrl } from '#/server/routes/teams/team-view.js'
-import { buildClientSecrets } from './client-secrets-view.js'
-import { buildOperationItem } from './operation-view.js'
-import { buildApplications, buildConnection } from './federation-view.js'
 import {
   credentialsBanner,
   isDeployLocked,
@@ -29,6 +25,10 @@ import {
   lockContext,
   withDisabledEnvironment
 } from '#/server/common/helpers/team-lock.js'
+import { teamUrl } from '#/server/routes/teams/team-view.js'
+import { buildClientSecrets } from './client-secrets-view.js'
+import { buildApplications, buildConnection } from './federation-view.js'
+import { buildOperationItem } from './operation-view.js'
 
 const ACTIVE_STATUS = 'active'
 const START_URL = '/connect/team/start'

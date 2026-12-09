@@ -1,6 +1,10 @@
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
 import {
+  revealSchema,
+  revokeConfirmSchema
+} from '#/server/common/helpers/credential-schemas.js'
+import {
   credentialEnvironmentName,
   environmentPageUrl,
   environmentRegistryName,
@@ -10,25 +14,21 @@ import {
   buildErrorSummary,
   buildFieldErrors
 } from '#/server/common/helpers/govuk-errors.js'
-import { isPlaceholderCredential } from '#/server/common/helpers/placeholder-credential.js'
-import {
-  isCredentialsDisabledError,
-  isTeamDisabledError,
-  lockedPage
-} from '#/server/common/helpers/team-lock.js'
-import {
-  revealSchema,
-  revokeConfirmSchema
-} from '#/server/common/helpers/credential-schemas.js'
 import {
   limitsExt,
   validateWithLimits
 } from '#/server/common/helpers/limits-validation.js'
+import { isPlaceholderCredential } from '#/server/common/helpers/placeholder-credential.js'
 import {
   setAccountNotification,
   setIssuedCredential,
   takeIssuedCredentialIf
 } from '#/server/common/helpers/session.js'
+import {
+  isCredentialsDisabledError,
+  isTeamDisabledError,
+  lockedPage
+} from '#/server/common/helpers/team-lock.js'
 import { joinNames } from '#/server/routes/connect/team-model-choices.js'
 import { isNotFound, loadTeamForView, teamUrl } from './team-view.js'
 

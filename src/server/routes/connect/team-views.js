@@ -5,9 +5,9 @@ import {
   environmentName,
   environmentSetUpUrl
 } from '#/server/common/helpers/environment-names.js'
-import { hasCompletedTeamJourney, stepUrl } from './team-journey.js'
 import { setUpApplicationsUrl } from '#/server/routes/environments/set-up-applications.js'
 import { buildTeamItems } from './team-choices.js'
+import { hasCompletedTeamJourney, stepUrl } from './team-journey.js'
 import {
   buildModelCheckboxes,
   joinNames,

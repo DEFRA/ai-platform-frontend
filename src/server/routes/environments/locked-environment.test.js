@@ -1,15 +1,10 @@
 import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
-import { createServer } from '#/server/server.js'
 import { config } from '#/config/config.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { createServer } from '#/server/server.js'
 import { mockApi, reply } from '#/test-helpers/api-mock.js'
-import {
-  FEDERATE_URL,
-  FEDERATIONS_PATH,
-  dryRun
-} from '#/test-helpers/federation-helpers.js'
 import {
   INFRADEV_URL,
   OVERVIEW_URL,
@@ -24,6 +19,11 @@ import {
   operationsAnswer,
   summary
 } from '#/test-helpers/environments-helpers.js'
+import {
+  FEDERATE_URL,
+  FEDERATIONS_PATH,
+  dryRun
+} from '#/test-helpers/federation-helpers.js'
 import {
   cookieHeader,
   mergeCookies,

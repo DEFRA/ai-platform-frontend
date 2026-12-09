@@ -2,8 +2,8 @@ import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
 import { config } from '#/config/config.js'
-import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { createServer } from '#/server/server.js'
 import {
   signInViaOidc,
   mergeCookies

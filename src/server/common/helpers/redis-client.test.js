@@ -1,6 +1,5 @@
-import { vi } from 'vitest'
-
 import { Cluster, Redis } from 'ioredis'
+import { vi } from 'vitest'
 
 import { config } from '#/config/config.js'
 import { buildRedisClient } from './redis-client.js'

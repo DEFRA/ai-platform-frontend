@@ -1,6 +1,6 @@
+import { ecsFormat } from '@elastic/ecs-pino-format'
 import Hapi from '@hapi/hapi'
 import hapiPino from 'hapi-pino'
-import { ecsFormat } from '@elastic/ecs-pino-format'
 
 import { loggerOptions } from './logger-options.js'
 

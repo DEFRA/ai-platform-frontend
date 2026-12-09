@@ -1,7 +1,7 @@
 import createFetchMock from 'vitest-fetch-mock'
 
-import { createServer } from '#/server/server.js'
 import { getOidcConfig } from '#/server/common/helpers/oidc-client.js'
+import { createServer } from '#/server/server.js'
 import {
   signInViaOidc,
   mergeCookies,

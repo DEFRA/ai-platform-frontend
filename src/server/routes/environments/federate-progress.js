@@ -15,10 +15,10 @@ import {
   wantsStatusFragment
 } from '#/server/common/helpers/status-fragment.js'
 import { isNotFound } from '#/server/routes/teams/team-view.js'
+import { isUnavailable, readTeamOperation } from './environments-api.js'
+import { teamNotFound } from './error-views.js'
 import { loadTeamContext, unavailablePage } from './federation-context.js'
 import { federateProgressUrl } from './federation-urls.js'
-import { teamNotFound } from './error-views.js'
-import { isUnavailable, readTeamOperation } from './environments-api.js'
 import { buildOperationItem } from './operation-view.js'
 
 const STATUS_PARTIAL = 'environments/partials/federate-status'

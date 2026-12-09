@@ -1,8 +1,8 @@
 import createFetchMock from 'vitest-fetch-mock'
 
+import { getAppToken, getUserToken } from './access-token.js'
 import { apiClient, ApiError } from './api-client.js'
 import { wasUnauthorised } from './api-error.js'
-import { getAppToken, getUserToken } from './access-token.js'
 
 vi.mock('./access-token.js', () => ({
   getUserToken: vi.fn(async () => 'user-token'),

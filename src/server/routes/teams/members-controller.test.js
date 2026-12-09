@@ -1,15 +1,9 @@
 import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
-import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { createServer } from '#/server/server.js'
 import { mockApi, reply } from '#/test-helpers/api-mock.js'
-import {
-  signInViaOidc,
-  mergeCookies,
-  cookieHeader
-} from '#/test-helpers/oidc-session-helpers.js'
-import { sampleTeam } from '#/test-helpers/team-connect-helpers.js'
 import {
   MEMBERS_URL,
   TEAM_PATH,
@@ -17,6 +11,12 @@ import {
   priya,
   you
 } from '#/test-helpers/members-test-helpers.js'
+import {
+  signInViaOidc,
+  mergeCookies,
+  cookieHeader
+} from '#/test-helpers/oidc-session-helpers.js'
+import { sampleTeam } from '#/test-helpers/team-connect-helpers.js'
 
 vi.mock('#/server/common/helpers/oidc-client.js', () => ({
   getOidcConfig: vi.fn().mockResolvedValue('fake-oidc-config')

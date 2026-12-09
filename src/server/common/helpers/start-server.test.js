@@ -1,8 +1,8 @@
+import hapi from '@hapi/hapi'
 import { vi } from 'vitest'
 
-import hapi from '@hapi/hapi'
-import { statusCodes } from '../constants/status-codes.js'
 import * as createServerImport from '../../server.js'
+import { statusCodes } from '../constants/status-codes.js'
 import { startServer } from './start-server.js'
 
 // The configuration reads the port when it is first imported, so this is set

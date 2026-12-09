@@ -7,12 +7,12 @@ import {
   getEnvironmentsTeam,
   setEnvironmentsTeam
 } from '#/server/common/helpers/session.js'
-import { isNotFound, loadTeamForView } from '#/server/routes/teams/team-view.js'
+import { isUnavailable } from '#/server/routes/environments/environments-api.js'
 import {
   errorPage,
   teamNotFound
 } from '#/server/routes/environments/error-views.js'
-import { isUnavailable } from '#/server/routes/environments/environments-api.js'
+import { isNotFound, loadTeamForView } from '#/server/routes/teams/team-view.js'
 import { readTeams, readUsageOverview } from './usage-api.js'
 import {
   carbonViewOf,

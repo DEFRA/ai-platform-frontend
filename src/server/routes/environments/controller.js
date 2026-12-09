@@ -12,24 +12,16 @@ import {
   takeAccountNotification
 } from '#/server/common/helpers/session.js'
 import {
-  isDeployLocked,
-  lockContext
-} from '#/server/common/helpers/team-lock.js'
-import {
   statusFragmentResponse,
   statusFragmentUnavailable,
   statusFragmentUrl,
   wantsStatusFragment
 } from '#/server/common/helpers/status-fragment.js'
-import { loadTeamForView, isNotFound } from '#/server/routes/teams/team-view.js'
-import { environmentNotFound, teamNotFound } from './error-views.js'
 import {
-  isUnavailable,
-  readTeamEnvironment,
-  readTeamEnvironments,
-  readTeamOperations,
-  readTeamStatusChanges
-} from './environments-api.js'
+  isDeployLocked,
+  lockContext
+} from '#/server/common/helpers/team-lock.js'
+import { loadTeamForView, isNotFound } from '#/server/routes/teams/team-view.js'
 import {
   buildCards,
   buildEnvironmentPage,
@@ -37,14 +29,22 @@ import {
   deployUrl,
   isDisabled
 } from './environment-view.js'
+import {
+  isUnavailable,
+  readTeamEnvironment,
+  readTeamEnvironments,
+  readTeamOperations,
+  readTeamStatusChanges
+} from './environments-api.js'
+import { environmentNotFound, teamNotFound } from './error-views.js'
+import { federateUrl } from './federation-urls.js'
+import { environmentHasRoom } from './federation-view.js'
 import { buildOperationItem } from './operation-view.js'
 import {
   RECENT_CHANGES,
   buildStatusChangeRows,
   mergeRecent
 } from './recent-changes.js'
-import { environmentHasRoom } from './federation-view.js'
-import { federateUrl } from './federation-urls.js'
 
 const OVERVIEW_TITLE = 'Environments, deployments and credentials'
 const OVERVIEW_STATUS = 'environments/partials/overview-status'

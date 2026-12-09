@@ -2,11 +2,11 @@ import Joi from 'joi'
 
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { ApiError } from '#/server/common/helpers/api-client.js'
-import { getSessionUser } from '#/server/common/helpers/session.js'
 import {
   useLimits,
   validateWithLimits
 } from '#/server/common/helpers/limits-validation.js'
+import { getSessionUser } from '#/server/common/helpers/session.js'
 import { searchTeamPeople } from './team-people.js'
 
 function searchSchema ({ search }) {

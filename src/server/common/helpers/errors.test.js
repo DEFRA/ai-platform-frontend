@@ -1,10 +1,10 @@
-import { vi } from 'vitest'
 import Boom from '@hapi/boom'
+import { vi } from 'vitest'
 
-import { catchAll } from './errors.js'
-import { ApiError } from './api-error.js'
 import { createServer } from '../../server.js'
 import { statusCodes } from '../constants/status-codes.js'
+import { ApiError } from './api-error.js'
+import { catchAll } from './errors.js'
 
 describe('#errors', () => {
   let server

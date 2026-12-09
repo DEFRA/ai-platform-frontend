@@ -1,16 +1,22 @@
-import { randomUUID } from 'node:crypto'
 import Joi from 'joi'
+import { randomUUID } from 'node:crypto'
 
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { ApiError } from '#/server/common/helpers/api-client.js'
+import { getLimits } from '#/server/common/helpers/limits.js'
 import {
   clearPendingPlatformDeploy,
   getSessionUser,
   setAccountNotification,
   setPendingPlatformDeploy
 } from '#/server/common/helpers/session.js'
-import { getLimits } from '#/server/common/helpers/limits.js'
 import { ADMIN_PLATFORM_URL } from './admin-page.js'
+import {
+  loadLists,
+  loadPending,
+  pendingFor,
+  promotedRelease
+} from './platform-deploy-lists.js'
 import {
   checkContext,
   currentRelease,
@@ -37,12 +43,6 @@ import {
   postDeployment,
   RELEASES_STEP
 } from './platform-page.js'
-import {
-  loadLists,
-  loadPending,
-  pendingFor,
-  promotedRelease
-} from './platform-deploy-lists.js'
 
 // The two pages of a platform deploy (designs 02 to 05b, 11 to 13b and, from
 // P7b, 17 to 25b): which release and which settings, then a check of the

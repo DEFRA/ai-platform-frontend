@@ -9,8 +9,8 @@ import {
 } from '#/server/common/helpers/filter-bar.js'
 import { usageDaysOf } from '#/server/common/helpers/usage-format.js'
 import { isNotFound, loadTeamForView } from '#/server/routes/teams/team-view.js'
-import { environmentNotFound, errorPage, teamNotFound } from './error-views.js'
 import { isUnavailable, readTeamUsage } from './environments-api.js'
+import { environmentNotFound, errorPage, teamNotFound } from './error-views.js'
 import { usageViewOf } from './usage-view.js'
 
 const ENVIRONMENT_NOT_AVAILABLE = 'environment-not-available'

@@ -1,22 +1,33 @@
 import { randomUUID } from 'node:crypto'
 
 import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { cdpTrustText } from '#/server/common/helpers/cdp-environments.js'
 import {
   environmentPageUrl,
   environmentRegistryName
 } from '#/server/common/helpers/environment-names.js'
-import { cdpTrustText } from '#/server/common/helpers/cdp-environments.js'
-import {
-  isCredentialsDisabledError,
-  credentialsDisabledPage
-} from '#/server/common/helpers/team-lock.js'
 import {
   addRequestedFederation,
   clearPendingFederation,
   getSessionUser,
   setAccountNotification
 } from '#/server/common/helpers/session.js'
+import {
+  isCredentialsDisabledError,
+  credentialsDisabledPage
+} from '#/server/common/helpers/team-lock.js'
 import { isNotFound } from '#/server/routes/teams/team-view.js'
+import {
+  isUnavailable,
+  patchTeamFederation,
+  postTeamFederations
+} from './environments-api.js'
+import { environmentNotFound, errorPage, teamNotFound } from './error-views.js'
+import {
+  applicationNameOf,
+  refusalsBeforeConfirming,
+  refusedEnvironmentsView
+} from './federate-environments.js'
 import {
   HOSTS,
   applicationBody,
@@ -24,11 +35,6 @@ import {
   refusalText
 } from './federation-answers.js'
 import { loadTeamContext } from './federation-context.js'
-import {
-  applicationNameOf,
-  refusalsBeforeConfirming,
-  refusedEnvironmentsView
-} from './federate-environments.js'
 import {
   KIND,
   STEP,
@@ -38,12 +44,6 @@ import {
   savePending
 } from './federation-journey.js'
 import { federateUrl, federateProgressUrl } from './federation-urls.js'
-import { environmentNotFound, errorPage, teamNotFound } from './error-views.js'
-import {
-  isUnavailable,
-  patchTeamFederation,
-  postTeamFederations
-} from './environments-api.js'
 
 const CHECK_HEADING = 'Check your answers'
 const ENVIRONMENT_NOT_AVAILABLE = 'environment-not-available'

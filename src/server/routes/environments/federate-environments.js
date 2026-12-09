@@ -1,10 +1,10 @@
 import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { cdpTrustText } from '#/server/common/helpers/cdp-environments.js'
 import {
   environmentRegistryName,
   teamEnvironmentList,
   teamEnvironmentsUrl
 } from '#/server/common/helpers/environment-names.js'
-import { cdpTrustText } from '#/server/common/helpers/cdp-environments.js'
 import {
   CREDENTIALS_DISABLED,
   TEAM_DISABLED,
@@ -16,6 +16,13 @@ import {
   isChange
 } from '#/server/routes/connect/team-journey.js'
 import { isNotFound } from '#/server/routes/teams/team-view.js'
+import { isDisabled } from './environment-view.js'
+import {
+  checkTeamFederation,
+  isUnavailable,
+  readTeamEnvironments
+} from './environments-api.js'
+import { errorPage, teamNotFound } from './error-views.js'
 import {
   HOSTS,
   applicationBody,
@@ -33,14 +40,7 @@ import {
   stepAfter
 } from './federation-journey.js'
 import { federateUrl } from './federation-urls.js'
-import { errorPage, teamNotFound } from './error-views.js'
-import {
-  checkTeamFederation,
-  isUnavailable,
-  readTeamEnvironments
-} from './environments-api.js'
 import { environmentHasRoom } from './federation-view.js'
-import { isDisabled } from './environment-view.js'
 
 const querySchema = { query: changeQuerySchema }
 const SELECT_FROM_LIST = 'Select environments from the list'

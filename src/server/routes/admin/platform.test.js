@@ -2,14 +2,14 @@ import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
 import { config } from '#/config/config.js'
-import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { createServer } from '#/server/server.js'
 import { mockApi, reply } from '#/test-helpers/api-mock.js'
+import { steps } from '#/test-helpers/environments-helpers.js'
 import {
   cookieHeader,
   signInViaOidc
 } from '#/test-helpers/oidc-session-helpers.js'
-import { steps } from '#/test-helpers/environments-helpers.js'
 import {
   CURRENT_SETTINGS,
   NEWER_SETTINGS,

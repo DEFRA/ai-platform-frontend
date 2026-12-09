@@ -2,17 +2,17 @@ import { load } from 'cheerio'
 import { randomUUID } from 'node:crypto'
 import createFetchMock from 'vitest-fetch-mock'
 
-import { createServer } from '#/server/server.js'
 import { config } from '#/config/config.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { createServer } from '#/server/server.js'
 import { mockApi, reply } from '#/test-helpers/api-mock.js'
-import { FEDERATIONS_PATH, queued } from '#/test-helpers/federation-helpers.js'
 import {
   TEAM_PATH,
   applicationsOf,
   detail,
   federatedApplication
 } from '#/test-helpers/environments-helpers.js'
+import { FEDERATIONS_PATH, queued } from '#/test-helpers/federation-helpers.js'
 import {
   signInViaOidc,
   mergeCookies,
