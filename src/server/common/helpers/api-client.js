@@ -55,21 +55,53 @@ function diagnosticRouteOf(path) {
     : null
 }
 
+function backendCallDiagnostics(hapiRequest, path, method) {
+  const backendRoute = diagnosticRouteOf(path)
+  const logger = backendRoute ? hapiRequest?.server?.logger : undefined
+  const fields = logger
+    ? { backendRoute, method, backendCallId: randomUUID() }
+    : undefined
+  const startedAt = Date.now()
+  logger?.info(fields, 'Backend API call started')
+
+  function completed(statusCode) {
+    logger?.info(
+      {
+        ...fields,
+        durationMs: Date.now() - startedAt,
+        statusCode,
+        outcome: 'success'
+      },
+      'Backend API call completed'
+    )
+  }
+
+  function failed(error, failureKind, statusCode) {
+    const failureStatus = statusCode ?? error.statusCode
+    logger?.warn(
+      {
+        ...fields,
+        durationMs: Date.now() - startedAt,
+        failureKind,
+        outcome: 'failure',
+        ...(Number.isInteger(failureStatus) && { statusCode: failureStatus })
+      },
+      'Backend API call failed'
+    )
+  }
+
+  return { completed, failed }
+}
+
 async function callApi(
   hapiRequest,
   path,
   { method = 'GET', payload, idempotencyKey } = {}
 ) {
-  const backendRoute = diagnosticRouteOf(path)
-  const logger = backendRoute ? hapiRequest?.logger : undefined
-  const fields = logger
-    ? { backendRoute, method, backendCallId: randomUUID() }
-    : undefined
-  const startedAt = Date.now()
+  const diagnostics = backendCallDiagnostics(hapiRequest, path, method)
   const controller = new AbortController()
   let failureKind = 'access-token'
   let statusCode
-  logger?.info(fields, 'Backend API call started')
 
   try {
     const headers = {
@@ -127,28 +159,10 @@ async function callApi(
       })
     }
 
-    logger?.info(
-      {
-        ...fields,
-        durationMs: Date.now() - startedAt,
-        statusCode,
-        outcome: 'success'
-      },
-      'Backend API call completed'
-    )
+    diagnostics.completed(statusCode)
     return body
   } catch (error) {
-    const failureStatus = statusCode ?? error.statusCode
-    logger?.warn(
-      {
-        ...fields,
-        durationMs: Date.now() - startedAt,
-        failureKind,
-        outcome: 'failure',
-        ...(Number.isInteger(failureStatus) && { statusCode: failureStatus })
-      },
-      'Backend API call failed'
-    )
+    diagnostics.failed(error, failureKind, statusCode)
     throw error
   }
 }

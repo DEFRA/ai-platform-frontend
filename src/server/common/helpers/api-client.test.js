@@ -1,6 +1,11 @@
+import Hapi from '@hapi/hapi'
+import hapiPino from 'hapi-pino'
 import createFetchMock from 'vitest-fetch-mock'
 import { pino } from 'pino'
 
+import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { loggerOptions } from '#/server/plugins/logger-options.js'
+import { requestTracing } from '#/server/plugins/request-tracing.js'
 import { apiClient, ApiError } from './api-client.js'
 import { wasUnauthorised } from './api-error.js'
 import { getAppToken, getUserToken } from './access-token.js'
@@ -24,12 +29,14 @@ function diagnosticRequest() {
   return {
     request: {
       ...signedIn(),
-      logger: pino(
-        { timestamp: false },
-        {
-          write: (line) => entries.push(JSON.parse(line))
-        }
-      )
+      server: {
+        logger: pino(
+          { timestamp: false },
+          {
+            write: (line) => entries.push(JSON.parse(line))
+          }
+        )
+      }
     },
     entries
   }
@@ -38,6 +45,57 @@ function diagnosticRequest() {
 describe('#apiClient', () => {
   beforeEach(() => {
     fetchMock.resetMocks()
+  })
+
+  test('keeps real request URLs out of diagnostic records while retaining the trace', async () => {
+    const entries = []
+    const server = Hapi.server()
+    const traceId = 'c86c9ee9-0f38-47bc-955c-16f3c23ee312'
+    fetchMock.mockResponseOnce('{}')
+
+    try {
+      await server.register([
+        requestTracing,
+        {
+          plugin: hapiPino,
+          options: {
+            level: 'info',
+            mixin: loggerOptions.mixin,
+            stream: { write: (line) => entries.push(JSON.parse(line)) }
+          }
+        }
+      ])
+      server.route({
+        method: 'GET',
+        path: '/admin/platform/{environment}/deploy',
+        handler: (request) =>
+          apiClient(request).get(
+            '/v1/admin/platform/environments/private-env/settings?search=query-secret'
+          )
+      })
+
+      const response = await server.inject({
+        url: '/admin/platform/private-env/deploy?search=query-secret',
+        headers: { 'x-cdp-request-id': traceId }
+      })
+      const diagnostics = entries.filter((entry) =>
+        entry.msg?.startsWith('Backend API call ')
+      )
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect(diagnostics).toHaveLength(2)
+      for (const entry of diagnostics) {
+        expect(entry.trace).toEqual({ id: traceId })
+        expect(entry.backendRoute).toBe(
+          '/v1/admin/platform/environments/{environment}/settings'
+        )
+      }
+      expect(JSON.stringify(diagnostics)).not.toMatch(
+        /private-env|query-secret/
+      )
+    } finally {
+      await server.stop({ timeout: 0 })
+    }
   })
 
   test('logs backend call timings with a sanitised platform endpoint and no payload or query', async () => {
