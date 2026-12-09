@@ -81,6 +81,10 @@ function wireSelect (form, select) {
  * Makes the selectors of a form apply when an option is chosen.
  * @param {ParentNode} [root]
  */
-export function initTeamSwitcher (root = document) {
+function initTeamSwitcher (root = document) {
   root.querySelectorAll(FORM_SELECTOR).forEach(wire)
+}
+
+export {
+  initTeamSwitcher
 }

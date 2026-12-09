@@ -177,7 +177,7 @@ function buildCheckAnswersRows (model, purpose, credentialDays) {
   return rows
 }
 
-export const connectController = {
+const connectController = {
   selectModel: {
     get: {
       async handler (request, h) {
@@ -452,4 +452,8 @@ function errorMessageForCode (error, model) {
   }
 
   return error.message
+}
+
+export {
+  connectController
 }

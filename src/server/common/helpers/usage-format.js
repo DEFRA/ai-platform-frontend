@@ -5,8 +5,8 @@ const DAYS_IN_WEEK = 7
 const DAYS_IN_MONTH = 30
 const DAYS_IN_QUARTER = 90
 
-export const USAGE_DAYS = [DAYS_IN_WEEK, DAYS_IN_MONTH, DAYS_IN_QUARTER]
-export const DEFAULT_USAGE_DAYS = DAYS_IN_MONTH
+const USAGE_DAYS = [DAYS_IN_WEEK, DAYS_IN_MONTH, DAYS_IN_QUARTER]
+const DEFAULT_USAGE_DAYS = DAYS_IN_MONTH
 
 /**
  * The number of days a usage address asks for: 7, 30 or 90, and `fallback`
@@ -16,7 +16,7 @@ export const DEFAULT_USAGE_DAYS = DAYS_IN_MONTH
  * @param {number} [fallback]
  * @returns {number}
  */
-export function usageDaysOf (value, fallback = DEFAULT_USAGE_DAYS) {
+function usageDaysOf (value, fallback = DEFAULT_USAGE_DAYS) {
   const days = Number(value)
 
   return USAGE_DAYS.includes(days) ? days : fallback
@@ -27,7 +27,7 @@ export function usageDaysOf (value, fallback = DEFAULT_USAGE_DAYS) {
  * @param {number} value
  * @returns {string}
  */
-export function formatCount (value) {
+function formatCount (value) {
   return countFormat.format(value)
 }
 
@@ -38,7 +38,7 @@ export function formatCount (value) {
  * @param {string} currency - An ISO 4217 code.
  * @returns {string}
  */
-export function formatCost (cost, currency) {
+function formatCost (cost, currency) {
   return typeof cost === 'number'
     ? new Intl.NumberFormat('en-GB', {
       style: 'currency',
@@ -61,7 +61,7 @@ function longDate (milliseconds) {
  * @param {{from: string, to: string}} period
  * @returns {string}
  */
-export function periodText ({ from, to }) {
+function periodText ({ from, to }) {
   const first = Date.parse(`${from}T00:00:00Z`)
   const last = Date.parse(`${to}T00:00:00Z`) - MS_PER_DAY
 
@@ -73,7 +73,7 @@ export function periodText ({ from, to }) {
  * @param {string} day - `YYYY-MM-DD`
  * @returns {string}
  */
-export function formatDay (day) {
+function formatDay (day) {
   return new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
     month: 'short',
@@ -86,7 +86,7 @@ export function formatDay (day) {
  * @param {string} day - `YYYY-MM-DD`
  * @returns {string}
  */
-export function formatDayLong (day) {
+function formatDayLong (day) {
   return new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
     month: 'long',
@@ -111,7 +111,7 @@ function compact (value, divisor, suffix) {
  * @param {number} value
  * @returns {string}
  */
-export function formatTokens (value) {
+function formatTokens (value) {
   if (value >= BILLION) {
     return `${(value / BILLION).toFixed(2)}bn`
   }
@@ -133,7 +133,7 @@ export function formatTokens (value) {
  * @param {number|null} kilograms
  * @returns {string}
  */
-export function formatCarbon (kilograms) {
+function formatCarbon (kilograms) {
   if (typeof kilograms !== 'number') {
     return NOT_AVAILABLE
   }
@@ -152,7 +152,7 @@ export function formatCarbon (kilograms) {
  * @param {number|null} kilowattHours
  * @returns {string}
  */
-export function formatElectricity (kilowattHours) {
+function formatElectricity (kilowattHours) {
   if (typeof kilowattHours !== 'number') {
     return NOT_AVAILABLE
   }
@@ -165,7 +165,7 @@ export function formatElectricity (kilowattHours) {
  * @param {number} share - 0 to 1.
  * @returns {string}
  */
-export function formatPercent (share) {
+function formatPercent (share) {
   return `${Math.round(share * 100)}%`
 }
 
@@ -174,7 +174,7 @@ export function formatPercent (share) {
  * @param {string} key - `YYYY-MM`
  * @returns {string}
  */
-export function formatMonth (key) {
+function formatMonth (key) {
   return new Intl.DateTimeFormat('en-GB', {
     month: 'short',
     timeZone: 'UTC'
@@ -186,10 +186,27 @@ export function formatMonth (key) {
  * @param {string} key - `YYYY-MM`
  * @returns {string}
  */
-export function formatMonthLong (key) {
+function formatMonthLong (key) {
   return new Intl.DateTimeFormat('en-GB', {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC'
   }).format(Date.parse(`${key}-01T00:00:00Z`))
+}
+
+export {
+  USAGE_DAYS,
+  DEFAULT_USAGE_DAYS,
+  usageDaysOf,
+  formatCount,
+  formatCost,
+  periodText,
+  formatDay,
+  formatDayLong,
+  formatTokens,
+  formatCarbon,
+  formatElectricity,
+  formatPercent,
+  formatMonth,
+  formatMonthLong
 }

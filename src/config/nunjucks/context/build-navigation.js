@@ -21,7 +21,7 @@ function navigationItem (request, text, href) {
  * @param {object} request the Hapi request
  * @returns {Array<{text: string, href: string, current: boolean}>}
  */
-export function buildNavigation (request) {
+function buildNavigation (request) {
   const navigation = [
     { text: 'Home', href: '/', current: request?.path === '/' },
     navigationItem(request, 'Model catalogue', '/models')
@@ -47,4 +47,8 @@ export function buildNavigation (request) {
   })
 
   return navigation
+}
+
+export {
+  buildNavigation
 }

@@ -76,7 +76,7 @@ async function load (request) {
  * `?fragment=status`. The backend decides who may see it and records a
  * refusal (plan D2).
  */
-export const adminPlatformController = {
+const adminPlatformController = {
   async handler (request, h) {
     const fragment = wantsStatusFragment(request)
     let status
@@ -103,4 +103,8 @@ export const adminPlatformController = {
       notification: takeAccountNotification(request)
     })
   }
+}
+
+export {
+  adminPlatformController
 }

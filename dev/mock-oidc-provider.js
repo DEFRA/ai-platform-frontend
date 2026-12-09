@@ -39,7 +39,7 @@ const MS_PER_SECOND = 1000
  * with the frontend (AZURE_*, MOCK_OIDC_*) and the defaults above.
  * @param {NodeJS.ProcessEnv} [env]
  */
-export function settingsFromEnv (env = process.env) {
+function settingsFromEnv (env = process.env) {
   const port = Number(env.MOCK_OIDC_PORT ?? DEFAULTS.port)
 
   return {
@@ -66,7 +66,7 @@ export function settingsFromEnv (env = process.env) {
  * Builds the mock provider; the caller listens on it.
  * @param {ReturnType<typeof settingsFromEnv>} settings
  */
-export function createMockProvider (settings) {
+function createMockProvider (settings) {
   const resource = `api://${settings.apiClientId}`
   const portalAccess = `${resource}/Portal.Access`
   const defaultScope = `${resource}/.default`
@@ -284,4 +284,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`Tenant id (AZURE_TENANT_ID): ${settings.tenantId}`)
     console.log(`Redirect URI: ${settings.redirectUri}`)
   })
+}
+
+export {
+  settingsFromEnv,
+  createMockProvider
 }

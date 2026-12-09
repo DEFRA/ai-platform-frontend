@@ -3,7 +3,7 @@ import Joi from 'joi'
 // What the member pages accept in a form, and what they say when it is not
 // right.
 
-export const selectPerson = 'Select a person'
+const selectPerson = 'Select a person'
 
 const enterSearch = 'Enter a name or email address to search for'
 
@@ -12,13 +12,13 @@ const roleField = Joi.string().valid('admin', 'user').messages({
   'any.required': 'Select a role'
 })
 
-export const memberRoleSchema = Joi.object({ role: roleField.required() })
+const memberRoleSchema = Joi.object({ role: roleField.required() })
 
 /**
  * @param {unknown} value
  * @returns {boolean} Whether the value is an id, as a person's `oid` is.
  */
-export function isGuid (value) {
+function isGuid (value) {
   return !Joi.string().guid().validate(value).error
 }
 
@@ -48,7 +48,7 @@ function searchField ({ min, max }) {
 // on `add` neither is checked: the person is the `oid`, not the text.
 // `idempotencyKey` is the key the form was issued for this add; one that is
 // not a key is no key (the page then makes one), never an error to show.
-export function addMemberSchema (limits) {
+function addMemberSchema (limits) {
   return Joi.object({
     idempotencyKey: Joi.string().guid().failover(''),
     action: Joi.string().valid('search', 'add').default('search'),
@@ -78,4 +78,11 @@ export function addMemberSchema (limits) {
       otherwise: roleField.default('user')
     })
   })
+}
+
+export {
+  selectPerson,
+  memberRoleSchema,
+  isGuid,
+  addMemberSchema
 }

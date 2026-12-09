@@ -226,8 +226,12 @@ async function enablePost (request, h) {
  * team's page says it is disabled) and the button that enables it. Neither
  * touches an environment.
  */
-export const adminTeamLifecycleController = {
+const adminTeamLifecycleController = {
   disable: { get: { handler: guarded(disableGet) } },
   disablePost: { handler: guarded(disablePost) },
   enable: { handler: guarded(enablePost) }
+}
+
+export {
+  adminTeamLifecycleController
 }

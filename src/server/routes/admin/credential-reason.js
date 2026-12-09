@@ -9,7 +9,7 @@
  * @param {number} reasonMax
  * @returns {string | undefined} The words, or undefined when the code is not about the reason.
  */
-export function reasonCodeText (code, reasonMax) {
+function reasonCodeText (code, reasonMax) {
   return {
     'reason-required': 'Enter a reason',
     'reason-too-long': `Reason must be ${reasonMax} characters or fewer`
@@ -23,7 +23,7 @@ export function reasonCodeText (code, reasonMax) {
  * @returns {{reason?: string, error?: string, text: string}} The reason to
  *   send, or what is wrong with it, and the text to show again as typed.
  */
-export function readReason (value, reasonMax) {
+function readReason (value, reasonMax) {
   const text = typeof value === 'string' ? value : ''
   // A browser posts a new line as two characters; the page counts one.
   const reason = text.replaceAll('\r\n', '\n').trim()
@@ -40,4 +40,9 @@ export function readReason (value, reasonMax) {
   }
 
   return { reason, text }
+}
+
+export {
+  reasonCodeText,
+  readReason
 }

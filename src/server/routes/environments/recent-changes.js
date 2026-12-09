@@ -6,7 +6,7 @@ import { environmentRegistryName } from '../../common/helpers/environment-names.
 import { formatWhen } from './environment-view.js'
 
 /** The most rows Recent changes shows, and the most each read asks for. */
-export const RECENT_CHANGES = 10
+const RECENT_CHANGES = 10
 
 const DONE = { text: 'Done', tagClass: 'govuk-tag--green' }
 
@@ -31,7 +31,7 @@ function environmentsText (environments) {
  * @param {{now?: Date}} [context]
  * @returns {object[]}
  */
-export function buildStatusChangeRows (changes, { now = new Date() } = {}) {
+function buildStatusChangeRows (changes, { now = new Date() } = {}) {
   return changes
     .filter(({ change }) => Object.hasOwn(STATUS_CHANGE_TEXT, change))
     .map(({ change, environments, at }) => ({
@@ -53,8 +53,14 @@ export function buildStatusChangeRows (changes, { now = new Date() } = {}) {
  * @param {number} [limit]
  * @returns {object[]}
  */
-export function mergeRecent (operationRows, statusRows, limit = RECENT_CHANGES) {
+function mergeRecent (operationRows, statusRows, limit = RECENT_CHANGES) {
   return [...operationRows, ...statusRows]
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
     .slice(0, limit)
+}
+
+export {
+  RECENT_CHANGES,
+  buildStatusChangeRows,
+  mergeRecent
 }

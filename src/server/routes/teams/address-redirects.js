@@ -11,7 +11,7 @@ import {
  * Both now belong to the Environments and deployments section, so each answers
  * with a permanent redirect rather than a page of its own.
  */
-export const addressRedirects = {
+const addressRedirects = {
   environmentSetUp: {
     handler (request, h) {
       const { slug, environment: name } = request.params
@@ -42,4 +42,8 @@ export const addressRedirects = {
         .code(statusCodes.movedPermanently)
     }
   }
+}
+
+export {
+  addressRedirects
 }

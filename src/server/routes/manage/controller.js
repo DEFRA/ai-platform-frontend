@@ -141,7 +141,7 @@ function isNotFound (error) {
   return error instanceof ApiError && error.statusCode === statusCodes.notFound
 }
 
-export const manageController = {
+const manageController = {
   list: {
     get: {
       async handler (request, h) {
@@ -480,4 +480,8 @@ export const manageController = {
       }
     }
   }
+}
+
+export {
+  manageController
 }

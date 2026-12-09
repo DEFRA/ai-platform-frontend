@@ -205,7 +205,7 @@ async function loadSetUp (request, h) {
  * request journey at its check page. Any member of the team can do it, as any
  * member can add models.
  */
-export const environmentSetUpController = {
+const environmentSetUpController = {
   get: {
     async handler (request, h) {
       const result = await loadSetUp(request, h)
@@ -303,4 +303,8 @@ export const environmentSetUpController = {
         .code(statusCodes.seeOther)
     }
   }
+}
+
+export {
+  environmentSetUpController
 }

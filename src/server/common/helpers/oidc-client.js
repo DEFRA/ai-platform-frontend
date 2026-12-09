@@ -93,7 +93,7 @@ function discover () {
  * CDP Web Identity is failing.
  * @param {{ authenticateClient?: boolean }} [options]
  */
-export async function getOidcConfig ({ authenticateClient = false } = {}) {
+async function getOidcConfig ({ authenticateClient = false } = {}) {
   if (!discoveryPromise) {
     // A failed discovery is not kept: the next request tries again.
     discoveryPromise = discover().catch((error) => {
@@ -114,8 +114,13 @@ export async function getOidcConfig ({ authenticateClient = false } = {}) {
 /**
  * Test-only: clears the memoized discovery and assertion so config changes take effect.
  */
-export function resetOidcConfig () {
+function resetOidcConfig () {
   discoveryPromise = null
   assertionProvider = null
   currentAssertion = null
+}
+
+export {
+  getOidcConfig,
+  resetOidcConfig
 }

@@ -28,7 +28,7 @@ function servicesIn (detail, statuses) {
  * @param {{teamSlug: string, source: string, target: string}} environments
  * @returns {Promise<string[]>}
  */
-export async function loadFederableServices (
+async function loadFederableServices (
   request,
   { teamSlug, source, target }
 ) {
@@ -134,7 +134,7 @@ function unknownSentence (unknown, environmentName) {
  * @param {string} environment - The environment code.
  * @returns {{type: string, heading: string, message: string} | null}
  */
-export function followUpNotification (outcomes, environment) {
+function followUpNotification (outcomes, environment) {
   const name = environmentRegistryName(environment)
   const queued = outcomes.filter(({ queued: done }) => done)
   const unknown = outcomes.filter(({ unknown: lost }) => lost)
@@ -176,7 +176,7 @@ export function followUpNotification (outcomes, environment) {
  * @param {{teamSlug: string, environment: string, services: Array<{service: string, key: string}>}} params
  * @returns {Promise<{notification: ReturnType<typeof followUpNotification>, unresolved: boolean}>}
  */
-export async function federateAfterRequest (
+async function federateAfterRequest (
   request,
   { teamSlug, environment, services }
 ) {
@@ -193,4 +193,10 @@ export async function federateAfterRequest (
     notification: followUpNotification(outcomes, environment),
     unresolved: outcomes.some(({ unknown }) => unknown)
   }
+}
+
+export {
+  loadFederableServices,
+  followUpNotification,
+  federateAfterRequest
 }

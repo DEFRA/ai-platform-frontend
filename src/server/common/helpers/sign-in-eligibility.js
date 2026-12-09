@@ -10,7 +10,7 @@ const TENANT_ISSUER =
  * @returns {string[]} The email domains that may sign in, in lower case, from
  * the comma-separated `allowedEmailDomains` setting.
  */
-export function allowedEmailDomains () {
+function allowedEmailDomains () {
   return config
     .get('allowedEmailDomains')
     .split(',')
@@ -80,7 +80,7 @@ function isGuest (claims) {
  * @param {Record<string, unknown>} claims - The ID token claims.
  * @returns {boolean}
  */
-export function isEligibleAccount (claims) {
+function isEligibleAccount (claims) {
   if (isGuest(claims)) {
     return false
   }
@@ -101,8 +101,14 @@ export function isEligibleAccount (claims) {
  * @param {Record<string, unknown>} claims - The ID token claims.
  * @returns {string|undefined}
  */
-export function signInAddress (claims) {
+function signInAddress (claims) {
   const email = typeof claims.email === 'string' ? claims.email.trim() : ''
 
   return email || (claims.preferred_username ?? claims.upn)
+}
+
+export {
+  allowedEmailDomains,
+  isEligibleAccount,
+  signInAddress
 }

@@ -27,7 +27,7 @@ const nunjucksEnvironment = nunjucks.configure(
   }
 )
 
-export const nunjucksConfig = {
+const nunjucksConfig = {
   plugin: hapiVision,
   options: {
     engines: {
@@ -55,3 +55,7 @@ Object.entries(globals).forEach(([name, global]) => {
 Object.entries(filters).forEach(([name, filter]) => {
   nunjucksEnvironment.addFilter(name, filter)
 })
+
+export {
+  nunjucksConfig
+}

@@ -8,7 +8,7 @@ const ACTIVE_STATUS = 'active'
 const REVOKED_STATUS = 'revoked'
 const VAULT_UNWRITTEN = 'unwritten'
 
-export const TEAM_SECRET_STATE = {
+const TEAM_SECRET_STATE = {
   ready: 'ready',
   preparing: 'preparing',
   revoked: 'revoked',
@@ -36,7 +36,7 @@ function newestActivation (deployments, environment) {
  * @param {{teamId: string, environment: string}} scope
  * @returns {{state: string, credential: object | null}}
  */
-export function teamSecretFor (credentials, deployments, scope) {
+function teamSecretFor (credentials, deployments, scope) {
   const ofTeam = credentials
     .filter(
       (credential) =>
@@ -70,4 +70,9 @@ export function teamSecretFor (credentials, deployments, scope) {
   }
 
   return { state: TEAM_SECRET_STATE.none, credential: null }
+}
+
+export {
+  TEAM_SECRET_STATE,
+  teamSecretFor
 }

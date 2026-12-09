@@ -36,7 +36,7 @@ function environmentLine (slot, summary) {
  * @param {Record<string, string>} modelNames - Display names by slug.
  * @returns {{environments: object[], models: object[], environmentsUrl: string}}
  */
-export function buildOverviewTab (team, summaries, modelNames) {
+function buildOverviewTab (team, summaries, modelNames) {
   return {
     environments: teamEnvironmentList().map((slot) => {
       const summary = summaries.find(
@@ -67,7 +67,7 @@ export function buildOverviewTab (team, summaries, modelNames) {
  * @param {{slug: string}} team
  * @returns {Promise<{unavailable: boolean, environmentsUrl: string, environments?: object[], models?: object[]}>}
  */
-export async function loadOverviewTab (request, team) {
+async function loadOverviewTab (request, team) {
   const [environments, catalogue] = await Promise.allSettled([
     readTeamEnvironments(request, team.slug),
     apiClient(request).get('/v1/models?includeIneligible=true')
@@ -102,4 +102,9 @@ export async function loadOverviewTab (request, team) {
       )
     )
   }
+}
+
+export {
+  buildOverviewTab,
+  loadOverviewTab
 }

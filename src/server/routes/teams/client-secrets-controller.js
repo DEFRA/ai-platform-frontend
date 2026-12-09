@@ -230,7 +230,7 @@ async function revokeView (request, h, error) {
  * on the environment page, and reaches none of these. Back and cancel return to
  * the page of the client secret's environment.
  */
-export const clientSecretsController = {
+const clientSecretsController = {
   reveal: {
     get: {
       handler: (request, h) => revealView(request, h)
@@ -477,4 +477,8 @@ export const clientSecretsController = {
       }
     }
   }
+}
+
+export {
+  clientSecretsController
 }

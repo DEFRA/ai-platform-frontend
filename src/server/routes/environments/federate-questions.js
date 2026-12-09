@@ -289,9 +289,13 @@ const where = {
  * where the application runs, then its CDP service, or its Azure managed
  * identity's principal ID and its name. Any member of the team can federate.
  */
-export const federateQuestions = {
+const federateQuestions = {
   where,
   service: textStep(STEP.service),
   principalId: textStep(STEP.principalId),
   name: textStep(STEP.name)
+}
+
+export {
+  federateQuestions
 }

@@ -39,7 +39,7 @@ const BACKEND_REFUSED = {
  * @param {object} deployment
  * @returns {object}
  */
-export function buildDeploymentRow (deployment) {
+function buildDeploymentRow (deployment) {
   return {
     team: {
       name: deployment.teamName,
@@ -210,7 +210,7 @@ async function showDeployments (request, h) {
  * The page asks the backend on every request; the backend decides who may
  * read it and records a refusal (plan D2).
  */
-export const adminDeploymentsController = {
+const adminDeploymentsController = {
   async handler (request, h) {
     try {
       return await showDeployments(request, h)
@@ -218,4 +218,9 @@ export const adminDeploymentsController = {
       return deploymentRefusalView(request, h, error)
     }
   }
+}
+
+export {
+  buildDeploymentRow,
+  adminDeploymentsController
 }

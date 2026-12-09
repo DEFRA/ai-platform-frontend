@@ -24,7 +24,7 @@ function listedModels (models) {
  * @param {{teamSlug: string, environment?: string, readyIn?: string}} journey - `readyIn` is the environment a model must be ready in for the team to be offered it (setting up another environment from the first).
  * @returns {Promise<{models: object[], held: Set<string>, notInRegionsNames: string[]}>}
  */
-export async function loadModelChoices (
+async function loadModelChoices (
   request,
   { teamSlug, environment, readyIn }
 ) {
@@ -82,7 +82,7 @@ export async function loadModelChoices (
  * @param {string[]} selected - Slugs to tick.
  * @returns {object[]}
  */
-export function buildModelCheckboxes ({ models, held }, selected) {
+function buildModelCheckboxes ({ models, held }, selected) {
   return models.map((model) => {
     if (held.has(model.slug)) {
       return {
@@ -108,7 +108,7 @@ export function buildModelCheckboxes ({ models, held }, selected) {
  * @param {{models: object[], held: Set<string>}} choices
  * @returns {string[]}
  */
-export function pickableSlugs ({ models, held }) {
+function pickableSlugs ({ models, held }) {
   return models.map(({ slug }) => slug).filter((slug) => !held.has(slug))
 }
 
@@ -119,7 +119,7 @@ export function pickableSlugs ({ models, held }) {
  * @param {string[]} chosen
  * @returns {string[]}
  */
-export function unavailableSlugs (choices, chosen) {
+function unavailableSlugs (choices, chosen) {
   const pickable = new Set(pickableSlugs(choices))
 
   return chosen.filter((slug) => !pickable.has(slug))
@@ -131,7 +131,7 @@ export function unavailableSlugs (choices, chosen) {
  * @param {string[]} names
  * @returns {string | null}
  */
-export function notInRegionsSentence (names) {
+function notInRegionsSentence (names) {
   if (names.length === 0) {
     return null
   }
@@ -144,10 +144,19 @@ export function notInRegionsSentence (names) {
  * @param {string[]} names
  * @returns {string}
  */
-export function joinNames (names) {
+function joinNames (names) {
   if (names.length < 2) {
     return names.join('')
   }
 
   return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+}
+
+export {
+  loadModelChoices,
+  buildModelCheckboxes,
+  pickableSlugs,
+  unavailableSlugs,
+  notInRegionsSentence,
+  joinNames
 }

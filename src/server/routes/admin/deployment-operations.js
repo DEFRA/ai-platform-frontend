@@ -144,7 +144,11 @@ function actionController (action) {
  * operation, from the deployment page. Each asks the backend for the
  * deployment first, which decides who may use it (plan D2).
  */
-export const adminOperationController = {
+const adminOperationController = {
   reconcile: actionController('reconcile'),
   retry: actionController('retry')
+}
+
+export {
+  adminOperationController
 }

@@ -184,7 +184,7 @@ function memberRows (team, members) {
  * team's page with its status, environments and members. Each page asks the
  * backend, which decides who may see it and records a refusal.
  */
-export const adminController = {
+const adminController = {
   index: {
     handler (_request, h) {
       return h.redirect(ADMIN_TEAMS_URL)
@@ -246,4 +246,8 @@ export const adminController = {
       })
     }
   }
+}
+
+export {
+  adminController
 }

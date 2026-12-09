@@ -19,7 +19,7 @@ import { usage } from '../routes/usage/index.js'
 import { serveStaticFiles } from './serve-static-files.js'
 import { registerViteAssets } from './vite-assets.js'
 
-export const router = {
+const router = {
   plugin: {
     name: 'router',
     async register (server) {
@@ -54,4 +54,8 @@ export const router = {
       }
     }
   }
+}
+
+export {
+  router
 }

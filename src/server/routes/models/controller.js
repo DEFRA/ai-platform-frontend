@@ -134,7 +134,7 @@ function listUrl ({ show, page, notAvailablePage }, changes) {
   return text ? `/models?${text}` : '/models'
 }
 
-export const modelsController = {
+const modelsController = {
   list: {
     get: {
       options: {
@@ -241,4 +241,8 @@ export const modelsController = {
       }
     }
   }
+}
+
+export {
+  modelsController
 }

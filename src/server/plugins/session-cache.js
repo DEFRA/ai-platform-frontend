@@ -4,7 +4,7 @@ import { config } from '../../config/config.js'
 
 const sessionConfig = config.get('session')
 
-export const sessionCache = {
+const sessionCache = {
   plugin: yar,
   options: {
     name: sessionConfig.cache.name,
@@ -30,4 +30,8 @@ export const sessionCache = {
       clearInvalid: true
     }
   }
+}
+
+export {
+  sessionCache
 }

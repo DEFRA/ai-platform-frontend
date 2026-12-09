@@ -15,15 +15,15 @@ import { isForbidden, isNotFound, teamUrl } from './team-view.js'
 // person who is not an admin or a member who is not there, and the errors a
 // page shows.
 
-export function membersUrl (team) {
+function membersUrl (team) {
   return `${teamUrl(team)}/members`
 }
 
-export function adminRequiredView (h, team, action) {
+function adminRequiredView (h, team, action) {
   return adminRequired(h, team, action, 'members')
 }
 
-export function memberNotFoundView (h, team, backUrl = membersUrl(team)) {
+function memberNotFoundView (h, team, backUrl = membersUrl(team)) {
   return h
     .view('error/index', {
       pageTitle: 'Member not found',
@@ -35,14 +35,14 @@ export function memberNotFoundView (h, team, backUrl = membersUrl(team)) {
     .code(statusCodes.notFound)
 }
 
-export function loadAdminTeam (request, h, action) {
+function loadAdminTeam (request, h, action) {
   return loadAdmin(request, h, action, 'members')
 }
 
 // A change the backend refused for a reason the person cannot fix on the
 // page (they are not an admin, or it is not there): the page to show instead.
 // Anything else is a fault, so it is thrown.
-export function refusalView (h, team, error, action) {
+function refusalView (h, team, error, action) {
   if (!(error instanceof ApiError)) {
     throw error
   }
@@ -58,14 +58,14 @@ export function refusalView (h, team, error, action) {
   throw error
 }
 
-export function errorOn (field, message) {
+function errorOn (field, message) {
   return {
     errorSummary: [{ text: message, href: `#${field}` }],
     fieldErrors: { [field]: { text: message } }
   }
 }
 
-export function noErrors () {
+function noErrors () {
   return { errorSummary: null, fieldErrors: {} }
 }
 
@@ -82,7 +82,7 @@ export function noErrors () {
  * @param {{errorSummary: object[] | null, fieldErrors: object}} [page.errors]
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function removeMemberView (
+function removeMemberView (
   h,
   {
     team,
@@ -111,18 +111,18 @@ export function removeMemberView (
 
 // What the page says when the backend refused a removal that would leave the
 // team with no admin.
-export function lastAdminMessage (member, change) {
+function lastAdminMessage (member, change) {
   return member.isYou
     ? `You are the only admin. Add another admin before you ${change.you}.`
     : `A team must keep at least one admin. Add another admin before you ${change.other(member.displayName)}.`
 }
 
-export const REMOVE_CHANGE = {
+const REMOVE_CHANGE = {
   you: 'remove yourself from this team',
   other: (name) => `remove ${name} from this team`
 }
 
-export function joiErrors (error) {
+function joiErrors (error) {
   return {
     errorSummary: buildErrorSummary(error),
     fieldErrors: buildFieldErrors(error)
@@ -144,7 +144,7 @@ export function joiErrors (error) {
  */
 
 /** A team's own pages, for its admins. @type {MemberScope} */
-export const teamMemberScope = {
+const teamMemberScope = {
   load: loadAdminTeam,
   ref: (team) => team.slug,
   pathOf: teamPath,
@@ -152,4 +152,19 @@ export const teamMemberScope = {
   searchUrl: (team) => `${membersUrl(team)}/add/people`,
   refusalView: (_request, h, team, error, action) =>
     refusalView(h, team, error, action)
+}
+
+export {
+  membersUrl,
+  adminRequiredView,
+  memberNotFoundView,
+  loadAdminTeam,
+  refusalView,
+  errorOn,
+  noErrors,
+  removeMemberView,
+  lastAdminMessage,
+  REMOVE_CHANGE,
+  joiErrors,
+  teamMemberScope
 }

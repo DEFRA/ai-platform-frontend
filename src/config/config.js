@@ -19,7 +19,7 @@ const isDevelopment = process.env.NODE_ENV === 'development'
 
 convict.addFormats(convictFormatWithValidator)
 
-export const config = convict({
+const config = convict({
   serviceVersion: {
     doc: 'The service version, this variable is injected into your docker container in CDP environments',
     format: String,
@@ -369,4 +369,8 @@ if (
   throw new Error(
     `GATEWAY_BASE_URLS has no gateway for RESEARCH_ENVIRONMENT "${researchEnvironment}"`
   )
+}
+
+export {
+  config
 }

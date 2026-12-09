@@ -20,7 +20,7 @@ const UUID_GROUPS = /^(.{8})(.{4})(.{4})(.{4})(.{12})$/
  *   operation first so that two kinds never share a key.
  * @returns {string}
  */
-export function derivedIdempotencyKey (parts) {
+function derivedIdempotencyKey (parts) {
   const bytes = createHmac('sha256', config.get('session.cookie.password'))
     .update(JSON.stringify(parts))
     .digest()
@@ -30,4 +30,8 @@ export function derivedIdempotencyKey (parts) {
   bytes[UUID_VARIANT_BYTE] = (bytes[UUID_VARIANT_BYTE] & 0x3f) | UUID_V4_VARIANT
 
   return bytes.toString('hex').replace(UUID_GROUPS, '$1-$2-$3-$4-$5')
+}
+
+export {
+  derivedIdempotencyKey
 }

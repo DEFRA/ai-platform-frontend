@@ -356,8 +356,12 @@ function watch (dialog) {
  * @param {ParentNode} [root]
  * @returns {(() => void) | null} Stops timing, or null when there is no dialog.
  */
-export function initSessionTimeout (root = document) {
+function initSessionTimeout (root = document) {
   const dialog = root.querySelector(SELECTOR)
 
   return dialog ? watch(dialog) : null
+}
+
+export {
+  initSessionTimeout
 }

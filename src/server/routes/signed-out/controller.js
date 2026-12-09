@@ -7,7 +7,7 @@ import { getSessionUser } from '../../common/helpers/session.js'
 const MS_PER_MINUTE = 60 * 1000
 const MINUTES_PER_HOUR = 60
 
-export const signedOutQuerySchema = Joi.object({
+const signedOutQuerySchema = Joi.object({
   reason: Joi.string().valid('idle', 'expired').optional(),
   returnTo: Joi.string().optional()
 }).unknown(false)
@@ -37,7 +37,7 @@ function explanation (reason) {
   return undefined
 }
 
-export const signedOutController = {
+const signedOutController = {
   options: {
     validate: { query: signedOutQuerySchema }
   },
@@ -73,4 +73,9 @@ export const signedOutController = {
       signInHref
     })
   }
+}
+
+export {
+  signedOutQuerySchema,
+  signedOutController
 }

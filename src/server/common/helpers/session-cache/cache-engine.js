@@ -5,7 +5,7 @@ import { config } from '../../../../config/config.js'
 import { createLogger } from '../logging/logger.js'
 import { buildRedisClient } from '../redis-client.js'
 
-export function getCacheEngine (engine) {
+function getCacheEngine (engine) {
   const logger = createLogger()
 
   if (engine === 'redis') {
@@ -22,4 +22,8 @@ export function getCacheEngine (engine) {
 
   logger.info('Using Catbox Memory session cache')
   return new CatboxMemory()
+}
+
+export {
+  getCacheEngine
 }

@@ -327,7 +327,7 @@ async function loadEnvironment (request, environment) {
  * every read is for that team alone, as its members; the backend answers 404
  * to anyone else.
  */
-export const environmentsController = {
+const environmentsController = {
   list: {
     async handler (request, h) {
       let teams
@@ -431,4 +431,8 @@ export const environmentsController = {
       })
     }
   }
+}
+
+export {
+  environmentsController
 }

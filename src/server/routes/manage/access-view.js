@@ -86,7 +86,7 @@ function keyRow (credential, modelNames) {
  * @param {Record<string, string>} modelNames
  * @returns {object[]}
  */
-export function buildKeyRows (credentials, modelNames) {
+function buildKeyRows (credentials, modelNames) {
   return credentials
     .filter(
       (credential) =>
@@ -102,7 +102,7 @@ export function buildKeyRows (credentials, modelNames) {
  * @param {{type?: string, message: string} | undefined} notification
  * @returns {object | null}
  */
-export function notificationBannerParams (notification) {
+function notificationBannerParams (notification) {
   if (!notification) {
     return null
   }
@@ -111,4 +111,9 @@ export function notificationBannerParams (notification) {
     text: notification.message,
     ...(notification.type === 'success' ? { type: 'success' } : {})
   }
+}
+
+export {
+  buildKeyRows,
+  notificationBannerParams
 }

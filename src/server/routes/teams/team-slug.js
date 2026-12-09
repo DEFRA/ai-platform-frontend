@@ -21,7 +21,7 @@ function trimToPattern (candidate) {
  * @param {string} name
  * @returns {string}
  */
-export function deriveTeamSlug (name) {
+function deriveTeamSlug (name) {
   const folded = (name ?? '')
     .normalize('NFKD')
     .replaceAll(/[\u0300-\u036f]/g, '')
@@ -31,4 +31,8 @@ export function deriveTeamSlug (name) {
   )
 
   return candidate.length >= MIN_LENGTH ? candidate : FALLBACK_SLUG
+}
+
+export {
+  deriveTeamSlug
 }

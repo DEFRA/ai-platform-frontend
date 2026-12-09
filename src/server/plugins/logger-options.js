@@ -22,7 +22,7 @@ const formatters = {
 // whatever LOG_REDACT holds (AC18; audit AC10).
 const alwaysRedacted = ['req.query.search', 'req.query.person']
 
-export const loggerOptions = {
+const loggerOptions = {
   enabled: logConfig.enabled,
   ignorePaths: ['/health'],
   redact: {
@@ -40,4 +40,8 @@ export const loggerOptions = {
     }
     return mixinValues
   }
+}
+
+export {
+  loggerOptions
 }

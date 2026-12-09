@@ -50,7 +50,7 @@ function mailOf (person) {
  * @param {string[]} allowedDomains
  * @returns {boolean}
  */
-export function isEligible (person, allowedDomains) {
+function isEligible (person, allowedDomains) {
   const domains = new Set(
     allowedDomains.map((domain) => domain.trim().toLowerCase()).filter(Boolean)
   )
@@ -69,4 +69,8 @@ export function isEligible (person, allowedDomains) {
   const mailDomain = domainOf(mail)
 
   return mailDomain !== null && domains.has(mailDomain)
+}
+
+export {
+  isEligible
 }

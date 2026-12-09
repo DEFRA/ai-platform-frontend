@@ -16,7 +16,7 @@ const NO_STORE = 'no-store'
  * @param {{query: Record<string, unknown>}} request
  * @returns {boolean}
  */
-export function wantsStatusFragment (request) {
+function wantsStatusFragment (request) {
   return request.query[FRAGMENT_QUERY] === STATUS_FRAGMENT
 }
 
@@ -25,7 +25,7 @@ export function wantsStatusFragment (request) {
  * @param {string} path - The page's own path.
  * @returns {string}
  */
-export function statusFragmentUrl (path) {
+function statusFragmentUrl (path) {
   return `${path}?${FRAGMENT_QUERY}=${STATUS_FRAGMENT}`
 }
 
@@ -38,7 +38,7 @@ export function statusFragmentUrl (path) {
  * @param {object} context
  * @returns {Promise<import('@hapi/hapi').ResponseObject>}
  */
-export async function statusFragmentResponse (request, h, template, context) {
+async function statusFragmentResponse (request, h, template, context) {
   const html = await request.render(template, context)
   const etag = createHash('sha256').update(html).digest('base64url')
 
@@ -55,9 +55,16 @@ export async function statusFragmentResponse (request, h, template, context) {
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function statusFragmentUnavailable (h) {
+function statusFragmentUnavailable (h) {
   return h
     .response()
     .code(statusCodes.serviceUnavailable)
     .header('cache-control', NO_STORE)
+}
+
+export {
+  wantsStatusFragment,
+  statusFragmentUrl,
+  statusFragmentResponse,
+  statusFragmentUnavailable
 }

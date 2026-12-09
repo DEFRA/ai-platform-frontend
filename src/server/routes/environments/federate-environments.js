@@ -56,7 +56,7 @@ function redirectTo (h, url) {
   return h.redirect(url).code(statusCodes.seeOther)
 }
 
-export function applicationNameOf (pending) {
+function applicationNameOf (pending) {
   return pending.host === HOSTS.cdp ? pending.service : pending.name
 }
 
@@ -298,7 +298,7 @@ function problemOfChoice (environments, { codes, known, pending }) {
  * @param {{environments: string[]}} pending
  * @returns {Promise<Array<{environment: string, code: string}>>}
  */
-export async function refusalsBeforeConfirming (request, team, pending) {
+async function refusalsBeforeConfirming (request, team, pending) {
   try {
     const { codes } = await choicesFromDryRun(request, team, pending)
 
@@ -323,7 +323,7 @@ export async function refusalsBeforeConfirming (request, team, pending) {
  * @param {{team: object, pending: object, refusals: Array<{environment: string, code: string}>}} context
  * @returns {Promise<import('@hapi/hapi').ResponseObject>}
  */
-export async function refusedEnvironmentsView (
+async function refusedEnvironmentsView (
   request,
   h,
   { team, pending, refusals }
@@ -380,7 +380,7 @@ async function loadStep (request, h) {
  * environment is checked for it, and one that refuses it says why, naming that
  * environment and never another team.
  */
-export const federateEnvironments = {
+const federateEnvironments = {
   get: {
     options: { validate: querySchema },
     async handler (request, h) {
@@ -489,4 +489,11 @@ export const federateEnvironments = {
       )
     }
   }
+}
+
+export {
+  applicationNameOf,
+  refusalsBeforeConfirming,
+  refusedEnvironmentsView,
+  federateEnvironments
 }

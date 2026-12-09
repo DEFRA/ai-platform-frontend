@@ -43,7 +43,7 @@ function round (value) {
  * @param {number} value
  * @returns {number}
  */
-export function niceMax (value) {
+function niceMax (value) {
   if (!Number.isFinite(value) || value <= 0) {
     return 1
   }
@@ -85,7 +85,7 @@ function markerOf (marker, y) {
  * @param {{label: string, categories: Array<{label: string, parts: Array<{series: number, value: number}>, forecast?: number}>, format: (value: number) => string, marker?: {value: number, label: string}}} options
  * @returns {string} Markup, safe to put in a page.
  */
-export function stackedBars ({ label, categories, format, marker }) {
+function stackedBars ({ label, categories, format, marker }) {
   const totals = categories.map(
     (category) =>
       category.parts.reduce((sum, part) => sum + part.value, 0) +
@@ -145,7 +145,7 @@ const BAR_HEIGHT = 4
  * @param {{label: string, share: number, series?: number, className?: string}} options - `share` is 0 to 1; `label` says it in words.
  * @returns {string} Markup, safe to put in a page.
  */
-export function progressBar ({ label, share, series = 0, className }) {
+function progressBar ({ label, share, series = 0, className }) {
   const filled = round(Math.min(Math.max(share, 0), 1) * HUNDRED)
 
   return `<svg class="app-bar" viewBox="0 0 ${HUNDRED} ${BAR_HEIGHT}" preserveAspectRatio="none" role="img" aria-label="${escapeHtml(label)}"><rect class="app-bar__track" width="${HUNDRED}" height="${BAR_HEIGHT}"/><rect class="${className ?? seriesClass(series)}" width="${filled}" height="${BAR_HEIGHT}"/></svg>`
@@ -156,7 +156,7 @@ export function progressBar ({ label, share, series = 0, className }) {
  * @param {{label: string, parts: Array<{series: number, value: number}>, centre: string, caption?: string}} options
  * @returns {string} Markup, safe to put in a page.
  */
-export function donut ({ label, parts, centre, caption = '' }) {
+function donut ({ label, parts, centre, caption = '' }) {
   const total = parts.reduce((sum, part) => sum + part.value, 0)
   let offset = 0
   const arcs =
@@ -179,4 +179,11 @@ export function donut ({ label, parts, centre, caption = '' }) {
     : ''
 
   return `<svg class="app-donut" viewBox="0 0 ${HUNDRED} ${HUNDRED}" role="img" aria-label="${escapeHtml(label)}. The same figures are in the table beside it."><circle class="app-donut__track" cx="${CENTRE}" cy="${CENTRE}" r="${RADIUS}" fill="none" stroke-width="${RING_WIDTH}"/>${arcs}<text class="app-donut__centre" x="${CENTRE}" y="${figureY}" text-anchor="middle">${escapeHtml(centre)}</text>${captionText}</svg>`
+}
+
+export {
+  niceMax,
+  stackedBars,
+  progressBar,
+  donut
 }

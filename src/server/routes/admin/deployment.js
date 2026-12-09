@@ -34,7 +34,7 @@ import {
   loadDeployment
 } from './deployment-page.js'
 
-export const ACTION_NAMES = { reconcile: 'Reconcile', retry: 'Retry' }
+const ACTION_NAMES = { reconcile: 'Reconcile', retry: 'Retry' }
 const CHECKS_FAILED = 'checks-failed'
 const HEALTH_ANCHOR = '#health'
 
@@ -116,7 +116,7 @@ function underBlock (credential) {
  * @param {object[] | null} [page.errorSummary]
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function deploymentView (
+function deploymentView (
   h,
   deployment,
   { notification = null, errorSummary = null } = {}
@@ -233,7 +233,7 @@ function actionController (action) {
  * its Reconcile and Retry buttons. Each page asks the backend, which decides
  * who may see it and records a refusal (plan D2).
  */
-export const adminDeploymentController = {
+const adminDeploymentController = {
   get: {
     async handler (request, h) {
       try {
@@ -245,4 +245,10 @@ export const adminDeploymentController = {
   },
   reconcile: actionController('reconcile'),
   retry: actionController('retry')
+}
+
+export {
+  ACTION_NAMES,
+  deploymentView,
+  adminDeploymentController
 }

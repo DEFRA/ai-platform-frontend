@@ -14,7 +14,7 @@ import {
 } from '../../common/helpers/usage-format.js'
 
 /** How many days of a key's use Personal access shows to start with. */
-export const KEY_USAGE_DAYS = 7
+const KEY_USAGE_DAYS = 7
 
 const NEAR_LIMIT = 0.8
 const DAY_OF_MONTH_FROM = 8
@@ -165,7 +165,7 @@ function chartOf (usage, allowance, days) {
  * @param {number} renewalCap - The backend's renewal cap, for a key whose use could not be read.
  * @param {number} credentialDays - The backend's key lifetime, for a key whose use could not be read.
  */
-export function keyUsageRowOf (
+function keyUsageRowOf (
   row,
   usage,
   limits,
@@ -191,7 +191,7 @@ export function keyUsageRowOf (
  * @param {object[]} keyRows - from `buildKeyRows`.
  * @returns {object[]}
  */
-export function workingKeysOf (keyRows) {
+function workingKeysOf (keyRows) {
   return keyRows.filter((row) => !row.expired)
 }
 
@@ -203,7 +203,7 @@ export function workingKeysOf (keyRows) {
  * @param {string | undefined} requestedId - The key asked for.
  * @returns {object | null}
  */
-export function selectedKeyOf (working, requestedId) {
+function selectedKeyOf (working, requestedId) {
   return working.find((row) => row._id === requestedId) ?? working[0] ?? null
 }
 
@@ -242,7 +242,7 @@ function optionLabelsOf (working) {
  * @param {string} selectedId - The key shown now.
  * @returns {{id: string, name: string, label: string, items: object[]}}
  */
-export function keySelectOf (working, selectedId) {
+function keySelectOf (working, selectedId) {
   const labels = optionLabelsOf(working)
 
   return {
@@ -263,7 +263,7 @@ export function keySelectOf (working, selectedId) {
  * where to get one, so the section is always on the page.
  * @param {{keyRows: object[], selected: object | null, usage: object | null, limits: Record<string, {tokensPerDay?: number, requestsPerMinute?: number}>, renewalCap: number, credentialDays: number, days?: number}} options - `selected` is the key shown, `usage` its reading or null, `limits` the default limits by model slug, `renewalCap` the backend's renewal cap.
  */
-export function keyUsageOf ({
+function keyUsageOf ({
   keyRows,
   selected,
   usage,
@@ -300,4 +300,13 @@ function emptyOf (keyRows) {
     linkText: 'Try a model on your own',
     href: '/connect/shared/start'
   }
+}
+
+export {
+  KEY_USAGE_DAYS,
+  keyUsageRowOf,
+  workingKeysOf,
+  selectedKeyOf,
+  keySelectOf,
+  keyUsageOf
 }

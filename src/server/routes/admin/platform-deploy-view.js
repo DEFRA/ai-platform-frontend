@@ -25,12 +25,12 @@ const OUT_OF_ORDER = 'out-of-order'
 const SETTINGS_ROLLBACK = 'settings-rollback'
 
 /** The most releases or settings the question will ask the backend for (a multiple of 6). */
-export const MAX_RELEASES = 600
+const MAX_RELEASES = 600
 
-export const ENVIRONMENTS_REPO_URL =
+const ENVIRONMENTS_REPO_URL =
   'https://github.com/DEFRA/ai-platform-environments'
 
-export const WORDS = {
+const WORDS = {
   chooseRelease: 'Choose a release to deploy',
   chooseSettings: 'Choose settings to deploy',
   chooseDifferent: 'Choose a different release or different settings',
@@ -79,7 +79,7 @@ function deployWords (env, { releaseChanged, settingsChanged }) {
  * @param {string} code
  * @returns {{code: string, name: string, displayName: string}}
  */
-export function environmentOf (code) {
+function environmentOf (code) {
   return {
     code,
     name: environmentRegistryName(code),
@@ -99,7 +99,7 @@ export function environmentOf (code) {
  * @param {{order?: string}} [settingsEntry] - The chosen settings.
  * @returns {'rollback' | 'settings-rollback' | 'out-of-order' | null}
  */
-export function reasonKind (entry, releases, settingsEntry) {
+function reasonKind (entry, releases, settingsEntry) {
   const changing = entry.tag !== currentRelease(releases)
 
   if (changing && entry.order === ROLLBACK) {
@@ -121,7 +121,7 @@ export function reasonKind (entry, releases, settingsEntry) {
  * @param {{order?: string}} [settingsEntry]
  * @returns {boolean}
  */
-export function reasonNeeded (entry, releases, settingsEntry) {
+function reasonNeeded (entry, releases, settingsEntry) {
   return reasonKind(entry, releases, settingsEntry) !== null
 }
 
@@ -144,7 +144,7 @@ function earlierNameStarting (releases) {
  * @param {{releases: Array<{tag: string, current?: boolean}>, pinned?: {release: string}}} releases
  * @returns {string | null}
  */
-export function currentRelease (releases) {
+function currentRelease (releases) {
   return (
     releases.releases.find(({ current }) => current)?.tag ??
     releases.pinned?.release ??
@@ -159,7 +159,7 @@ export function currentRelease (releases) {
  * @param {string} release
  * @returns {string}
  */
-export function releaseTooOldText (env, release) {
+function releaseTooOldText (env, release) {
   return `${release} is too old to deploy to ${env.name}: it does not support the settings ${env.name} now uses. Choose a newer release`
 }
 
@@ -171,7 +171,7 @@ export function releaseTooOldText (env, release) {
  * @param {{order?: string}} [settingsEntry]
  * @returns {string}
  */
-export function reasonRequiredText (env, entry, releases, settingsEntry) {
+function reasonRequiredText (env, entry, releases, settingsEntry) {
   switch (reasonKind(entry, releases, settingsEntry)) {
     case ROLLBACK:
       return `Enter why you are rolling ${env.name} back`
@@ -187,7 +187,7 @@ export function reasonRequiredText (env, entry, releases, settingsEntry) {
  * @param {number} reasonMax
  * @returns {string}
  */
-export function reasonTooLongText (reasonMax) {
+function reasonTooLongText (reasonMax) {
   return `Reason must be ${reasonMax} characters or fewer`
 }
 
@@ -201,7 +201,7 @@ export function reasonTooLongText (reasonMax) {
  * @param {{order?: string}} [settingsEntry]
  * @returns {string | null}
  */
-export function reasonProblem (
+function reasonProblem (
   env,
   entry,
   releases,
@@ -222,7 +222,7 @@ export function reasonProblem (
  * @param {string} settings - The settings release asked for.
  * @returns {string}
  */
-export function settingsNotFoundText (settings) {
+function settingsNotFoundText (settings) {
   return `${settings} is not a published settings release. Choose settings from the list`
 }
 
@@ -231,7 +231,7 @@ export function settingsNotFoundText (settings) {
  * @param {{settings: Array<{tag: string, current?: boolean}>, pinned?: {settings?: string | null}}} list
  * @returns {string | null}
  */
-export function currentSettings (list) {
+function currentSettings (list) {
   return (
     list.settings.find(({ current }) => current)?.tag ??
     list.pinned?.settings ??
@@ -329,7 +329,7 @@ function summaryOf (problems) {
  * @param {{release?: string, settings?: string}} [page.problems] - What is wrong with each choice.
  * @returns {object}
  */
-export function selectContext ({
+function selectContext ({
   env,
   releases,
   settings,
@@ -547,7 +547,7 @@ function settingsRowText (chosen, pinned) {
  * @param {string} [page.errorMessage] - What went wrong that is not the reason.
  * @returns {object}
  */
-export function checkContext ({
+function checkContext ({
   env,
   releases,
   settings,
@@ -603,4 +603,22 @@ export function checkContext ({
     reasonError: reasonError ? { text: reasonError } : null,
     errorSummary: failed ? [summary] : null
   }
+}
+
+export {
+  MAX_RELEASES,
+  ENVIRONMENTS_REPO_URL,
+  WORDS,
+  environmentOf,
+  reasonKind,
+  reasonNeeded,
+  currentRelease,
+  releaseTooOldText,
+  reasonRequiredText,
+  reasonTooLongText,
+  reasonProblem,
+  settingsNotFoundText,
+  currentSettings,
+  selectContext,
+  checkContext
 }

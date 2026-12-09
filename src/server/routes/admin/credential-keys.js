@@ -19,7 +19,7 @@ const UUID_PATTERN =
  * A new key for a page that is shown.
  * @returns {string}
  */
-export function issueFormKey () {
+function issueFormKey () {
   return randomUUID()
 }
 
@@ -28,7 +28,7 @@ export function issueFormKey () {
  * @param {unknown} offered
  * @returns {string}
  */
-export function carryFormKey (offered) {
+function carryFormKey (offered) {
   return typeof offered === 'string' && UUID_PATTERN.test(offered)
     ? offered.toLowerCase()
     : issueFormKey()
@@ -44,7 +44,7 @@ export function carryFormKey (offered) {
  * @param {string} operation.reason - The reason, as sent.
  * @returns {string}
  */
-export function teamDisableKey (request, { teamId, formKey, reason }) {
+function teamDisableKey (request, { teamId, formKey, reason }) {
   return derivedIdempotencyKey([
     'admin-team-disable',
     request.yar.id,
@@ -68,7 +68,7 @@ export function teamDisableKey (request, { teamId, formKey, reason }) {
  * @param {string} operation.reason - The reason, as sent.
  * @returns {string}
  */
-export function secretRevokeKey (
+function secretRevokeKey (
   request,
   { teamId, environment, credentialId, formKey, reason }
 ) {
@@ -97,7 +97,7 @@ export function secretRevokeKey (
  * @param {string} operation.reason - The reason, as sent.
  * @returns {string}
  */
-export function federationRemoveKey (
+function federationRemoveKey (
   request,
   { teamId, environment, federationId, formKey, reason }
 ) {
@@ -123,7 +123,7 @@ export function federationRemoveKey (
  * @param {string} operation.reason - The reason, as sent.
  * @returns {string}
  */
-export function credentialKey (
+function credentialKey (
   request,
   { action, teamId, environment, formKey, reason }
 ) {
@@ -136,4 +136,13 @@ export function credentialKey (
     formKey,
     reason
   ])
+}
+
+export {
+  issueFormKey,
+  carryFormKey,
+  teamDisableKey,
+  secretRevokeKey,
+  federationRemoveKey,
+  credentialKey
 }

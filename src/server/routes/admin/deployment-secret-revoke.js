@@ -195,7 +195,11 @@ const revokeController = {
  * deployment: the reason, then the revoke. Each asks the backend for the
  * deployment first, which refuses anyone who is not a Platform Admin.
  */
-export const adminSecretRevokeController = {
+const adminSecretRevokeController = {
   get: { handler: guarded(revokeController.get) },
   post: { handler: guarded(revokeController.post) }
+}
+
+export {
+  adminSecretRevokeController
 }

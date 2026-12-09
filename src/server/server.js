@@ -20,7 +20,7 @@ import {
 import { router } from './plugins/router.js'
 import { sessionCache } from './plugins/session-cache.js'
 
-export async function createServer () {
+async function createServer () {
   const server = hapi.server({
     host: config.get('host'),
     port: config.get('port'),
@@ -76,4 +76,8 @@ export async function createServer () {
   server.ext('onPreResponse', noStoreWhenSignedIn)
 
   return server
+}
+
+export {
+  createServer
 }

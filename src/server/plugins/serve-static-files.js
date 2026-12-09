@@ -1,7 +1,7 @@
 import { config } from '../../config/config.js'
 import { statusCodes } from '../common/constants/status-codes.js'
 
-export const serveStaticFiles = {
+const serveStaticFiles = {
   plugin: {
     name: 'staticFiles',
     register (server) {
@@ -40,4 +40,8 @@ export const serveStaticFiles = {
       ])
     }
   }
+}
+
+export {
+  serveStaticFiles
 }

@@ -18,7 +18,7 @@ const RULES = {
 }
 
 /** The actions, in the order their buttons show. */
-export const OFFERED = ['disable', 'enable']
+const OFFERED = ['disable', 'enable']
 
 /**
  * Whether an action is offered for an environment whose credential is as
@@ -28,7 +28,7 @@ export const OFFERED = ['disable', 'enable']
  *   - What the backend gave: a status word or an object with a status.
  * @returns {boolean}
  */
-export function isOffered (action, credential) {
+function isOffered (action, credential) {
   return RULES[action]?.(credential) ?? false
 }
 
@@ -45,7 +45,7 @@ const DONE = {
  * @param {string | {status: string, held?: string} | null | undefined} credential
  * @returns {boolean}
  */
-export function isDone (action, credential) {
+function isDone (action, credential) {
   return DONE[action]?.(credential) ?? false
 }
 
@@ -53,7 +53,7 @@ export function isDone (action, credential) {
  * What each action says and looks like. `effect` is what is true after it in
  * phase 1 (plan D9): the credentials of a team, not its gateway access.
  */
-export const CREDENTIAL_ACTIONS = {
+const CREDENTIAL_ACTIONS = {
   disable: {
     title: 'Disable credentials',
     needsReason: true,
@@ -85,7 +85,7 @@ const MOST_ENVIRONMENTS = 10
  * @param {string} environment
  * @returns {string | object | null}
  */
-export function credentialIn (deployment, environment) {
+function credentialIn (deployment, environment) {
   const entry = deployment.environments?.find(
     (candidate) => candidate.environment === environment
   )
@@ -113,7 +113,7 @@ const TOKEN_LIMIT_MS =
  * @param {string} environment
  * @returns {string | null}
  */
-export function enableNote (deployment, environment) {
+function enableNote (deployment, environment) {
   if (!isOffered('enable', credentialIn(deployment, environment))) {
     return null
   }
@@ -153,7 +153,7 @@ const DISABLE_HINTS = {
  * @param {string[]} ticked - The environment codes to tick.
  * @returns {Array<{value: string, text: string, checked: boolean, hint?: {text: string}}>}
  */
-export function environmentChoices (action, deployment, ticked) {
+function environmentChoices (action, deployment, ticked) {
   const codes = new Set([
     ...(deployment.environments ?? []).map(({ environment }) => environment),
     deployment.environment
@@ -182,7 +182,7 @@ export function environmentChoices (action, deployment, ticked) {
  * @param {unknown} value
  * @returns {string[]}
  */
-export function readEnvironments (value) {
+function readEnvironments (value) {
   const values = Array.isArray(value) ? value : [value]
   const codes = values
     .filter((item) => typeof item === 'string')
@@ -202,7 +202,7 @@ export function readEnvironments (value) {
  * @param {string[]} requested
  * @returns {{environments: string[]} | {problem: 'none' | 'unknown' | 'not-offered'}}
  */
-export function resolveEnvironments (action, deployment, requested) {
+function resolveEnvironments (action, deployment, requested) {
   const known = new Set([
     ...(deployment.environments ?? []).map(({ environment }) => environment),
     deployment.environment
@@ -221,4 +221,16 @@ export function resolveEnvironments (action, deployment, requested) {
   )
     ? { environments: requested }
     : { problem: 'not-offered' }
+}
+
+export {
+  OFFERED,
+  isOffered,
+  isDone,
+  CREDENTIAL_ACTIONS,
+  credentialIn,
+  enableNote,
+  environmentChoices,
+  readEnvironments,
+  resolveEnvironments
 }

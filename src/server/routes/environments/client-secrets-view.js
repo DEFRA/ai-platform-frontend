@@ -16,7 +16,7 @@ const TAGS = {
   [EXPIRED]: { text: 'Expired', tagClass: 'govuk-tag--grey' }
 }
 
-export const SECRET_STATE = {
+const SECRET_STATE = {
   allowed: 'allowed',
   notAllowed: 'not-allowed',
   notSetUp: 'not-set-up'
@@ -28,7 +28,7 @@ export const SECRET_STATE = {
  * @param {string} environment - The environment code.
  * @returns {string}
  */
-export function clientSecretAddUrl (teamSlug, environment) {
+function clientSecretAddUrl (teamSlug, environment) {
   return `${environmentPageUrl(teamSlug, environment)}/client-secrets/add`
 }
 
@@ -38,7 +38,7 @@ export function clientSecretAddUrl (teamSlug, environment) {
  * @param {string} environment - The environment code.
  * @returns {string}
  */
-export function clientSecretAddedUrl (teamSlug, environment) {
+function clientSecretAddedUrl (teamSlug, environment) {
   return `${environmentPageUrl(teamSlug, environment)}/client-secrets/added`
 }
 
@@ -93,7 +93,7 @@ function secretRow (secret, context) {
  * @param {{used: number, limit: number}} summary
  * @returns {{used: number, limit: number, countText: string, full: boolean}}
  */
-export function secretCount ({ used, limit }) {
+function secretCount ({ used, limit }) {
   return {
     used,
     limit,
@@ -162,7 +162,7 @@ function allowedSecrets ({
  * @param {boolean} [params.locked] - The environment is disabled: nothing can be added, viewed or rotated.
  * @returns {object | null}
  */
-export function buildClientSecrets ({
+function buildClientSecrets ({
   team,
   environment,
   registryName,
@@ -201,7 +201,7 @@ export function buildClientSecrets ({
  * @param {object} detail - The backend's environment read.
  * @returns {{code: string | null, count?: object}}
  */
-export function addableSecret (detail) {
+function addableSecret (detail) {
   const summary = detail.clientSecrets
 
   if (!summary?.allowed) {
@@ -233,7 +233,7 @@ export function addableSecret (detail) {
  * @param {boolean} params.placeholderCredential
  * @returns {object}
  */
-export function buildAddedSecret ({
+function buildAddedSecret ({
   team,
   environment,
   issued,
@@ -259,4 +259,14 @@ export function buildAddedSecret ({
     returnHref,
     returnText: `Back to ${environment.registryName}`
   }
+}
+
+export {
+  SECRET_STATE,
+  clientSecretAddUrl,
+  clientSecretAddedUrl,
+  secretCount,
+  buildClientSecrets,
+  addableSecret,
+  buildAddedSecret
 }

@@ -111,7 +111,7 @@ function teamShareOf (teams) {
  * @param {{source: string, period: {from: string, to: string}, costBasis: {currency: string}, teams: object[], otherApis: object[]}} usage
  * @param {{page?: string, href?: (page: number) => string}} [paging] - The page of the teams table asked for, and the address of a page.
  */
-export function adminUsageViewOf (
+function adminUsageViewOf (
   usage,
   { page, href = (number) => `?page=${number}` } = {}
 ) {
@@ -255,6 +255,11 @@ async function showUsage (request, h) {
  * APIs no team owns. The page asks the backend on every request; the backend
  * decides who may read it and records a refusal (plan D2).
  */
-export const adminUsageController = {
+const adminUsageController = {
   handler: showUsage
+}
+
+export {
+  adminUsageViewOf,
+  adminUsageController
 }

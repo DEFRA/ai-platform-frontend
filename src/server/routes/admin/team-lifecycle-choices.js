@@ -8,10 +8,14 @@
  * @param {{environments?: Array<{environment: string, disabled?: boolean}>, disabledEnvironments?: string[]}} team
  * @returns {string[]}
  */
-export function disabledEnvironmentsOf (team) {
+function disabledEnvironmentsOf (team) {
   const marked = (team.environments ?? [])
     .filter(({ disabled }) => disabled)
     .map(({ environment }) => environment)
 
   return [...new Set([...marked, ...(team.disabledEnvironments ?? [])])]
+}
+
+export {
+  disabledEnvironmentsOf
 }

@@ -338,7 +338,7 @@ function refusal (h, error, context) {
  * backend, which is the check that counts. Members are told they cannot; the
  * backend refuses them too.
  */
-export const limitsController = {
+const limitsController = {
   question: {
     get: {
       async handler (request, h) {
@@ -559,4 +559,8 @@ function failed (request, h, error, context) {
   }
 
   throw error
+}
+
+export {
+  limitsController
 }

@@ -67,11 +67,11 @@ const adminMemberScope = {
 }
 
 /** A Platform Admin adds a person to any team (screen 4 of figure F5). */
-export const adminAddMemberController =
+const adminAddMemberController =
   createAddMemberController(adminMemberScope)
 
 /** The search behind that page's combobox. */
-export const adminPeopleSearchController = createPeopleSearchController({
+const adminPeopleSearchController = createPeopleSearchController({
   ref: (request) => request.params.id,
   pathOf: adminTeamPath,
   messages: {
@@ -118,7 +118,7 @@ function removeView (h, { team, member, errors }) {
  * confirm page, then the removal. A team always keeps an admin: the backend
  * refuses the removal that would leave it with none.
  */
-export const adminRemoveMemberController = {
+const adminRemoveMemberController = {
   get: {
     async handler (request, h) {
       const { team, member, page } = await loadMember(request, h)
@@ -169,4 +169,10 @@ function removalRefusal (request, h, { team, member, error }) {
   }
 
   return adminRefusalView(request, h, error)
+}
+
+export {
+  adminAddMemberController,
+  adminPeopleSearchController,
+  adminRemoveMemberController
 }

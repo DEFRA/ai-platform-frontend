@@ -110,6 +110,10 @@ async function showUsage (request, h) {
  * what that came to, over the last 7, 30 or 90 days. Any member of the team;
  * the backend answers for the person's own team only.
  */
-export const usageController = {
+const usageController = {
   handler: showUsage
+}
+
+export {
+  usageController
 }

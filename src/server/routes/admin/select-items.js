@@ -9,7 +9,7 @@
  * @param {(value: string) => string} options.unknownText - What a value not on the list says.
  * @returns {Array<{value: string, text: string, selected: boolean}>}
  */
-export function selectItems ({ all, choices, selected, unknownText }) {
+function selectItems ({ all, choices, selected, unknownText }) {
   const known = choices.some(({ value }) => value === selected)
   const extra =
     selected && !known ? [{ value: selected, text: unknownText(selected) }] : []
@@ -18,4 +18,8 @@ export function selectItems ({ all, choices, selected, unknownText }) {
     ...item,
     selected: item.value === selected
   }))
+}
+
+export {
+  selectItems
 }

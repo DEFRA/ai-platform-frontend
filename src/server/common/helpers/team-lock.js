@@ -12,8 +12,8 @@ import { teamEnvironmentsUrl } from './environment-names.js'
 // enforces it with `409 team-disabled`; these helpers only say it in the pages
 // first. Nothing here says why: the team is never told.
 
-export const TEAM_DISABLED = 'team-disabled'
-export const CREDENTIALS_DISABLED = 'credentials-disabled'
+const TEAM_DISABLED = 'team-disabled'
+const CREDENTIALS_DISABLED = 'credentials-disabled'
 
 const DISABLED_STATUS = 'disabled'
 const CANNOT_CHANGE_HEADING = 'You cannot change this team'
@@ -31,7 +31,7 @@ const CREDENTIALS_REMOVE = ' and remove an application.'
  * @param {{status?: string, disabledEnvironments?: string[]} | null | undefined} team
  * @returns {{teamDisabled: boolean, disabledEnvironments: string[]}}
  */
-export function teamLockOf (team) {
+function teamLockOf (team) {
   return {
     teamDisabled: team?.status === DISABLED_STATUS,
     disabledEnvironments: Array.isArray(team?.disabledEnvironments)
@@ -46,7 +46,7 @@ export function teamLockOf (team) {
  * @param {string | undefined} environment - The environment code.
  * @returns {boolean}
  */
-export function isEnvironmentLocked (lock, environment) {
+function isEnvironmentLocked (lock, environment) {
   return lock.disabledEnvironments.includes(environment)
 }
 
@@ -57,7 +57,7 @@ export function isEnvironmentLocked (lock, environment) {
  * @param {string} environment
  * @returns {{teamDisabled: boolean, disabledEnvironments: string[]}}
  */
-export function withDisabledEnvironment (lock, environment) {
+function withDisabledEnvironment (lock, environment) {
   return {
     ...lock,
     disabledEnvironments: [
@@ -75,7 +75,7 @@ export function withDisabledEnvironment (lock, environment) {
  * @param {{disabled?: boolean} | null | undefined} summary - The environment as read.
  * @returns {boolean}
  */
-export function isDeployLocked (lock, environment, summary) {
+function isDeployLocked (lock, environment, summary) {
   return isEnvironmentLocked(lock, environment) || Boolean(summary?.disabled)
 }
 
@@ -84,7 +84,7 @@ export function isDeployLocked (lock, environment, summary) {
  * @param {unknown} error
  * @returns {boolean}
  */
-export function isTeamDisabledError (error) {
+function isTeamDisabledError (error) {
   return error instanceof ApiError && error.code === TEAM_DISABLED
 }
 
@@ -94,7 +94,7 @@ export function isTeamDisabledError (error) {
  * @param {unknown} error
  * @returns {boolean}
  */
-export function isCredentialsDisabledError (error) {
+function isCredentialsDisabledError (error) {
   return error instanceof ApiError && error.code === CREDENTIALS_DISABLED
 }
 
@@ -105,7 +105,7 @@ export function isCredentialsDisabledError (error) {
  * @param {{locked?: boolean}} [options] - `locked`: the environment is disabled too, so removing an application is not offered.
  * @returns {{heading: string, message: string} | null}
  */
-export function credentialsBanner (
+function credentialsBanner (
   credentialsDisabled,
   { locked = false } = {}
 ) {
@@ -124,7 +124,7 @@ export function credentialsBanner (
  * @param {{href: string, text: string}} back
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function credentialsDisabledPage (h, back) {
+function credentialsDisabledPage (h, back) {
   return h
     .view('error/index', {
       pageTitle: CREDENTIALS_HEADING,
@@ -142,7 +142,7 @@ export function credentialsDisabledPage (h, back) {
  * @param {import('@hapi/hapi').Request} request
  * @returns {{href: string, text: string}}
  */
-export function credentialsDisabledBack (request) {
+function credentialsDisabledBack (request) {
   const slug = request.params?.slug ?? request.params?.teamId
 
   return slug
@@ -159,7 +159,7 @@ export function credentialsDisabledBack (request) {
  * @param {string} [environment] - The environment code of the page, if any.
  * @returns {{heading: string, message: string} | null}
  */
-export function lockBanner (lock, environment) {
+function lockBanner (lock, environment) {
   if (environment) {
     return isEnvironmentLocked(lock, environment)
       ? {
@@ -184,7 +184,7 @@ export function lockBanner (lock, environment) {
  * @param {string} [environment]
  * @returns {{lockBanner: object | null, teamLocked: boolean}}
  */
-export function lockContext (lock, environment) {
+function lockContext (lock, environment) {
   return {
     lockBanner: lockBanner(lock, environment),
     teamLocked: lock.teamDisabled
@@ -199,7 +199,7 @@ export function lockContext (lock, environment) {
  * @param {{environment?: boolean}} [options] - Say it of the environment, not the team.
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function teamDisabledPage (h, back, { environment = false } = {}) {
+function teamDisabledPage (h, back, { environment = false } = {}) {
   return h
     .view('error/index', {
       pageTitle: CANNOT_CHANGE_HEADING,
@@ -220,7 +220,7 @@ export function teamDisabledPage (h, back, { environment = false } = {}) {
  * @param {{environment?: string, back: {href: string, text: string}}} where
  * @returns {import('@hapi/hapi').ResponseObject | null}
  */
-export function lockedPage (h, lock, { environment, back }) {
+function lockedPage (h, lock, { environment, back }) {
   if (environment) {
     return isEnvironmentLocked(lock, environment)
       ? teamDisabledPage(h, back, { environment: true })
@@ -236,7 +236,7 @@ export function lockedPage (h, lock, { environment, back }) {
  * @param {import('@hapi/hapi').Request} request
  * @returns {{href: string, text: string}}
  */
-export function teamDisabledBack (request) {
+function teamDisabledBack (request) {
   const slug = request.params?.slug ?? request.params?.teamId
 
   if (!slug) {
@@ -246,4 +246,23 @@ export function teamDisabledBack (request) {
   return request.path.startsWith('/environments')
     ? { href: teamEnvironmentsUrl(slug), text: 'Back to all environments' }
     : { href: `/teams/${encodeURIComponent(slug)}`, text: 'Back to the team' }
+}
+
+export {
+  TEAM_DISABLED,
+  CREDENTIALS_DISABLED,
+  teamLockOf,
+  isEnvironmentLocked,
+  withDisabledEnvironment,
+  isDeployLocked,
+  isTeamDisabledError,
+  isCredentialsDisabledError,
+  credentialsBanner,
+  credentialsDisabledPage,
+  credentialsDisabledBack,
+  lockBanner,
+  lockContext,
+  teamDisabledPage,
+  lockedPage,
+  teamDisabledBack
 }

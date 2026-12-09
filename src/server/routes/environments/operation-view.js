@@ -41,7 +41,7 @@ const FEDERATION_VERBS = {
   remove: { plain: 'Remove', progressive: 'Removing' }
 }
 
-export function timeOf (at) {
+function timeOf (at) {
   return at ? formatDate(at, 'HH:mm') : null
 }
 
@@ -65,7 +65,7 @@ function stepHint (step) {
  * @param {Array<{label: string, status: string, at: string | null}> | undefined} steps
  * @returns {Array<{text: string, state: string, hint: string | undefined}>}
  */
-export function buildOperationSteps (steps) {
+function buildOperationSteps (steps) {
   return (steps ?? []).map((step) => ({
     text: step.label,
     state: STEP_STATE[step.status] ?? 'waiting',
@@ -147,7 +147,7 @@ function joinPhrases (phrases) {
  * @param {Record<string, string>} modelNames - Display names by slug.
  * @returns {{plain: string, progressive: string}}
  */
-export function describeChange (operation, modelNames) {
+function describeChange (operation, modelNames) {
   return {
     plain: joinPhrases(phrasesOf(operation, modelNames, 'plain')),
     progressive: joinPhrases(phrasesOf(operation, modelNames, 'progressive'))
@@ -178,7 +178,7 @@ function httpsOnly (url) {
  * @param {string | null | undefined} createdAt
  * @returns {string}
  */
-export function askedByText (name, createdAt) {
+function askedByText (name, createdAt) {
   const who = maskIfAddress(name)
   const time = timeOf(createdAt)
 
@@ -193,7 +193,7 @@ export function askedByText (name, createdAt) {
  * @param {Array<{status: string}> | undefined} steps
  * @returns {string | null}
  */
-export function stepPosition (steps = []) {
+function stepPosition (steps = []) {
   const current = steps.findIndex(({ status }) => status === 'current')
 
   return current >= 0 ? `Step ${current + 1} of ${steps.length}` : null
@@ -209,7 +209,7 @@ function stepText (operation) {
  * @param {{modelNames: Record<string, string>}} context
  * @returns {object}
  */
-export function buildOperationItem (operation, { modelNames }) {
+function buildOperationItem (operation, { modelNames }) {
   const steps = operation.steps ?? []
   const failed = steps.some(({ status }) => status === 'failed')
   const finished = steps.length > 0 && steps.at(-1).status === 'done'
@@ -237,4 +237,13 @@ export function buildOperationItem (operation, { modelNames }) {
         }
       : null
   }
+}
+
+export {
+  timeOf,
+  buildOperationSteps,
+  describeChange,
+  askedByText,
+  stepPosition,
+  buildOperationItem
 }

@@ -80,7 +80,7 @@ const signedOutOrLimits = {
  * @param {(teamRef: string) => string} [scope.pathOf] - The team's address on the backend.
  * @param {{forbidden: string, notFound: string}} scope.messages - What the box says when refused.
  */
-export function createPeopleSearchController ({ ref, pathOf, messages }) {
+function createPeopleSearchController ({ ref, pathOf, messages }) {
   return {
     options: {
       app: { public: true },
@@ -118,10 +118,15 @@ export function createPeopleSearchController ({ ref, pathOf, messages }) {
 }
 
 /** The search for the admins of a team, on the team's own pages. */
-export const peopleSearchController = createPeopleSearchController({
+const peopleSearchController = createPeopleSearchController({
   ref: (request) => request.params.slug,
   messages: {
     forbidden: MESSAGES.forbidden,
     notFound: MESSAGES.notFound
   }
 })
+
+export {
+  createPeopleSearchController,
+  peopleSearchController
+}

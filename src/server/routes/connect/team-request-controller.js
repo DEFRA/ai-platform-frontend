@@ -329,7 +329,7 @@ function failedView (
  * backend gives the team its client secret when a model turns active, so
  * nobody receives one from here.
  */
-export const teamRequestController = {
+const teamRequestController = {
   request: {
     get: {
       async handler (request, h) {
@@ -416,4 +416,8 @@ export const teamRequestController = {
       }
     }
   }
+}
+
+export {
+  teamRequestController
 }

@@ -64,7 +64,7 @@ function notTryableView (h) {
  * Adding to a team also starts from the Environments section, with the team
  * (and the environment) already chosen, which skips the team step.
  */
-export const startController = {
+const startController = {
   shared: {
     get: {
       options: startOptions,
@@ -153,4 +153,8 @@ export const startController = {
       }
     }
   }
+}
+
+export {
+  startController
 }

@@ -15,7 +15,7 @@ const ALLOWED_REGIONS = new Set([
 const WORLDWIDE_SKU_PREFIX = 'global'
 const CAPACITY_DUPLICATE_SUFFIX = '-2'
 
-export const TEAM_AVAILABILITY = {
+const TEAM_AVAILABILITY = {
   inRegions: 'Runs in the UK or EU',
   notInRegions: 'Not in the UK or EU yet',
   notForTeams: 'Not for teams yet'
@@ -28,7 +28,7 @@ const NOT_APPROVED_REASON = 'Not approved yet'
  * @param {{lifecycle?: {status?: string}, eligibilityReason?: string}} model
  * @returns {string}
  */
-export function unavailableReason (model) {
+function unavailableReason (model) {
   if (model.lifecycle?.status === 'retired') {
     return 'Retired'
   }
@@ -42,7 +42,7 @@ export function unavailableReason (model) {
  * @param {{eligible?: boolean}} model
  * @returns {boolean}
  */
-export function isEligible (model) {
+function isEligible (model) {
   return model.eligible !== false
 }
 
@@ -79,7 +79,7 @@ function usableSkuOf (model, tier) {
  * @param {{eligible?: boolean, researchAvailable?: boolean}} model
  * @returns {boolean}
  */
-export function canTry (model) {
+function canTry (model) {
   return isEligible(model) && model.researchAvailable === true
 }
 
@@ -94,7 +94,7 @@ export function canTry (model) {
  * @param {{skus?: Array<{name?: string, tiers?: string[], regions?: string[]}>, regions?: string[]}} model
  * @returns {string}
  */
-export function teamAvailability (model) {
+function teamAvailability (model) {
   const hasTeamSku = (model.skus ?? []).some((sku) =>
     sku.tiers?.includes(TEAM_TIER)
   )
@@ -115,7 +115,7 @@ export function teamAvailability (model) {
  * @param {{skus?: Array<{name?: string, tiers?: string[], regions?: string[]}>, regions?: string[]}} model
  * @returns {string | undefined}
  */
-export function teamRegion (model) {
+function teamRegion (model) {
   const sku = usableSkuOf(model, TEAM_TIER)
 
   return sku ? (sku.regions ?? model.regions)[0] : undefined
@@ -127,7 +127,7 @@ export function teamRegion (model) {
  * @param {{slug: string}} model
  * @returns {boolean}
  */
-export function isCapacityDuplicate (model) {
+function isCapacityDuplicate (model) {
   return model.slug?.endsWith(CAPACITY_DUPLICATE_SUFFIX) ?? false
 }
 
@@ -139,7 +139,7 @@ export function isCapacityDuplicate (model) {
  * @param {object[]} models
  * @returns {{available: object[], notAvailable: object[]}}
  */
-export function groupModels (models) {
+function groupModels (models) {
   const listed = models.filter((model) => !isCapacityDuplicate(model))
 
   return {
@@ -157,7 +157,7 @@ export function groupModels (models) {
   }
 }
 
-export const SHOW_OPTIONS = {
+const SHOW_OPTIONS = {
   all: 'All models',
   team: 'Models you can add to a team',
   research: 'Models you can try on your own'
@@ -170,7 +170,7 @@ export const SHOW_OPTIONS = {
  * @param {'all' | 'team' | 'research'} show
  * @returns {object[]}
  */
-export function filterByShow (models, show) {
+function filterByShow (models, show) {
   if (show === 'team') {
     return models.filter(
       (model) => model.teamAvailability === TEAM_AVAILABILITY.inRegions
@@ -194,7 +194,7 @@ function lowerFirst (text) {
  * @param {string[] | undefined} useCases
  * @returns {string}
  */
-export function useCasesList (useCases) {
+function useCasesList (useCases) {
   const [first, ...rest] = useCases ?? []
 
   return first === undefined ? '' : [first, ...rest.map(lowerFirst)].join(', ')
@@ -206,7 +206,7 @@ export function useCasesList (useCases) {
  * @param {string[] | undefined} useCases
  * @returns {string}
  */
-export function useCasesSentence (useCases) {
+function useCasesSentence (useCases) {
   const phrases = (useCases ?? []).map(lowerFirst)
 
   if (phrases.length < 2) {
@@ -214,4 +214,19 @@ export function useCasesSentence (useCases) {
   }
 
   return `${phrases.slice(0, -1).join(', ')} and ${phrases.at(-1)}`
+}
+
+export {
+  TEAM_AVAILABILITY,
+  unavailableReason,
+  isEligible,
+  canTry,
+  teamAvailability,
+  teamRegion,
+  isCapacityDuplicate,
+  groupModels,
+  SHOW_OPTIONS,
+  filterByShow,
+  useCasesList,
+  useCasesSentence
 }

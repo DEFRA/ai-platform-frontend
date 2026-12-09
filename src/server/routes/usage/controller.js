@@ -117,7 +117,7 @@ function tabPage (h, template, view, titleSuffix, filterBar) {
  * backend answers for the person's own team only, so another team's address is
  * the same 404 as one that does not exist.
  */
-export const usageController = {
+const usageController = {
   // The Usage menu and the team drop-down both come here: the team chosen
   // (`?team=`), else the one last looked at, else the person's first; and the
   // tab asked for (`?tab=`), else Overview.
@@ -229,4 +229,8 @@ export const usageController = {
       throw error
     }
   }
+}
+
+export {
+  usageController
 }

@@ -270,7 +270,7 @@ async function addPerson (request, h, scope, team, values) {
  * posts the text and the page comes back with the matches.
  * @param {import('./member-pages.js').MemberScope} scope
  */
-export function createAddMemberController (scope) {
+function createAddMemberController (scope) {
   return {
     get: {
       options: { ext: limitsExt },
@@ -339,4 +339,9 @@ export function createAddMemberController (scope) {
 }
 
 /** An admin of a team adds people to it, from the team's own pages. */
-export const addMemberController = createAddMemberController(teamMemberScope)
+const addMemberController = createAddMemberController(teamMemberScope)
+
+export {
+  createAddMemberController,
+  addMemberController
+}

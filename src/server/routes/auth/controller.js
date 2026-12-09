@@ -21,7 +21,7 @@ import { isEligibleAccount } from '../../common/helpers/sign-in-eligibility.js'
 
 const ERROR_VIEW = 'error/index'
 
-export const loginQuerySchema = Joi.object({
+const loginQuerySchema = Joi.object({
   returnTo: Joi.string().optional(),
   prompt: Joi.string().valid('select_account').optional()
 }).unknown(false)
@@ -81,7 +81,7 @@ function notEligibleView (h) {
     .code(statusCodes.forbidden)
 }
 
-export const authController = {
+const authController = {
   login: {
     options: {
       validate: { query: loginQuerySchema }
@@ -210,4 +210,9 @@ export const authController = {
       return h.redirect(returnTo).code(statusCodes.seeOther)
     }
   }
+}
+
+export {
+  loginQuerySchema,
+  authController
 }

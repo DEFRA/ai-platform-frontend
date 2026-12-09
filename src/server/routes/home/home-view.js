@@ -92,7 +92,7 @@ function keyAttention (keyRows) {
  * @param {Record<string, string>} modelNames - Display names by slug.
  * @returns {Array<{text: string, linkText: string, href: string}>}
  */
-export function buildAttention (teamReads, keyRows, modelNames) {
+function buildAttention (teamReads, keyRows, modelNames) {
   const teams = teamReads.map((read) => teamAttention(read, modelNames))
 
   return [
@@ -145,7 +145,7 @@ function modelSentences (deployments, modelNames) {
  * @param {Record<string, string>} modelNames - Display names by slug.
  * @returns {{name: string, href: string, summary: string}}
  */
-export function buildTeamRow ({ team, deployments }, modelNames) {
+function buildTeamRow ({ team, deployments }, modelNames) {
   const role = team.role === 'admin' ? 'Admin' : 'Member'
   const sentences = deployments ? modelSentences(deployments, modelNames) : null
   let rest = 'We could not check its models just now.'
@@ -164,7 +164,7 @@ export function buildTeamRow ({ team, deployments }, modelNames) {
  * @param {object[]} keyRows - The person's own keys, as on Personal access.
  * @returns {{text: string, hasKeys: boolean}}
  */
-export function buildKeysSummary (keyRows) {
+function buildKeysSummary (keyRows) {
   const keys = keyRows.filter(({ expired }) => !expired)
 
   if (keys.length === 0) {
@@ -243,7 +243,7 @@ function teamsPageOf (request, teams, teamReads, modelNames) {
  * @param {import('@hapi/hapi').Request} request
  * @returns {Promise<{attention: object[], teams: object[] | null, keys: {text: string, hasKeys: boolean} | null}>}
  */
-export async function loadHomeView (request) {
+async function loadHomeView (request) {
   const client = apiClient(request)
   const { teamsRead, credentialsRead, catalogueRead, usageRead } =
     await readHomeBasics(request, client)
@@ -283,4 +283,11 @@ export async function loadHomeView (request) {
     teamsPage,
     keys: keyRows ? buildKeysSummary(keyRows) : null
   }
+}
+
+export {
+  buildAttention,
+  buildTeamRow,
+  buildKeysSummary,
+  loadHomeView
 }

@@ -7,7 +7,7 @@ const publicRoute = { app: { public: true } }
  * which records the person with the backend (`PUT /v1/users/me`) and signs them in directly on /auth/callback.
  * These routes are registered in src/server/plugins/router.js.
  */
-export const signIn = {
+const signIn = {
   plugin: {
     name: 'sign-in',
     register (server) {
@@ -24,4 +24,8 @@ export const signIn = {
       ])
     }
   }
+}
+
+export {
+  signIn
 }

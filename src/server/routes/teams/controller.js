@@ -82,7 +82,7 @@ function checkView (h, { pendingTeam, errorMessage = null }) {
   })
 }
 
-export const teamsController = {
+const teamsController = {
   list: {
     get: {
       async handler (request, h) {
@@ -251,4 +251,8 @@ export const teamsController = {
       }
     }
   }
+}
+
+export {
+  teamsController
 }

@@ -359,7 +359,7 @@ function otherRefusal (request, h, error, { team, pending }) {
  * chosen; a change (an admin's) makes one. The key shown with the answers is
  * posted back, so a second window cannot confirm what this one did not show.
  */
-export const federateCheck = {
+const federateCheck = {
   get: {
     async handler (request, h) {
       const context = await loadTeamContext(request, h)
@@ -460,4 +460,8 @@ export const federateCheck = {
       }
     }
   }
+}
+
+export {
+  federateCheck
 }

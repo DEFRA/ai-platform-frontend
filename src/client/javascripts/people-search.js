@@ -201,7 +201,7 @@ function keepDescribedBy (input, ids) {
  * @param {ParentNode} [root]
  * @returns {{input: HTMLInputElement, oid: HTMLInputElement} | null} The field and the hidden `oid`, or null when there is nothing to enhance.
  */
-export function initPeopleSearch (root = document) {
+function initPeopleSearch (root = document) {
   const form = root.querySelector(FORM_SELECTOR)
   const original = form?.querySelector(INPUT_SELECTOR)
 
@@ -275,4 +275,8 @@ export function initPeopleSearch (root = document) {
   })
 
   return { input, oid }
+}
+
+export {
+  initPeopleSearch
 }

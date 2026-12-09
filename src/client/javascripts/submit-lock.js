@@ -69,7 +69,7 @@ function unlock (form) {
  * cancels a second submit of it.
  * @param {Document} [root]
  */
-export function initSubmitLock (root = document) {
+function initSubmitLock (root = document) {
   root.addEventListener('submit', (event) => {
     const form = event.target
 
@@ -94,4 +94,8 @@ export function initSubmitLock (root = document) {
       root.querySelectorAll(`[${SUBMITTING}]`).forEach(unlock)
     }
   })
+}
+
+export {
+  initSubmitLock
 }

@@ -21,7 +21,7 @@ const UNKNOWN_GATEWAY_HOST = 'https://<gateway-host>'
  * @param {string} environment - the environment code the key works in
  * @returns {{endpoint: string, requestBody: object}}
  */
-export function buildGatewayRequest (model, environment) {
+function buildGatewayRequest (model, environment) {
   const baseUrls = config.get('gateway.baseUrls')
   const gatewayBaseUrl = Object.hasOwn(baseUrls, environment)
     ? baseUrls[environment]
@@ -38,4 +38,8 @@ export function buildGatewayRequest (model, environment) {
     endpoint: `${gatewayBaseUrl}/${researchApiId}/openai/deployments/${model.deploymentName}/chat/completions?api-version=${model.apiVersion}`,
     requestBody: { messages: [{ role: 'user', content: SAMPLE_PROMPT }] }
   }
+}
+
+export {
+  buildGatewayRequest
 }

@@ -23,7 +23,7 @@ const userTokenRequests = new Map()
  * @param {{ access_token: string, refresh_token?: string, expires_in: number }} response
  * @param {{ refreshToken?: string }} [previous]
  */
-export function tokensFromResponse (response, previous) {
+function tokensFromResponse (response, previous) {
   return {
     accessToken: response.access_token,
     refreshToken: response.refresh_token ?? previous?.refreshToken,
@@ -94,7 +94,7 @@ function refreshOnce (tokens) {
  * @param {object} request the Hapi request, whose session holds the tokens
  * @returns {Promise<string>}
  */
-export async function getUserToken (request) {
+async function getUserToken (request) {
   const tokens = getSessionTokens(request)
 
   if (!tokens) {
@@ -146,7 +146,7 @@ async function requestAppToken () {
  * ends; one request at a time. A failure is a 502 `ApiError`, never cached.
  * @returns {Promise<string>}
  */
-export async function getAppToken () {
+async function getAppToken () {
   if (appToken && isFresh(appToken)) {
     return appToken.accessToken
   }
@@ -169,8 +169,15 @@ export async function getAppToken () {
 /**
  * Test-only: forgets the cached app token and any request in flight.
  */
-export function resetAppToken () {
+function resetAppToken () {
   appToken = null
   appTokenRequest = null
   userTokenRequests.clear()
+}
+
+export {
+  tokensFromResponse,
+  getUserToken,
+  getAppToken,
+  resetAppToken
 }

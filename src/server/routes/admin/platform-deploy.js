@@ -600,4 +600,8 @@ const check = {
  * The pages of a platform deploy: choosing the release and settings, and the
  * check before they are deployed.
  */
-export const adminPlatformDeployController = { select, check }
+const adminPlatformDeployController = { select, check }
+
+export {
+  adminPlatformDeployController
+}

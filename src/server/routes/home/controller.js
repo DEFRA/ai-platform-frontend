@@ -9,7 +9,7 @@ const HEADING = 'Get AI model access'
  * is and the two ways to get access; signed-in people get the two ways in,
  * what needs their attention, their teams and their own keys.
  */
-export const homeController = {
+const homeController = {
   async handler (request, h) {
     if (!getSessionUser(request)) {
       return h.view('home/index', {
@@ -27,4 +27,8 @@ export const homeController = {
       ...(await loadHomeView(request))
     })
   }
+}
+
+export {
+  homeController
 }

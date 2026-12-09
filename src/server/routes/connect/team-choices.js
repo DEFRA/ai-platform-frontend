@@ -11,7 +11,7 @@ import { joinNames } from './team-model-choices.js'
 
 // The radio that sends a person to create a team instead of choosing one. A
 // team slug can never hold a "+".
-export const CREATE_TEAM_VALUE = '+create'
+const CREATE_TEAM_VALUE = '+create'
 
 const GONE_STATUSES = new Set([
   DEPLOYMENT_REMOVED_STATUS,
@@ -68,7 +68,7 @@ async function loadModelNames (client) {
  * @param {string | undefined} environment
  * @returns {Promise<Array<{slug: string, name: string, hint: string}>>}
  */
-export async function loadTeamChoices (request, environment) {
+async function loadTeamChoices (request, environment) {
   const client = apiClient(request)
   const { items: teams } = await client.get('/v1/teams')
   const deploymentLists = await Promise.all(
@@ -93,7 +93,7 @@ export async function loadTeamChoices (request, environment) {
  * @param {string | undefined} selectedSlug
  * @returns {object[]}
  */
-export function buildTeamItems (teams, selectedSlug) {
+function buildTeamItems (teams, selectedSlug) {
   return [
     ...teams.map((team) => ({
       value: team.slug,
@@ -104,4 +104,10 @@ export function buildTeamItems (teams, selectedSlug) {
     { divider: 'or' },
     { value: CREATE_TEAM_VALUE, text: 'Create a team' }
   ]
+}
+
+export {
+  CREATE_TEAM_VALUE,
+  loadTeamChoices,
+  buildTeamItems
 }

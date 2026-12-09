@@ -8,7 +8,7 @@ import { teamLockOf } from '../../common/helpers/team-lock.js'
  * @param {{slug: string}} team
  * @returns {string}
  */
-export function teamUrl (team) {
+function teamUrl (team) {
   return `/teams/${encodeURIComponent(team.slug)}`
 }
 
@@ -19,7 +19,7 @@ export function teamUrl (team) {
  * @param {'overview' | 'members' | 'details'} current
  * @returns {Array<{text: string, href: string, current: boolean}>}
  */
-export function teamTabs (team, current) {
+function teamTabs (team, current) {
   const base = teamUrl(team)
 
   return [
@@ -34,7 +34,7 @@ export function teamTabs (team, current) {
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function teamNotFoundView (h) {
+function teamNotFoundView (h) {
   return h
     .view('error/index', {
       pageTitle: 'Team not found',
@@ -51,7 +51,7 @@ export function teamNotFoundView (h) {
  * @param {unknown} error
  * @returns {boolean}
  */
-export function isForbidden (error) {
+function isForbidden (error) {
   return error instanceof ApiError && error.statusCode === statusCodes.forbidden
 }
 
@@ -60,7 +60,7 @@ export function isForbidden (error) {
  * @param {unknown} error
  * @returns {boolean}
  */
-export function isNotFound (error) {
+function isNotFound (error) {
   return error instanceof ApiError && error.statusCode === statusCodes.notFound
 }
 
@@ -79,7 +79,7 @@ function maskEmail (email) {
 
 // A name is an address when Entra gave no name and sign-in fell back to the
 // email, so it is masked the same way.
-export function maskIfAddress (name) {
+function maskIfAddress (name) {
   return name?.includes('@') ? maskEmail(name) : name
 }
 
@@ -93,7 +93,7 @@ export function maskIfAddress (name) {
  * @param {string} teamRef - The team's slug (or id).
  * @returns {Promise<{team: object, members: object[], isAdmin: boolean, lock: {teamDisabled: boolean, disabledEnvironments: string[]}, environments: Array<{environment: string, limits: object}>}>}
  */
-export async function loadTeamForView (request, teamRef) {
+async function loadTeamForView (request, teamRef) {
   const sessionUser = getSessionUser(request)
   const result = await apiClient(request).get(
     `/v1/teams/${encodeURIComponent(teamRef)}`
@@ -126,4 +126,14 @@ export async function loadTeamForView (request, teamRef) {
     })
 
   return { ...result, members, isAdmin, lock: teamLockOf(result.team) }
+}
+
+export {
+  teamUrl,
+  teamTabs,
+  teamNotFoundView,
+  isForbidden,
+  isNotFound,
+  maskIfAddress,
+  loadTeamForView
 }

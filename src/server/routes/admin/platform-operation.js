@@ -210,4 +210,8 @@ const retry = {
  * from `?fragment=status`. The backend decides who may see it and whether it
  * may be run again (plan D2, D9).
  */
-export const adminPlatformOperationController = { get, retry }
+const adminPlatformOperationController = { get, retry }
+
+export {
+  adminPlatformOperationController
+}

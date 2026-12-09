@@ -35,7 +35,7 @@ const PROBLEMS = {
  * @param {string} teamSlug
  * @returns {string}
  */
-export function teamPath (teamSlug) {
+function teamPath (teamSlug) {
   return `/v1/teams/${encodeURIComponent(teamSlug)}`
 }
 
@@ -45,7 +45,7 @@ export function teamPath (teamSlug) {
  * @param {string} teamId
  * @returns {string}
  */
-export function adminTeamPath (teamId) {
+function adminTeamPath (teamId) {
   return `/v1/admin/teams/${encodeURIComponent(teamId)}`
 }
 
@@ -58,7 +58,7 @@ export function adminTeamPath (teamId) {
  * @param {(teamRef: string) => string} [pathOf] - The team's address on the backend.
  * @returns {Promise<Array<{oid: string, displayName: string, email: string}>>}
  */
-export async function searchTeamPeople (
+async function searchTeamPeople (
   request,
   teamRef,
   search,
@@ -81,7 +81,7 @@ export async function searchTeamPeople (
  * @param {(teamRef: string) => string} [pathOf] - The team's address on the backend.
  * @returns {Promise<{displayName: string}>}
  */
-export async function addTeamMember (
+async function addTeamMember (
   request,
   teamRef,
   { oid, role },
@@ -103,8 +103,16 @@ export async function addTeamMember (
  * @param {unknown} error
  * @returns {{statusCode: number, text: string} | undefined}
  */
-export function personProblem (error) {
+function personProblem (error) {
   return error instanceof ApiError && Object.hasOwn(PROBLEMS, error.code)
     ? PROBLEMS[error.code]
     : undefined
+}
+
+export {
+  teamPath,
+  adminTeamPath,
+  searchTeamPeople,
+  addTeamMember,
+  personProblem
 }

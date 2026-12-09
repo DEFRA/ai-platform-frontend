@@ -7,7 +7,7 @@ import { teamEnvironmentsUrl } from '../../common/helpers/environment-names.js'
  * @param {{status: number, heading: string, message: string, back: {href: string, text: string}}} page
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function errorPage (h, { status, heading, message, back }) {
+function errorPage (h, { status, heading, message, back }) {
   return h
     .view('error/index', {
       pageTitle: heading,
@@ -25,7 +25,7 @@ export function errorPage (h, { status, heading, message, back }) {
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function teamNotFound (h) {
+function teamNotFound (h) {
   return h
     .view('error/index', {
       pageTitle: 'Team not found',
@@ -43,7 +43,7 @@ export function teamNotFound (h) {
  * @param {string} teamRef - The team's slug or id, for the way back.
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function environmentNotFound (h, teamRef) {
+function environmentNotFound (h, teamRef) {
   return h
     .view('error/index', {
       pageTitle: 'Environment not found',
@@ -53,4 +53,10 @@ export function environmentNotFound (h, teamRef) {
       actionText: 'Back to all environments'
     })
     .code(statusCodes.notFound)
+}
+
+export {
+  errorPage,
+  teamNotFound,
+  environmentNotFound
 }

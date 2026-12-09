@@ -161,11 +161,15 @@ const routes = [
  * (src/server/plugins/require-sign-in-globally.js). Registered in
  * src/server/plugins/router.js.
  */
-export const environments = {
+const environments = {
   plugin: {
     name: 'environments',
     register (server) {
       server.route(routes)
     }
   }
+}
+
+export {
+  environments
 }

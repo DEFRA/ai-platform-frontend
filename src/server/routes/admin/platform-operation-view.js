@@ -83,7 +83,7 @@ function kindOf (operation) {
  * @param {object} operation - `operation` of `GET /v1/admin/operations/{id}`, one that holds a pin.
  * @returns {boolean}
  */
-export function needsEnvironment (operation) {
+function needsEnvironment (operation) {
   return (
     operation.platform.order === 'out-of-order' ||
     KINDS_THAT_NAME_WHAT_RUNS.has(kindOf(operation))
@@ -406,7 +406,7 @@ function headingOf (heading) {
  * @param {string | null} [context.runsNow] - The release the environment runs now (`runs` of `GET /v1/admin/platform`), where known; never the pin's release, which differs after a failed apply.
  * @returns {object}
  */
-export function buildOperationPage (
+function buildOperationPage (
   operation,
   { now = new Date(), promotesFrom = null, runsNow = null } = {}
 ) {
@@ -459,4 +459,9 @@ export function buildOperationPage (
   return phase === 'done'
     ? donePage(operation, base, now)
     : progressPage(operation, base)
+}
+
+export {
+  needsEnvironment,
+  buildOperationPage
 }

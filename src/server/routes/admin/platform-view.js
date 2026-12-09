@@ -64,7 +64,7 @@ const SETTINGS_MERGE_NOTE = 'pinned by a settings change'
  * @param {{source?: string}} change
  * @returns {boolean}
  */
-export function startedInPortal (change) {
+function startedInPortal (change) {
   return !SOURCE_NOTES[change.source]
 }
 
@@ -170,7 +170,7 @@ function availableCard (base, entry, { now }) {
  * @param {{now?: Date}} [context]
  * @returns {object[]}
  */
-export function buildCards (environments, { now = new Date() } = {}) {
+function buildCards (environments, { now = new Date() } = {}) {
   return environmentPlaces().flatMap((place) => {
     const listed = environments.filter(({ name }) => place.codes.includes(name))
 
@@ -197,7 +197,7 @@ function sourceText (change) {
  * @param {Map<string, object[]>} stepsById - The backend's steps by operation.
  * @returns {object[]}
  */
-export function buildChangesInProgress (changes, stepsById) {
+function buildChangesInProgress (changes, stepsById) {
   return changes.map((change) => {
     const steps = stepsById.get(change.id) ?? []
     const own = startedInPortal(change)
@@ -247,7 +247,7 @@ function changeText (change) {
  * @param {{now?: Date}} [context]
  * @returns {object[]}
  */
-export function buildRecentRows (changes, { now = new Date() } = {}) {
+function buildRecentRows (changes, { now = new Date() } = {}) {
   return changes.map((change) => ({
     id: change.id,
     createdAt: change.createdAt,
@@ -257,4 +257,11 @@ export function buildRecentRows (changes, { now = new Date() } = {}) {
     result: resultOf(change),
     failure: null
   }))
+}
+
+export {
+  startedInPortal,
+  buildCards,
+  buildChangesInProgress,
+  buildRecentRows
 }

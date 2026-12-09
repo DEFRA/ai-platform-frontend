@@ -110,7 +110,7 @@ function previously (value) {
  * @param {{release?: string, previousRelease?: string | null, settings?: string | null, previousSettings?: string | null, order?: string} | null | undefined} platform
  * @returns {string | null}
  */
-export function platformText (platform) {
+function platformText (platform) {
   if (!platform) {
     return null
   }
@@ -142,7 +142,7 @@ export function platformText (platform) {
  * @param {object} event
  * @returns {object}
  */
-export function buildAuditRow (event) {
+function buildAuditRow (event) {
   const { actor, subject, team } = event
   const isSystem = actor.type === 'system'
 
@@ -257,7 +257,7 @@ async function showAuditLog (request, h) {
  * backend on every request; the backend decides who may read it and records a
  * refusal (plan D2).
  */
-export const adminAuditController = {
+const adminAuditController = {
   async handler (request, h) {
     try {
       return await showAuditLog(request, h)
@@ -265,4 +265,10 @@ export const adminAuditController = {
       return adminRefusalView(request, h, error)
     }
   }
+}
+
+export {
+  platformText,
+  buildAuditRow,
+  adminAuditController
 }

@@ -111,7 +111,7 @@ function refusal (error, request, h, team) {
  * connection details, or, where one failed, why. Any member of the team can
  * see it.
  */
-export const federateProgress = {
+const federateProgress = {
   get: {
     async handler (request, h) {
       const context = await loadTeamContext(request, h)
@@ -165,4 +165,8 @@ export const federateProgress = {
       })
     }
   }
+}
+
+export {
+  federateProgress
 }

@@ -105,7 +105,7 @@ function removalNotification (deployment, { name, environment }) {
  * backend takes the model out of the team file through GitOps. Back, Cancel
  * and the result all return to the model's environment page.
  */
-export const removeModelController = {
+const removeModelController = {
   get: {
     async handler (request, h) {
       const { slug, deploymentId } = request.params
@@ -200,4 +200,8 @@ export const removeModelController = {
       return h.redirect(back).code(statusCodes.seeOther)
     }
   }
+}
+
+export {
+  removeModelController
 }

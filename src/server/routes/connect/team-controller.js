@@ -84,7 +84,7 @@ function errorMessageForCode (error) {
   return error.message
 }
 
-export const teamConnectController = {
+const teamConnectController = {
   selectTeam: {
     get: {
       options: { validate: querySchema },
@@ -500,4 +500,8 @@ export const teamConnectController = {
       }
     }
   }
+}
+
+export {
+  teamConnectController
 }

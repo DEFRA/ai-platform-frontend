@@ -27,7 +27,7 @@ async function readCached (request, path) {
  * @param {import('@hapi/hapi').Request} request
  * @returns {Promise<object>}
  */
-export function getLimits (request) {
+function getLimits (request) {
   return readCached(request, '/v1/limits')
 }
 
@@ -38,11 +38,17 @@ export function getLimits (request) {
  * @param {import('@hapi/hapi').Request} request
  * @returns {Promise<number>}
  */
-export async function getResearchDays (request) {
+async function getResearchDays (request) {
   return (await readCached(request, '/v1/limits/research')).credentialDays
 }
 
 /** Forgets the limits read so far, so the next call reads them again. */
-export function resetLimitsCache () {
+function resetLimitsCache () {
   cached.clear()
+}
+
+export {
+  getLimits,
+  getResearchDays,
+  resetLimitsCache
 }

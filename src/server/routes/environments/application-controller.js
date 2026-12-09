@@ -239,7 +239,7 @@ function canRemove ({ status }) {
  * Federate questions again from where the application is now, and Remove,
  * after a warning.
  */
-export const applicationController = {
+const applicationController = {
   change: {
     async handler (request, h) {
       const result = await load(request, h, { change: true })
@@ -306,4 +306,8 @@ export const applicationController = {
       }
     }
   }
+}
+
+export {
+  applicationController
 }

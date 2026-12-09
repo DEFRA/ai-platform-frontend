@@ -11,7 +11,7 @@ import {
  * @param {import('@hapi/hapi').Request} request
  * @returns {Promise<object[]>}
  */
-export async function listTryableModels (request) {
+async function listTryableModels (request) {
   const { items } = await apiClient(request).get('/v1/models')
 
   return items.filter((model) => !isCapacityDuplicate(model) && canTry(model))
@@ -24,8 +24,13 @@ export async function listTryableModels (request) {
  * @param {string} slug
  * @returns {Promise<object | undefined>}
  */
-export async function findTryableModel (request, slug) {
+async function findTryableModel (request, slug) {
   const models = await listTryableModels(request)
 
   return models.find((model) => model.slug === slug)
+}
+
+export {
+  listTryableModels,
+  findTryableModel
 }

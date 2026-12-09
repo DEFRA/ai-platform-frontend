@@ -360,7 +360,7 @@ async function invalidAdd (request, h, error) {
  * else (where client secrets are allowed, the limit, who may) and its
  * refusals are said in words on the environment's page.
  */
-export const clientSecretAddController = {
+const clientSecretAddController = {
   add: {
     get: {
       async handler (request, h) {
@@ -508,4 +508,8 @@ export const clientSecretAddController = {
       }
     }
   }
+}
+
+export {
+  clientSecretAddController
 }

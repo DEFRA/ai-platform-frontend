@@ -266,7 +266,7 @@ function watch (region) {
  * @param {ParentNode} [root]
  * @returns {(() => void) | null} Stops following, or null when there is nothing to follow.
  */
-export function initProgressRefresh (root = document) {
+function initProgressRefresh (root = document) {
   const region = root.querySelector(REGION_SELECTOR)
 
   if (!region || !isInProgress(region.querySelector(STATUS_SELECTOR))) {
@@ -274,4 +274,8 @@ export function initProgressRefresh (root = document) {
   }
 
   return watch(region)
+}
+
+export {
+  initProgressRefresh
 }

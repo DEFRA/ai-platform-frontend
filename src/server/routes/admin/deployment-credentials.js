@@ -69,7 +69,7 @@ function pageTitle (deployment, heading, isError = false) {
  * @param {object} context
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function pageView (h, template, deployment, heading, context) {
+function pageView (h, template, deployment, heading, context) {
   return h.view(template, {
     pageTitle: pageTitle(
       deployment,
@@ -444,7 +444,7 @@ function doneController (action) {
  * @param {(request: import('@hapi/hapi').Request, h: import('@hapi/hapi').ResponseToolkit) => Promise<unknown>} handler
  * @returns {(request: import('@hapi/hapi').Request, h: import('@hapi/hapi').ResponseToolkit) => Promise<unknown>}
  */
-export function guarded (handler) {
+function guarded (handler) {
   return async (request, h) => {
     try {
       return await handler(request, h)
@@ -463,9 +463,15 @@ function guardedPair ({ get, post }) {
  * which environments and why; Enable asks which environments and acts. Disable
  * has the pages for it and the confirmation after.
  */
-export const adminCredentialsController = {
+const adminCredentialsController = {
   disable: guardedPair(chooseController('disable')),
   disableReason: guardedPair(reasonController('disable')),
   disabled: { handler: guarded(doneController('disable')) },
   enable: guardedPair(chooseController('enable'))
+}
+
+export {
+  pageView,
+  guarded,
+  adminCredentialsController
 }

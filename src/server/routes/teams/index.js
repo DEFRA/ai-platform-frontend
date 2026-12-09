@@ -189,11 +189,15 @@ const routes = [
  * Protected by the global sign-in gate (src/server/plugins/require-sign-in-globally.js).
  * These routes are registered in src/server/plugins/router.js.
  */
-export const teams = {
+const teams = {
   plugin: {
     name: 'teams',
     register (server) {
       server.route(routes)
     }
   }
+}
+
+export {
+  teams
 }

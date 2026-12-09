@@ -79,7 +79,7 @@ function homeIntroOf (ready, monthName) {
  * Usage pages for more, and each team's attention items.
  * @param {{items: object[]}} summary
  */
-export function homeUsageOf (summary) {
+function homeUsageOf (summary) {
   const ready = summary.items.filter((item) => item.available)
 
   if (summary.items.length === 0) {
@@ -123,4 +123,8 @@ export function homeUsageOf (summary) {
       })
     )
   }
+}
+
+export {
+  homeUsageOf
 }

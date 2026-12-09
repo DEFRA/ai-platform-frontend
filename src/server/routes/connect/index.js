@@ -14,7 +14,7 @@ import { teamRequestController } from './team-request-controller.js'
  * person back to the same address after they sign in.
  * These routes are registered in src/server/plugins/router.js.
  */
-export const connect = {
+const connect = {
   plugin: {
     // Named 'connect-routes' (not 'connect') to avoid colliding with the
     // @defra/hapi-connect plugin, which registers itself as 'connect'.
@@ -138,4 +138,8 @@ function teamRoutes () {
       handler: teamRequestController.request.get.handler
     }
   ]
+}
+
+export {
+  connect
 }

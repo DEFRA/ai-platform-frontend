@@ -4,8 +4,6 @@ import { getAppToken, getUserToken } from './access-token.js'
 import { ApiError, markUnauthorised } from './api-error.js'
 import { getSessionTokens, getSessionUser } from './session.js'
 
-export { ApiError }
-
 const apiBaseUrl = config.get('apiBaseUrl')
 const tracingHeader = config.get('tracing.header')
 const defaultTimeoutMs = 5000
@@ -102,7 +100,7 @@ async function callApi (
  * frontend's own before sign-in) and forwards the CDP tracing header; maps
  * non-2xx responses to ApiError.
  */
-export function apiClient (hapiRequest) {
+function apiClient (hapiRequest) {
   return {
     get: (path, options) =>
       callApi(hapiRequest, path, { ...options, method: 'GET' }),
@@ -115,4 +113,9 @@ export function apiClient (hapiRequest) {
     del: (path, options) =>
       callApi(hapiRequest, path, { ...options, method: 'DELETE' })
   }
+}
+
+export {
+  ApiError,
+  apiClient
 }

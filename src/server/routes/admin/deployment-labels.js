@@ -35,10 +35,10 @@ function filterChoices (all, tags) {
 }
 
 /** What the Status filter offers, the first meaning "no filter". */
-export const STATUS_FILTERS = filterChoices('All statuses', STATUS_TAGS)
+const STATUS_FILTERS = filterChoices('All statuses', STATUS_TAGS)
 
 /** What the Credential filter offers, the first meaning "no filter". */
-export const CREDENTIAL_FILTERS = filterChoices(
+const CREDENTIAL_FILTERS = filterChoices(
   'All credentials',
   CREDENTIAL_TAGS
 )
@@ -48,7 +48,7 @@ export const CREDENTIAL_FILTERS = filterChoices(
  * @param {string} status
  * @returns {{text: string, classes: string}}
  */
-export function statusTag (status) {
+function statusTag (status) {
   return STATUS_TAGS[status] ?? { text: UNKNOWN_TEXT, classes: GREY_TAG }
 }
 
@@ -57,7 +57,7 @@ export function statusTag (status) {
  * @param {string} status
  * @returns {{text: string, classes: string}}
  */
-export function credentialTag (status) {
+function credentialTag (status) {
   return CREDENTIAL_TAGS[status] ?? { text: status, classes: GREY_TAG }
 }
 
@@ -67,7 +67,7 @@ export function credentialTag (status) {
  * @param {string | {status: string} | null | undefined} credential
  * @returns {string}
  */
-export function credentialStatus (credential) {
+function credentialStatus (credential) {
   if (typeof credential === 'string') {
     return credential
   }
@@ -83,7 +83,7 @@ export function credentialStatus (credential) {
  * @param {string | {status: string, held?: string} | null | undefined} credential
  * @returns {string}
  */
-export function credentialHeld (credential) {
+function credentialHeld (credential) {
   const status = credentialStatus(credential)
 
   if (status !== 'disabled') {
@@ -99,9 +99,19 @@ export function credentialHeld (credential) {
  * @param {string} status - The deployment's own status.
  * @returns {{text: string, classes: string}}
  */
-export function modelStatusTag (status) {
+function modelStatusTag (status) {
   return {
     text: deploymentStatusText(status),
     classes: deploymentTagClass(status)
   }
+}
+
+export {
+  STATUS_FILTERS,
+  CREDENTIAL_FILTERS,
+  statusTag,
+  credentialTag,
+  credentialStatus,
+  credentialHeld,
+  modelStatusTag
 }

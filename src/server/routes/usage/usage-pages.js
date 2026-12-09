@@ -14,13 +14,13 @@ import {
   formatTokens
 } from '../../common/helpers/usage-format.js'
 
-export const FORECAST_NOTE = 'at the rate so far this month'
+const FORECAST_NOTE = 'at the rate so far this month'
 const NOT_AVAILABLE = 'Not available'
-export const COST_LABEL = 'Estimated cost'
+const COST_LABEL = 'Estimated cost'
 const WHOLE_AMOUNT_FROM = 100
 const DAY_OF_MONTH_FROM = 8
 
-export function shortMoney (value, currency) {
+function shortMoney (value, currency) {
   return typeof value === 'number'
     ? new Intl.NumberFormat('en-GB', {
       style: 'currency',
@@ -47,7 +47,7 @@ function untilToday (overview) {
  * @param {string} slug
  * @returns {{text: string, href: string, linkText: string}}
  */
-export function attentionOf (item, slug) {
+function attentionOf (item, slug) {
   const name = environmentRegistryName(item.environment)
 
   return {
@@ -193,7 +193,7 @@ function overviewBreakdownOf (overview) {
  * day, and the shares by model and environment.
  * @param {object} overview - The backend's answer.
  */
-export function overviewViewOf (overview) {
+function overviewViewOf (overview) {
   const environments = overview.current.byEnvironment
   const seriesOf = new Map(
     environments.map((environment, index) => [environment.environment, index])
@@ -310,7 +310,7 @@ function costsBreakdownOf (overview) {
  * million tokens, the months, and the split by environment and model.
  * @param {object} overview - The backend's answer.
  */
-export function costsViewOf (overview) {
+function costsViewOf (overview) {
   const { currency } = overview.costBasis
   const { totals, forecast } = overview.current
   const last = overview.months.length - 1
@@ -426,7 +426,7 @@ function carbonBreakdownOf (overview) {
  * The Carbon tab (only when the backend says carbon is on).
  * @param {object} overview - The backend's answer.
  */
-export function carbonViewOf (overview) {
+function carbonViewOf (overview) {
   const { totals, forecast } = overview.current
   const last = overview.months.length - 1
   const totalCarbon = totals.carbonKg
@@ -476,7 +476,7 @@ export function carbonViewOf (overview) {
  * @param {object} overview - The backend's answer.
  * @returns {string}
  */
-export function costsCsvOf (overview) {
+function costsCsvOf (overview) {
   const header = [
     'Month',
     'Model',
@@ -507,4 +507,15 @@ function csvCell (value) {
   const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text
 
   return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
+}
+
+export {
+  FORECAST_NOTE,
+  COST_LABEL,
+  shortMoney,
+  attentionOf,
+  overviewViewOf,
+  costsViewOf,
+  carbonViewOf,
+  costsCsvOf
 }

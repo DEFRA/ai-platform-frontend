@@ -53,7 +53,7 @@ const NO_LOCK = { teamDisabled: false, disabledEnvironments: [] }
  * @param {{disabled?: boolean} | null | undefined} summary - The environment as read.
  * @returns {boolean}
  */
-export function isDisabled (lock, environment, summary) {
+function isDisabled (lock, environment, summary) {
   return Boolean(summary?.disabled) || isEnvironmentLocked(lock, environment)
 }
 
@@ -72,7 +72,7 @@ function statusTag ({ disabled, paused }) {
  * @param {{_id: string}} deployment
  * @returns {string}
  */
-export function requestUrl (team, deployment) {
+function requestUrl (team, deployment) {
   return `/connect/team/request/${encodeURIComponent(team.slug)}/${encodeURIComponent(deployment._id)}`
 }
 
@@ -83,7 +83,7 @@ export function requestUrl (team, deployment) {
  * @param {string} [environment]
  * @returns {string}
  */
-export function deployUrl (team, environment) {
+function deployUrl (team, environment) {
   const query = new URLSearchParams({ teamId: team.slug })
 
   if (environment) {
@@ -103,7 +103,7 @@ function lowerFirst (text) {
  * @param {Date} [now]
  * @returns {string}
  */
-export function formatWhen (at, now = new Date()) {
+function formatWhen (at, now = new Date()) {
   if (!at) {
     return ''
   }
@@ -129,7 +129,7 @@ function slots () {
  * @param {string} [current] - The environment code of the page.
  * @returns {Array<{code: string, name: string, displayName: string, available: boolean, current: boolean, href: string | null}>}
  */
-export function buildStrip (teamSlug, current) {
+function buildStrip (teamSlug, current) {
   return slots().map((slot) => ({
     ...slot,
     current: slot.code === current,
@@ -220,7 +220,7 @@ function availableCard (slot, summary, { team, modelNames, now, lock }) {
  * @param {Date} [params.now]
  * @returns {object[]}
  */
-export function buildCards ({
+function buildCards ({
   team,
   summaries,
   modelNames,
@@ -327,7 +327,7 @@ function limitsView ({ team, environment, detail, isAdmin, locked }) {
  * @param {Date} [params.now]
  * @returns {object}
  */
-export function buildEnvironmentPage ({
+function buildEnvironmentPage ({
   team,
   isAdmin,
   environment: { environment, registryName, name },
@@ -407,9 +407,20 @@ export function buildEnvironmentPage ({
  * @param {{modelNames: Record<string, string>, now?: Date}} context
  * @returns {object[]}
  */
-export function buildRecent (operations, { modelNames, now = new Date() }) {
+function buildRecent (operations, { modelNames, now = new Date() }) {
   return operations.map((operation) => ({
     ...buildOperationItem(operation, { modelNames }),
     when: formatWhen(operation.createdAt, now)
   }))
+}
+
+export {
+  isDisabled,
+  requestUrl,
+  deployUrl,
+  formatWhen,
+  buildStrip,
+  buildCards,
+  buildEnvironmentPage,
+  buildRecent
 }

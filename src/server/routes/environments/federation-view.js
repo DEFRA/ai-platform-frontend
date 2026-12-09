@@ -31,7 +31,7 @@ const STATUS_TAGS = {
  * @param {string} host
  * @returns {string}
  */
-export function federationKind (host) {
+function federationKind (host) {
   return HOSTS[host] ?? host
 }
 
@@ -40,7 +40,7 @@ export function federationKind (host) {
  * @param {string} status
  * @returns {{text: string, tagClass: string}}
  */
-export function federationTag (status) {
+function federationTag (status) {
   return STATUS_TAGS[status] ?? { text: status, tagClass: 'govuk-tag--grey' }
 }
 
@@ -113,7 +113,7 @@ function applicationRow (application, context) {
  * @param {{setUp?: boolean, applications?: {used: number, limit: number}} | undefined} summary
  * @returns {boolean}
  */
-export function environmentHasRoom (summary) {
+function environmentHasRoom (summary) {
   const applications = summary?.applications
 
   return Boolean(
@@ -133,7 +133,7 @@ export function environmentHasRoom (summary) {
  * @param {boolean} [params.locked] - The environment is disabled: nothing can be created, changed or removed.
  * @returns {object | null}
  */
-export function buildApplications ({
+function buildApplications ({
   team,
   environment,
   registryName,
@@ -257,7 +257,7 @@ const ROWS = [
  * @param {Record<string, {apiProfile?: string}>} params.catalogue - The catalogue's models by slug.
  * @returns {object | null}
  */
-export function buildConnection ({ detail, catalogue }) {
+function buildConnection ({ detail, catalogue }) {
   const { connection } = detail
 
   if (!connection) {
@@ -295,4 +295,12 @@ export function buildConnection ({ detail, catalogue }) {
       model: modelCall(connection, model, catalogue[model]?.apiProfile)
     }
   }
+}
+
+export {
+  federationKind,
+  federationTag,
+  environmentHasRoom,
+  buildApplications,
+  buildConnection
 }

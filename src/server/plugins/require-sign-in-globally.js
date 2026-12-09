@@ -52,7 +52,7 @@ function signedOutRedirect (request, h, reason) {
  * only what the person does counts. An ended session is cleared; a protected route then sends
  * the person to the signed-out page, a public one shows them signed out.
  */
-export const requireSignInGlobally = {
+const requireSignInGlobally = {
   plugin: {
     name: 'require-sign-in-globally',
     register (server) {
@@ -94,7 +94,7 @@ export const requireSignInGlobally = {
  * shared cache, so Back after sign-out cannot show it again. Static files stay
  * cacheable.
  */
-export function noStoreWhenSignedIn (request, h) {
+function noStoreWhenSignedIn (request, h) {
   const { response } = request
 
   if (!isStaticFile(request) && !response.isBoom && getSessionUser(request)) {
@@ -102,4 +102,9 @@ export function noStoreWhenSignedIn (request, h) {
   }
 
   return h.continue
+}
+
+export {
+  requireSignInGlobally,
+  noStoreWhenSignedIn
 }

@@ -1,6 +1,6 @@
 import { sessionTimes } from '../../common/helpers/session-lifetime.js'
 
-export const sessionController = {
+const sessionController = {
   // Read only: the route opts out of restarting the idle time (see
   // require-sign-in-globally.js), so asking how long is left never adds to it.
   status: {
@@ -16,4 +16,8 @@ export const sessionController = {
       return sessionTimes(request)
     }
   }
+}
+
+export {
+  sessionController
 }

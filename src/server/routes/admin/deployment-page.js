@@ -14,7 +14,7 @@ import { deploymentsUrl } from './deployments-query.js'
 // refusals. Who may use a page is the backend's decision, asked on every
 // request (plan D2).
 
-export const DEPLOYMENTS_API = '/v1/admin/team-deployments'
+const DEPLOYMENTS_API = '/v1/admin/team-deployments'
 
 /**
  * The breadcrumbs of a page of a team's deployment: down to the team, and
@@ -24,7 +24,7 @@ export const DEPLOYMENTS_API = '/v1/admin/team-deployments'
  * @param {string} [current] - The action page's name.
  * @returns {Array<{text: string, href?: string}>}
  */
-export function deploymentBreadcrumbs (deployment, current) {
+function deploymentBreadcrumbs (deployment, current) {
   const { team, environment } = deployment
 
   return [
@@ -48,7 +48,7 @@ export function deploymentBreadcrumbs (deployment, current) {
  * @param {string[]} environments
  * @returns {string}
  */
-export function environmentList (environments) {
+function environmentList (environments) {
   const names = environments.map(environmentName)
 
   return names.length < 2
@@ -65,7 +65,7 @@ export function environmentList (environments) {
  * @param {string} environment - The environment code.
  * @returns {Promise<object>}
  */
-export function loadDeployment (request, teamId, environment) {
+function loadDeployment (request, teamId, environment) {
   return apiClient(request).get(
     `${DEPLOYMENTS_API}/${encodeURIComponent(teamId)}/${encodeURIComponent(environment)}`
   )
@@ -76,7 +76,7 @@ export function loadDeployment (request, teamId, environment) {
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function deploymentNotFoundView (h) {
+function deploymentNotFoundView (h) {
   return h
     .view('error/index', {
       pageTitle: 'Deployment not found',
@@ -93,7 +93,7 @@ export function deploymentNotFoundView (h) {
  * @param {unknown} error
  * @returns {boolean}
  */
-export function isDeploymentNotFound (error) {
+function isDeploymentNotFound (error) {
   return error instanceof ApiError && error.statusCode === statusCodes.notFound
 }
 
@@ -107,8 +107,18 @@ export function isDeploymentNotFound (error) {
  * @param {unknown} error
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function deploymentRefusalView (request, h, error) {
+function deploymentRefusalView (request, h, error) {
   return isDeploymentNotFound(error)
     ? deploymentNotFoundView(h)
     : adminRefusalView(request, h, error)
+}
+
+export {
+  DEPLOYMENTS_API,
+  deploymentBreadcrumbs,
+  environmentList,
+  loadDeployment,
+  deploymentNotFoundView,
+  isDeploymentNotFound,
+  deploymentRefusalView
 }

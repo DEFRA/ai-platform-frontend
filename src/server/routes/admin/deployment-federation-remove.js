@@ -210,7 +210,11 @@ const removeController = {
  * team's deployment: the reason, then the remove. Each asks the backend for
  * the deployment first, which refuses anyone who is not a Platform Admin.
  */
-export const adminFederationRemoveController = {
+const adminFederationRemoveController = {
   get: { handler: guarded(removeController.get) },
   post: { handler: guarded(removeController.post) }
+}
+
+export {
+  adminFederationRemoveController
 }

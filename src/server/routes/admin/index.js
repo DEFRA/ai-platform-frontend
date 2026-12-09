@@ -213,11 +213,15 @@ const routes = [
  * a page is the backend's decision, asked on every request.
  * These routes are registered in src/server/plugins/router.js.
  */
-export const admin = {
+const admin = {
   plugin: {
     name: 'admin',
     register (server) {
       server.route(routes)
     }
   }
+}
+
+export {
+  admin
 }

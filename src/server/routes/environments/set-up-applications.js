@@ -37,7 +37,7 @@ const servicesSchema = Joi.object({
  * @param {string} environment - The environment code.
  * @returns {string}
  */
-export function setUpApplicationsUrl (teamSlug, environment) {
+function setUpApplicationsUrl (teamSlug, environment) {
   return `${environmentSetUpUrl(teamSlug, environment)}/applications`
 }
 
@@ -149,7 +149,7 @@ function entriesFor (journey, services) {
  * environment's own change. Any member can answer, as any member can set up
  * an environment.
  */
-export const setUpApplicationsController = {
+const setUpApplicationsController = {
   get: {
     async handler (request, h) {
       const result = await load(request, h)
@@ -229,4 +229,9 @@ export const setUpApplicationsController = {
       return redirectTo(h, CHECK_URL)
     }
   }
+}
+
+export {
+  setUpApplicationsUrl,
+  setUpApplicationsController
 }

@@ -27,7 +27,7 @@ function loadSettings (request, env, { limit, settings } = {}) {
 
 // Both lists as long as the answers posted say, with the settings chosen
 // listed whatever its age (D14).
-export async function loadLists (
+async function loadLists (
   request,
   { limit, settingsLimit, settings } = {}
 ) {
@@ -40,7 +40,7 @@ export async function loadLists (
   return { env, releases, settingsList }
 }
 
-export async function promotedRelease (request, releases) {
+async function promotedRelease (request, releases) {
   if (!releases.promotesFrom) {
     return null
   }
@@ -55,7 +55,7 @@ export async function promotedRelease (request, releases) {
 
 // The choice this person has made for this environment and not yet confirmed;
 // one left by anyone else, or for another environment, is not theirs.
-export function pendingFor (request, env) {
+function pendingFor (request, env) {
   const pending = getPendingPlatformDeploy(request)
 
   return pending &&
@@ -100,7 +100,7 @@ async function readReleasesHolding (request, env, pending) {
 // The lists for the choice held in the session, if any. The settings are held
 // the other way: the choice is sent as `include`, so the backend lists it
 // whatever its age, and it is dropped only when the list leaves it out (D14).
-export async function loadPending (request) {
+async function loadPending (request) {
   const env = environmentOf(request.params.environment)
   const pending = pendingFor(request, env)
 
@@ -122,4 +122,11 @@ export async function loadPending (request) {
   ])
 
   return { env, settingsList, ...held }
+}
+
+export {
+  loadLists,
+  promotedRelease,
+  pendingFor,
+  loadPending
 }

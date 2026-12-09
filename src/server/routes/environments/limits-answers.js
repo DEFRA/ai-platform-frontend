@@ -47,7 +47,7 @@ function problemWith (field, raw, bounds) {
  * @param {{tokensPerMinute: {min: number, max: number}, requestsPerMinute: {min: number, max: number}} | null} bounds
  * @returns {{limits: {tokensPerMinute: number, requestsPerMinute: number}} | {problems: {errorSummary: Array<{text: string, href: string}>, fieldErrors: Record<string, {text: string}>, values: object}}}
  */
-export function parseLimits (raw, bounds) {
+function parseLimits (raw, bounds) {
   const found = FIELDS.map((field) => ({
     field,
     text: problemWith(field, raw?.[field.name], bounds)
@@ -75,4 +75,8 @@ export function parseLimits (raw, bounds) {
       )
     }
   }
+}
+
+export {
+  parseLimits
 }

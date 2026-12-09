@@ -29,10 +29,10 @@ import {
 // refuse the other as a member that exists.
 
 /** The most keys a session holds; the oldest is dropped first. */
-export const MAX_KEYS = 10
+const MAX_KEYS = 10
 
 /** How long a key is kept after it was issued. */
-export const KEY_LIFETIME_MS = 60 * 60 * 1000
+const KEY_LIFETIME_MS = 60 * 60 * 1000
 
 function live (request, now) {
   return (getAddMemberKeys(request) ?? []).filter(
@@ -91,7 +91,7 @@ function keyForKeylessChoice (request, team, choice) {
  * to the same value, so they still agree.
  * @param {import('@hapi/hapi').Request} request
  */
-export function nextAddKeyGeneration (request) {
+function nextAddKeyGeneration (request) {
   setAddMemberGeneration(request, getAddMemberGeneration(request) + 1)
 }
 
@@ -102,7 +102,7 @@ export function nextAddKeyGeneration (request) {
  * @param {number} [now]
  * @returns {string}
  */
-export function issueAddKey (request, team, now = Date.now()) {
+function issueAddKey (request, team, now = Date.now()) {
   const entry = newEntry(team, now)
 
   remember(request, [...live(request, now), entry])
@@ -120,7 +120,7 @@ export function issueAddKey (request, team, now = Date.now()) {
  * @param {number} [now]
  * @returns {string}
  */
-export function carryAddKey (request, team, offered, now = Date.now()) {
+function carryAddKey (request, team, offered, now = Date.now()) {
   return issued(live(request, now), team, offered)
     ? offered
     : issueAddKey(request, team, now)
@@ -142,7 +142,7 @@ export function carryAddKey (request, team, offered, now = Date.now()) {
  * @param {number} [now]
  * @returns {string}
  */
-export function keyForAdd (
+function keyForAdd (
   request,
   team,
   { oid, role },
@@ -162,9 +162,19 @@ export function keyForAdd (
  * @param {string} key
  * @param {number} [now]
  */
-export function voidAddKey (request, key, now = Date.now()) {
+function voidAddKey (request, key, now = Date.now()) {
   remember(
     request,
     live(request, now).filter((entry) => entry.key !== key)
   )
+}
+
+export {
+  MAX_KEYS,
+  KEY_LIFETIME_MS,
+  nextAddKeyGeneration,
+  issueAddKey,
+  carryAddKey,
+  keyForAdd,
+  voidAddKey
 }

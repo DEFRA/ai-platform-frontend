@@ -3,8 +3,7 @@
 // flight waits as `queued`, which gets its own wording; the raw GitOps states
 // are never shown (B09).
 import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
-
-export {
+import {
   DEPLOYMENT_FAILURE_STATUSES as FAILURE_STATUSES,
   DEPLOYMENT_QUEUED_STATUS as QUEUED_STATUS
 } from '../../common/helpers/deployment-status.js'
@@ -24,7 +23,7 @@ const PIPELINE_LINK_LABELS = {
  * @param {string | null | undefined} operationId
  * @returns {string | null}
  */
-export function supportReference (operationId) {
+function supportReference (operationId) {
   if (typeof operationId !== 'string' || operationId.length === 0) {
     return null
   }
@@ -53,7 +52,7 @@ function stepHint (step) {
  * @param {Array<{label: string, state: string, at?: string | null}> | null | undefined} progressSteps
  * @returns {Array<{text: string, state: string, hint?: string}>}
  */
-export function buildStepItems (progressSteps) {
+function buildStepItems (progressSteps) {
   return (progressSteps ?? []).map((step) => ({
     text: step.label,
     state: step.state === 'pending' ? 'waiting' : step.state,
@@ -66,11 +65,19 @@ export function buildStepItems (progressSteps) {
  * @param {Record<string, unknown>} [links]
  * @returns {Array<{href: string, text: string}>}
  */
-export function buildPipelineLinks (links = {}) {
+function buildPipelineLinks (links = {}) {
   return Object.entries(PIPELINE_LINK_LABELS)
     .filter(
       ([key]) =>
         typeof links[key] === 'string' && links[key].startsWith('https://')
     )
     .map(([key, text]) => ({ href: links[key], text }))
+}
+
+export {
+  FAILURE_STATUSES,
+  QUEUED_STATUS,
+  supportReference,
+  buildStepItems,
+  buildPipelineLinks
 }

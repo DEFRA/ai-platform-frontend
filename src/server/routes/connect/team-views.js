@@ -14,18 +14,18 @@ import {
   notInRegionsSentence
 } from './team-model-choices.js'
 
-export const SELECT_URL = '/connect/team/select'
-export const MODEL_URL = '/connect/team/model'
-export const DETAILS_URL = '/connect/team/details'
-export const CHECK_URL = '/connect/team/check'
-export const NEW_TEAM_URL = `/teams/new?returnTo=${encodeURIComponent(SELECT_URL)}`
+const SELECT_URL = '/connect/team/select'
+const MODEL_URL = '/connect/team/model'
+const DETAILS_URL = '/connect/team/details'
+const CHECK_URL = '/connect/team/check'
+const NEW_TEAM_URL = `/teams/new?returnTo=${encodeURIComponent(SELECT_URL)}`
 
 const SELECT_HEADING = 'Which team is this for?'
 const MODEL_HEADING = 'Which models does your team need?'
 const DETAILS_HEADING = 'What will your team use it for? (optional)'
 const CHECK_ANSWERS_TITLE = 'Check your answers'
 
-export function redirectToStart (h) {
+function redirectToStart (h) {
   return h.redirect('/models').takeover()
 }
 
@@ -35,7 +35,7 @@ export function redirectToStart (h) {
  * @param {object} pendingAccess
  * @returns {boolean}
  */
-export function servicesUnanswered (pendingAccess) {
+function servicesUnanswered (pendingAccess) {
   return Boolean(
     pendingAccess.federationsOffered &&
     !Array.isArray(pendingAccess.federateServices)
@@ -44,7 +44,7 @@ export function servicesUnanswered (pendingAccess) {
 
 // Back to the question about CDP services, which the check page cannot be
 // reached without.
-export function redirectToServices (h, pendingAccess) {
+function redirectToServices (h, pendingAccess) {
   return h
     .redirect(
       setUpApplicationsUrl(pendingAccess.teamSlug, pendingAccess.environment)
@@ -54,7 +54,7 @@ export function redirectToServices (h, pendingAccess) {
 
 // No environment is configured for teams to deploy to, so there is nothing
 // to state or save on the details step: say so rather than lose the journey.
-export function environmentUnavailableView (h) {
+function environmentUnavailableView (h) {
   return h
     .view('error/index', {
       pageTitle: 'No environment is available yet',
@@ -113,7 +113,7 @@ function backHref (step, pendingAccess, change) {
 }
 
 // A form of a step posts back to its own address, `?change=check` included.
-export function selectView (h, { teams, pendingAccess, change, problem = {} }) {
+function selectView (h, { teams, pendingAccess, change, problem = {} }) {
   return h.view('connect/team/select', {
     pageTitle: `${problem.errorSummary ? 'Error: ' : ''}${SELECT_HEADING}`,
     heading: SELECT_HEADING,
@@ -124,7 +124,7 @@ export function selectView (h, { teams, pendingAccess, change, problem = {} }) {
   })
 }
 
-export function modelStepView (
+function modelStepView (
   h,
   { choices, selected, pendingAccess, change, problem = {} }
 ) {
@@ -140,7 +140,7 @@ export function modelStepView (
   })
 }
 
-export function detailsView (
+function detailsView (
   h,
   { pendingAccess, change, values, problem = {} }
 ) {
@@ -158,7 +158,7 @@ export function detailsView (
   })
 }
 
-export async function checkAnswersView (
+async function checkAnswersView (
   request,
   h,
   pendingAccess,
@@ -192,4 +192,20 @@ export async function checkAnswersView (
     errorMessage: problem.errorMessage ?? null,
     existingRequestUrl: problem.existingRequestUrl ?? null
   })
+}
+
+export {
+  SELECT_URL,
+  MODEL_URL,
+  DETAILS_URL,
+  CHECK_URL,
+  NEW_TEAM_URL,
+  redirectToStart,
+  servicesUnanswered,
+  redirectToServices,
+  environmentUnavailableView,
+  selectView,
+  modelStepView,
+  detailsView,
+  checkAnswersView
 }

@@ -10,7 +10,7 @@ const YEAR_LENGTH = 4
 
 // Where an error summary link goes when no single field is at fault (a page
 // number, a query the backend refused): the form, whose heading takes focus.
-export const FORM_ANCHOR = '#filter-heading'
+const FORM_ANCHOR = '#filter-heading'
 
 const PAGE_MESSAGE =
   'The page number must be a whole number, 1 or more. Filter again to start from the first page'
@@ -214,7 +214,7 @@ function collectErrors ({ filters, page, from, to, search }) {
  *   errors: {errorSummary: object[], fieldErrors: object, dateErrors: object} | null
  * }}
  */
-export function readAuditQuery (query, limits) {
+function readAuditQuery (query, limits) {
   const filters = {
     ...Object.fromEntries(
       TEXT_FIELDS.map((name) => [name, single(query, name)])
@@ -266,7 +266,7 @@ export function readAuditQuery (query, limits) {
  * @param {{from: object, to: object} & Record<string, string>} filters
  * @returns {Record<string, string>}
  */
-export function auditFormQuery (filters) {
+function auditFormQuery (filters) {
   const entries = [
     ...TEXT_FIELDS.map((name) => [name, filters[name]]),
     ...['from', 'to'].flatMap((name) =>
@@ -283,7 +283,7 @@ export function auditFormQuery (filters) {
  * @param {number} [page]
  * @returns {string}
  */
-export function auditUrl (filters, page = 1) {
+function auditUrl (filters, page = 1) {
   const params = new URLSearchParams(auditFormQuery(filters))
 
   if (page > 1) {
@@ -293,4 +293,11 @@ export function auditUrl (filters, page = 1) {
   const text = params.toString()
 
   return text ? `${ADMIN_AUDIT_URL}?${text}` : ADMIN_AUDIT_URL
+}
+
+export {
+  FORM_ANCHOR,
+  readAuditQuery,
+  auditFormQuery,
+  auditUrl
 }

@@ -161,7 +161,7 @@ function changeController (field) {
  * The team's Details tab (screen 18): its name, team ID, service code and
  * what it does, with the way for admins to change the last two.
  */
-export const detailsController = {
+const detailsController = {
   show: {
     async handler (request, h) {
       let loaded
@@ -194,4 +194,8 @@ export const detailsController = {
   },
   serviceCode: changeController('serviceCode'),
   description: changeController('description')
+}
+
+export {
+  detailsController
 }

@@ -16,7 +16,7 @@ const manifestPath = path.join(
 
 let viteManifest
 
-export function context (request) {
+function context (request) {
   if (config.get('isProduction') && !viteManifest) {
     try {
       viteManifest = JSON.parse(readFileSync(manifestPath, 'utf-8'))
@@ -50,4 +50,8 @@ export function context (request) {
       return `${assetPath}/${viteAssetPath ?? asset}`
     }
   }
+}
+
+export {
+  context
 }

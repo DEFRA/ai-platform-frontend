@@ -119,7 +119,7 @@ function memberRow (member, { team, isAdmin, locked }) {
  * The team's Members tab: who is in it, and for admins the way to add
  * people and to change a person's role or remove them (screen 13).
  */
-export const membersController = {
+const membersController = {
   list: {
     async handler (request, h) {
       let loaded
@@ -159,7 +159,7 @@ export const membersController = {
  * A team always keeps an admin: the backend refuses the change that would
  * leave it with none, and the page says what to do instead.
  */
-export const memberRoleController = {
+const memberRoleController = {
   get: {
     async handler (request, h) {
       const { loaded, member, page } = await loadAdminMember(
@@ -248,7 +248,7 @@ export const memberRoleController = {
  * An admin removes a person from the team, or someone removes themselves:
  * a confirm page that says the client secret is not changed (screen 15).
  */
-export const removeMemberController = {
+const removeMemberController = {
   get: {
     async handler (request, h) {
       const { loaded, member, page } = await loadAdminMember(
@@ -304,4 +304,10 @@ export const removeMemberController = {
         .code(statusCodes.seeOther)
     }
   }
+}
+
+export {
+  membersController,
+  memberRoleController,
+  removeMemberController
 }

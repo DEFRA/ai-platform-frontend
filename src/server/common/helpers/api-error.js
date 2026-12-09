@@ -3,7 +3,7 @@
  * plus any extra context fields the backend attached (e.g. `existingId` on a 409).
  * Also thrown by access-token.js when no token can be had for a call.
  */
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor ({ statusCode, code, message, ...extra }) {
     super(message)
     this.name = 'ApiError'
@@ -20,7 +20,7 @@ export class ApiError extends Error {
  * whatever the page went on to render.
  * @param {{ app?: object }} request
  */
-export function markUnauthorised (request) {
+function markUnauthorised (request) {
   if (request?.app) {
     request.app.unauthorised = true
   }
@@ -31,6 +31,12 @@ export function markUnauthorised (request) {
  * @param {{ app?: { unauthorised?: boolean } }} request
  * @returns {boolean}
  */
-export function wasUnauthorised (request) {
+function wasUnauthorised (request) {
   return request?.app?.unauthorised === true
+}
+
+export {
+  ApiError,
+  markUnauthorised,
+  wasUnauthorised
 }

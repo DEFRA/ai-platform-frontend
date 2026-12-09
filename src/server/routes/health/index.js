@@ -1,6 +1,6 @@
 import { healthController } from './controller.js'
 
-export const health = {
+const health = {
   plugin: {
     name: 'health',
     register (server) {
@@ -12,4 +12,8 @@ export const health = {
       })
     }
   }
+}
+
+export {
+  health
 }

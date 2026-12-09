@@ -5,7 +5,7 @@ import { statusCodes } from '../../common/constants/status-codes.js'
 import { getOidcConfig } from '../../common/helpers/oidc-client.js'
 import { resetSession } from '../../common/helpers/session.js'
 
-export const signOutController = {
+const signOutController = {
   async handler (request, h) {
     // Everything the person left in the session goes with them: the next
     // person on this browser must not inherit a half-made request, a team,
@@ -29,4 +29,8 @@ export const signOutController = {
       return h.redirect('/').code(statusCodes.seeOther)
     }
   }
+}
+
+export {
+  signOutController
 }

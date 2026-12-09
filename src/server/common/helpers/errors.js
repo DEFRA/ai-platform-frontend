@@ -48,7 +48,7 @@ function signInAddress (request) {
   return `/sign-in?returnTo=${encodeURIComponent(returnTo)}`
 }
 
-export function catchAll (request, h) {
+function catchAll (request, h) {
   const { response } = request
 
   // Ahead of the page's own answer: a page that read with Promise.allSettled
@@ -88,4 +88,8 @@ export function catchAll (request, h) {
       message: errorMessage
     })
     .code(statusCode)
+}
+
+export {
+  catchAll
 }
