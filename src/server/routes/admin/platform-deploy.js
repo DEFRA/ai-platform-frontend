@@ -358,6 +358,22 @@ function withoutAttempt ({ attempt: _attempt, ...pending }) {
   return pending
 }
 
+function inProgressNotification (env) {
+  return {
+    type: 'info',
+    message:
+      `A deployment to ${env.name} is already in progress. You can ` +
+      'deploy again when it finishes.'
+  }
+}
+
+function releaseNotFoundText (release) {
+  return (
+    `${release} is not a published release. Choose a release ` +
+    'from the list'
+  )
+}
+
 // What the backend refused when asked for the deployment, as the page to show.
 // A key it has refused as reused is spent, and so is a release or settings it
 // will not take, so the choice goes with them.
@@ -381,12 +397,7 @@ function refusedPage (request, h, error, context) {
   switch (error.code) {
     case 'platform-deploy-in-progress':
       clearPendingPlatformDeploy(request)
-      setAccountNotification(request, {
-        type: 'info',
-        message:
-          `A deployment to ${env.name} is already in progress. You can ` +
-          'deploy again when it finishes.'
-      })
+      setAccountNotification(request, inProgressNotification(env))
 
       return redirect(h, ADMIN_PLATFORM_URL)
     case 'pin-unchanged':
@@ -398,11 +409,7 @@ function refusedPage (request, h, error, context) {
       )
     case 'release-not-found':
       return reselect(
-        {
-          release:
-            `${release} is not a published release. Choose a release ` +
-            'from the list'
-        },
+        { release: releaseNotFoundText(release) },
         statusCodes.badRequest
       )
     case 'settings-not-found':
