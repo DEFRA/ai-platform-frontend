@@ -45,7 +45,7 @@ const deployQuerySchema = Joi.object({
 const startOptions = { validate: { query: startQuerySchema } }
 const deployOptions = { validate: { query: deployQuerySchema } }
 
-function notTryableView(h) {
+function notTryableView (h) {
   return h
     .view('error/index', {
       pageTitle: 'Model not available',
@@ -68,7 +68,7 @@ export const startController = {
   shared: {
     get: {
       options: startOptions,
-      async handler(request, h) {
+      async handler (request, h) {
         const { modelSlug } = request.query
 
         // The backend decides what can be tried on your own, so a model it
@@ -89,7 +89,7 @@ export const startController = {
   team: {
     get: {
       options: deployOptions,
-      async handler(request, h) {
+      async handler (request, h) {
         const {
           modelSlug,
           teamId,

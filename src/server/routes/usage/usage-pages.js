@@ -20,22 +20,22 @@ export const COST_LABEL = 'Estimated cost'
 const WHOLE_AMOUNT_FROM = 100
 const DAY_OF_MONTH_FROM = 8
 
-export function shortMoney(value, currency) {
+export function shortMoney (value, currency) {
   return typeof value === 'number'
     ? new Intl.NumberFormat('en-GB', {
-        style: 'currency',
-        currency,
-        currencyDisplay: 'narrowSymbol',
-        maximumFractionDigits: value >= WHOLE_AMOUNT_FROM ? 0 : 2
-      }).format(value)
+      style: 'currency',
+      currency,
+      currencyDisplay: 'narrowSymbol',
+      maximumFractionDigits: value >= WHOLE_AMOUNT_FROM ? 0 : 2
+    }).format(value)
     : NOT_AVAILABLE
 }
 
-function monthLabel(overview) {
+function monthLabel (overview) {
   return formatMonthLong(overview.month.key)
 }
 
-function untilToday(overview) {
+function untilToday (overview) {
   const { key, daysElapsed } = overview.month
 
   return `1 to ${daysElapsed} ${monthLabel({ month: { key } }).split(' ')[0]}`
@@ -47,7 +47,7 @@ function untilToday(overview) {
  * @param {string} slug
  * @returns {{text: string, href: string, linkText: string}}
  */
-export function attentionOf(item, slug) {
+export function attentionOf (item, slug) {
   const name = environmentRegistryName(item.environment)
 
   return {
@@ -57,7 +57,7 @@ export function attentionOf(item, slug) {
   }
 }
 
-function tabsOf(slug, current, carbonEnabled) {
+function tabsOf (slug, current, carbonEnabled) {
   const base = `/usage/${encodeURIComponent(slug)}`
 
   return [
@@ -71,7 +71,7 @@ function tabsOf(slug, current, carbonEnabled) {
 
 // The page every Usage tab shares: whose usage, the tabs, and the notices the
 // figures need.
-function frameOf(overview, current) {
+function frameOf (overview, current) {
   return {
     teamName: overview.teamName,
     slug: overview.teamSlug,
@@ -99,11 +99,11 @@ function frameOf(overview, current) {
   }
 }
 
-function environmentLink(slug, environment) {
+function environmentLink (slug, environment) {
   return `/environments/${encodeURIComponent(slug)}/${encodeURIComponent(environment)}/usage`
 }
 
-function overviewCardsOf(overview) {
+function overviewCardsOf (overview) {
   const { currency } = overview.costBasis
   const { totals, forecast } = overview.current
   const slug = encodeURIComponent(overview.teamSlug)
@@ -148,7 +148,7 @@ function overviewCardsOf(overview) {
 
 // The tables beside the charts: tokens by day, then the share of each model
 // and each environment.
-function overviewBreakdownOf(overview) {
+function overviewBreakdownOf (overview) {
   const { currency } = overview.costBasis
   const environments = overview.current.byEnvironment
 
@@ -193,7 +193,7 @@ function overviewBreakdownOf(overview) {
  * day, and the shares by model and environment.
  * @param {object} overview - The backend's answer.
  */
-export function overviewViewOf(overview) {
+export function overviewViewOf (overview) {
   const environments = overview.current.byEnvironment
   const seriesOf = new Map(
     environments.map((environment, index) => [environment.environment, index])
@@ -229,19 +229,19 @@ export function overviewViewOf(overview) {
 
 // A part of a total that may be unknown: 0 when either is missing, never a
 // share of a number nobody worked out.
-function shareOfTotal(part, total) {
+function shareOfTotal (part, total) {
   return total > 0 && part !== null ? part / total : 0
 }
 
 // The words for a share: "Not available" when the total is unknown, because
 // a share of a total that leaves a model out would be wrong.
-function shareText(part, total) {
+function shareText (part, total) {
   return typeof total === 'number'
     ? formatPercent(shareOfTotal(part, total))
     : NOT_AVAILABLE
 }
 
-function costsCardsOf(overview) {
+function costsCardsOf (overview) {
   const { currency } = overview.costBasis
   const { totals, forecast } = overview.current
 
@@ -264,7 +264,7 @@ function costsCardsOf(overview) {
   ]
 }
 
-function costsBreakdownOf(overview) {
+function costsBreakdownOf (overview) {
   const { currency } = overview.costBasis
   const { totals } = overview.current
   const environments = overview.current.byEnvironment
@@ -273,14 +273,14 @@ function costsBreakdownOf(overview) {
     environmentDonut:
       typeof totals.cost === 'number'
         ? donut({
-            label: 'Estimated cost by environment',
-            parts: environments.map((environment, index) => ({
-              series: index,
-              value: environment.cost ?? 0
-            })),
-            centre: shortMoney(totals.cost, currency),
-            caption: 'so far'
-          })
+          label: 'Estimated cost by environment',
+          parts: environments.map((environment, index) => ({
+            series: index,
+            value: environment.cost ?? 0
+          })),
+          centre: shortMoney(totals.cost, currency),
+          caption: 'so far'
+        })
         : null,
     byEnvironment: environments.map((environment, index) => ({
       series: index,
@@ -310,7 +310,7 @@ function costsBreakdownOf(overview) {
  * million tokens, the months, and the split by environment and model.
  * @param {object} overview - The backend's answer.
  */
-export function costsViewOf(overview) {
+export function costsViewOf (overview) {
   const { currency } = overview.costBasis
   const { totals, forecast } = overview.current
   const last = overview.months.length - 1
@@ -319,17 +319,17 @@ export function costsViewOf(overview) {
   )
     ? null
     : stackedBars({
-        label: 'Estimated cost each month',
-        categories: overview.months.map((month, index) => ({
-          label: formatMonth(month.key),
-          parts: [{ series: 0, value: month.cost }],
-          forecast:
+      label: 'Estimated cost each month',
+      categories: overview.months.map((month, index) => ({
+        label: formatMonth(month.key),
+        parts: [{ series: 0, value: month.cost }],
+        forecast:
             index === last && forecast.cost !== null && totals.cost !== null
               ? Math.max(0, forecast.cost - totals.cost)
               : 0
-        })),
-        format: (value) => shortMoney(value, currency)
-      })
+      })),
+      format: (value) => shortMoney(value, currency)
+    })
 
   return {
     ...frameOf(overview, 'costs'),
@@ -357,7 +357,7 @@ export function costsViewOf(overview) {
   }
 }
 
-function carbonCardsOf(overview) {
+function carbonCardsOf (overview) {
   const { totals, forecast } = overview.current
   const grams = totals.carbonGramsPerMillionTokens
 
@@ -386,7 +386,7 @@ function carbonCardsOf(overview) {
   ]
 }
 
-function carbonBreakdownOf(overview) {
+function carbonBreakdownOf (overview) {
   const { totals } = overview.current
   const models = overview.current.byModel
 
@@ -402,13 +402,13 @@ function carbonBreakdownOf(overview) {
     carbonDonut:
       typeof totals.carbonKg === 'number'
         ? donut({
-            label: 'Share of carbon by model',
-            parts: models.map((model, index) => ({
-              series: index,
-              value: model.carbonKg ?? 0
-            })),
-            centre: formatCarbon(totals.carbonKg)
-          })
+          label: 'Share of carbon by model',
+          parts: models.map((model, index) => ({
+            series: index,
+            value: model.carbonKg ?? 0
+          })),
+          centre: formatCarbon(totals.carbonKg)
+        })
         : null,
     byModel: models.map((model, index) => ({
       series: index,
@@ -426,7 +426,7 @@ function carbonBreakdownOf(overview) {
  * The Carbon tab (only when the backend says carbon is on).
  * @param {object} overview - The backend's answer.
  */
-export function carbonViewOf(overview) {
+export function carbonViewOf (overview) {
   const { totals, forecast } = overview.current
   const last = overview.months.length - 1
   const totalCarbon = totals.carbonKg
@@ -435,17 +435,17 @@ export function carbonViewOf(overview) {
   )
     ? null
     : stackedBars({
-        label: 'Estimated carbon each month',
-        categories: overview.months.map((month, index) => ({
-          label: formatMonth(month.key),
-          parts: [{ series: 0, value: month.carbonKg }],
-          forecast:
+      label: 'Estimated carbon each month',
+      categories: overview.months.map((month, index) => ({
+        label: formatMonth(month.key),
+        parts: [{ series: 0, value: month.carbonKg }],
+        forecast:
             index === last && forecast.carbonKg !== null && totalCarbon !== null
               ? Math.max(0, forecast.carbonKg - totalCarbon)
               : 0
-        })),
-        format: (value) => `${Math.round(value * 10) / 10} kg`
-      })
+      })),
+      format: (value) => `${Math.round(value * 10) / 10} kg`
+    })
 
   return {
     ...frameOf(overview, 'carbon'),
@@ -476,7 +476,7 @@ export function carbonViewOf(overview) {
  * @param {object} overview - The backend's answer.
  * @returns {string}
  */
-export function costsCsvOf(overview) {
+export function costsCsvOf (overview) {
   const header = [
     'Month',
     'Model',
@@ -502,7 +502,7 @@ export function costsCsvOf(overview) {
 
 // A cell that starts with = + - or @ is read by a spreadsheet as a formula, so
 // it is quoted and given a leading apostrophe.
-function csvCell(value) {
+function csvCell (value) {
   const text = String(value)
   const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text
 

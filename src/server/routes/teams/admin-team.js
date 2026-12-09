@@ -21,7 +21,7 @@ const TABS = {
  * @param {'members' | 'details'} tab - The tab to offer going back to.
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function adminRequiredView(h, team, action, tab) {
+export function adminRequiredView (h, team, action, tab) {
   return h
     .view('error/index', {
       pageTitle: 'Admins only',
@@ -45,7 +45,7 @@ export function adminRequiredView(h, team, action, tab) {
  * @returns {Promise<{page: object} | {loaded: object}>} The page is the one
  *   for a person who is not an admin, or for a disabled team (409).
  */
-export async function loadAdminTeam(request, h, action, tab) {
+export async function loadAdminTeam (request, h, action, tab) {
   let loaded
 
   try {

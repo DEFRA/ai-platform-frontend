@@ -31,7 +31,7 @@ vi.unmock('#/server/common/helpers/access-token.js')
 const MINUTE = 60 * 1000
 const START = Date.parse('2026-11-04T09:00:00Z')
 
-function mockRequest(tokens, logger = pino({ level: 'silent' })) {
+function mockRequest (tokens, logger = pino({ level: 'silent' })) {
   const store = tokens ? { tokens } : {}
 
   return {
@@ -46,7 +46,7 @@ function mockRequest(tokens, logger = pino({ level: 'silent' })) {
 }
 
 // A real logger writing what the service would emit (ECS format), kept as text.
-function capturingLogger() {
+function capturingLogger () {
   const lines = []
   const logger = pino(
     { ...ecsFormat(), level: 'info' },
@@ -58,7 +58,7 @@ function capturingLogger() {
   return { logger, output: () => lines.join('') }
 }
 
-function sessionTokens(overrides = {}) {
+function sessionTokens (overrides = {}) {
   return {
     accessToken: 'access-1',
     refreshToken: 'refresh-1',
@@ -67,7 +67,7 @@ function sessionTokens(overrides = {}) {
   }
 }
 
-function grantResponse(overrides = {}) {
+function grantResponse (overrides = {}) {
   return {
     access_token: 'access-2',
     refresh_token: 'refresh-2',

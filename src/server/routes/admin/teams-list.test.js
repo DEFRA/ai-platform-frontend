@@ -7,7 +7,7 @@ import {
 } from './teams-list.js'
 import { limitsFixture, limitsWith } from '../../../../test-helpers/limits.js'
 
-function queryErrors(query, limits = limitsFixture) {
+function queryErrors (query, limits = limitsFixture) {
   return queryErrorsWith(query, limits)
 }
 

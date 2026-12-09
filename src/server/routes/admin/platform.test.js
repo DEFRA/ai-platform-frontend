@@ -69,7 +69,7 @@ const OPEN = {
 }
 
 // `root` is the page's `$`, or a selection to look inside.
-function text(root, selector) {
+function text (root, selector) {
   const found =
     typeof root === 'function' ? root(selector) : root.find(selector)
 
@@ -97,14 +97,14 @@ describe('#admin Platform tab', () => {
     cookies = await signInViaOidc(server, fetchMock, { isPlatformAdmin: true })
   })
 
-  function backend(routes = {}) {
+  function backend (routes = {}) {
     mockApi(fetchMock, {
       [`GET ${PLATFORM_API}`]: platformRead(),
       ...routes
     })
   }
 
-  async function get(url = PLATFORM_URL) {
+  async function get (url = PLATFORM_URL) {
     const response = await server.inject({
       method: 'GET',
       url,

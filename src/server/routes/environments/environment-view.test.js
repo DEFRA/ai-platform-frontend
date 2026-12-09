@@ -14,7 +14,7 @@ const NOW = new Date('2026-11-12T12:00:00.000Z')
 const modelNames = { 'gpt-4o': 'GPT-4o', 'gpt-4-1-mini': 'GPT-4.1 mini' }
 const team = { _id: 'team-1', slug: 'flood-risk-team', name: 'Flood Risk Team' }
 
-function summary(overrides = {}) {
+function summary (overrides = {}) {
   return {
     environment: 'infradev',
     setUp: true,
@@ -31,7 +31,7 @@ function summary(overrides = {}) {
   }
 }
 
-function operation(overrides = {}) {
+function operation (overrides = {}) {
   return {
     id: 'op-1',
     environment: 'infradev',
@@ -54,7 +54,7 @@ function operation(overrides = {}) {
   }
 }
 
-function deployment(overrides = {}) {
+function deployment (overrides = {}) {
   return {
     _id: 'deployment-1',
     teamId: 'team-1',
@@ -129,7 +129,7 @@ describe('environment-view', () => {
   })
 
   describe('buildCards', () => {
-    function cards(summaries, extra = {}) {
+    function cards (summaries, extra = {}) {
       return buildCards({
         team,
         summaries,
@@ -245,7 +245,7 @@ describe('environment-view', () => {
   })
 
   describe('buildEnvironmentPage', () => {
-    function page(overrides = {}) {
+    function page (overrides = {}) {
       return buildEnvironmentPage({
         team,
         isAdmin: true,
@@ -418,7 +418,7 @@ describe('environment-view', () => {
   describe('with credentials disabled', () => {
     const NOT_LOCKED = { teamDisabled: false, disabledEnvironments: [] }
 
-    function page(detailOverrides = {}, lock = NOT_LOCKED) {
+    function page (detailOverrides = {}, lock = NOT_LOCKED) {
       return buildEnvironmentPage({
         team,
         isAdmin: true,
@@ -562,7 +562,7 @@ describe('environment-view', () => {
       ]
     }
 
-    function page(lock, overrides = {}) {
+    function page (lock, overrides = {}) {
       return buildEnvironmentPage({
         team,
         isAdmin: true,

@@ -17,7 +17,7 @@ const isFederated = () => config.get('azureAd.authMethod') === 'federated'
 // code, refresh and client-credentials grants alike. The library's hook is
 // synchronous, so the assertion is fetched by getOidcConfig({ authenticateClient: true }) just before a
 // grant and read here.
-function federatedClientAuthentication(_server, clientMetadata, body) {
+function federatedClientAuthentication (_server, clientMetadata, body) {
   body.set('client_id', clientMetadata.client_id)
   body.set('client_assertion_type', CLIENT_ASSERTION_TYPE)
   body.set('client_assertion', currentAssertion)
@@ -25,7 +25,7 @@ function federatedClientAuthentication(_server, clientMetadata, body) {
 
 // Loaded only when federating: it brings the AWS client, which a developer's
 // machine (client-secret) never needs.
-async function refreshClientAssertion() {
+async function refreshClientAssertion () {
   if (!assertionProvider) {
     const { WebIdentityTokenProvider } = await import('@defra/hapi-auth-oidc')
 
@@ -44,7 +44,7 @@ async function refreshClientAssertion() {
   currentAssertion = assertion
 }
 
-function discover() {
+function discover () {
   const tenantId = config.get('azureAd.tenantId')
   const clientId = config.get('azureAd.clientId')
 
@@ -93,7 +93,7 @@ function discover() {
  * CDP Web Identity is failing.
  * @param {{ authenticateClient?: boolean }} [options]
  */
-export async function getOidcConfig({ authenticateClient = false } = {}) {
+export async function getOidcConfig ({ authenticateClient = false } = {}) {
   if (!discoveryPromise) {
     // A failed discovery is not kept: the next request tries again.
     discoveryPromise = discover().catch((error) => {
@@ -114,7 +114,7 @@ export async function getOidcConfig({ authenticateClient = false } = {}) {
 /**
  * Test-only: clears the memoized discovery and assertion so config changes take effect.
  */
-export function resetOidcConfig() {
+export function resetOidcConfig () {
   discoveryPromise = null
   assertionProvider = null
   currentAssertion = null

@@ -28,7 +28,7 @@ const NOT_APPROVED_REASON = 'Not approved yet'
  * @param {{lifecycle?: {status?: string}, eligibilityReason?: string}} model
  * @returns {string}
  */
-export function unavailableReason(model) {
+export function unavailableReason (model) {
   if (model.lifecycle?.status === 'retired') {
     return 'Retired'
   }
@@ -42,11 +42,11 @@ export function unavailableReason(model) {
  * @param {{eligible?: boolean}} model
  * @returns {boolean}
  */
-export function isEligible(model) {
+export function isEligible (model) {
   return model.eligible !== false
 }
 
-function inAllowedRegions(regions) {
+function inAllowedRegions (regions) {
   return (
     Array.isArray(regions) &&
     regions.length > 0 &&
@@ -54,7 +54,7 @@ function inAllowedRegions(regions) {
   )
 }
 
-function isWorldwideSku(sku) {
+function isWorldwideSku (sku) {
   return String(sku.name ?? '')
     .toLowerCase()
     .startsWith(WORLDWIDE_SKU_PREFIX)
@@ -63,7 +63,7 @@ function isWorldwideSku(sku) {
 // The first SKU the tier can use: it lists the tier, is not a worldwide
 // deployment, and every region it is offered in (its own, else the model's) is
 // in the UK or EU.
-function usableSkuOf(model, tier) {
+function usableSkuOf (model, tier) {
   return (model.skus ?? []).find(
     (sku) =>
       sku.tiers?.includes(tier) &&
@@ -79,7 +79,7 @@ function usableSkuOf(model, tier) {
  * @param {{eligible?: boolean, researchAvailable?: boolean}} model
  * @returns {boolean}
  */
-export function canTry(model) {
+export function canTry (model) {
   return isEligible(model) && model.researchAvailable === true
 }
 
@@ -94,7 +94,7 @@ export function canTry(model) {
  * @param {{skus?: Array<{name?: string, tiers?: string[], regions?: string[]}>, regions?: string[]}} model
  * @returns {string}
  */
-export function teamAvailability(model) {
+export function teamAvailability (model) {
   const hasTeamSku = (model.skus ?? []).some((sku) =>
     sku.tiers?.includes(TEAM_TIER)
   )
@@ -115,7 +115,7 @@ export function teamAvailability(model) {
  * @param {{skus?: Array<{name?: string, tiers?: string[], regions?: string[]}>, regions?: string[]}} model
  * @returns {string | undefined}
  */
-export function teamRegion(model) {
+export function teamRegion (model) {
   const sku = usableSkuOf(model, TEAM_TIER)
 
   return sku ? (sku.regions ?? model.regions)[0] : undefined
@@ -127,7 +127,7 @@ export function teamRegion(model) {
  * @param {{slug: string}} model
  * @returns {boolean}
  */
-export function isCapacityDuplicate(model) {
+export function isCapacityDuplicate (model) {
   return model.slug?.endsWith(CAPACITY_DUPLICATE_SUFFIX) ?? false
 }
 
@@ -139,7 +139,7 @@ export function isCapacityDuplicate(model) {
  * @param {object[]} models
  * @returns {{available: object[], notAvailable: object[]}}
  */
-export function groupModels(models) {
+export function groupModels (models) {
   const listed = models.filter((model) => !isCapacityDuplicate(model))
 
   return {
@@ -170,7 +170,7 @@ export const SHOW_OPTIONS = {
  * @param {'all' | 'team' | 'research'} show
  * @returns {object[]}
  */
-export function filterByShow(models, show) {
+export function filterByShow (models, show) {
   if (show === 'team') {
     return models.filter(
       (model) => model.teamAvailability === TEAM_AVAILABILITY.inRegions
@@ -182,7 +182,7 @@ export function filterByShow(models, show) {
 
 // Use cases are kept as sentences ("Chat assistants"); mid-sentence they start
 // in lower case, unless they open with an acronym ("OCR").
-function lowerFirst(text) {
+function lowerFirst (text) {
   return /^[A-Z]{2,}/.test(text)
     ? text
     : text.charAt(0).toLowerCase() + text.slice(1)
@@ -194,7 +194,7 @@ function lowerFirst(text) {
  * @param {string[] | undefined} useCases
  * @returns {string}
  */
-export function useCasesList(useCases) {
+export function useCasesList (useCases) {
   const [first, ...rest] = useCases ?? []
 
   return first === undefined ? '' : [first, ...rest.map(lowerFirst)].join(', ')
@@ -206,7 +206,7 @@ export function useCasesList(useCases) {
  * @param {string[] | undefined} useCases
  * @returns {string}
  */
-export function useCasesSentence(useCases) {
+export function useCasesSentence (useCases) {
   const phrases = (useCases ?? []).map(lowerFirst)
 
   if (phrases.length < 2) {

@@ -53,7 +53,7 @@ const ENVIRONMENT_STATUS = 'environments/partials/environment-status'
 const MOST_OPEN_CHANGES = 50
 const NO_LOCK = { teamDisabled: false, disabledEnvironments: [] }
 
-function unavailable(h, { what, backHref }) {
+function unavailable (h, { what, backHref }) {
   return h
     .view('error/index', {
       pageTitle: 'Environments are not available just now',
@@ -67,18 +67,18 @@ function unavailable(h, { what, backHref }) {
 
 // The backend says why: an environment this instance does not offer, or a team
 // that is not the person's, which reads the same as one that does not exist.
-function environmentOrTeamNotFound(h, error, slug) {
+function environmentOrTeamNotFound (h, error, slug) {
   return error.code === 'environment-not-available'
     ? environmentNotFound(h, slug)
     : teamNotFound(h)
 }
 
 // A read's outcome, however it went, so one that fails does not stop another.
-function settled(read) {
+function settled (read) {
   return Promise.allSettled([read]).then(([outcome]) => outcome)
 }
 
-function warnOnFailure(request, outcomes, message) {
+function warnOnFailure (request, outcomes, message) {
   for (const outcome of outcomes) {
     if (outcome.status === 'rejected') {
       request.logger.warn({ err: outcome.reason }, message)
@@ -86,7 +86,7 @@ function warnOnFailure(request, outcomes, message) {
   }
 }
 
-function modelNamesOf(catalogue) {
+function modelNamesOf (catalogue) {
   return Object.fromEntries(
     (catalogue.value?.items ?? []).map((model) => [
       model.slug,
@@ -95,20 +95,20 @@ function modelNamesOf(catalogue) {
   )
 }
 
-function modelsBySlug(catalogue) {
+function modelsBySlug (catalogue) {
   return Object.fromEntries(
     (catalogue.value?.items ?? []).map((model) => [model.slug, model])
   )
 }
 
-function itemsOf(outcome) {
+function itemsOf (outcome) {
   return outcome.status === 'fulfilled' ? outcome.value.items : null
 }
 
 // The team an `/environments` visit opens: the one the team switcher asked
 // for (`?team=`), else the one last looked at, else the person's first. A
 // slug that is not one of the person's teams is ignored.
-function startingTeam(request, teams) {
+function startingTeam (request, teams) {
   const asked = request.query.team ?? getEnvironmentsTeam(request)
 
   return teams.find((team) => team.slug === asked) ?? teams[0]
@@ -116,7 +116,7 @@ function startingTeam(request, teams) {
 
 // The team switcher on the overview: only for a person with more than one
 // team, with the current team selected.
-function teamSwitcher(teams, current) {
+function teamSwitcher (teams, current) {
   return teams && teams.length > 1
     ? {
         action: '/environments',
@@ -138,7 +138,7 @@ function teamSwitcher(teams, current) {
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @param {{notFound: Function, what: string, backHref: string}} options
  */
-function refusal(error, request, h, { notFound, what, backHref }) {
+function refusal (error, request, h, { notFound, what, backHref }) {
   if (isNotFound(error)) {
     return wantsStatusFragment(request)
       ? h.response().code(statusCodes.notFound)
@@ -156,7 +156,7 @@ function refusal(error, request, h, { notFound, what, backHref }) {
   throw error
 }
 
-async function loadOverview(request) {
+async function loadOverview (request) {
   const { slug } = request.params
   const environments = await readTeamEnvironments(request, slug)
   const { team } = environments
@@ -237,7 +237,7 @@ async function loadOverview(request) {
 // "Create Passwordless Credential" on the overview: a link while some
 // environment with room is not disabled, a greyed button when every one with
 // room is, and nothing when none has room.
-function federateOffer(team, summaries, lock) {
+function federateOffer (team, summaries, lock) {
   const withRoom = summaries.filter(environmentHasRoom)
   const open = withRoom.filter(
     (summary) =>
@@ -251,7 +251,7 @@ function federateOffer(team, summaries, lock) {
   }
 }
 
-async function loadEnvironment(request, environment) {
+async function loadEnvironment (request, environment) {
   const { slug } = request.params
   const detail = await readTeamEnvironment(
     request,
@@ -329,7 +329,7 @@ async function loadEnvironment(request, environment) {
  */
 export const environmentsController = {
   list: {
-    async handler(request, h) {
+    async handler (request, h) {
       let teams
 
       try {
@@ -356,7 +356,7 @@ export const environmentsController = {
   },
 
   overview: {
-    async handler(request, h) {
+    async handler (request, h) {
       const { slug } = request.params
       let view
 
@@ -391,7 +391,7 @@ export const environmentsController = {
   },
 
   environment: {
-    async handler(request, h) {
+    async handler (request, h) {
       const { slug } = request.params
       const environment = environmentFromAddress(request.params.environment)
 

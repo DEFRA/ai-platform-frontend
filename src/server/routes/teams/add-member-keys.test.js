@@ -21,7 +21,7 @@ const NOW = 1_000_000
 // A request with only the session a key is kept in. Two requests made with
 // the same id and no state are two requests of one session that each loaded
 // their own snapshot of it, as concurrent requests do.
-function aRequest(id = 'session-one') {
+function aRequest (id = 'session-one') {
   const store = new Map()
 
   return {

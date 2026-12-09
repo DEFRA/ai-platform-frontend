@@ -85,7 +85,7 @@ const BAD_GATEWAY = reply(502, {
   message: 'Bad gateway'
 })
 
-function refusal(status, code) {
+function refusal (status, code) {
   return reply(status, { statusCode: status, code, message: code })
 }
 
@@ -100,7 +100,7 @@ const ACCEPTED = {
   }
 }
 
-function text(root, selector) {
+function text (root, selector) {
   const found =
     typeof root === 'function' ? root(selector) : root.find(selector)
 
@@ -128,7 +128,7 @@ describe('#admin Platform deploy journey', () => {
     cookies = await signInViaOidc(server, fetchMock, { isPlatformAdmin: true })
   })
 
-  function backend(routes = {}) {
+  function backend (routes = {}) {
     mockApi(fetchMock, {
       [`GET ${PLATFORM_API}`]: platformRead({
         environments: [
@@ -144,7 +144,7 @@ describe('#admin Platform deploy journey', () => {
     })
   }
 
-  async function get(url, jar = cookies) {
+  async function get (url, jar = cookies) {
     const response = await server.inject({
       method: 'GET',
       url,
@@ -157,7 +157,7 @@ describe('#admin Platform deploy journey', () => {
   // The question is answered with both selects: unless a test says otherwise,
   // the settings are the ones the pin names, so the answers are about the
   // release alone.
-  async function post(url, payload = {}, jar = cookies) {
+  async function post (url, payload = {}, jar = cookies) {
     const answers = url.endsWith('/deploy')
       ? { settings: CURRENT_SETTINGS, ...payload }
       : payload
@@ -173,7 +173,7 @@ describe('#admin Platform deploy journey', () => {
 
   // A release (and settings) chosen: the jar holds them, ready for the check
   // page.
-  async function choose(release, { url = DEPLOY_URL, ...answers } = {}) {
+  async function choose (release, { url = DEPLOY_URL, ...answers } = {}) {
     const { response } = await post(url, { release, ...answers })
 
     expect(response.statusCode).toBe(statusCodes.seeOther)
@@ -183,7 +183,7 @@ describe('#admin Platform deploy journey', () => {
 
   // What the check page's form posts: its key and what it showed, as a
   // browser would send them.
-  async function confirm(url, payload, jar) {
+  async function confirm (url, payload, jar) {
     const { $ } = await get(url, jar)
     const key = $('input[name="key"]').attr('value')
     const shown = $('input[name="shown"]').attr('value')
@@ -192,7 +192,7 @@ describe('#admin Platform deploy journey', () => {
   }
 
   // Records what the backend was asked to deploy.
-  function deployRecorder(answer = reply(202, ACCEPTED)) {
+  function deployRecorder (answer = reply(202, ACCEPTED)) {
     const calls = []
     const route = async (request) => {
       calls.push({
@@ -760,7 +760,7 @@ describe('#admin Platform deploy journey', () => {
 
     // A backend that lists the newest two settings, and, as the real one
     // does, any other published settings release it is asked to `include`.
-    function listing(offGroup = [], { hasMore = true } = {}) {
+    function listing (offGroup = [], { hasMore = true } = {}) {
       return (request) => {
         const include = new URL(request.url).searchParams.get('include')
         const asked = offGroup.find((tag) => tag === include)
@@ -1374,7 +1374,7 @@ describe('#admin Platform deploy journey', () => {
     describe('what the backend says of each release: order and outOfOrder (12, 12b, 13, D7)', () => {
       // QA runs v0.13.2. The backend lists v0.13.1 (earlier than QA runs) and
       // v0.15.0 (newer than Infradev runs), with `outOfOrder` as it works it out.
-      function qaList(releases) {
+      function qaList (releases) {
         backend({
           [`GET ${QA_RELEASES_API}`]: qaReleasesRead({
             releases: [
@@ -1385,7 +1385,7 @@ describe('#admin Platform deploy journey', () => {
         })
       }
 
-      async function warningsFor(release) {
+      async function warningsFor (release) {
         const jar = await choose(release, { url: QA_DEPLOY_URL })
         const { $ } = await get(QA_CHECK_URL, jar)
 
@@ -1456,7 +1456,7 @@ describe('#admin Platform deploy journey', () => {
       })
 
       describe('the environment before it is not known (design F Words)', () => {
-        function qaListWithoutEarlier(releases) {
+        function qaListWithoutEarlier (releases) {
           backend({
             [`GET ${QA_RELEASES_API}`]: qaReleasesRead({
               promotesFrom: null,
@@ -1581,7 +1581,7 @@ describe('#admin Platform deploy journey', () => {
       // The backend's answer for each window: the newest `limit` tags, and
       // whether there are more (`alwaysMore` for a backend that says so
       // whatever it lists).
-      function published(tags, { alwaysMore = false } = {}) {
+      function published (tags, { alwaysMore = false } = {}) {
         return Object.fromEntries(
           WINDOWS.map((limit) => [
             `GET ${RELEASES_API}${limit === 6 ? '' : `&limit=${limit}`}`,
@@ -1598,7 +1598,7 @@ describe('#admin Platform deploy journey', () => {
         )
       }
 
-      async function chosenBeforePublishing() {
+      async function chosenBeforePublishing () {
         backend(published(CHOSEN_LIST))
         const jar = await choose(CHOSEN)
         const { $ } = await get(CHECK_URL, jar)
@@ -1705,7 +1705,7 @@ describe('#admin Platform deploy journey', () => {
         ])
         .get()
 
-    async function checkFor(release, settings, { url = DEPLOY_URL } = {}) {
+    async function checkFor (release, settings, { url = DEPLOY_URL } = {}) {
       const jar = await choose(release, { url, settings })
 
       return get(url === DEPLOY_URL ? CHECK_URL : QA_CHECK_URL, jar)
@@ -1927,7 +1927,7 @@ describe('#admin Platform deploy journey', () => {
         ]
       })
 
-      async function mergedBetweenShownAndConfirmed(after = afterMerge) {
+      async function mergedBetweenShownAndConfirmed (after = afterMerge) {
         let current = settingsRead()
         const { calls, route } = deployRecorder()
         backend({
@@ -2057,7 +2057,7 @@ describe('#admin Platform deploy journey', () => {
 
     describe('when what the check page showed has changed by the time it is confirmed (PRRT_kwDOUdSeX86-NTbZ)', () => {
       // Another deployment moved the pin after the check page was shown.
-      function pinMovedTo(release, releases) {
+      function pinMovedTo (release, releases) {
         return releasesRead({
           runs: { release, deployedAt: '2026-11-20T10:00:00.000Z' },
           pinned: { release, schemaVersion: 1 },
@@ -2079,7 +2079,7 @@ describe('#admin Platform deploy journey', () => {
         platformRelease('v0.14.0', { order: 'rollback' })
       ])
 
-      async function movedBetweenShownAndConfirmed(after) {
+      async function movedBetweenShownAndConfirmed (after) {
         let current = releasesRead()
         const { calls, route } = deployRecorder()
         backend({
@@ -2461,7 +2461,7 @@ describe('#admin Platform deploy journey', () => {
   })
 
   describe('what the backend refuses', () => {
-    async function refused(
+    async function refused (
       answer,
       { release = 'v0.15.0', settings = CURRENT_SETTINGS, reason } = {}
     ) {
@@ -2651,7 +2651,7 @@ describe('#admin Platform deploy journey', () => {
       // A backend that accepted the first request and lost its answer: it
       // answers the same key and body with the operation, and the same key with
       // another body as reused.
-      function acceptsFirstAndLosesAnswer() {
+      function acceptsFirstAndLosesAnswer () {
         const seen = []
         const route = async (request) => {
           const call = {

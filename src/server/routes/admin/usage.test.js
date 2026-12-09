@@ -42,7 +42,7 @@ fetchMock.enableMocks()
 const USAGE = (days = 30) =>
   `/v1/admin/environments/infradev/usage?days=${days}`
 
-function usage(overrides = {}) {
+function usage (overrides = {}) {
   return {
     environment: 'infradev',
     source: 'log-analytics',
@@ -84,7 +84,7 @@ function usage(overrides = {}) {
   }
 }
 
-function text($, selector) {
+function text ($, selector) {
   return $(selector).text().replace(/\s+/g, ' ').trim()
 }
 
@@ -106,7 +106,7 @@ describe('#admin usage', () => {
     cookies = await signInViaOidc(server, fetchMock, { isPlatformAdmin: true })
   })
 
-  function get(url = '/admin/usage', jar = cookies) {
+  function get (url = '/admin/usage', jar = cookies) {
     return server.inject({
       method: 'GET',
       url,
@@ -114,7 +114,7 @@ describe('#admin usage', () => {
     })
   }
 
-  function adminCalls() {
+  function adminCalls () {
     return fetchMock.mock.calls
       .map(([url]) => new URL(url))
       .filter(({ pathname }) => pathname.startsWith('/v1/admin'))
@@ -255,7 +255,7 @@ describe('#admin usage', () => {
       estimatedCost: 1
     }))
 
-    function rowNames($) {
+    function rowNames ($) {
       return $('[data-testid="usage-by-team"] tbody th')
         .map((_, th) => $(th).text().trim())
         .get()

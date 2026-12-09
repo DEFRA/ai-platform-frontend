@@ -45,14 +45,14 @@ const TEAM_TIER = 'team'
 
 // Only the credential's own model is looked up, so this stays a single call
 // rather than fetching the whole catalogue for a one-row confirm page.
-async function findModel(request, modelSlug) {
+async function findModel (request, modelSlug) {
   return apiClient(request).get(`/v1/models/${modelSlug}`)
 }
 
 // A personal research key, or null when the id is not one of the person's
 // keys. A team's client secret is the team's to manage, on the team's own
 // routes, so it is not found here whatever the API would allow.
-async function findResearchCredential(request, id) {
+async function findResearchCredential (request, id) {
   let credential
 
   try {
@@ -68,7 +68,7 @@ async function findResearchCredential(request, id) {
 }
 
 // The words of the revoke confirmation: the key, and what revoking costs.
-async function revokeContent(request, credential) {
+async function revokeContent (request, credential) {
   const model = await findModel(request, credential.modelSlug)
 
   return {
@@ -80,7 +80,7 @@ async function revokeContent(request, credential) {
   }
 }
 
-async function readModels(request) {
+async function readModels (request) {
   const { items } = await apiClient(request).get('/v1/models')
 
   return {
@@ -103,7 +103,7 @@ async function readModels(request) {
 // null, so the page says so for that key and still shows the rest.
 // The use of the key shown, over the last `days` days. One that cannot be read
 // is null, so the page says so and still shows the key's limits and time.
-async function readSelectedKeyUsage(request, row, days) {
+async function readSelectedKeyUsage (request, row, days) {
   if (!row) {
     return null
   }
@@ -119,7 +119,7 @@ async function readSelectedKeyUsage(request, row, days) {
 
 // The address of a page of the keys table, keeping the key and period chosen
 // for the usage below it.
-function keysPageHref({ selected, days }) {
+function keysPageHref ({ selected, days }) {
   return (page) => {
     const query = new URLSearchParams()
 
@@ -137,14 +137,14 @@ function keysPageHref({ selected, days }) {
   }
 }
 
-function isNotFound(error) {
+function isNotFound (error) {
   return error instanceof ApiError && error.statusCode === statusCodes.notFound
 }
 
 export const manageController = {
   list: {
     get: {
-      async handler(request, h) {
+      async handler (request, h) {
         const [{ items, renewalCap }, models, limits] = await Promise.all([
           apiClient(request).get('/v1/credentials'),
           readModels(request),
@@ -180,19 +180,19 @@ export const manageController = {
           }),
           filterBar: selected
             ? filterBarOf({
-                action: '/manage#your-usage',
-                hidden:
+              action: '/manage#your-usage',
+              hidden:
                   keysPage.page > 1
                     ? [{ name: 'page', value: String(keysPage.page) }]
                     : [],
-                selects: [
-                  ...(working.length > 1
-                    ? [keySelectOf(working, selected._id)]
-                    : []),
-                  periodSelectOf(days)
-                ],
-                hint: 'Choosing a key or a period updates the usage. With a keyboard, press Enter after choosing.'
-              })
+              selects: [
+                ...(working.length > 1
+                  ? [keySelectOf(working, selected._id)]
+                  : []),
+                periodSelectOf(days)
+              ],
+              hint: 'Choosing a key or a period updates the usage. With a keyboard, press Enter after choosing.'
+            })
             : null,
           notificationBanner: notificationBannerParams(
             takeAccountNotification(request)
@@ -203,7 +203,7 @@ export const manageController = {
   },
   view: {
     get: {
-      async handler(request, h) {
+      async handler (request, h) {
         const { id } = request.params
         const credential = await findResearchCredential(request, id)
 
@@ -244,7 +244,7 @@ export const manageController = {
 
   renew: {
     post: {
-      async handler(request, h) {
+      async handler (request, h) {
         const { id } = request.params
         // Back to the key renewed, so the usage below shows it, with its new
         // time left; a key that is gone has none to show.
@@ -281,7 +281,7 @@ export const manageController = {
 
   revoke: {
     get: {
-      async handler(request, h) {
+      async handler (request, h) {
         const credential = await findResearchCredential(
           request,
           request.params.id
@@ -326,7 +326,7 @@ export const manageController = {
           }
         }
       },
-      async handler(request, h) {
+      async handler (request, h) {
         const { id } = request.params
 
         if (request.payload.confirmRevoke === 'yes') {
@@ -355,7 +355,7 @@ export const manageController = {
 
   reveal: {
     get: {
-      async handler(request, h) {
+      async handler (request, h) {
         const credential = await findResearchCredential(
           request,
           request.params.id
@@ -409,7 +409,7 @@ export const manageController = {
           }
         }
       },
-      async handler(request, h) {
+      async handler (request, h) {
         const { id } = request.params
         const credential = await findResearchCredential(request, id)
 
@@ -453,7 +453,7 @@ export const manageController = {
 
   revealed: {
     get: {
-      handler(request, h) {
+      handler (request, h) {
         // The slot is shared with a team's secrets, which are shown only on
         // the team's own routes; a result for another page is left for it.
         const issued = takeIssuedCredentialIf(

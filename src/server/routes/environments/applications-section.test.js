@@ -56,7 +56,7 @@ fetchMock.enableMocks()
 
 const ENVIRONMENT_PATH = `${TEAM_PATH}/environments/infradev`
 
-function text($, selector) {
+function text ($, selector) {
   return $(selector).text().replace(/\s+/g, ' ').trim()
 }
 
@@ -78,7 +78,7 @@ describe('an environment’s applications and connection details', () => {
     cookies = await signInViaOidc(server, fetchMock)
   })
 
-  function backend({ role = 'admin', environment = {}, ...routes } = {}) {
+  function backend ({ role = 'admin', environment = {}, ...routes } = {}) {
     mockApi(fetchMock, {
       'GET /v1/teams': { items: [sampleTeam] },
       'GET /v1/models': { items: [sampleModel] },
@@ -91,7 +91,7 @@ describe('an environment’s applications and connection details', () => {
     })
   }
 
-  async function page(url = INFRADEV_URL) {
+  async function page (url = INFRADEV_URL) {
     const response = await server.inject({
       method: 'GET',
       url,

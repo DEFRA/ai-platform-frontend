@@ -16,7 +16,7 @@ export const limitsFixture = {
  * The fixture with some values changed, for a test that needs other limits.
  * @param {object} [overrides] - Top-level keys replace the fixture's; nested objects are merged one level.
  */
-export function limitsWith(overrides = {}) {
+export function limitsWith (overrides = {}) {
   const merged = { ...limitsFixture }
 
   for (const [key, value] of Object.entries(overrides)) {

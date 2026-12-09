@@ -12,12 +12,12 @@ export const signedOutQuerySchema = Joi.object({
   returnTo: Joi.string().optional()
 }).unknown(false)
 
-function plural(count, unit) {
+function plural (count, unit) {
   return `${count} ${unit}${count === 1 ? '' : 's'}`
 }
 
 // "30 minutes", "1 hour", "8 hours": the limit as a person reads it.
-function describe(ms) {
+function describe (ms) {
   const minutes = Math.round(ms / MS_PER_MINUTE)
 
   return minutes % MINUTES_PER_HOUR === 0
@@ -25,7 +25,7 @@ function describe(ms) {
     : plural(minutes, 'minute')
 }
 
-function explanation(reason) {
+function explanation (reason) {
   if (reason === 'idle') {
     return `For your security, we signed you out because you did not use this service for ${describe(config.get('session.idleTimeoutMs'))}.`
   }
@@ -41,7 +41,7 @@ export const signedOutController = {
   options: {
     validate: { query: signedOutQuerySchema }
   },
-  handler(request, h) {
+  handler (request, h) {
     const { reason, returnTo } = request.query
     const safeReturn = returnTo ? safeReturnTo(returnTo, '') : ''
 

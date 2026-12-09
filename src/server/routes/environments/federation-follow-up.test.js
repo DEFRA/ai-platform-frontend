@@ -43,10 +43,10 @@ describe('an error that is not the backend’s', () => {
       environment === 'qa'
         ? Promise.reject(failure)
         : Promise.resolve({
-            applications: {
-              items: [{ host: 'cdp', status: 'ready', service: 'flood-api' }]
-            }
-          })
+          applications: {
+            items: [{ host: 'cdp', status: 'ready', service: 'flood-api' }]
+          }
+        })
     )
 
     await expect(
@@ -167,17 +167,17 @@ describe('#loadFederableServices when the target environment has nothing to read
     readTeamEnvironment.mockImplementation((_request, _team, environment) =>
       environment === 'qa'
         ? Promise.reject(
-            new ApiError({
-              statusCode: 404,
-              code: 'environment-not-found',
-              message: 'No such environment'
-            })
-          )
-        : Promise.resolve({
-            applications: {
-              items: [{ host: 'cdp', status: 'ready', service: 'flood-api' }]
-            }
+          new ApiError({
+            statusCode: 404,
+            code: 'environment-not-found',
+            message: 'No such environment'
           })
+        )
+        : Promise.resolve({
+          applications: {
+            items: [{ host: 'cdp', status: 'ready', service: 'flood-api' }]
+          }
+        })
     )
 
     await expect(

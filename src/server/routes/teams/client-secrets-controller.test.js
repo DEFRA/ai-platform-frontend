@@ -88,7 +88,7 @@ describe('#clientSecretsController', () => {
 
   // What a person's environment page and these pages read. `role: null` is a
   // person who is not on the team, such as one with only their own keys.
-  function backend({ role = 'admin', current = credential, ...routes } = {}) {
+  function backend ({ role = 'admin', current = credential, ...routes } = {}) {
     mockApi(fetchMock, {
       [`GET ${TEAM_PATH}`]: role ? teamWithMembers(role) : NOT_FOUND,
       [`GET ${CREDENTIAL_PATH}`]: current,
@@ -101,7 +101,7 @@ describe('#clientSecretsController', () => {
     })
   }
 
-  function get(url, jar = cookies) {
+  function get (url, jar = cookies) {
     return server.inject({
       method: 'GET',
       url,
@@ -109,7 +109,7 @@ describe('#clientSecretsController', () => {
     })
   }
 
-  function post(url, payload = {}) {
+  function post (url, payload = {}) {
     return server.inject({
       method: 'POST',
       url,
@@ -118,7 +118,7 @@ describe('#clientSecretsController', () => {
     })
   }
 
-  function calledWith(method, text) {
+  function calledWith (method, text) {
     return fetchMock.mock.calls.some(
       ([url, init]) => url.includes(text) && init.method === method
     )
@@ -141,9 +141,9 @@ describe('#clientSecretsController', () => {
           method === 'GET'
             ? await get(`${SECRET_URL}/${step}`)
             : await post(`${SECRET_URL}/${step}`, {
-                reason: 'Debugging a failed call',
-                confirmRevoke: 'yes'
-              })
+              reason: 'Debugging a failed call',
+              confirmRevoke: 'yes'
+            })
 
         expect(response.statusCode).toBe(statusCodes.notFound)
         expect(response.result).toContain('Client secret not found')

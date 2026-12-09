@@ -16,7 +16,7 @@ fetchMock.enableMocks()
 
 const team = { _id: 'team-1', slug: 'flood-risk-team', name: 'Flood Risk Team' }
 
-function requestFor(userId) {
+function requestFor (userId) {
   const session = {
     user: { id: userId },
     tokens: {
@@ -102,7 +102,7 @@ describe('#loadTeamForView', () => {
     fetchMock.resetMocks()
   })
 
-  function respondWith(members, extra = {}) {
+  function respondWith (members, extra = {}) {
     fetchMock.mockResponseOnce(JSON.stringify({ team, members, ...extra }))
   }
 

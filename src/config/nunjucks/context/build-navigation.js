@@ -3,7 +3,7 @@ import {
   isSessionPlatformAdmin
 } from '#/server/common/helpers/session.js'
 
-function navigationItem(request, text, href) {
+function navigationItem (request, text, href) {
   return {
     text,
     href,
@@ -21,7 +21,7 @@ function navigationItem(request, text, href) {
  * @param {object} request the Hapi request
  * @returns {Array<{text: string, href: string, current: boolean}>}
  */
-export function buildNavigation(request) {
+export function buildNavigation (request) {
   const navigation = [
     { text: 'Home', href: '/', current: request?.path === '/' },
     navigationItem(request, 'Model catalogue', '/models')

@@ -8,11 +8,11 @@ import { limitsFixture, limitsWith } from '../../../../test-helpers/limits.js'
 
 const MAX_PERSON_LENGTH = limitsFixture.search.max
 
-function readAuditQuery(query, limits = limitsFixture) {
+function readAuditQuery (query, limits = limitsFixture) {
   return readAuditQueryWith(query, limits)
 }
 
-function api(query) {
+function api (query) {
   return readAuditQuery(query).apiQuery
 }
 

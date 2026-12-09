@@ -50,11 +50,11 @@ export const tom = {
  * @param {() => Record<string, string>} options.getCookies The signed-in
  *   session's cookie jar, read when a step runs (a test may replace it).
  */
-export function membersHelpers({ fetchMock, getServer, getCookies }) {
+export function membersHelpers ({ fetchMock, getServer, getCookies }) {
   // The signed-in person is a member or an admin of the team, with Priya an
   // admin and Tom a member; or (no role) is not in the team at all, which the
   // backend answers as not found.
-  function backend(role, extra = {}) {
+  function backend (role, extra = {}) {
     mockApi(fetchMock, {
       [`GET ${TEAM_PATH}`]: role
         ? {
@@ -68,7 +68,7 @@ export function membersHelpers({ fetchMock, getServer, getCookies }) {
     })
   }
 
-  function get(url, jar = getCookies()) {
+  function get (url, jar = getCookies()) {
     return getServer().inject({
       method: 'GET',
       url,
@@ -76,7 +76,7 @@ export function membersHelpers({ fetchMock, getServer, getCookies }) {
     })
   }
 
-  function post(url, payload = {}) {
+  function post (url, payload = {}) {
     return getServer().inject({
       method: 'POST',
       url,
@@ -86,14 +86,14 @@ export function membersHelpers({ fetchMock, getServer, getCookies }) {
   }
 
   // Follows a redirect with the session the response set, as the browser does.
-  function follow(response) {
+  function follow (response) {
     return get(
       response.headers.location,
       mergeCookies({ ...getCookies() }, response)
     )
   }
 
-  function writes() {
+  function writes () {
     return fetchMock.mock.calls.filter(
       ([url, options]) =>
         url.includes('/v1/teams') &&

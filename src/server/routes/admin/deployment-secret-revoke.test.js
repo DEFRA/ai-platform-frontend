@@ -50,11 +50,11 @@ const REASON = 'Spotted at <b>jo.smith@defra.gov.uk</b> misusing it'
 // A made-up form identifier (a version 4 UUID), not a secret.
 const FORM_ID = 'c1a2b3c4-d5e6-4f70-8a9b-0c1d2e3f4a5b' // gitleaks:allow
 
-function answer(status, code) {
+function answer (status, code) {
   return reply(status, { statusCode: status, code, message: 'Refused' })
 }
 
-function detail(secrets) {
+function detail (secrets) {
   return {
     team: {
       id: 'team-1',
@@ -113,7 +113,7 @@ describe('#admin revoke one client secret', () => {
     cookies = await signInViaOidc(server, fetchMock, { isPlatformAdmin: true })
   })
 
-  function get(url, jar = cookies) {
+  function get (url, jar = cookies) {
     return server.inject({
       method: 'GET',
       url,
@@ -121,7 +121,7 @@ describe('#admin revoke one client secret', () => {
     })
   }
 
-  function post(url, payload = {}, jar = cookies) {
+  function post (url, payload = {}, jar = cookies) {
     return server.inject({
       method: 'POST',
       url,
@@ -130,7 +130,7 @@ describe('#admin revoke one client secret', () => {
     })
   }
 
-  function follow(response) {
+  function follow (response) {
     return get(
       response.headers.location,
       mergeCookies({ ...cookies }, response)
@@ -138,7 +138,7 @@ describe('#admin revoke one client secret', () => {
   }
 
   // What was sent to the backend that changes anything.
-  function writes() {
+  function writes () {
     return fetchMock.mock.calls
       .filter(([, init]) => init?.method === 'POST')
       .filter(([url]) => new URL(url).pathname.startsWith('/v1/admin'))
@@ -149,7 +149,7 @@ describe('#admin revoke one client secret', () => {
       }))
   }
 
-  function text(element) {
+  function text (element) {
     return element.text().replace(/\s+/g, ' ').trim()
   }
 

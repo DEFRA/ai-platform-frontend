@@ -73,7 +73,7 @@ export const ACTION_OPTIONS = Object.entries(ACTION_LABELS)
  * @param {{action: string, code?: string | null}} event
  * @returns {string}
  */
-export function actionLabel({ action, code }) {
+export function actionLabel ({ action, code }) {
   if (action === ACCESS_DENIED) {
     if (!code) {
       return ACTION_LABELS[ACCESS_DENIED]
@@ -90,7 +90,7 @@ export function actionLabel({ action, code }) {
  * @param {string} type
  * @returns {string}
  */
-export function actorTypeLabel(type) {
+export function actorTypeLabel (type) {
   return ACTOR_TYPES.find(({ value }) => value === type)?.text ?? type
 }
 
@@ -100,7 +100,7 @@ export function actorTypeLabel(type) {
  * @param {{outcome: string, action: string}} event
  * @returns {{text: string, classes: string}}
  */
-export function outcomeTag({ outcome, action }) {
+export function outcomeTag ({ outcome, action }) {
   if (outcome === 'success') {
     return { text: 'Done', classes: 'govuk-tag--green' }
   }

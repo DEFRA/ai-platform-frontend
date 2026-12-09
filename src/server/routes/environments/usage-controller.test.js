@@ -45,7 +45,7 @@ fetchMock.enableMocks()
 const USAGE_URL = `${INFRADEV_URL}/usage`
 const USAGE_PATH = `${TEAM_PATH}/environments/infradev/usage`
 
-function usage(overrides = {}) {
+function usage (overrides = {}) {
   return {
     teamId: 'team-1',
     environment: 'infradev',
@@ -90,7 +90,7 @@ function usage(overrides = {}) {
   }
 }
 
-function text($, selector) {
+function text ($, selector) {
   return $(selector).text().replace(/\s+/g, ' ').trim()
 }
 
@@ -114,7 +114,7 @@ describe('#usageController', () => {
     cookies = await signInViaOidc(server, fetchMock)
   })
 
-  function backend(routes = {}, role = 'user') {
+  function backend (routes = {}, role = 'user') {
     mockApi(fetchMock, {
       [`GET ${TEAM_PATH}`]: teamWithMembers(role),
       [`GET ${USAGE_PATH}?days=30`]: usage(),
@@ -122,7 +122,7 @@ describe('#usageController', () => {
     })
   }
 
-  function get(url = USAGE_URL) {
+  function get (url = USAGE_URL) {
     return server.inject({
       method: 'GET',
       url,

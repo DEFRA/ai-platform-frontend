@@ -15,7 +15,7 @@ const row = {
 }
 const limits = { tokensPerDay: 100_000, requestsPerMinute: 60 }
 
-function usage(overrides = {}) {
+function usage (overrides = {}) {
   return {
     source: 'log-analytics',
     totals: { requests: 3, totalTokens: 211_400 },

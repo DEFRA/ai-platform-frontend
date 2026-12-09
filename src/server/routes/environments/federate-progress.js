@@ -26,7 +26,7 @@ const STATUS_PARTIAL = 'environments/partials/federate-status'
 // What this person asked for just now for this team, by the id of its page, or
 // undefined: the session remembers it for the page that follows, and another
 // person's, or another team's, is not theirs to follow.
-function requestedFor(request, teamSlug, id) {
+function requestedFor (request, teamSlug, id) {
   const requested = getRequestedFederation(request, id)
 
   return requested?.userId === getSessionUser(request)?.id &&
@@ -35,7 +35,7 @@ function requestedFor(request, teamSlug, id) {
     : undefined
 }
 
-function environmentView(item, operation) {
+function environmentView (item, operation) {
   const view = buildOperationItem(operation, { modelNames: {} })
 
   return {
@@ -51,7 +51,7 @@ function environmentView(item, operation) {
   }
 }
 
-function headingOf({ name, inProgress, allReady }) {
+function headingOf ({ name, inProgress, allReady }) {
   if (allReady) {
     return `${name} has a passwordless credential`
   }
@@ -61,7 +61,7 @@ function headingOf({ name, inProgress, allReady }) {
     : `We could not create a passwordless credential for ${name} everywhere`
 }
 
-function readyList(team, environments) {
+function readyList (team, environments) {
   return environments
     .filter(({ ready }) => ready)
     .map(({ environment, name }) => ({
@@ -72,7 +72,7 @@ function readyList(team, environments) {
 }
 
 // Each environment's operation, in the order they were asked for.
-function readOperations(request, team, requested) {
+function readOperations (request, team, requested) {
   return Promise.all(
     requested.items.map((item) =>
       readTeamOperation(request, team.slug, item.operationId)
@@ -80,7 +80,7 @@ function readOperations(request, team, requested) {
   )
 }
 
-function refusal(error, request, h, team) {
+function refusal (error, request, h, team) {
   if (isNotFound(error)) {
     return wantsStatusFragment(request)
       ? h.response().code(statusCodes.notFound)
@@ -93,12 +93,12 @@ function refusal(error, request, h, team) {
     return wantsStatusFragment(request)
       ? statusFragmentUnavailable(h)
       : unavailablePage(h, {
-          what: 'read how this is going',
-          back: {
-            href: federateProgressUrl(team.slug, request.params.id),
-            text: 'Try again'
-          }
-        })
+        what: 'read how this is going',
+        back: {
+          href: federateProgressUrl(team.slug, request.params.id),
+          text: 'Try again'
+        }
+      })
   }
 
   throw error
@@ -113,7 +113,7 @@ function refusal(error, request, h, team) {
  */
 export const federateProgress = {
   get: {
-    async handler(request, h) {
+    async handler (request, h) {
       const context = await loadTeamContext(request, h)
 
       if (context.page) {

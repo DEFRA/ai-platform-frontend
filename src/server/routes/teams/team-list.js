@@ -20,7 +20,7 @@ const BEING_REMOVED = { suffix: 'being removed' }
 const READY = { suffix: null }
 const MODEL_STATES = [COULD_NOT_BE_SET_UP, SETTING_UP, BEING_REMOVED, READY]
 
-function modelStateOf(status) {
+function modelStateOf (status) {
   if (DEPLOYMENT_FAILURE_STATUSES.includes(status)) {
     return COULD_NOT_BE_SET_UP
   }
@@ -40,7 +40,7 @@ function modelStateOf(status) {
  * @param {Record<string, string>} modelNames - Display names by slug.
  * @returns {Array<{name: string, suffix: string | null, failed: boolean}>}
  */
-export function summariseModels(deployments, modelNames) {
+export function summariseModels (deployments, modelNames) {
   const stateBySlug = new Map()
 
   for (const { modelSlug, status } of deployments) {
@@ -72,7 +72,7 @@ export function summariseModels(deployments, modelNames) {
  * @param {Record<string, string>} modelNames - Display names by slug.
  * @returns {object}
  */
-export function buildTeamRow(team, { members, deployments }, modelNames) {
+export function buildTeamRow (team, { members, deployments }, modelNames) {
   return {
     name: team.name,
     href: teamUrl(team),
@@ -92,7 +92,7 @@ export function buildTeamRow(team, { members, deployments }, modelNames) {
  * @param {import('@hapi/hapi').Request} request - `?page=` says which page.
  * @returns {Promise<{rows: object[], listing: ReturnType<typeof pageOfRows>}>}
  */
-export async function loadTeamRows(request) {
+export async function loadTeamRows (request) {
   const client = apiClient(request)
   const { items } = await client.get('/v1/teams')
   const listing = pageOfRows(items, {

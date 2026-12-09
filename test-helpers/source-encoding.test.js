@@ -7,9 +7,9 @@ const FOLDERS = ['src', 'dev', 'test-helpers']
 const EXTENSIONS = new Set(['.js', '.njk', '.scss', '.md'])
 // What a UTF-8 curly apostrophe, dash or quote looks like once it has been
 // read as Windows-1252 and saved again: "â€™", "â€”", "Ã©".
-const MOJIBAKE = [`\u00e2\u20ac`, `\u00c3\u00a9`, `\u00c3\u00a2`]
+const MOJIBAKE = ['\u00e2\u20ac', '\u00c3\u00a9', '\u00c3\u00a2']
 
-function sourceFiles(folder) {
+function sourceFiles (folder) {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(folder, entry.name)
 

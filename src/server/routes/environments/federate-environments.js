@@ -52,27 +52,27 @@ const NOT_OFFERED = new Set([
   TEAM_DISABLED
 ])
 
-function redirectTo(h, url) {
+function redirectTo (h, url) {
   return h.redirect(url).code(statusCodes.seeOther)
 }
 
-export function applicationNameOf(pending) {
+export function applicationNameOf (pending) {
   return pending.host === HOSTS.cdp ? pending.service : pending.name
 }
 
 // What the environments question calls the application: its name once it has
 // one, which it has not on a first pass, as this is asked first.
-function subjectOf(pending) {
+function subjectOf (pending) {
   return applicationNameOf(pending) ?? 'your application'
 }
 
 // The question belongs to an addition that has said where it runs.
-function isStarted(pending) {
+function isStarted (pending) {
   return Boolean(pending?.kind === KIND.add && pending.host)
 }
 
 // An application that has its name can be checked in each environment.
-function isNamed(pending) {
+function isNamed (pending) {
   return pending.host === HOSTS.cdp
     ? Boolean(pending.service)
     : Boolean(pending.principalId && pending.name)
@@ -82,7 +82,7 @@ function isNamed(pending) {
 // what the team's environments say: all that can be known before the
 // application is named. A disabled one, or one with its credentials disabled,
 // is not offered, as the dry run does.
-async function choicesFromSummaries(request, team, lock) {
+async function choicesFromSummaries (request, team, lock) {
   const { environments } = await readTeamEnvironments(request, team.slug)
   const withRoom = teamEnvironmentList()
     .filter(({ available }) => available)
@@ -121,7 +121,7 @@ async function choicesFromSummaries(request, team, lock) {
  * with its reason when chosen.
  * @returns {Promise<{codes: Map<string, string | null>, known: Set<string>, offered: string[]}>}
  */
-async function choicesFromDryRun(request, team, pending) {
+async function choicesFromDryRun (request, team, pending) {
   const candidates = teamEnvironmentList()
     .filter(({ available }) => available)
     .map(({ environment }) => environment)
@@ -145,7 +145,7 @@ async function choicesFromDryRun(request, team, pending) {
 
 // The environments to offer: from the dry run once the application is named,
 // else from what the team's environments hold.
-function loadChoices(request, team, pending, lock) {
+function loadChoices (request, team, pending, lock) {
   return isNamed(pending)
     ? choicesFromDryRun(request, team, pending)
     : choicesFromSummaries(request, team, lock)
@@ -153,7 +153,7 @@ function loadChoices(request, team, pending, lock) {
 
 // A refusal's words for each environment, as an error summary linked to the
 // first checkbox and the one message under the question.
-function problemFrom(refusals, pending) {
+function problemFrom (refusals, pending) {
   const name = applicationNameOf(pending)
   const texts = refusals.map(({ environment, code }) =>
     refusalText(code, {
@@ -168,7 +168,7 @@ function problemFrom(refusals, pending) {
   }
 }
 
-function hintFor(pending, environment) {
+function hintFor (pending, environment) {
   const subject = subjectOf(pending)
   const trust = cdpTrustText(environment)
 
@@ -180,7 +180,7 @@ function hintFor(pending, environment) {
 // Where Back goes: to the check when the question was opened from it, to the
 // last question when every answer is held (a refusal sends the person here),
 // else to where the application runs.
-function backLinkOf(request, team, pending) {
+function backLinkOf (request, team, pending) {
   if (!isAnswered(pending)) {
     return backUrl(team, pending, STEP.environments)
   }
@@ -190,7 +190,7 @@ function backLinkOf(request, team, pending) {
     : backUrl(team, pending, STEP.check)
 }
 
-function environmentsView(
+function environmentsView (
   h,
   { request, team, pending, offered, selected, problem }
 ) {
@@ -212,7 +212,7 @@ function environmentsView(
   })
 }
 
-function nothingOffered(h, team, pending) {
+function nothingOffered (h, team, pending) {
   return errorPage(h, {
     status: statusCodes.conflict,
     heading: `${subjectOf(pending)} cannot get a passwordless credential anywhere just now`,
@@ -227,7 +227,7 @@ function nothingOffered(h, team, pending) {
 
 // The choices, or the page to show instead when the backend could not give
 // them: a 404 reads the same as an unknown team, a failure as unavailable.
-async function choicesOrPage(request, h, { team, pending, lock }) {
+async function choicesOrPage (request, h, { team, pending, lock }) {
   try {
     return await loadChoices(request, team, pending, lock)
   } catch (error) {
@@ -254,7 +254,7 @@ async function choicesOrPage(request, h, { team, pending, lock }) {
 }
 
 // What the person ticked before, or the environment the journey started from.
-function initialSelection(pending, offered) {
+function initialSelection (pending, offered) {
   const held = (pending.environments ?? []).filter((environment) =>
     offered.includes(environment)
   )
@@ -266,7 +266,7 @@ function initialSelection(pending, offered) {
   return offered.includes(pending.start) ? [pending.start] : []
 }
 
-function refusalsOf(offered, codes) {
+function refusalsOf (offered, codes) {
   return offered
     .filter((environment) => codes.get(environment))
     .map((environment) => ({ environment, code: codes.get(environment) }))
@@ -275,7 +275,7 @@ function refusalsOf(offered, codes) {
 // What is wrong with the environments chosen, if anything. The form only
 // posts what it offered, so one that is not known is a stale page or a forged
 // request; one that refuses the application says why.
-function problemOfChoice(environments, { codes, known, pending }) {
+function problemOfChoice (environments, { codes, known, pending }) {
   if (environments.some((environment) => !known.has(environment))) {
     return {
       errorSummary: [{ text: SELECT_FROM_LIST, href: '#environments' }],
@@ -298,7 +298,7 @@ function problemOfChoice(environments, { codes, known, pending }) {
  * @param {{environments: string[]}} pending
  * @returns {Promise<Array<{environment: string, code: string}>>}
  */
-export async function refusalsBeforeConfirming(request, team, pending) {
+export async function refusalsBeforeConfirming (request, team, pending) {
   try {
     const { codes } = await choicesFromDryRun(request, team, pending)
 
@@ -323,7 +323,7 @@ export async function refusalsBeforeConfirming(request, team, pending) {
  * @param {{team: object, pending: object, refusals: Array<{environment: string, code: string}>}} context
  * @returns {Promise<import('@hapi/hapi').ResponseObject>}
  */
-export async function refusedEnvironmentsView(
+export async function refusedEnvironmentsView (
   request,
   h,
   { team, pending, refusals }
@@ -353,7 +353,7 @@ export async function refusedEnvironmentsView(
 
 // Everything the page needs: the team, the journey and the choices, or the
 // page to show instead.
-async function loadStep(request, h) {
+async function loadStep (request, h) {
   const context = await loadTeamContext(request, h)
 
   if (context.page) {
@@ -383,7 +383,7 @@ async function loadStep(request, h) {
 export const federateEnvironments = {
   get: {
     options: { validate: querySchema },
-    async handler(request, h) {
+    async handler (request, h) {
       const step = await loadStep(request, h)
 
       if (step.page) {
@@ -432,7 +432,7 @@ export const federateEnvironments = {
       validate: {
         ...querySchema,
         payload: environmentsSchema,
-        async failAction(request, h, error) {
+        async failAction (request, h, error) {
           const step = await loadStep(request, h)
 
           if (step.page) {
@@ -457,7 +457,7 @@ export const federateEnvironments = {
         }
       }
     },
-    async handler(request, h) {
+    async handler (request, h) {
       const step = await loadStep(request, h)
 
       if (step.page) {

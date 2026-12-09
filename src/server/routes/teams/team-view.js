@@ -8,7 +8,7 @@ import { teamLockOf } from '#/server/common/helpers/team-lock.js'
  * @param {{slug: string}} team
  * @returns {string}
  */
-export function teamUrl(team) {
+export function teamUrl (team) {
   return `/teams/${encodeURIComponent(team.slug)}`
 }
 
@@ -19,7 +19,7 @@ export function teamUrl(team) {
  * @param {'overview' | 'members' | 'details'} current
  * @returns {Array<{text: string, href: string, current: boolean}>}
  */
-export function teamTabs(team, current) {
+export function teamTabs (team, current) {
   const base = teamUrl(team)
 
   return [
@@ -34,7 +34,7 @@ export function teamTabs(team, current) {
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function teamNotFoundView(h) {
+export function teamNotFoundView (h) {
   return h
     .view('error/index', {
       pageTitle: 'Team not found',
@@ -51,7 +51,7 @@ export function teamNotFoundView(h) {
  * @param {unknown} error
  * @returns {boolean}
  */
-export function isForbidden(error) {
+export function isForbidden (error) {
   return error instanceof ApiError && error.statusCode === statusCodes.forbidden
 }
 
@@ -60,14 +60,14 @@ export function isForbidden(error) {
  * @param {unknown} error
  * @returns {boolean}
  */
-export function isNotFound(error) {
+export function isNotFound (error) {
   return error instanceof ApiError && error.statusCode === statusCodes.notFound
 }
 
 // Only an admin needs to see a colleague's full address (to manage the
 // members); everyone else gets a masked form so the page isn't a team-wide
 // email list.
-function maskEmail(email) {
+function maskEmail (email) {
   const [localPart, domain] = email.split('@')
 
   if (!domain) {
@@ -79,7 +79,7 @@ function maskEmail(email) {
 
 // A name is an address when Entra gave no name and sign-in fell back to the
 // email, so it is masked the same way.
-export function maskIfAddress(name) {
+export function maskIfAddress (name) {
   return name?.includes('@') ? maskEmail(name) : name
 }
 
@@ -93,7 +93,7 @@ export function maskIfAddress(name) {
  * @param {string} teamRef - The team's slug (or id).
  * @returns {Promise<{team: object, members: object[], isAdmin: boolean, lock: {teamDisabled: boolean, disabledEnvironments: string[]}, environments: Array<{environment: string, limits: object}>}>}
  */
-export async function loadTeamForView(request, teamRef) {
+export async function loadTeamForView (request, teamRef) {
   const sessionUser = getSessionUser(request)
   const result = await apiClient(request).get(
     `/v1/teams/${encodeURIComponent(teamRef)}`

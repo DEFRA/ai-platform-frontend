@@ -17,7 +17,7 @@ const SEARCHING = 'Searching'
 const UNAUTHORIZED = 401
 const DESCRIBED_BY = 'aria-describedby'
 
-function escapeHtml(text) {
+function escapeHtml (text) {
   return text.replace(
     /[&<>"']/g,
     (character) =>
@@ -33,7 +33,7 @@ function escapeHtml(text) {
 
 // What an option, and the field once it is chosen, say: "Name - email". The
 // default value of a field that has one already is the text itself.
-function label(person) {
+function label (person) {
   if (typeof person === 'string') {
     return person
   }
@@ -43,18 +43,18 @@ function label(person) {
 
 // Names come from the directory, and the library puts a suggestion in as
 // HTML, so it is escaped here.
-function suggestion(person) {
+function suggestion (person) {
   return escapeHtml(label(person))
 }
 
-function signInAgain() {
+function signInAgain () {
   window.location.assign(
     `/sign-in?returnTo=${encodeURIComponent(window.location.pathname)}`
   )
 }
 
 // What the answer says about why there are no people, or null for people.
-async function problemWith(response) {
+async function problemWith (response) {
   const body = await response.json().catch(() => null)
 
   return body?.message ?? UNAVAILABLE
@@ -66,18 +66,18 @@ async function problemWith(response) {
  * @param {{url: string, crumb: string, minLength: number}} endpoint
  * @returns {{source: Function, cancel: () => void, message: () => string}}
  */
-function createSearch({ url, crumb, minLength }) {
+function createSearch ({ url, crumb, minLength }) {
   let timer = null
   let controller = null
   let message = NO_PEOPLE
 
-  function cancel() {
+  function cancel () {
     clearTimeout(timer)
     controller?.abort()
     controller = null
   }
 
-  async function lookup(search, populate) {
+  async function lookup (search, populate) {
     controller = new AbortController()
     const { signal } = controller
 
@@ -110,7 +110,7 @@ function createSearch({ url, crumb, minLength }) {
     }
   }
 
-  function source(query, populate) {
+  function source (query, populate) {
     cancel()
 
     const search = query.trim()
@@ -128,7 +128,7 @@ function createSearch({ url, crumb, minLength }) {
   return { source, cancel, message: () => message }
 }
 
-function hiddenOid(form, select) {
+function hiddenOid (form, select) {
   const hidden = form.ownerDocument.createElement('input')
 
   hidden.type = 'hidden'
@@ -142,7 +142,7 @@ function hiddenOid(form, select) {
 // something the directory can be searched for. So the form also sends what
 // was typed to find them, to look for them again if the add does not go
 // through. It starts as the page sent it back.
-function hiddenQuery(form, value) {
+function hiddenQuery (form, value) {
   const hidden = form.ownerDocument.createElement('input')
 
   hidden.type = 'hidden'
@@ -155,7 +155,7 @@ function hiddenQuery(form, value) {
 // The select list is for people without script. Its error, if it has one,
 // moves to the text field, which is where the person is looked for now.
 // Returns the id of the error it moved, if any.
-function takeOverFromSelect(select, searchGroup) {
+function takeOverFromSelect (select, searchGroup) {
   const group = select.closest('.govuk-form-group')
   const error = group?.querySelector('.govuk-error-message')
 
@@ -176,8 +176,8 @@ function takeOverFromSelect(select, searchGroup) {
 // The library sets `aria-describedby` itself, to its own instructions, and
 // replaces it at every key, so the ids are put back ahead of its own whenever
 // they are missing.
-function keepDescribedBy(input, ids) {
-  function put() {
+function keepDescribedBy (input, ids) {
+  function put () {
     const others = (input.getAttribute(DESCRIBED_BY) ?? '')
       .split(' ')
       .filter((id) => id && !ids.includes(id))
@@ -201,7 +201,7 @@ function keepDescribedBy(input, ids) {
  * @param {ParentNode} [root]
  * @returns {{input: HTMLInputElement, oid: HTMLInputElement} | null} The field and the hidden `oid`, or null when there is nothing to enhance.
  */
-export function initPeopleSearch(root = document) {
+export function initPeopleSearch (root = document) {
   const form = root.querySelector(FORM_SELECTOR)
   const original = form?.querySelector(INPUT_SELECTOR)
 
@@ -251,7 +251,7 @@ export function initPeopleSearch(root = document) {
     templates: { inputValue: label, suggestion },
     tNoResults: search.message,
     tStatusNoResults: search.message,
-    onConfirm(person) {
+    onConfirm (person) {
       // A text (the person already chosen, shown again) has no oid to change.
       if (person?.oid) {
         oid.value = person.oid

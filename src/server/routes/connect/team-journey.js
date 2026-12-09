@@ -19,7 +19,7 @@ export const changeQuerySchema = Joi.object({
  * @param {import('@hapi/hapi').Request} request
  * @returns {boolean}
  */
-export function isChange(request) {
+export function isChange (request) {
   return request.query.change === CHANGE_FROM_CHECK
 }
 
@@ -30,7 +30,7 @@ export function isChange(request) {
  * @param {boolean} [change]
  * @returns {string}
  */
-export function stepUrl(path, change = false) {
+export function stepUrl (path, change = false) {
   return change ? `${path}?change=${CHANGE_FROM_CHECK}` : path
 }
 
@@ -42,7 +42,7 @@ export function stepUrl(path, change = false) {
  * @param {import('@hapi/hapi').Request} request
  * @returns {object | undefined}
  */
-export function teamJourneyOf(request) {
+export function teamJourneyOf (request) {
   const pendingAccess = getPendingAccess(request)
 
   if (
@@ -64,7 +64,7 @@ export function teamJourneyOf(request) {
  * @param {object | undefined} pendingAccess
  * @returns {boolean}
  */
-export function hasTeamJourneyState(pendingAccess) {
+export function hasTeamJourneyState (pendingAccess) {
   return Boolean(
     pendingAccess?.modelSlugs?.length &&
     pendingAccess.teamSlug &&
@@ -78,7 +78,7 @@ export function hasTeamJourneyState(pendingAccess) {
  * @param {object | undefined} pendingAccess
  * @returns {boolean}
  */
-export function hasCompletedTeamJourney(pendingAccess) {
+export function hasCompletedTeamJourney (pendingAccess) {
   return Boolean(
     hasTeamJourneyState(pendingAccess) &&
     pendingAccess.environment &&
@@ -92,7 +92,7 @@ export function hasCompletedTeamJourney(pendingAccess) {
  * @param {object} pendingAccess
  * @returns {string[]}
  */
-export function preselectedModelSlugs(pendingAccess) {
+export function preselectedModelSlugs (pendingAccess) {
   if (pendingAccess.modelSlugs?.length) {
     return pendingAccess.modelSlugs
   }

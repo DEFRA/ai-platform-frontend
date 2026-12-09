@@ -18,7 +18,7 @@ vi.mock(import('#/config/config.js'), async (importOriginal) => {
   const originalModule = await importOriginal()
   return {
     config: {
-      get(key) {
+      get (key) {
         if (key === 'isProduction') return true
         return originalModule.config.get(key)
       }

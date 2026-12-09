@@ -1,7 +1,7 @@
 import { homeUsageOf } from './home-usage.js'
 
 describe('#homeUsageOf', () => {
-  function item(overrides = {}) {
+  function item (overrides = {}) {
     return {
       slug: 'flood-risk-team',
       name: 'Flood Risk Team',

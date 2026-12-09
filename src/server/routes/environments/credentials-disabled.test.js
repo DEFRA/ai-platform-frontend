@@ -69,7 +69,7 @@ const TOP_ACTIONS = '[data-testid="page-actions"]'
 const CREDENTIALS_BANNER = '[data-testid="credentials-disabled-banner"]'
 const APPLICATION_URL = `${INFRADEV_URL}/applications/app-1`
 
-function text(scope, selector) {
+function text (scope, selector) {
   const matches =
     typeof scope === 'function' ? scope(selector) : scope.find(selector)
 
@@ -97,7 +97,7 @@ describe('#environments with the team’s credentials disabled', () => {
     cookies = await signInViaOidc(server, fetchMock)
   })
 
-  function backend({ role = 'admin', environment = {}, ...routes } = {}) {
+  function backend ({ role = 'admin', environment = {}, ...routes } = {}) {
     mockApi(fetchMock, {
       'GET /v1/teams': { items: [sampleTeam] },
       'GET /v1/models': { items: [sampleModel] },
@@ -118,7 +118,7 @@ describe('#environments with the team’s credentials disabled', () => {
     })
   }
 
-  async function request(method, url, payload) {
+  async function request (method, url, payload) {
     const response = await server.inject({
       method,
       url,
@@ -134,7 +134,7 @@ describe('#environments with the team’s credentials disabled', () => {
   const get = (url) => request('GET', url)
   const post = (url, payload = {}) => request('POST', url, payload)
 
-  function writes() {
+  function writes () {
     return fetchMock.mock.calls.filter(
       ([url, init]) =>
         url.includes('/v1/') &&
@@ -271,7 +271,7 @@ describe('#environments with the team’s credentials disabled', () => {
 
   describe('the Federate journey', () => {
     describe('the environments question straight after the host', () => {
-      function offeredEnvironments($) {
+      function offeredEnvironments ($) {
         return $('input[name="environments"]')
           .map((_, input) => $(input).val())
           .get()

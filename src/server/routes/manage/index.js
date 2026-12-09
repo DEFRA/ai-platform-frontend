@@ -8,7 +8,7 @@ import { manageController } from './controller.js'
 export const manage = {
   plugin: {
     name: 'manage',
-    register(server) {
+    register (server) {
       server.route([
         {
           method: 'GET',

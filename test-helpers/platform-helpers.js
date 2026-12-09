@@ -28,7 +28,7 @@ export const OPERATION_URL = `${PLATFORM_URL}/operations/${OPERATION_ID}`
 const SHA = 'a'.repeat(40)
 
 /** One environment of `GET /v1/admin/platform`: Infradev on v0.14.0. */
-export function platformEnvironment(overrides = {}) {
+export function platformEnvironment (overrides = {}) {
   return {
     name: 'infradev',
     runs: { release: 'v0.14.0', deployedAt: '2026-11-19T10:00:00.000Z' },
@@ -40,7 +40,7 @@ export function platformEnvironment(overrides = {}) {
 }
 
 /** One change, as the in-progress and recent lists give it. */
-export function platformChange(overrides = {}) {
+export function platformChange (overrides = {}) {
   return {
     id: OPERATION_ID,
     environment: 'infradev',
@@ -57,7 +57,7 @@ export function platformChange(overrides = {}) {
 }
 
 /** What `GET /v1/admin/platform` answers. */
-export function platformRead(overrides = {}) {
+export function platformRead (overrides = {}) {
   return {
     environments: [platformEnvironment()],
     inProgress: [],
@@ -71,7 +71,7 @@ export function platformRead(overrides = {}) {
  * `outOfOrder` is true when the environment before it has not applied it, and
  * can be true with `order` `rollback`: design 12b).
  */
-export function platformRelease(tag, overrides = {}) {
+export function platformRelease (tag, overrides = {}) {
   return {
     tag,
     sha: SHA,
@@ -90,7 +90,7 @@ export function platformRelease(tag, overrides = {}) {
  * @param {string} short - Seven or more lowercase hex characters.
  * @returns {string}
  */
-export function settingsSha(short) {
+export function settingsSha (short) {
   return short.padEnd(40, '0')
 }
 
@@ -115,7 +115,7 @@ const SETTINGS_RELEASES = {
  * @param {string} tag
  * @returns {string}
  */
-export function settingsReleaseSha(tag) {
+export function settingsReleaseSha (tag) {
   return settingsSha(SETTINGS_RELEASES[tag]?.[1] ?? 'f00ba12')
 }
 
@@ -126,7 +126,7 @@ export function settingsReleaseSha(tag) {
  * @param {string} tag - A `vX.Y.Z` tag.
  * @param {object} [overrides]
  */
-export function platformSettings(tag, overrides = {}) {
+export function platformSettings (tag, overrides = {}) {
   return {
     tag,
     sha: settingsReleaseSha(tag),
@@ -143,7 +143,7 @@ export function platformSettings(tag, overrides = {}) {
  * Infradev with the settings v0.3.0: a newer and two earlier ones; nothing
  * more to show (`hasMore` false).
  */
-export function settingsRead(overrides = {}) {
+export function settingsRead (overrides = {}) {
   return {
     environment: 'infradev',
     pinned: {
@@ -166,7 +166,7 @@ export function settingsRead(overrides = {}) {
 }
 
 /** QA, whose pin names no settings yet (design 25b): none is current. */
-export function qaSettingsRead(overrides = {}) {
+export function qaSettingsRead (overrides = {}) {
   return settingsRead({
     environment: 'qa',
     pinned: { settings: null, settingsSha: null },
@@ -184,7 +184,7 @@ export function qaSettingsRead(overrides = {}) {
  * current one): a newer release, and two earlier (rollbacks); nothing more to
  * show (`hasMore` false).
  */
-export function releasesRead(overrides = {}) {
+export function releasesRead (overrides = {}) {
   return {
     environment: 'infradev',
     runs: { release: 'v0.14.0', deployedAt: '2026-11-19T10:00:00.000Z' },
@@ -214,7 +214,7 @@ export function releasesRead(overrides = {}) {
  * QA on v0.13.2 (the current one), after Infradev, which has run v0.14.0 but
  * not v0.15.0.
  */
-export function qaReleasesRead(overrides = {}) {
+export function qaReleasesRead (overrides = {}) {
   return releasesRead({
     environment: 'qa',
     runs: { release: 'v0.13.2', deployedAt: '2026-11-14T09:00:00.000Z' },
@@ -239,7 +239,7 @@ export function qaReleasesRead(overrides = {}) {
 }
 
 /** An operation as `GET /v1/admin/operations/{id}` answers: deploying v0.15.0. */
-export function platformOperation(overrides = {}) {
+export function platformOperation (overrides = {}) {
   return {
     operation: {
       id: OPERATION_ID,
@@ -265,7 +265,7 @@ export function platformOperation(overrides = {}) {
 }
 
 /** A finished operation. */
-export function deployedOperation(overrides = {}) {
+export function deployedOperation (overrides = {}) {
   return platformOperation({
     state: 'active',
     steps: steps(['done', 'done', 'done', 'done', 'done']),
@@ -275,7 +275,7 @@ export function deployedOperation(overrides = {}) {
 }
 
 /** A failed operation: its failed step, and the `failure` the backend gives. */
-export function failedPlatformOperation(code, overrides = {}) {
+export function failedPlatformOperation (code, overrides = {}) {
   const atChecks = code === 'checks-failed' || code === 'stale-revision'
 
   return platformOperation({

@@ -19,13 +19,13 @@ export const connect = {
     // Named 'connect-routes' (not 'connect') to avoid colliding with the
     // @defra/hapi-connect plugin, which registers itself as 'connect'.
     name: 'connect-routes',
-    register(server) {
+    register (server) {
       server.route([...sharedRoutes(), ...teamRoutes()])
     }
   }
 }
 
-function sharedRoutes() {
+function sharedRoutes () {
   return [
     {
       method: 'GET',
@@ -76,7 +76,7 @@ function sharedRoutes() {
   ]
 }
 
-function teamRoutes() {
+function teamRoutes () {
   return [
     {
       method: 'GET',

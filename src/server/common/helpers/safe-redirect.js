@@ -9,7 +9,7 @@ const INTERNAL_BASE = 'https://internal.invalid'
  * @param {string} [fallback] path returned when `value` is missing or unsafe
  * @returns {string} a safe, same-origin path
  */
-export function safeReturnTo(value, fallback = '/') {
+export function safeReturnTo (value, fallback = '/') {
   if (typeof value !== 'string' || !value.startsWith('/')) {
     return fallback
   }

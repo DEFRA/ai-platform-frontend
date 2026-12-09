@@ -60,7 +60,7 @@ const STEPS = [
 
 // A deployment as the backend lists it, active in the first environment
 // unless overridden.
-function deployment(overrides = {}) {
+function deployment (overrides = {}) {
   return {
     _id: 'deployment-1',
     teamId: 'team-1',
@@ -104,7 +104,7 @@ describe('#teamRequestController', () => {
   // What the page reads, in order: the team (and so the person's role in it),
   // the team's deployments, the catalogue for names and, to an admin of a
   // team whose models are ready, the credentials.
-  function mockPage({
+  function mockPage ({
     role = 'admin',
     deployments,
     catalogue = [sampleModel, nanoModel, abroadModel],
@@ -122,11 +122,11 @@ describe('#teamRequestController', () => {
     }
   }
 
-  function page(id = 'deployment-1', team = 'flood-risk-team') {
+  function page (id = 'deployment-1', team = 'flood-risk-team') {
     return get(server, cookies, `/connect/team/request/${team}/${id}`)
   }
 
-  function calledWith(text) {
+  function calledWith (text) {
     return fetchMock.mock.calls.some(([url]) => url.includes(text))
   }
 
@@ -276,7 +276,7 @@ describe('#teamRequestController', () => {
       })
 
     // The request just made, so the session remembers both deployments.
-    async function afterRequest() {
+    async function afterRequest () {
       cookies = await makeRequest(server, cookies, MODELS, MADE)
       fetchMock.mockClear()
     }
@@ -640,7 +640,7 @@ describe('#teamRequestController', () => {
   })
 
   describe('when a model could not be set up', () => {
-    function failedPage(overrides, options = {}) {
+    function failedPage (overrides, options = {}) {
       mockPage({
         deployments: [
           deployment({

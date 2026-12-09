@@ -57,7 +57,7 @@ const sampleCredential = {
   renewalsRemaining: 3
 }
 
-async function signIn(server) {
+async function signIn (server) {
   return signInViaOidc(server, fetchMock)
 }
 
@@ -102,15 +102,15 @@ describe('#manageController', () => {
       vi.useRealTimers()
     })
 
-    function inDays(days) {
+    function inDays (days) {
       return new Date(NOW.getTime() + days * DAY_MS).toISOString()
     }
 
-    function longDate(iso) {
+    function longDate (iso) {
       return formatDate(iso)
     }
 
-    function ownKey(overrides = {}) {
+    function ownKey (overrides = {}) {
       return {
         ...sampleCredential,
         tier: 'research',
@@ -119,7 +119,7 @@ describe('#manageController', () => {
       }
     }
 
-    async function getManage(
+    async function getManage (
       items,
       models = [sampleModel],
       url = '/manage',
@@ -924,7 +924,7 @@ describe('#manageController', () => {
       expiresAt: soon
     }
 
-    function keyUsage(overrides = {}) {
+    function keyUsage (overrides = {}) {
       return {
         credentialId: 'cred-1',
         source: 'log-analytics',
@@ -937,7 +937,7 @@ describe('#manageController', () => {
       }
     }
 
-    async function getManage(routes, url = '/manage') {
+    async function getManage (routes, url = '/manage') {
       const cookies = await signIn(server)
 
       mockApi(fetchMock, {
@@ -1314,7 +1314,7 @@ describe('#manageController', () => {
       allowedDeployments: ['gpt-4o']
     }
 
-    function calledWithMethod(method) {
+    function calledWithMethod (method) {
       return fetchMock.mock.calls.some(([, init]) => init?.method === method)
     }
 
@@ -1406,7 +1406,7 @@ describe('#manageController', () => {
   describe('a key that is gone, refused or cannot be read', () => {
     const KEY = '/v1/credentials/cred-1'
 
-    function backend(routes) {
+    function backend (routes) {
       mockApi(fetchMock, {
         'GET /v1/credentials': { items: [] },
         'GET /v1/models': { items: [] },

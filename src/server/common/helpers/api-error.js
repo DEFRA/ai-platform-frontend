@@ -4,7 +4,7 @@
  * Also thrown by access-token.js when no token can be had for a call.
  */
 export class ApiError extends Error {
-  constructor({ statusCode, code, message, ...extra }) {
+  constructor ({ statusCode, code, message, ...extra }) {
     super(message)
     this.name = 'ApiError'
     this.statusCode = statusCode
@@ -20,7 +20,7 @@ export class ApiError extends Error {
  * whatever the page went on to render.
  * @param {{ app?: object }} request
  */
-export function markUnauthorised(request) {
+export function markUnauthorised (request) {
   if (request?.app) {
     request.app.unauthorised = true
   }
@@ -31,6 +31,6 @@ export function markUnauthorised(request) {
  * @param {{ app?: { unauthorised?: boolean } }} request
  * @returns {boolean}
  */
-export function wasUnauthorised(request) {
+export function wasUnauthorised (request) {
   return request?.app?.unauthorised === true
 }

@@ -6,7 +6,7 @@ import { resetSession } from '#/server/common/helpers/session.js'
 import { getOidcConfig } from '#/server/common/helpers/oidc-client.js'
 
 export const signOutController = {
-  async handler(request, h) {
+  async handler (request, h) {
     // Everything the person left in the session goes with them: the next
     // person on this browser must not inherit a half-made request, a team,
     // or a credential not yet shown.

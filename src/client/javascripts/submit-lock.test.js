@@ -4,7 +4,7 @@ import { JSDOM } from 'jsdom'
 
 import { initSubmitLock } from './submit-lock.js'
 
-function page(body) {
+function page (body) {
   const { window } = new JSDOM(
     `<!doctype html><html><body>${body}</body></html>`,
     { url: 'http://localhost/' }
@@ -16,7 +16,7 @@ function page(body) {
 }
 
 // A submit as the browser raises it: it bubbles and can be cancelled.
-function submit(window, form, submitter) {
+function submit (window, form, submitter) {
   const event = new window.Event('submit', { bubbles: true, cancelable: true })
 
   if (submitter) {

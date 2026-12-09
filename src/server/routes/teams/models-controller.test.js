@@ -55,7 +55,7 @@ const REMOVE_URL = `${TEAM_URL}/models/deployment-1/remove`
 const DEPLOYMENT_PATH = `${TEAM_PATH}/deployments/deployment-1`
 const NOT_FOUND = reply(404, { code: 'not-found', message: 'Not Found' })
 
-function deployment(overrides = {}) {
+function deployment (overrides = {}) {
   return {
     _id: 'deployment-1',
     teamId: 'team-1',
@@ -84,7 +84,7 @@ describe('#removeModelController', () => {
     cookies = await signInViaOidc(server, fetchMock)
   })
 
-  function backend({ role = 'admin', current = deployment(), ...routes } = {}) {
+  function backend ({ role = 'admin', current = deployment(), ...routes } = {}) {
     mockApi(fetchMock, {
       [`GET ${TEAM_PATH}`]: { ...teamWithMembers(role), environments: [] },
       [`GET ${DEPLOYMENT_PATH}`]: { deployment: current },
@@ -93,7 +93,7 @@ describe('#removeModelController', () => {
     })
   }
 
-  function get(url, jar = cookies) {
+  function get (url, jar = cookies) {
     return server.inject({
       method: 'GET',
       url,
@@ -101,7 +101,7 @@ describe('#removeModelController', () => {
     })
   }
 
-  function post(url = REMOVE_URL) {
+  function post (url = REMOVE_URL) {
     return server.inject({
       method: 'POST',
       url,
@@ -111,7 +111,7 @@ describe('#removeModelController', () => {
   }
 
   // The environment page, as the redirect after a removal opens it.
-  async function openTeamPage(response) {
+  async function openTeamPage (response) {
     mockApi(fetchMock, {
       [`GET ${TEAM_PATH}`]: teamWithMembers('admin'),
       [`GET ${TEAM_PATH}/environments/infradev`]: detail(),

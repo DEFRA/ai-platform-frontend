@@ -78,7 +78,7 @@ describe('#details', () => {
 
   // The signed-in person is an admin or a member of the team; or (no role)
   // has only their own keys, so the backend answers not found.
-  function backend(role, { team: shown = team, ...extra } = {}) {
+  function backend (role, { team: shown = team, ...extra } = {}) {
     mockApi(fetchMock, {
       [`GET ${TEAM_PATH}`]: role
         ? {
@@ -100,7 +100,7 @@ describe('#details', () => {
     })
   }
 
-  function get(url, jar = cookies) {
+  function get (url, jar = cookies) {
     return server.inject({
       method: 'GET',
       url,
@@ -108,7 +108,7 @@ describe('#details', () => {
     })
   }
 
-  function post(url, payload = {}) {
+  function post (url, payload = {}) {
     return server.inject({
       method: 'POST',
       url,
@@ -117,14 +117,14 @@ describe('#details', () => {
     })
   }
 
-  function writes() {
+  function writes () {
     return fetchMock.mock.calls.filter(
       ([url, options]) =>
         url.includes('/v1/teams') && options?.method && options.method !== 'GET'
     )
   }
 
-  function rows($) {
+  function rows ($) {
     return $('.govuk-summary-list__row')
       .map((_, row) => ({
         key: $(row).find('dt').text().trim(),

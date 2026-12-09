@@ -14,7 +14,7 @@ const STATUS_TAGS = {
  * @param {string | undefined} status
  * @returns {{text: string, classes: string}}
  */
-export function teamStatusTag(status) {
+export function teamStatusTag (status) {
   return (
     STATUS_TAGS[status ?? 'active'] ?? {
       text: String(status),

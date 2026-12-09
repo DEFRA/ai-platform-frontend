@@ -1,14 +1,14 @@
 /**
  * Converts a Joi ValidationError into the GOV.UK error summary + per-field error shapes.
  */
-export function buildErrorSummary(error) {
+export function buildErrorSummary (error) {
   return error.details.map((detail) => ({
     text: detail.message,
     href: `#${detail.path.join('-')}`
   }))
 }
 
-export function buildFieldErrors(error) {
+export function buildFieldErrors (error) {
   const fieldErrors = {}
 
   for (const detail of error.details) {

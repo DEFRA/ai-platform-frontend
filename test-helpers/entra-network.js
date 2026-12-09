@@ -16,7 +16,7 @@ const TOKEN_PATH = `/${TENANT}/oauth2/v2.0/token`
 
 export const DISCOVERY_PATH = `/${TENANT}/v2.0/.well-known/openid-configuration`
 
-function formBody(body) {
+function formBody (body) {
   return typeof body === 'string'
     ? Object.fromEntries(new URLSearchParams(body))
     : body
@@ -24,7 +24,7 @@ function formBody(body) {
 
 // Answers each request in turn with the next answer, and keeps what was asked
 // (the body matcher is the one place nock hands over the request body).
-function interceptInOrder(host, path, answers) {
+function interceptInOrder (host, path, answers) {
   const requests = []
   const scope = nock(host)
 
@@ -45,7 +45,7 @@ function interceptInOrder(host, path, answers) {
  * What Entra publishes about itself for a tenant.
  * @param {string} [issuer]
  */
-export function entraMetadata(issuer = `${LOGIN_HOST}/${TENANT}/v2.0`) {
+export function entraMetadata (issuer = `${LOGIN_HOST}/${TENANT}/v2.0`) {
   return {
     issuer,
     authorization_endpoint: `${LOGIN_HOST}/${TENANT}/oauth2/v2.0/authorize`,
@@ -59,7 +59,7 @@ export function entraMetadata(issuer = `${LOGIN_HOST}/${TENANT}/v2.0`) {
  * Answers the discovery request, or fails it. Every request is kept.
  * @param {{ host?: string, path?: string, answer?: [number, object] }} [options]
  */
-export function interceptDiscovery({
+export function interceptDiscovery ({
   host = LOGIN_HOST,
   path = DISCOVERY_PATH,
   answer = [200, entraMetadata()]
@@ -79,7 +79,7 @@ export function interceptDiscovery({
 /**
  * What the token endpoint gives for a grant.
  */
-export function tokenResponse(overrides = {}) {
+export function tokenResponse (overrides = {}) {
   return [
     200,
     {
@@ -96,7 +96,7 @@ export function tokenResponse(overrides = {}) {
  * Answers token requests in order, keeping the form each one sent.
  * @param {...[number, object]} answers a status and a body for each request
  */
-export function interceptTokenEndpoint(...answers) {
+export function interceptTokenEndpoint (...answers) {
   return interceptInOrder(LOGIN_HOST, TOKEN_PATH, answers)
 }
 
@@ -108,13 +108,13 @@ const encode = (value) =>
  * read by the provider (to know when to ask again); Entra checks the rest.
  * @param {{ expiresAt: number, subject?: string }} claims `expiresAt` in ms
  */
-export function webIdentityToken({ expiresAt, subject = 'cdp-frontend' }) {
+export function webIdentityToken ({ expiresAt, subject = 'cdp-frontend' }) {
   const claims = { sub: subject, exp: Math.floor(expiresAt / 1000) }
 
   return `${encode({ alg: 'RS256', typ: 'JWT' })}.${encode(claims)}.signature`
 }
 
-function webIdentityAnswer(token) {
+function webIdentityAnswer (token) {
   return [
     200,
     `<GetWebIdentityTokenResponse xmlns="https://sts.amazonaws.com/doc/2011-06-15/"><GetWebIdentityTokenResult><WebIdentityToken>${token}</WebIdentityToken><Expiration>2099-01-01T00:00:00Z</Expiration></GetWebIdentityTokenResult><ResponseMetadata><RequestId>request-1</RequestId></ResponseMetadata></GetWebIdentityTokenResponse>`
@@ -125,7 +125,7 @@ function webIdentityAnswer(token) {
 export const webIdentityGives = webIdentityAnswer
 
 /** An STS answer that refuses (not retried by the AWS client). */
-export function webIdentityRefuses() {
+export function webIdentityRefuses () {
   return [
     403,
     '<ErrorResponse xmlns="https://sts.amazonaws.com/doc/2011-06-15/"><Error><Type>Sender</Type><Code>AccessDenied</Code><Message>Not allowed</Message></Error><RequestId>request-1</RequestId></ErrorResponse>'
@@ -137,7 +137,7 @@ export function webIdentityRefuses() {
  * each one sent.
  * @param {...[number, string]} answers from `webIdentityGives` or `webIdentityRefuses`
  */
-export function interceptWebIdentity(...answers) {
+export function interceptWebIdentity (...answers) {
   return interceptInOrder(STS_HOST, '/', answers)
 }
 
@@ -145,7 +145,7 @@ export function interceptWebIdentity(...answers) {
  * Credentials for the AWS client that asks STS, as CDP gives the container.
  * Call `vi.unstubAllEnvs()` afterwards.
  */
-export function stubAwsCredentials() {
+export function stubAwsCredentials () {
   vi.stubEnv('AWS_REGION', AWS_REGION)
   vi.stubEnv('AWS_ACCESS_KEY_ID', 'test-access-key')
   vi.stubEnv('AWS_SECRET_ACCESS_KEY', 'test-secret-key')
@@ -157,16 +157,16 @@ export function stubAwsCredentials() {
  * Stops anything leaving the machine in a test, and clears what is left over.
  * Call from `beforeAll`; pair `afterAll` with `endNetworkBlock`.
  */
-export function blockNetwork() {
+export function blockNetwork () {
   nock.disableNetConnect()
 }
 
-export function endNetworkBlock() {
+export function endNetworkBlock () {
   nock.cleanAll()
   nock.enableNetConnect()
 }
 
 /** Clears interceptors that were never used, between tests. */
-export function clearInterceptors() {
+export function clearInterceptors () {
   nock.cleanAll()
 }

@@ -6,7 +6,7 @@ const items = [
   { text: 'Preparing your client secret', state: 'waiting', hint: 'Next' }
 ]
 
-function labels($steps) {
+function labels ($steps) {
   return $steps('[data-testid="step-list-item"]')
     .map((_, element) => $steps(element).find('.app-step-list__label').text())
     .get()

@@ -13,11 +13,11 @@ import {
 
 const NOW = new Date('2026-11-26T12:00:00.000Z')
 
-function build(response, context = {}) {
+function build (response, context = {}) {
   return buildOperationPage(response.operation, { now: NOW, ...context })
 }
 
-function failed(code, overrides = {}) {
+function failed (code, overrides = {}) {
   const response = failedPlatformOperation(code, overrides)
 
   // A stale pin ends as a refused check: its state is `checks-failed`.
@@ -317,7 +317,7 @@ describe('buildOperationPage: deployed (07, 15, 15b)', () => {
 // The pin of a deployed operation, with what the backend read at the commit
 // the platform applied (`applied`) and whether it differs from the request
 // (`replaced`), as `GET /v1/admin/operations/{id}` gives them from B1.
-function deployedWith(extra, overrides = {}) {
+function deployedWith (extra, overrides = {}) {
   return deployedOperation({
     platform: {
       release: 'v0.15.0',

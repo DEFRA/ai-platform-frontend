@@ -16,7 +16,7 @@ export const PRINCIPAL_ID = '11111111-1111-4111-8111-111111111111'
  * (`codes[environment]`), or null.
  * @param {Record<string, string>} codes
  */
-export function dryRun(codes = {}) {
+export function dryRun (codes = {}) {
   return async (request) => {
     const body = await request.json()
 
@@ -33,7 +33,7 @@ export function dryRun(codes = {}) {
  * The backend queuing one operation for each environment asked for.
  * @param {Record<string, string>} [operationIds] - By environment.
  */
-export function queued(operationIds = {}) {
+export function queued (operationIds = {}) {
   return async (request) => {
     const body = await request.json()
 

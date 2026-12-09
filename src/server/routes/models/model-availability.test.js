@@ -17,7 +17,7 @@ const UK_TEAM_SKU = { name: 'DataZoneStandard', tiers: ['team'] }
 const RESEARCH_SKU = { name: 'Standard', tiers: ['research'] }
 const WORLDWIDE_SKU = { name: 'GlobalStandard', tiers: ['research', 'team'] }
 
-function model(fields = {}) {
+function model (fields = {}) {
   return {
     slug: 'gpt-4o',
     eligible: true,

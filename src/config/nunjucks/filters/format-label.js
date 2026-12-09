@@ -11,7 +11,7 @@ const LABELS = {
   westeurope: 'West Europe'
 }
 
-export function formatLabel(value) {
+export function formatLabel (value) {
   if (value == null) {
     return value
   }

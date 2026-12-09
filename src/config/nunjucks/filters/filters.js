@@ -1,4 +1,4 @@
-function assign(object, ...sources) {
+function assign (object, ...sources) {
   for (const source of sources) {
     if (source == null) {
       continue

@@ -6,7 +6,7 @@ import { loggerOptions } from './logger-options.js'
 
 // Runs the service's real log redaction over a real request and returns what
 // the request log would hold, as text.
-async function requestLog(url) {
+async function requestLog (url) {
   const lines = []
   const server = Hapi.server()
 

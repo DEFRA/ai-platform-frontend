@@ -25,7 +25,7 @@ const STATUS_PARTIAL = 'admin/platform-status'
 // The steps of each deployment in progress, by its operation: the backend's
 // list of changes carries none, and the steps are the backend's to say. A
 // deployment whose steps cannot be read is shown without them.
-async function readSteps(request, changes) {
+async function readSteps (request, changes) {
   const entries = await Promise.all(
     changes.map(async (change) => {
       const { id } = change
@@ -54,7 +54,7 @@ async function readSteps(request, changes) {
   return new Map(entries)
 }
 
-async function load(request) {
+async function load (request) {
   const platform = await readPlatform(request)
   const stepsById = await readSteps(request, platform.inProgress)
   const changes = buildChangesInProgress(platform.inProgress, stepsById)
@@ -77,7 +77,7 @@ async function load(request) {
  * refusal (plan D2).
  */
 export const adminPlatformController = {
-  async handler(request, h) {
+  async handler (request, h) {
     const fragment = wantsStatusFragment(request)
     let status
 

@@ -22,7 +22,7 @@ const deployment = '/admin/deployments/{teamId}/{environment}'
 
 // The pages of the credential actions: which environments, a reason (Disable)
 // and the confirmation after.
-function credentialRoutes() {
+function credentialRoutes () {
   const { disable, disableReason, disabled, enable } =
     adminCredentialsController
   const pages = [
@@ -54,7 +54,7 @@ function credentialRoutes() {
 
 // The pages that disable a team (a reason) and the button that enables it.
 // Neither asks about environments: a team is environment-agnostic.
-function lifecycleRoutes() {
+function lifecycleRoutes () {
   const { disable, disablePost, enable } = adminTeamLifecycleController
 
   return [
@@ -65,7 +65,7 @@ function lifecycleRoutes() {
 }
 
 // Deploying a release to an environment: which release, then the check.
-function platformDeployRoutes() {
+function platformDeployRoutes () {
   const { select, check } = adminPlatformDeployController
   const pages = [
     { path: '/admin/platform/{environment}/deploy', page: select },
@@ -216,7 +216,7 @@ const routes = [
 export const admin = {
   plugin: {
     name: 'admin',
-    register(server) {
+    register (server) {
       server.route(routes)
     }
   }

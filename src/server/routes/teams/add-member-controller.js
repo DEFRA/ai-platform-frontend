@@ -31,7 +31,7 @@ const ADD_PEOPLE = 'add people'
 
 // A person the admin can choose, as the select list shows them. A person the
 // matches no longer hold has only the label the field showed.
-function personItems(people, chosenOid) {
+function personItems (people, chosenOid) {
   return [
     { value: '', text: selectPerson },
     ...people.map(({ oid, displayName, email, label }) => ({
@@ -45,7 +45,7 @@ function personItems(people, chosenOid) {
 // The error for "no person" belongs on the select list when there is one to
 // choose from, and otherwise on the text field, which is where the person
 // is looked for.
-function placeErrors(errors, hasList) {
+function placeErrors (errors, hasList) {
   if (hasList || !errors.fieldErrors.oid) {
     return errors
   }
@@ -65,7 +65,7 @@ function placeErrors(errors, hasList) {
 // the answer to a search: only then does an empty list mean "no one found".
 // `idempotencyKey` is the key of the add this form is for (see
 // add-member-keys.js), carried in the form.
-function addMemberView(
+function addMemberView (
   h,
   scope,
   {
@@ -96,14 +96,14 @@ function addMemberView(
   })
 }
 
-function asText(value) {
+function asText (value) {
   return typeof value === 'string' ? value : ''
 }
 
 // What the form shows again: what was sent (which may not have passed
 // validation), or, with nothing sent, the empty form with Member chosen.
 // `query` is sent only by the form with script.
-function submittedValues(payload) {
+function submittedValues (payload) {
   return {
     action: payload?.action,
     search: asText(payload?.search),
@@ -113,7 +113,7 @@ function submittedValues(payload) {
   }
 }
 
-async function findAgain(request, scope, team, search) {
+async function findAgain (request, scope, team, search) {
   const query = search.trim()
   const { min, max } = (await getLimits(request)).search
 
@@ -140,7 +140,7 @@ async function findAgain(request, scope, team, search) {
 // With script, the field holds the person's label and `query` what was typed,
 // which is what is searched for. If the matches do not hold the person chosen
 // (or there are none), the person is kept, as the label the field showed.
-async function matchesAgain(request, scope, team, values) {
+async function matchesAgain (request, scope, team, values) {
   const { oid, search, query } = values
   const scripted = typeof query === 'string'
   const people = await findAgain(
@@ -162,7 +162,7 @@ async function matchesAgain(request, scope, team, values) {
   return [{ oid, label: search }, ...(people ?? [])]
 }
 
-async function searchPeople(request, h, scope, team, values) {
+async function searchPeople (request, h, scope, team, values) {
   const shown = { ...values, oid: '' }
   const idempotencyKey = carryAddKey(
     request,
@@ -201,7 +201,7 @@ async function searchPeople(request, h, scope, team, values) {
   }
 }
 
-async function addPerson(request, h, scope, team, values) {
+async function addPerson (request, h, scope, team, values) {
   const { oid, role } = values
   const teamRef = scope.ref(team)
   const sentKey = keyForAdd(
@@ -270,11 +270,11 @@ async function addPerson(request, h, scope, team, values) {
  * posts the text and the page comes back with the matches.
  * @param {import('./member-pages.js').MemberScope} scope
  */
-export function createAddMemberController(scope) {
+export function createAddMemberController (scope) {
   return {
     get: {
       options: { ext: limitsExt },
-      async handler(request, h) {
+      async handler (request, h) {
         const { loaded, page } = await scope.load(request, h, ADD_PEOPLE)
 
         return (
@@ -292,7 +292,7 @@ export function createAddMemberController(scope) {
         ext: limitsExt,
         validate: {
           payload: validateWithLimits(addMemberSchema),
-          async failAction(request, h, error) {
+          async failAction (request, h, error) {
             const { loaded, page } = await scope.load(request, h, ADD_PEOPLE)
 
             if (page) {
@@ -321,7 +321,7 @@ export function createAddMemberController(scope) {
           }
         }
       },
-      async handler(request, h) {
+      async handler (request, h) {
         const { loaded, page } = await scope.load(request, h, ADD_PEOPLE)
 
         if (page) {

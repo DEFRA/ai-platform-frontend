@@ -19,17 +19,17 @@ const PAGE_MESSAGE =
   'The page number must be a whole number, 1 or more. Filter again to start from the first page'
 
 // One value, trimmed; nothing when it is missing, blank or given twice.
-function single(query, name) {
+function single (query, name) {
   const value = query[name]
 
   return typeof value === 'string' ? value.trim() : ''
 }
 
-function isChoice(choices, value) {
+function isChoice (choices, value) {
   return choices.some((choice) => choice.value === value)
 }
 
-function rulesFor({ min, max }) {
+function rulesFor ({ min, max }) {
   return [
     {
       field: 'search',
@@ -65,7 +65,7 @@ function rulesFor({ min, max }) {
   ]
 }
 
-function collectErrors(filters, page, search) {
+function collectErrors (filters, page, search) {
   const errors = [
     ...rulesFor(search).filter(
       ({ field, valid }) => filters[field] && !valid(filters[field])
@@ -103,7 +103,7 @@ function collectErrors(filters, page, search) {
  *   errors: {errorSummary: object[], fieldErrors: object} | null
  * }}
  */
-export function readDeploymentsQuery(query, limits) {
+export function readDeploymentsQuery (query, limits) {
   const filters = Object.fromEntries(
     FIELDS.map((name) => [name, single(query, name)])
   )
@@ -131,7 +131,7 @@ export function readDeploymentsQuery(query, limits) {
  * @param {number} [page]
  * @returns {string}
  */
-export function deploymentsUrl(filters, page = 1) {
+export function deploymentsUrl (filters, page = 1) {
   const params = new URLSearchParams(
     FIELDS.filter((name) => filters[name]).map((name) => [name, filters[name]])
   )

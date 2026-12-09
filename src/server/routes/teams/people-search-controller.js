@@ -9,13 +9,13 @@ import {
 } from '#/server/common/helpers/limits-validation.js'
 import { searchTeamPeople } from './team-people.js'
 
-function searchSchema({ search }) {
+function searchSchema ({ search }) {
   return Joi.object({
     search: Joi.string().trim().min(search.min).max(search.max).required()
   })
 }
 
-function invalidMessage({ search }) {
+function invalidMessage ({ search }) {
   return `Enter ${search.min} to ${search.max} characters of a name or email address`
 }
 
@@ -27,11 +27,11 @@ const MESSAGES = {
 }
 
 // Names and addresses: never cached by the browser or anything between.
-function json(h, statusCode, body) {
+function json (h, statusCode, body) {
   return h.response(body).code(statusCode).header('cache-control', 'no-store')
 }
 
-function refusal(h, error, messages) {
+function refusal (h, error, messages) {
   if (!(error instanceof ApiError)) {
     throw error
   }
@@ -55,7 +55,7 @@ function refusal(h, error, messages) {
 // app-only token on them, and the page needs the 401 to send the person to sign in.
 const signedOutOrLimits = {
   onPostAuth: {
-    async method(request, h) {
+    async method (request, h) {
       if (!getSessionUser(request)) {
         return json(h, statusCodes.unauthorized, {
           message: MESSAGES.signedOut
@@ -80,7 +80,7 @@ const signedOutOrLimits = {
  * @param {(teamRef: string) => string} [scope.pathOf] - The team's address on the backend.
  * @param {{forbidden: string, notFound: string}} scope.messages - What the box says when refused.
  */
-export function createPeopleSearchController({ ref, pathOf, messages }) {
+export function createPeopleSearchController ({ ref, pathOf, messages }) {
   return {
     options: {
       app: { public: true },
@@ -94,7 +94,7 @@ export function createPeopleSearchController({ ref, pathOf, messages }) {
           }).takeover()
       }
     },
-    async handler(request, h) {
+    async handler (request, h) {
       try {
         const people = await searchTeamPeople(
           request,

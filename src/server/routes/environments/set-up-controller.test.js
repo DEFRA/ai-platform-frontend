@@ -57,7 +57,7 @@ const cohereModel = {
   useCases: ['Search']
 }
 
-function deployment(overrides = {}) {
+function deployment (overrides = {}) {
   return {
     _id: 'deployment-1',
     teamId: 'team-1',
@@ -91,7 +91,7 @@ describe('#environmentSetUpController', () => {
 
   // Ready in Development: GPT-4o and GPT-4.1 nano (and Cohere, which Test
   // cannot run). Test already has nothing.
-  function backend({ role = 'admin', ...routes } = {}) {
+  function backend ({ role = 'admin', ...routes } = {}) {
     mockApi(fetchMock, {
       [`GET ${TEAM_PATH}`]: { ...teamWithMembers(role), environments: [] },
       [`GET ${TEAM_PATH}/deployments`]: {
@@ -109,7 +109,7 @@ describe('#environmentSetUpController', () => {
     })
   }
 
-  function get(url, jar = cookies) {
+  function get (url, jar = cookies) {
     return server.inject({
       method: 'GET',
       url,
@@ -117,7 +117,7 @@ describe('#environmentSetUpController', () => {
     })
   }
 
-  function post(payload, url = TEST_URL, jar = cookies) {
+  function post (payload, url = TEST_URL, jar = cookies) {
     return server.inject({
       method: 'POST',
       url,
@@ -437,7 +437,7 @@ describe('#environmentSetUpController', () => {
   })
 
   describe('coming back from the check page', () => {
-    async function toCheck(payload) {
+    async function toCheck (payload) {
       const chosen = await post(payload)
 
       return mergeCookies(cookies, chosen)

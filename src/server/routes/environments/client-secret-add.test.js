@@ -75,7 +75,7 @@ const ADDED = {
 }
 const REPLAY = { credential: ADDED.credential }
 
-function text($, selector) {
+function text ($, selector) {
   return $(selector).text().replace(/\s+/g, ' ').trim()
 }
 
@@ -125,7 +125,7 @@ describe('#clientSecretAddController', () => {
     config.set('teamEnvironments', configured)
   })
 
-  function backend({ role = 'admin', environment = {}, ...routes } = {}) {
+  function backend ({ role = 'admin', environment = {}, ...routes } = {}) {
     mockApi(fetchMock, {
       'GET /v1/teams': { items: [sampleTeam] },
       'GET /v1/models': { items: [sampleModel] },
@@ -147,7 +147,7 @@ describe('#clientSecretAddController', () => {
     })
   }
 
-  function get(url, jar = cookies) {
+  function get (url, jar = cookies) {
     return server.inject({
       method: 'GET',
       url,
@@ -155,7 +155,7 @@ describe('#clientSecretAddController', () => {
     })
   }
 
-  function post(url, payload, jar = cookies) {
+  function post (url, payload, jar = cookies) {
     return server.inject({
       method: 'POST',
       url,
@@ -165,26 +165,26 @@ describe('#clientSecretAddController', () => {
   }
 
   // What a person's browser does: the confirmation page, and the key it shows.
-  async function shownKey(jar = cookies) {
+  async function shownKey (jar = cookies) {
     const response = await get(ADD_URL, jar)
 
     return load(response.result)('input[name="key"]').attr('value')
   }
 
   // The adds sent to the backend.
-  function addCalls() {
+  function addCalls () {
     return fetchMock.mock.calls.filter(
       ([url, init]) =>
         init?.method === 'POST' && url.includes('/client-secrets')
     )
   }
 
-  function keySent(call) {
+  function keySent (call) {
     return call[1].headers['idempotency-key']
   }
 
   // An admin adds a client secret: the form, then its post.
-  async function added() {
+  async function added () {
     const key = await shownKey()
     const response = await post(ADD_URL, { key })
 

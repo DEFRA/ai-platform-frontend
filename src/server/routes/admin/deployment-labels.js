@@ -27,7 +27,7 @@ const CREDENTIAL_TAGS = {
   none: { text: 'None', classes: GREY_TAG }
 }
 
-function filterChoices(all, tags) {
+function filterChoices (all, tags) {
   return [
     { value: '', text: all },
     ...Object.entries(tags).map(([value, { text }]) => ({ value, text }))
@@ -48,7 +48,7 @@ export const CREDENTIAL_FILTERS = filterChoices(
  * @param {string} status
  * @returns {{text: string, classes: string}}
  */
-export function statusTag(status) {
+export function statusTag (status) {
   return STATUS_TAGS[status] ?? { text: UNKNOWN_TEXT, classes: GREY_TAG }
 }
 
@@ -57,7 +57,7 @@ export function statusTag(status) {
  * @param {string} status
  * @returns {{text: string, classes: string}}
  */
-export function credentialTag(status) {
+export function credentialTag (status) {
   return CREDENTIAL_TAGS[status] ?? { text: status, classes: GREY_TAG }
 }
 
@@ -67,7 +67,7 @@ export function credentialTag(status) {
  * @param {string | {status: string} | null | undefined} credential
  * @returns {string}
  */
-export function credentialStatus(credential) {
+export function credentialStatus (credential) {
   if (typeof credential === 'string') {
     return credential
   }
@@ -83,7 +83,7 @@ export function credentialStatus(credential) {
  * @param {string | {status: string, held?: string} | null | undefined} credential
  * @returns {string}
  */
-export function credentialHeld(credential) {
+export function credentialHeld (credential) {
   const status = credentialStatus(credential)
 
   if (status !== 'disabled') {
@@ -99,7 +99,7 @@ export function credentialHeld(credential) {
  * @param {string} status - The deployment's own status.
  * @returns {{text: string, classes: string}}
  */
-export function modelStatusTag(status) {
+export function modelStatusTag (status) {
   return {
     text: deploymentStatusText(status),
     classes: deploymentTagClass(status)

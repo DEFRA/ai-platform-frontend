@@ -56,7 +56,7 @@ const OPTIONS = {
   ]
 }
 
-function row(overrides = {}) {
+function row (overrides = {}) {
   return {
     teamId: 'team-1',
     teamName: 'Flood Risk Team',
@@ -72,7 +72,7 @@ function row(overrides = {}) {
   }
 }
 
-function listing(deployments = [row()], overrides = {}) {
+function listing (deployments = [row()], overrides = {}) {
   return {
     deployments,
     page: 1,
@@ -102,7 +102,7 @@ describe('#admin deployments list', () => {
     cookies = await signInViaOidc(server, fetchMock, { isPlatformAdmin: true })
   })
 
-  function get(url, jar = cookies) {
+  function get (url, jar = cookies) {
     return server.inject({
       method: 'GET',
       url,
@@ -110,14 +110,14 @@ describe('#admin deployments list', () => {
     })
   }
 
-  function adminCalls() {
+  function adminCalls () {
     return fetchMock.mock.calls
       .map(([url]) => new URL(url))
       .filter(({ pathname }) => pathname.startsWith('/v1/admin'))
       .map(({ pathname, search }) => `${pathname}${search}`)
   }
 
-  function cells(tableRow, $) {
+  function cells (tableRow, $) {
     return $(tableRow)
       .find('td')
       .map((_, cell) => $(cell).text().replace(/\s+/g, ' ').trim())

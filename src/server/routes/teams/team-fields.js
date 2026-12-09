@@ -1,7 +1,7 @@
 import Joi from 'joi'
 
 /** A service code: three letters or numbers, in any case. */
-export function serviceCodeField(limits) {
+export function serviceCodeField (limits) {
   return Joi.string()
     .trim()
     .pattern(new RegExp(limits.team.serviceCodePattern))
@@ -15,7 +15,7 @@ export function serviceCodeField(limits) {
 }
 
 /** What the team does: optional, and empty clears it. */
-export function descriptionField(limits) {
+export function descriptionField (limits) {
   return Joi.string()
     .trim()
     .max(limits.team.descriptionMax)

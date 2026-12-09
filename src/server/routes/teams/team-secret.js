@@ -16,7 +16,7 @@ export const TEAM_SECRET_STATE = {
 }
 
 // The newest time a model turned active in the environment.
-function newestActivation(deployments, environment) {
+function newestActivation (deployments, environment) {
   return deployments
     .filter((deployment) => deployment.environment === environment)
     .map(({ activatedAt }) => activatedAt)
@@ -36,7 +36,7 @@ function newestActivation(deployments, environment) {
  * @param {{teamId: string, environment: string}} scope
  * @returns {{state: string, credential: object | null}}
  */
-export function teamSecretFor(credentials, deployments, scope) {
+export function teamSecretFor (credentials, deployments, scope) {
   const ofTeam = credentials
     .filter(
       (credential) =>

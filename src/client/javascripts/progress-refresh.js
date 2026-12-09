@@ -25,7 +25,7 @@ const CURRENT = 'current'
 const RETRY = 'retry'
 const STOP = 'stop'
 
-function isInProgress(status) {
+function isInProgress (status) {
   return status?.dataset.inProgress === 'true'
 }
 
@@ -34,7 +34,7 @@ function isInProgress(status) {
 // neither) the `data-collapse-key` of its card. Anything else cannot be found
 // again. Null when focus is not inside the region, or is on the region itself,
 // which the swap does not remove.
-function focusedIn(region) {
+function focusedIn (region) {
   const active = document.activeElement
 
   if (active === region || !region.contains(active)) {
@@ -52,7 +52,7 @@ function focusedIn(region) {
   }
 }
 
-function findAgain(region, saved) {
+function findAgain (region, saved) {
   if (saved.card !== undefined) {
     return [...region.querySelectorAll(CARD_SELECTOR)]
       .find((card) => card.dataset.collapseKey === saved.card)
@@ -73,7 +73,7 @@ function findAgain(region, saved) {
 // Focus stays on the same control. When that control has gone (a link that
 // is only there while something is in progress), it moves to the region, so
 // the person keeps their place instead of dropping to the top of the page.
-function restoreFocus(region, saved) {
+function restoreFocus (region, saved) {
   const match = findAgain(region, saved)
 
   if (match) {
@@ -89,7 +89,7 @@ function restoreFocus(region, saved) {
 // the status is swapped in: cards are found again by their `data-collapse-key`.
 const CARD_SELECTOR = 'details[data-collapse-key]'
 
-function cardStates(region) {
+function cardStates (region) {
   return new Map(
     [...region.querySelectorAll(CARD_SELECTOR)].map((card) => [
       card.dataset.collapseKey,
@@ -98,7 +98,7 @@ function cardStates(region) {
   )
 }
 
-function restoreCards(region, states) {
+function restoreCards (region, states) {
   for (const card of region.querySelectorAll(CARD_SELECTOR)) {
     if (states.has(card.dataset.collapseKey)) {
       card.open = states.get(card.dataset.collapseKey)
@@ -106,7 +106,7 @@ function restoreCards(region, states) {
   }
 }
 
-function swapIn(region, content) {
+function swapIn (region, content) {
   const saved = focusedIn(region)
   const cards = cardStates(region)
 
@@ -119,7 +119,7 @@ function swapIn(region, content) {
 }
 
 // The fragment, or null when the answer is not one (so not ours to show).
-function parseStatus(html) {
+function parseStatus (html) {
   const { body } = new window.DOMParser().parseFromString(html, 'text/html')
 
   return body.querySelector(STATUS_SELECTOR) ? body : null
@@ -127,7 +127,7 @@ function parseStatus(html) {
 
 // Asks for the fragment once. What comes back is the outcome, and for a new
 // version its content and ETag. A 304 means the person has this version.
-async function requestStatus(url, etag) {
+async function requestStatus (url, etag) {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
 
@@ -174,7 +174,7 @@ async function requestStatus(url, etag) {
   }
 }
 
-function watch(region) {
+function watch (region) {
   const url = region.dataset.progressRefresh
   let etag = null
   let failures = 0
@@ -182,17 +182,17 @@ function watch(region) {
   let waiting = false
   let stopped = false
 
-  function delay() {
+  function delay () {
     return Math.min(POLL_INTERVAL_MS * 2 ** failures, MAX_DELAY_MS)
   }
 
-  function clearTimer() {
+  function clearTimer () {
     clearTimeout(timer)
     timer = null
   }
 
   // Asks once and shows what came back: how it went, for what to do next.
-  async function refresh() {
+  async function refresh () {
     const result = await requestStatus(url, etag)
 
     if (!result.content) {
@@ -205,7 +205,7 @@ function watch(region) {
     return isInProgress(region.querySelector(STATUS_SELECTOR)) ? CURRENT : STOP
   }
 
-  function schedule() {
+  function schedule () {
     clearTimer()
 
     // A hidden page asks nothing; showing it again asks at once.
@@ -214,7 +214,7 @@ function watch(region) {
     }
   }
 
-  async function check() {
+  async function check () {
     timer = null
     waiting = true
 
@@ -237,7 +237,7 @@ function watch(region) {
     schedule()
   }
 
-  function onVisibilityChange() {
+  function onVisibilityChange () {
     if (document.hidden) {
       clearTimer()
       return
@@ -249,7 +249,7 @@ function watch(region) {
     }
   }
 
-  function stop() {
+  function stop () {
     stopped = true
     clearTimer()
     document.removeEventListener('visibilitychange', onVisibilityChange)
@@ -266,7 +266,7 @@ function watch(region) {
  * @param {ParentNode} [root]
  * @returns {(() => void) | null} Stops following, or null when there is nothing to follow.
  */
-export function initProgressRefresh(root = document) {
+export function initProgressRefresh (root = document) {
   const region = root.querySelector(REGION_SELECTOR)
 
   if (!region || !isInProgress(region.querySelector(STATUS_SELECTOR))) {

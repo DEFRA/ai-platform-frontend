@@ -74,7 +74,7 @@ const PROGRESS_URL = `${FEDERATE_URL}/progress/a-journey`
 const PROGRESS_PAGE = new RegExp(`^${FEDERATE_URL}/progress/[0-9a-f-]{36}$`)
 const CHECK_PATH = `${FEDERATIONS_PATH}/check`
 
-function text($, selector) {
+function text ($, selector) {
   return $(selector).text().replace(/\s+/g, ' ').trim()
 }
 
@@ -99,7 +99,7 @@ describe('the Federate journey', () => {
     cookies = await signInViaOidc(server, fetchMock)
   })
 
-  function backend({ role = 'admin', ...routes } = {}) {
+  function backend ({ role = 'admin', ...routes } = {}) {
     mockApi(fetchMock, {
       'GET /v1/teams': { items: [sampleTeam] },
       'GET /v1/models': { items: [sampleModel] },
@@ -117,7 +117,7 @@ describe('the Federate journey', () => {
     })
   }
 
-  async function get(url) {
+  async function get (url) {
     const response = await server.inject({
       method: 'GET',
       url,
@@ -129,7 +129,7 @@ describe('the Federate journey', () => {
     return { response, $: load(response.result ?? '') }
   }
 
-  async function post(url, payload = {}) {
+  async function post (url, payload = {}) {
     const response = await server.inject({
       method: 'POST',
       url,
@@ -144,13 +144,13 @@ describe('the Federate journey', () => {
 
   // The journey as far as the environments question, which comes straight
   // after where the application runs.
-  async function toCdpEnvironments(start = '') {
+  async function toCdpEnvironments (start = '') {
     return post(`${FEDERATE_URL}${start}`, { host: 'cdp' })
   }
 
   // The journey through where it runs, the environments (both by default) and
   // the CDP service, which is the dry run's first sight of the name.
-  async function toCdpService(
+  async function toCdpService (
     service = 'flood-api',
     start = '',
     environments = ['infradev', 'qa']
@@ -161,7 +161,7 @@ describe('the Federate journey', () => {
     return post(SERVICE_URL, { service })
   }
 
-  async function toAzureName(
+  async function toAzureName (
     name = 'flood-reports',
     environments = ['infradev', 'qa']
   ) {
@@ -172,17 +172,17 @@ describe('the Federate journey', () => {
     return post(NAME_URL, { name })
   }
 
-  function calls(method, path) {
+  function calls (method, path) {
     return fetchMock.mock.calls.filter(
       ([url, init]) => init?.method === method && new URL(url).pathname === path
     )
   }
 
-  function bodyOf([, init]) {
+  function bodyOf ([, init]) {
     return JSON.parse(init.body)
   }
 
-  function keyOfCall(call) {
+  function keyOfCall (call) {
     return call[1].headers['idempotency-key']
   }
 
@@ -815,7 +815,7 @@ describe('the Federate journey', () => {
   })
 
   describe('check your answers', () => {
-    async function toCheck(environments = ['infradev', 'qa']) {
+    async function toCheck (environments = ['infradev', 'qa']) {
       await toCdpService('flood-api', '', environments)
 
       return get(CHECK_URL)
@@ -1290,7 +1290,7 @@ describe('the Federate journey', () => {
   })
 
   describe('a confirmation the backend answers in another way', () => {
-    async function confirmWith(answer) {
+    async function confirmWith (answer) {
       backend({ [`POST ${FEDERATIONS_PATH}`]: answer })
       await toCdpService('flood-api')
       await post(ENVIRONMENTS_URL, { environments: ['infradev', 'qa'] })

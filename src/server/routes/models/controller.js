@@ -35,15 +35,15 @@ const slugParamSchema = Joi.object({
     .required()
 }).unknown(false)
 
-function sharedStartUrl(slug) {
+function sharedStartUrl (slug) {
   return `/connect/shared/start?modelSlug=${encodeURIComponent(slug)}`
 }
 
-function teamStartUrl(slug) {
+function teamStartUrl (slug) {
   return `/connect/team/start?modelSlug=${encodeURIComponent(slug)}`
 }
 
-function buildShowItems(selected) {
+function buildShowItems (selected) {
   return Object.entries(SHOW_OPTIONS).map(([value, text]) => ({
     value,
     text,
@@ -51,7 +51,7 @@ function buildShowItems(selected) {
   }))
 }
 
-function buildModelRow(model) {
+function buildModelRow (model) {
   return {
     slug: model.slug,
     displayName: model.displayName,
@@ -64,7 +64,7 @@ function buildModelRow(model) {
   }
 }
 
-function forATeamText(model) {
+function forATeamText (model) {
   if (!isEligible(model)) {
     return 'Not available to add to a team yet.'
   }
@@ -76,19 +76,19 @@ function forATeamText(model) {
     : teamAvailability(model)
 }
 
-function onYourOwnText(model, researchDays) {
+function onYourOwnText (model, researchDays) {
   return canTry(model)
     ? `A personal key for ${researchDays} days. Requests can be processed in the UK or the EU, so do not use OFFICIAL-SENSITIVE data.`
     : 'Not available to try on your own yet.'
 }
 
-function versionText(model) {
+function versionText (model) {
   const pinned = 'Pinned, so it will not change under you.'
 
   return model.version ? `${model.version}. ${pinned}` : pinned
 }
 
-function buildUseRows(model, researchDays) {
+function buildUseRows (model, researchDays) {
   return [
     { key: { text: 'For a team' }, value: { text: forATeamText(model) } },
     {
@@ -101,7 +101,7 @@ function buildUseRows(model, researchDays) {
 
 // The model's page reads one model, which does not say whether it can be tried
 // on your own; the list does, so ask it for the same model.
-async function researchAvailableOf(request, slug) {
+async function researchAvailableOf (request, slug) {
   const { items } = await apiClient(request).get(
     '/v1/models?includeIneligible=true'
   )
@@ -111,7 +111,7 @@ async function researchAvailableOf(request, slug) {
 
 // The address of a page of one of the two lists, keeping the choice in "Show"
 // and the page of the other list.
-function listUrl({ show, page, notAvailablePage }, changes) {
+function listUrl ({ show, page, notAvailablePage }, changes) {
   const query = new URLSearchParams({
     show,
     page,
@@ -140,7 +140,7 @@ export const modelsController = {
       options: {
         validate: { query: listQuerySchema }
       },
-      async handler(request, h) {
+      async handler (request, h) {
         const { show } = request.query
         const { items } = await apiClient(request).get(
           '/v1/models?includeIneligible=true'
@@ -162,9 +162,9 @@ export const modelsController = {
         const notAvailablePageOfRows = pageOfRows(
           show === 'all'
             ? notAvailable.map((model) => ({
-                key: { text: model.displayName },
-                value: { text: model.reason }
-              }))
+              key: { text: model.displayName },
+              value: { text: model.reason }
+            }))
             : [],
           {
             page: asked.notAvailablePage,
@@ -192,7 +192,7 @@ export const modelsController = {
       options: {
         validate: { params: slugParamSchema }
       },
-      async handler(request, h) {
+      async handler (request, h) {
         const { slug } = request.params
 
         let model

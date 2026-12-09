@@ -44,11 +44,11 @@ fetchMock.enableMocks()
 const SLUG = 'flood-risk-team'
 const OVERVIEW_PATH = `${TEAM_PATH}/usage`
 
-function zeroTokens() {
+function zeroTokens () {
   return { requests: 0, promptTokens: 0, completionTokens: 0, tokens: 0 }
 }
 
-export function overview(overrides = {}) {
+export function overview (overrides = {}) {
   return {
     teamId: 'team-1',
     teamName: 'Flood Risk Team',
@@ -144,7 +144,7 @@ export function overview(overrides = {}) {
   }
 }
 
-function text($, selector) {
+function text ($, selector) {
   return $(selector).text().replace(/\s+/g, ' ').trim()
 }
 
@@ -166,7 +166,7 @@ describe('#usage section', () => {
     cookies = await signInViaOidc(server, fetchMock)
   })
 
-  function backend(routes = {}, role = 'user') {
+  function backend (routes = {}, role = 'user') {
     mockApi(fetchMock, {
       [`GET ${TEAM_PATH}`]: teamWithMembers(role),
       [`GET ${OVERVIEW_PATH}`]: overview(),
@@ -174,7 +174,7 @@ describe('#usage section', () => {
     })
   }
 
-  function get(url) {
+  function get (url) {
     return server.inject({
       method: 'GET',
       url,

@@ -10,7 +10,7 @@ import {
   teamDisabledPage
 } from './team-lock.js'
 
-function statusCodeMessage(statusCode) {
+function statusCodeMessage (statusCode) {
   switch (statusCode) {
     case statusCodes.notFound:
       return 'Page not found'
@@ -29,7 +29,7 @@ function statusCodeMessage(statusCode) {
 // (access-token.js): the session is no good, so end it and sign in again. Only
 // for someone who had signed in: a visitor's catalogue call failing is an error
 // page, not a trip through sign-in.
-function endsSession(request, response) {
+function endsSession (request, response) {
   return (
     (wasUnauthorised(request) ||
       (response instanceof ApiError &&
@@ -38,7 +38,7 @@ function endsSession(request, response) {
   )
 }
 
-function signInAddress(request) {
+function signInAddress (request) {
   if (request.method !== 'get') {
     return '/sign-in'
   }
@@ -48,7 +48,7 @@ function signInAddress(request) {
   return `/sign-in?returnTo=${encodeURIComponent(returnTo)}`
 }
 
-export function catchAll(request, h) {
+export function catchAll (request, h) {
   const { response } = request
 
   // Ahead of the page's own answer: a page that read with Promise.allSettled

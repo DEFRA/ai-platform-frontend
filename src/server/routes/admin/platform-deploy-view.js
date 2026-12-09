@@ -52,7 +52,7 @@ export const WORDS = {
 
 // The heading and note above Deploy (design F Words, 04, 05, 12, 13): what the
 // deployment changes, and, as P7a, that the teams are applied again after it.
-function deployWords(env, { releaseChanged, settingsChanged }) {
+function deployWords (env, { releaseChanged, settingsChanged }) {
   const after = (same) =>
     `Checks and a plan run first, and nothing changes in ${env.name} if they fail. The teams in ${env.name} are then applied again at the same ${same}. You can leave the page while it happens.`
 
@@ -79,7 +79,7 @@ function deployWords(env, { releaseChanged, settingsChanged }) {
  * @param {string} code
  * @returns {{code: string, name: string, displayName: string}}
  */
-export function environmentOf(code) {
+export function environmentOf (code) {
   return {
     code,
     name: environmentRegistryName(code),
@@ -99,7 +99,7 @@ export function environmentOf(code) {
  * @param {{order?: string}} [settingsEntry] - The chosen settings.
  * @returns {'rollback' | 'settings-rollback' | 'out-of-order' | null}
  */
-export function reasonKind(entry, releases, settingsEntry) {
+export function reasonKind (entry, releases, settingsEntry) {
   const changing = entry.tag !== currentRelease(releases)
 
   if (changing && entry.order === ROLLBACK) {
@@ -121,11 +121,11 @@ export function reasonKind(entry, releases, settingsEntry) {
  * @param {{order?: string}} [settingsEntry]
  * @returns {boolean}
  */
-export function reasonNeeded(entry, releases, settingsEntry) {
+export function reasonNeeded (entry, releases, settingsEntry) {
   return reasonKind(entry, releases, settingsEntry) !== null
 }
 
-function earlierName(releases) {
+function earlierName (releases) {
   return releases.promotesFrom
     ? environmentRegistryName(releases.promotesFrom)
     : 'the environment before it'
@@ -133,7 +133,7 @@ function earlierName(releases) {
 
 // The same name where a sentence starts with it (design F Words: "The
 // environment before it" at the start, "the environment before it" within).
-function earlierNameStarting(releases) {
+function earlierNameStarting (releases) {
   const name = earlierName(releases)
 
   return `${name[0].toUpperCase()}${name.slice(1)}`
@@ -144,7 +144,7 @@ function earlierNameStarting(releases) {
  * @param {{releases: Array<{tag: string, current?: boolean}>, pinned?: {release: string}}} releases
  * @returns {string | null}
  */
-export function currentRelease(releases) {
+export function currentRelease (releases) {
   return (
     releases.releases.find(({ current }) => current)?.tag ??
     releases.pinned?.release ??
@@ -159,7 +159,7 @@ export function currentRelease(releases) {
  * @param {string} release
  * @returns {string}
  */
-export function releaseTooOldText(env, release) {
+export function releaseTooOldText (env, release) {
   return `${release} is too old to deploy to ${env.name}: it does not support the settings ${env.name} now uses. Choose a newer release`
 }
 
@@ -171,7 +171,7 @@ export function releaseTooOldText(env, release) {
  * @param {{order?: string}} [settingsEntry]
  * @returns {string}
  */
-export function reasonRequiredText(env, entry, releases, settingsEntry) {
+export function reasonRequiredText (env, entry, releases, settingsEntry) {
   switch (reasonKind(entry, releases, settingsEntry)) {
     case ROLLBACK:
       return `Enter why you are rolling ${env.name} back`
@@ -187,7 +187,7 @@ export function reasonRequiredText(env, entry, releases, settingsEntry) {
  * @param {number} reasonMax
  * @returns {string}
  */
-export function reasonTooLongText(reasonMax) {
+export function reasonTooLongText (reasonMax) {
   return `Reason must be ${reasonMax} characters or fewer`
 }
 
@@ -201,7 +201,7 @@ export function reasonTooLongText(reasonMax) {
  * @param {{order?: string}} [settingsEntry]
  * @returns {string | null}
  */
-export function reasonProblem(
+export function reasonProblem (
   env,
   entry,
   releases,
@@ -222,7 +222,7 @@ export function reasonProblem(
  * @param {string} settings - The settings release asked for.
  * @returns {string}
  */
-export function settingsNotFoundText(settings) {
+export function settingsNotFoundText (settings) {
   return `${settings} is not a published settings release. Choose settings from the list`
 }
 
@@ -231,7 +231,7 @@ export function settingsNotFoundText(settings) {
  * @param {{settings: Array<{tag: string, current?: boolean}>, pinned?: {settings?: string | null}}} list
  * @returns {string | null}
  */
-export function currentSettings(list) {
+export function currentSettings (list) {
   return (
     list.settings.find(({ current }) => current)?.tag ??
     list.pinned?.settings ??
@@ -239,7 +239,7 @@ export function currentSettings(list) {
   )
 }
 
-function selectIntro(env, releases, settings, promotesRunning) {
+function selectIntro (env, releases, settings, promotesRunning) {
   const runs = releases.runs?.release
 
   if (!runs) {
@@ -265,7 +265,7 @@ function selectIntro(env, releases, settings, promotesRunning) {
 
 // The select starts on the release the environment is on, marked "(current)";
 // where none is listed it starts on a first option that is not a release.
-function releaseItems(releases, selected) {
+function releaseItems (releases, selected) {
   const chosen = selected ?? currentRelease(releases)
   const items = releases.releases.map(({ tag, publishedAt, current }) => ({
     value: tag,
@@ -284,11 +284,11 @@ function releaseItems(releases, selected) {
 // the settings the pin names, marked "(current)"; where it names none it
 // starts on a first option that is not settings. The list is in version order,
 // newest first, whatever order the backend gave.
-function settingsText(tag, publishedAt) {
+function settingsText (tag, publishedAt) {
   return publishedAt ? `${tag}, released ${formatUkDate(publishedAt)}` : tag
 }
 
-function settingsItems(list, selected) {
+function settingsItems (list, selected) {
   const chosen = selected ?? currentSettings(list)
   const items = [...list.settings]
     .sort((a, b) => compareReleaseTags(b.tag, a.tag))
@@ -304,14 +304,14 @@ function settingsItems(list, selected) {
 }
 
 // One entry for a message both fields show, linking to the first of them.
-function summaryOf(problems) {
+function summaryOf (problems) {
   const items = [
     problems.release && { text: problems.release, href: '#release' },
     problems.settings &&
       problems.settings !== problems.release && {
-        text: problems.settings,
-        href: '#settings'
-      }
+      text: problems.settings,
+      href: '#settings'
+    }
   ].filter(Boolean)
 
   return items.length > 0 ? items : null
@@ -329,7 +329,7 @@ function summaryOf(problems) {
  * @param {{release?: string, settings?: string}} [page.problems] - What is wrong with each choice.
  * @returns {object}
  */
-export function selectContext({
+export function selectContext ({
   env,
   releases,
   settings,
@@ -367,7 +367,7 @@ export function selectContext({
 
 // Where what the environment runs is not known, the warning names the pin as
 // the current release and never as what runs now (P2-F9, design F Words).
-function rollbackWarning(env, entry, releases) {
+function rollbackWarning (env, entry, releases) {
   const runs = releases.runs?.release
 
   if (!runs) {
@@ -381,7 +381,7 @@ function rollbackWarning(env, entry, releases) {
 // the earlier environment has not run it either (design F12b), or an out of
 // order release. A release that is not changing, or in order, warns of nothing.
 // The frontend does not work the order out: the backend gives it.
-function releaseWarnings(env, entry, releases) {
+function releaseWarnings (env, entry, releases) {
   if (entry.tag === currentRelease(releases)) {
     return []
   }
@@ -407,7 +407,7 @@ function releaseWarnings(env, entry, releases) {
     : []
 }
 
-function settingsWarnings(env, settingsEntry) {
+function settingsWarnings (env, settingsEntry) {
   return settingsEntry.order === ROLLBACK
     ? [
         `Deploying ${settingsEntry.tag} rolls ${env.name}’s settings back, so this deployment is recorded as a settings rollback.`
@@ -417,7 +417,7 @@ function settingsWarnings(env, settingsEntry) {
 
 // The one reason box's label: a rollback wins over out of order (D7), and the
 // release's over the settings' (design F Words).
-function reasonLabelFor(env, kind, releases) {
+function reasonLabelFor (env, kind, releases) {
   switch (kind) {
     case ROLLBACK:
       return `Why are you rolling ${env.name} back?`
@@ -430,7 +430,7 @@ function reasonLabelFor(env, kind, releases) {
   }
 }
 
-function warningsFor(env, entry, releases, settingsEntry) {
+function warningsFor (env, entry, releases, settingsEntry) {
   return {
     warnings: [
       ...releaseWarnings(env, entry, releases),
@@ -460,7 +460,7 @@ function warningsFor(env, entry, releases, settingsEntry) {
  * @param {string} [shown.reasonLabel]
  * @returns {string}
  */
-function shownDigest({
+function shownDigest ({
   release,
   chosenSettings,
   currentSettings: pinned,
@@ -489,7 +489,7 @@ function shownDigest({
 // 3 December 2026: between the two tags). Whether they are earlier is the
 // backend's `order`, by version, never by date or place in the list; the
 // comparison still needs which tag is the older.
-function settingsChange(env, list, chosen) {
+function settingsChange (env, list, chosen) {
   const pinned = currentSettings(list)
 
   if (!pinned || chosen.tag === pinned) {
@@ -511,7 +511,7 @@ function settingsChange(env, list, chosen) {
 
 // "{release}, replacing {current} (current)", or "{current} (current), not
 // changing" for a release that is not changing.
-function releaseRowText(entry, current) {
+function releaseRowText (entry, current) {
   if (!current) {
     return entry.tag
   }
@@ -523,7 +523,7 @@ function releaseRowText(entry, current) {
 
 // The same for the settings: "{settings}, replacing {current settings}
 // (current)", or "{current settings} (current), not changing".
-function settingsRowText(chosen, pinned) {
+function settingsRowText (chosen, pinned) {
   if (!pinned) {
     return chosen.tag
   }
@@ -547,7 +547,7 @@ function settingsRowText(chosen, pinned) {
  * @param {string} [page.errorMessage] - What went wrong that is not the reason.
  * @returns {object}
  */
-export function checkContext({
+export function checkContext ({
   env,
   releases,
   settings,

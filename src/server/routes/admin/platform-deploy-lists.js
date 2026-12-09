@@ -14,11 +14,11 @@ import { TAG_PATTERN } from './platform-settings-view.js'
 // The settings release to have the backend list with the page: the one chosen,
 // when it can be a release tag. Anything else would be refused by the backend as
 // a malformed `include` (D15) and is not a tag, so it is not sent.
-function includeOf(settings) {
+function includeOf (settings) {
   return TAG_PATTERN.test(settings ?? '') ? settings : undefined
 }
 
-function loadSettings(request, env, { limit, settings } = {}) {
+function loadSettings (request, env, { limit, settings } = {}) {
   return readSettings(request, env.code, {
     limit,
     include: includeOf(settings)
@@ -27,7 +27,7 @@ function loadSettings(request, env, { limit, settings } = {}) {
 
 // Both lists as long as the answers posted say, with the settings chosen
 // listed whatever its age (D14).
-export async function loadLists(
+export async function loadLists (
   request,
   { limit, settingsLimit, settings } = {}
 ) {
@@ -40,7 +40,7 @@ export async function loadLists(
   return { env, releases, settingsList }
 }
 
-export async function promotedRelease(request, releases) {
+export async function promotedRelease (request, releases) {
   if (!releases.promotesFrom) {
     return null
   }
@@ -55,7 +55,7 @@ export async function promotedRelease(request, releases) {
 
 // The choice this person has made for this environment and not yet confirmed;
 // one left by anyone else, or for another environment, is not theirs.
-export function pendingFor(request, env) {
+export function pendingFor (request, env) {
   const pending = getPendingPlatformDeploy(request)
 
   return pending &&
@@ -71,7 +71,7 @@ export function pendingFor(request, env) {
 // each time (a multiple of 6, never more than the backend lists), until the
 // choice is in it, and the choice keeps its key and takes the new length. A
 // choice the backend lists nowhere is left as it was for the caller to drop.
-async function readReleasesHolding(request, env, pending) {
+async function readReleasesHolding (request, env, pending) {
   const first = await readReleases(request, env.code, pending.limit)
   const listed = (list) =>
     list.releases.some(({ tag }) => tag === pending.release)
@@ -100,7 +100,7 @@ async function readReleasesHolding(request, env, pending) {
 // The lists for the choice held in the session, if any. The settings are held
 // the other way: the choice is sent as `include`, so the backend lists it
 // whatever its age, and it is dropped only when the list leaves it out (D14).
-export async function loadPending(request) {
+export async function loadPending (request) {
   const env = environmentOf(request.params.environment)
   const pending = pendingFor(request, env)
 

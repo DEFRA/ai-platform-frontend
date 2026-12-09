@@ -50,13 +50,13 @@ const sam = {
   email: 'sam.carter@defra.gov.uk'
 }
 
-function answer(status, code) {
+function answer (status, code) {
   return reply(status, { statusCode: status, code, message: 'Refused' })
 }
 
 const FORBIDDEN = answer(403, 'platform-admin-required')
 
-function member(id, name, role = 'user', userId = `user-${id}`) {
+function member (id, name, role = 'user', userId = `user-${id}`) {
   return {
     _id: `member-${id}`,
     userId,
@@ -67,7 +67,7 @@ function member(id, name, role = 'user', userId = `user-${id}`) {
   }
 }
 
-function team(status = 'active', environments = []) {
+function team (status = 'active', environments = []) {
   return {
     team: {
       id: 'team-1',
@@ -118,7 +118,7 @@ describe('#admin team members', () => {
     cookies = await signInViaOidc(server, fetchMock, { isPlatformAdmin: true })
   })
 
-  function get(url, jar = cookies) {
+  function get (url, jar = cookies) {
     return server.inject({
       method: 'GET',
       url,
@@ -126,7 +126,7 @@ describe('#admin team members', () => {
     })
   }
 
-  function post(url, payload = {}, jar = cookies) {
+  function post (url, payload = {}, jar = cookies) {
     return server.inject({
       method: 'POST',
       url,
@@ -135,14 +135,14 @@ describe('#admin team members', () => {
     })
   }
 
-  function follow(response) {
+  function follow (response) {
     return get(
       response.headers.location,
       mergeCookies({ ...cookies }, response)
     )
   }
 
-  function writes() {
+  function writes () {
     return fetchMock
       .requests()
       .filter(
@@ -413,7 +413,7 @@ describe('#admin team members', () => {
   })
 
   describe('the people search behind the combobox', () => {
-    function search(payload, jar = cookies) {
+    function search (payload, jar = cookies) {
       return server.inject({
         method: 'POST',
         url: `${ADD_URL}/people`,

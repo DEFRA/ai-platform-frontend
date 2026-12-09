@@ -50,7 +50,7 @@ describe('#signedOutController', () => {
     await server.stop({ timeout: 0 })
   })
 
-  async function page(query = '') {
+  async function page (query = '') {
     const response = await server.inject({
       method: 'GET',
       url: `/signed-out${query}`

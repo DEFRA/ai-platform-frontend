@@ -31,7 +31,7 @@ const { document } = window
 // The add-member page's form as the server renders it, for the parts the
 // script touches: the text field with its hint, Search, the select list when
 // there is one (with an error if `error` says so), the role and Add.
-function page({
+function page ({
   value = '',
   query = '',
   select = null,
@@ -71,7 +71,7 @@ function page({
     </form>`
 }
 
-function answer(body, status = 200) {
+function answer (body, status = 200) {
   return new Response(JSON.stringify(body), { status })
 }
 
@@ -88,23 +88,23 @@ const status = () =>
 describe('#initPeopleSearch', () => {
   let fetchMock
 
-  async function settle(ms = 0) {
+  async function settle (ms = 0) {
     await vi.advanceTimersByTimeAsync(ms)
   }
 
-  async function type(text) {
+  async function type (text) {
     input().focus()
     input().value = text
     input().dispatchEvent(new window.Event('input', { bubbles: true }))
     await settle()
   }
 
-  async function typeAndWait(text) {
+  async function typeAndWait (text) {
     await type(text)
     await settle(DEBOUNCE)
   }
 
-  async function press(keyCode, target = input()) {
+  async function press (keyCode, target = input()) {
     target.dispatchEvent(
       new window.KeyboardEvent('keydown', { keyCode, bubbles: true })
     )

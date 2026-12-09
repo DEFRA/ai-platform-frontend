@@ -6,7 +6,7 @@ import { USAGE_DAYS } from '#/server/common/helpers/usage-format.js'
  * @param {number} days - The period shown now.
  * @returns {{id: string, name: string, label: string, items: object[]}}
  */
-export function periodSelectOf(days) {
+export function periodSelectOf (days) {
   return {
     id: 'days',
     name: 'days',
@@ -25,7 +25,7 @@ export function periodSelectOf(days) {
  * @param {string} currentSlug
  * @returns {{id: string, name: string, label: string, items: object[]}}
  */
-export function teamSelectOf(teams, currentSlug) {
+export function teamSelectOf (teams, currentSlug) {
   return {
     id: 'team',
     name: 'team',
@@ -44,7 +44,7 @@ export function teamSelectOf(teams, currentSlug) {
  * choices (a tab, an environment) when a selector changes.
  * @param {{action: string, selects: object[], hidden?: Array<{name: string, value: string}>, hint?: string}} options
  */
-export function filterBarOf({ action, selects, hidden = [], hint }) {
+export function filterBarOf ({ action, selects, hidden = [], hint }) {
   return {
     action,
     hidden,

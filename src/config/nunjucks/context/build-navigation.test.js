@@ -1,6 +1,6 @@
 import { buildNavigation } from './build-navigation.js'
 
-function mockRequest(
+function mockRequest (
   options,
   { signedIn = false, platformAdmin = false } = {}
 ) {
@@ -16,7 +16,7 @@ function mockRequest(
   }
 }
 
-function currentItems(navigation) {
+function currentItems (navigation) {
   return navigation.filter((item) => item.current).map((item) => item.text)
 }
 

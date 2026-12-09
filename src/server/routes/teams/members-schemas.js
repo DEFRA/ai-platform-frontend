@@ -18,16 +18,16 @@ export const memberRoleSchema = Joi.object({ role: roleField.required() })
  * @param {unknown} value
  * @returns {boolean} Whether the value is an id, as a person's `oid` is.
  */
-export function isGuid(value) {
+export function isGuid (value) {
   return !Joi.string().guid().validate(value).error
 }
 
 // Text from the form that is shown again, never searched for as it is.
-function typedText() {
+function typedText () {
   return Joi.string().allow('').messages({ 'string.base': enterSearch })
 }
 
-function searchField({ min, max }) {
+function searchField ({ min, max }) {
   return Joi.string()
     .trim()
     .min(min)
@@ -48,7 +48,7 @@ function searchField({ min, max }) {
 // on `add` neither is checked: the person is the `oid`, not the text.
 // `idempotencyKey` is the key the form was issued for this add; one that is
 // not a key is no key (the page then makes one), never an error to show.
-export function addMemberSchema(limits) {
+export function addMemberSchema (limits) {
   return Joi.object({
     idempotencyKey: Joi.string().guid().failover(''),
     action: Joi.string().valid('search', 'add').default('search'),

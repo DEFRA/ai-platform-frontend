@@ -13,7 +13,7 @@ import {
 
 const team = { _id: 'team-1', slug: 'flood-risk-team', name: 'Flood Risk Team' }
 
-function build({ detail = {}, isAdmin = true } = {}) {
+function build ({ detail = {}, isAdmin = true } = {}) {
   return buildClientSecrets({
     team,
     environment: 'infradev',

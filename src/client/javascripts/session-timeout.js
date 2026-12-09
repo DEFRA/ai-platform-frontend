@@ -28,11 +28,11 @@ const ENDED = 'ended'
 const CURRENT = 'current'
 const UNKNOWN = 'unknown'
 
-function plural(count, unit) {
+function plural (count, unit) {
   return `${count} ${unit}${count === 1 ? '' : 's'}`
 }
 
-function formatRemaining(totalSeconds) {
+function formatRemaining (totalSeconds) {
   const minutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE)
   const seconds = totalSeconds % SECONDS_PER_MINUTE
 
@@ -51,7 +51,7 @@ function formatRemaining(totalSeconds) {
 // about the session, so it is not known. The whole exchange, including reading
 // the body, has `REQUEST_TIMEOUT_MS` to finish; a server that never answers
 // must not hold back the warning or the end of the session.
-async function ask(url, init = {}) {
+async function ask (url, init = {}) {
   const controller = new AbortController()
   const giveUp = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
 
@@ -81,7 +81,7 @@ async function ask(url, init = {}) {
 }
 
 // The moments each limit is reached, from the times the server last gave.
-function createLimits() {
+function createLimits () {
   let idleAt
   let maxAgeAt
   let warningMs
@@ -89,7 +89,7 @@ function createLimits() {
   const endsAt = () => Math.min(idleAt, maxAgeAt)
 
   return {
-    apply({ idleSeconds, maxAgeSeconds, warningSeconds }) {
+    apply ({ idleSeconds, maxAgeSeconds, warningSeconds }) {
       const now = Date.now()
 
       idleAt = now + idleSeconds * MS
@@ -105,13 +105,13 @@ function createLimits() {
 }
 
 // The warning dialog: what it says and whether it is open.
-function createWarning(dialog, limits) {
+function createWarning (dialog, limits) {
   const extendForm = dialog.querySelector('[data-timeout-extend]')
   const overallNote = dialog.querySelector('[data-timeout-overall-note]')
   const remainingText = dialog.querySelector('[data-timeout-remaining]')
   const announcement = dialog.querySelector('[data-timeout-announcement]')
 
-  function render(secondsLeft, announce) {
+  function render (secondsLeft, announce) {
     const text = formatRemaining(secondsLeft)
 
     remainingText.textContent = text
@@ -124,7 +124,7 @@ function createWarning(dialog, limits) {
   return {
     extendForm,
     render,
-    open() {
+    open () {
       const overall = limits.overallIsNearer()
 
       extendForm.hidden = overall
@@ -135,7 +135,7 @@ function createWarning(dialog, limits) {
         dialog.showModal()
       }
     },
-    close() {
+    close () {
       if (dialog.open) {
         dialog.close()
       }
@@ -145,22 +145,22 @@ function createWarning(dialog, limits) {
 
 // Staying signed in failed in a way nobody planned for: leave the warning
 // open. The countdown goes on and the server ends the session on time.
-function keepWarningOpen() {
+function keepWarningOpen () {
   // Nothing to do: the countdown is still running.
 }
 
 // Listens for the person's own actions on the page. Returns what stops it.
-function listen(dialog, warning, limits, { extend, resync }) {
+function listen (dialog, warning, limits, { extend, resync }) {
   const { extendForm } = warning
 
-  function onSubmit(event) {
+  function onSubmit (event) {
     event.preventDefault()
     extend().catch(keepWarningOpen)
   }
 
   // Escape does not dismiss the warning unseen: it is the same as staying
   // signed in, or does nothing when staying signed in cannot help.
-  function onCancel(event) {
+  function onCancel (event) {
     event.preventDefault()
 
     if (!limits.overallIsNearer()) {
@@ -168,7 +168,7 @@ function listen(dialog, warning, limits, { extend, resync }) {
     }
   }
 
-  async function onVisibilityChange() {
+  async function onVisibilityChange () {
     // Timers run slowly in a hidden page: when it is shown again, find out.
     if (!document.hidden) {
       await resync()
@@ -187,21 +187,21 @@ function listen(dialog, warning, limits, { extend, resync }) {
 }
 
 // The one wait for the warning and the one countdown that run at a time.
-function createTimers() {
+function createTimers () {
   let timer = null
   let ticker = null
 
   return {
-    clear() {
+    clear () {
       clearTimeout(timer)
       clearInterval(ticker)
       timer = null
       ticker = null
     },
-    after(callback, ms) {
+    after (callback, ms) {
       timer = setTimeout(callback, ms)
     },
-    every(callback, ms) {
+    every (callback, ms) {
       ticker = setInterval(callback, ms)
     }
   }
@@ -209,12 +209,12 @@ function createTimers() {
 
 // Talks to the server about the session and keeps the limits to what it says.
 // `onEnded` is called when the server says the session has ended.
-function createServer(dialog, limits, onEnded) {
+function createServer (dialog, limits, onEnded) {
   const { statusUrl } = dialog.dataset
 
   // Applies an answer; false when the session has ended (and the person has
   // been sent on), so the caller stops.
-  function apply({ outcome, times }) {
+  function apply ({ outcome, times }) {
     if (outcome === ENDED) {
       onEnded()
       return false
@@ -228,14 +228,14 @@ function createServer(dialog, limits, onEnded) {
   }
 
   return {
-    async sync() {
+    async sync () {
       const answer = await ask(statusUrl)
 
       return { carryOn: apply(answer), outcome: answer.outcome }
     },
 
     // Asks for more idle time; true when the session goes on with new times.
-    async extend(extendForm) {
+    async extend (extendForm) {
       const crumb = extendForm.querySelector('[name="crumb"]').value
       const answer = await ask(extendForm.action, {
         method: 'POST',
@@ -248,12 +248,12 @@ function createServer(dialog, limits, onEnded) {
   }
 }
 
-function watch(dialog) {
+function watch (dialog) {
   const limits = createLimits()
   const warning = createWarning(dialog, limits)
   const timers = createTimers()
 
-  function stop() {
+  function stop () {
     timers.clear()
     unlisten()
   }
@@ -261,7 +261,7 @@ function watch(dialog) {
   // The signed-out page says which limit ended the session, and brings the
   // person back to the page they were on (path, query and fragment) after they
   // sign in. Nothing is left running once the person has been sent on.
-  function leave() {
+  function leave () {
     stop()
     const { pathname, search, hash } = window.location
     const query = new URLSearchParams({
@@ -273,12 +273,12 @@ function watch(dialog) {
 
   const server = createServer(dialog, limits, leave)
 
-  function showWarning() {
+  function showWarning () {
     warning.open()
     timers.every(tick, MS)
   }
 
-  function tick() {
+  function tick () {
     const secondsLeft = limits.secondsLeft()
 
     warning.render(secondsLeft, secondsLeft % ANNOUNCE_EVERY_SECONDS === 0)
@@ -290,7 +290,7 @@ function watch(dialog) {
 
   // Time is up by this clock: leave unless the server says another tab kept
   // the session alive.
-  async function confirmEnd() {
+  async function confirmEnd () {
     timers.clear()
 
     const { carryOn, outcome } = await server.sync()
@@ -307,7 +307,7 @@ function watch(dialog) {
     leave()
   }
 
-  function schedule() {
+  function schedule () {
     timers.clear()
 
     const now = Date.now()
@@ -326,7 +326,7 @@ function watch(dialog) {
   // Finds out how long is really left, then times the session from that. At
   // the warning time, and when a hidden page is shown again, it is checked
   // before it is believed.
-  async function resync() {
+  async function resync () {
     const { carryOn } = await server.sync()
 
     if (carryOn) {
@@ -334,7 +334,7 @@ function watch(dialog) {
     }
   }
 
-  async function extend() {
+  async function extend () {
     if (await server.extend(warning.extendForm)) {
       schedule()
     }
@@ -356,7 +356,7 @@ function watch(dialog) {
  * @param {ParentNode} [root]
  * @returns {(() => void) | null} Stops timing, or null when there is no dialog.
  */
-export function initSessionTimeout(root = document) {
+export function initSessionTimeout (root = document) {
   const dialog = root.querySelector(SELECTOR)
 
   return dialog ? watch(dialog) : null

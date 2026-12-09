@@ -68,7 +68,7 @@ const TEST_MODELS_PATH = '/v1/models?tier=team&environment=qa'
 const INFRADEV_PATH = `${TEAM_PATH}/environments/infradev`
 const QA_PATH = `${TEAM_PATH}/environments/qa`
 
-function deployment(overrides = {}) {
+function deployment (overrides = {}) {
   return {
     _id: 'deployment-1',
     teamId: 'team-1',
@@ -103,7 +103,7 @@ const oldService = federatedApplication({
   status: 'removing'
 })
 
-function text($, selector) {
+function text ($, selector) {
   return $(selector).text().replace(/\s+/g, ' ').trim()
 }
 
@@ -130,7 +130,7 @@ describe('the CDP services offered when another environment is set up (choice B)
 
   // Infradev holds three CDP services and an Azure application; QA already
   // holds one of the CDP services.
-  function backend({ role = 'admin', infradev, qa, ...routes } = {}) {
+  function backend ({ role = 'admin', infradev, qa, ...routes } = {}) {
     mockApi(fetchMock, {
       [`GET ${TEAM_PATH}`]: { ...teamWithMembers(role), environments: [] },
       [`GET ${TEAM_PATH}/deployments`]: {
@@ -159,7 +159,7 @@ describe('the CDP services offered when another environment is set up (choice B)
     })
   }
 
-  async function send(method, url, payload) {
+  async function send (method, url, payload) {
     const response = await server.inject({
       method,
       url,
@@ -172,7 +172,7 @@ describe('the CDP services offered when another environment is set up (choice B)
     return { response, $: load(response.result ?? '') }
   }
 
-  function calls(method, path) {
+  function calls (method, path) {
     return fetchMock.mock.calls.filter(
       ([url, init]) => init?.method === method && new URL(url).pathname === path
     )
@@ -529,7 +529,7 @@ describe('the CDP services offered when another environment is set up (choice B)
   describe('confirming the request', () => {
     const REQUEST_URL = `/connect/team/request/${sampleTeam.slug}/deployment-9`
 
-    function requestRoutes(extra = {}) {
+    function requestRoutes (extra = {}) {
       return {
         [`POST ${TEAM_PATH}/deployments`]: reply(202, {
           deployments: [{ _id: 'deployment-9' }]
@@ -552,7 +552,7 @@ describe('the CDP services offered when another environment is set up (choice B)
       }
     }
 
-    async function confirm(services, routes = {}) {
+    async function confirm (services, routes = {}) {
       backend(requestRoutes(routes))
       await chooseModels()
       await send('POST', APPLICATIONS_URL, { services })
@@ -560,7 +560,7 @@ describe('the CDP services offered when another environment is set up (choice B)
       return send('POST', CHECK_URL, {})
     }
 
-    async function confirmed(services, routes = {}) {
+    async function confirmed (services, routes = {}) {
       const made = await confirm(services, routes)
 
       return { confirm: made, page: await send('GET', REQUEST_URL) }
@@ -720,7 +720,7 @@ describe('the CDP services offered when another environment is set up (choice B)
     describe('when the backend accepted an add but its answer was lost', () => {
       let attempts
 
-      function lostThenQueued() {
+      function lostThenQueued () {
         attempts = 0
 
         return {

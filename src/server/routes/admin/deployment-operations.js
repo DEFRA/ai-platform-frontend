@@ -20,7 +20,7 @@ const NOT_RETRYABLE = 'operation-not-retryable'
 const NOT_FOUND = 'operation-not-found'
 
 // What the operation is for, as the page names it, and where on the page it is.
-function targetOf(deployment, operationId) {
+function targetOf (deployment, operationId) {
   const federation = (deployment.federations ?? []).find(
     (application) => application.operationId === operationId
   )
@@ -44,20 +44,20 @@ function targetOf(deployment, operationId) {
 
 // What a refused Retry or Reconcile says. The backend decided and gave a code;
 // the words are the page's.
-function refusalText(action, target, error) {
+function refusalText (action, target, error) {
   if (action === 'retry' && error.code === NOT_RETRYABLE) {
     return `${target.lead} cannot be retried in its current state`
   }
 
   const reason =
     error.code === NOT_FOUND
-      ? `: its change is no longer there`
+      ? ': its change is no longer there'
       : ' in its current state'
 
   return `${ACTION_NAMES[action]} could not be done for ${target.name}${reason}. Check the table and try again`
 }
 
-function refusedView(h, { deployment, action, target, error }) {
+function refusedView (h, { deployment, action, target, error }) {
   return deploymentView(h, deployment, {
     errorSummary: [
       { text: refusalText(action, target, error), href: target.anchor }
@@ -65,14 +65,14 @@ function refusedView(h, { deployment, action, target, error }) {
   }).code(error.statusCode)
 }
 
-function isRefusal(error) {
+function isRefusal (error) {
   return (
     error instanceof ApiError &&
     (error.statusCode === statusCodes.conflict || error.code === NOT_FOUND)
   )
 }
 
-function isBackendFailure(error) {
+function isBackendFailure (error) {
   return (
     error instanceof ApiError &&
     error.statusCode >= statusCodes.internalServerError
@@ -81,7 +81,7 @@ function isBackendFailure(error) {
 
 // The operation's address takes only a POST, so the way on is the deployment
 // page, where Retry and Reconcile are offered again.
-function failedView(h, { teamId, environment }) {
+function failedView (h, { teamId, environment }) {
   return h
     .view('error/index', {
       pageTitle: 'Service unavailable',
@@ -94,7 +94,7 @@ function failedView(h, { teamId, environment }) {
     .code(statusCodes.badGateway)
 }
 
-async function runAction(request, h, action) {
+async function runAction (request, h, action) {
   const { teamId, environment, operationId } = request.params
   const deployment = await loadDeployment(request, teamId, environment)
   const target = targetOf(deployment, operationId)
@@ -125,9 +125,9 @@ async function runAction(request, h, action) {
     .code(statusCodes.seeOther)
 }
 
-function actionController(action) {
+function actionController (action) {
   return {
-    async handler(request, h) {
+    async handler (request, h) {
       try {
         return await runAction(request, h, action)
       } catch (error) {

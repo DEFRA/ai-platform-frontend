@@ -31,7 +31,7 @@ const STATUS_TAGS = {
  * @param {string} host
  * @returns {string}
  */
-export function federationKind(host) {
+export function federationKind (host) {
   return HOSTS[host] ?? host
 }
 
@@ -40,7 +40,7 @@ export function federationKind(host) {
  * @param {string} status
  * @returns {{text: string, tagClass: string}}
  */
-export function federationTag(status) {
+export function federationTag (status) {
   return STATUS_TAGS[status] ?? { text: status, tagClass: 'govuk-tag--grey' }
 }
 
@@ -49,7 +49,7 @@ export function federationTag(status) {
 // it settles; one that failed can only be cleared away. In a disabled
 // environment the actions are still shown, as plain text; with the team's
 // credentials disabled only Change is, since Remove stays open.
-function actionsFor(
+function actionsFor (
   application,
   { team, environment, isAdmin, locked, credentialsDisabled }
 ) {
@@ -71,7 +71,7 @@ function actionsFor(
   }
 }
 
-function lockedActionsFor({ changeable, removable, changeBlocked, locked }) {
+function lockedActionsFor ({ changeable, removable, changeBlocked, locked }) {
   const actions = []
 
   if (changeable && changeBlocked) {
@@ -85,15 +85,15 @@ function lockedActionsFor({ changeable, removable, changeBlocked, locked }) {
   return actions
 }
 
-function canChange(isAdmin, status) {
+function canChange (isAdmin, status) {
   return isAdmin && status === READY
 }
 
-function canRemove(isAdmin, status) {
+function canRemove (isAdmin, status) {
   return isAdmin && (status === READY || status === FAILED)
 }
 
-function applicationRow(application, context) {
+function applicationRow (application, context) {
   return {
     id: application.id,
     name: application.name,
@@ -113,7 +113,7 @@ function applicationRow(application, context) {
  * @param {{setUp?: boolean, applications?: {used: number, limit: number}} | undefined} summary
  * @returns {boolean}
  */
-export function environmentHasRoom(summary) {
+export function environmentHasRoom (summary) {
   const applications = summary?.applications
 
   return Boolean(
@@ -133,7 +133,7 @@ export function environmentHasRoom(summary) {
  * @param {boolean} [params.locked] - The environment is disabled: nothing can be created, changed or removed.
  * @returns {object | null}
  */
-export function buildApplications({
+export function buildApplications ({
   team,
   environment,
   registryName,
@@ -168,18 +168,18 @@ export function buildApplications({
   }
 }
 
-function pretty(value) {
+function pretty (value) {
   return JSON.stringify(value, null, JSON_INDENT)
 }
 
 // The first model the team can call: ready in this environment.
-function firstReadyModel(detail) {
+function firstReadyModel (detail) {
   return detail.models.find(({ status }) => status === ACTIVE_STATUS)?.modelSlug
 }
 
 // One form of call for each of the model's API profiles; no key and no
 // api-version, because the team's API takes the access token alone.
-function modelCall({ gatewayUrl }, model, apiProfile) {
+function modelCall ({ gatewayUrl }, model, apiProfile) {
   const name = model ?? MODEL_PLACEHOLDER
   const responses = apiProfile === 'responses'
   const body = responses
@@ -195,7 +195,7 @@ function modelCall({ gatewayUrl }, model, apiProfile) {
   ].join('\n')
 }
 
-function tokenRequest(connection) {
+function tokenRequest (connection) {
   return [
     `POST ${connection.tokenEndpoint}`,
     'Content-Type: application/x-www-form-urlencoded',
@@ -210,7 +210,7 @@ function tokenRequest(connection) {
 
 // The same token request for a client secret: the secret stands in for the
 // token from the CDP service.
-function secretTokenRequest(connection) {
+function secretTokenRequest (connection) {
   return [
     `POST ${connection.tokenEndpoint}`,
     'Content-Type: application/x-www-form-urlencoded',
@@ -257,7 +257,7 @@ const ROWS = [
  * @param {Record<string, {apiProfile?: string}>} params.catalogue - The catalogue's models by slug.
  * @returns {object | null}
  */
-export function buildConnection({ detail, catalogue }) {
+export function buildConnection ({ detail, catalogue }) {
   const { connection } = detail
 
   if (!connection) {

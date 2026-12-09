@@ -21,24 +21,24 @@ import { DEPLOYMENTS_API, loadDeployment } from './deployment-page.js'
 const REASON_ANCHOR = '#reason'
 const NO_LONGER_LISTED = 'That secret is not available to revoke.'
 
-function deploymentUrl(deployment) {
+function deploymentUrl (deployment) {
   return adminDeploymentUrl(deployment.team.id, deployment.environment)
 }
 
-function revokeUrl(deployment, credentialId) {
+function revokeUrl (deployment, credentialId) {
   return `${deploymentUrl(deployment)}/credentials/${encodeURIComponent(credentialId)}/revoke`
 }
 
 // The secret the page is for, when the deployment holds it and it is still
 // active: an expired or revoked one, or one made up in the address, is not
 // revoked here.
-function activeSecret(deployment, credentialId) {
+function activeSecret (deployment, credentialId) {
   return (deployment.clientSecrets?.items ?? []).find(
     ({ id, status }) => id === credentialId && status === 'active'
   )
 }
 
-function endingText({ keyHint }) {
+function endingText ({ keyHint }) {
   return `ending ${keyHint}`
 }
 
@@ -50,7 +50,7 @@ const REVOKE_SECRET = 'Revoke secret'
 const REVOKE_EFFECT =
   'Revoking cannot be undone. No new token can be made with this secret. A token already issued with it keeps working until it expires, up to 2 hours. To stop calls now, also use Disable credentials on this deployment. The team’s other secrets are not changed. The team is not told why.'
 
-function reasonView(h, deployment, secret, form) {
+function reasonView (h, deployment, secret, form) {
   const heading = `Revoke the secret ${endingText(secret)}`
   const error = form.error ? { text: form.error } : null
 
@@ -68,7 +68,7 @@ function reasonView(h, deployment, secret, form) {
   }).code(error ? statusCodes.badRequest : statusCodes.ok)
 }
 
-function failedView(h, deployment, secret, credentialId) {
+function failedView (h, deployment, secret, credentialId) {
   const heading = `We could not revoke the secret ${endingText(secret)}`
 
   return pageView(h, 'admin/credential-failed', deployment, heading, {
@@ -79,13 +79,13 @@ function failedView(h, deployment, secret, credentialId) {
   }).code(statusCodes.badGateway)
 }
 
-function backToDeployment(request, h, deployment, notification) {
+function backToDeployment (request, h, deployment, notification) {
   setAccountNotification(request, notification)
 
   return h.redirect(deploymentUrl(deployment)).code(statusCodes.seeOther)
 }
 
-function notAvailable(request, h, deployment) {
+function notAvailable (request, h, deployment) {
   return backToDeployment(request, h, deployment, {
     type: 'info',
     message: NO_LONGER_LISTED
@@ -95,7 +95,7 @@ function notAvailable(request, h, deployment) {
 // Revokes the secret, with the reason and a key of its own. What the backend
 // refused that the admin can put right here is shown on the page; a call that
 // failed is shown as one that can be tried again; anything else is thrown.
-async function revoke(request, h, { deployment, secret, credentialId, form }) {
+async function revoke (request, h, { deployment, secret, credentialId, form }) {
   const { reason, formKey } = form
   const { id: teamId } = deployment.team
   const { environment } = deployment
@@ -146,7 +146,7 @@ async function revoke(request, h, { deployment, secret, credentialId, form }) {
   }
 }
 
-async function load(request) {
+async function load (request) {
   await useLimits(request)
   const { teamId, environment, credentialId } = request.params
   const deployment = await loadDeployment(request, teamId, environment)
@@ -159,14 +159,14 @@ async function load(request) {
 }
 
 const revokeController = {
-  async get(request, h) {
+  async get (request, h) {
     const { deployment, secret } = await load(request)
 
     return secret
       ? reasonView(h, deployment, secret, { formKey: issueFormKey() })
       : notAvailable(request, h, deployment)
   },
-  async post(request, h) {
+  async post (request, h) {
     const { deployment, credentialId, secret } = await load(request)
 
     if (!secret) {
@@ -182,11 +182,11 @@ const revokeController = {
     return error
       ? reasonView(h, deployment, secret, { formKey, error, text })
       : revoke(request, h, {
-          deployment,
-          secret,
-          credentialId,
-          form: { formKey, reason, text }
-        })
+        deployment,
+        secret,
+        credentialId,
+        form: { formKey, reason, text }
+      })
   }
 }
 

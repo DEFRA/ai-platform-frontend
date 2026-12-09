@@ -29,7 +29,7 @@ const TIMES = [
  * The five steps, each with a status (`done`, `current`, `failed` or `todo`).
  * @param {string[]} statuses
  */
-export function steps(statuses) {
+export function steps (statuses) {
   return STEP_LABELS.map((label, index) => ({
     key: label.toLowerCase().replaceAll(' ', '-'),
     label,
@@ -39,7 +39,7 @@ export function steps(statuses) {
 }
 
 /** An operation in progress: deploying GPT-4o in Infradev, at step 3. */
-export function openOperation(overrides = {}) {
+export function openOperation (overrides = {}) {
   return {
     id: 'op-open-12345',
     environment: 'infradev',
@@ -59,7 +59,7 @@ export function openOperation(overrides = {}) {
 }
 
 /** An operation that finished: GPT-4o deployed. */
-export function doneOperation(overrides = {}) {
+export function doneOperation (overrides = {}) {
   return openOperation({
     id: 'op-done-67890',
     state: 'active',
@@ -71,7 +71,7 @@ export function doneOperation(overrides = {}) {
 }
 
 /** An operation that failed its checks. */
-export function failedOperation(overrides = {}) {
+export function failedOperation (overrides = {}) {
   return openOperation({
     id: 'op-failed-24680',
     state: 'checks-failed',
@@ -85,7 +85,7 @@ export function failedOperation(overrides = {}) {
 }
 
 /** One environment as the backend lists it. */
-export function summary(overrides = {}) {
+export function summary (overrides = {}) {
   return {
     environment: 'infradev',
     setUp: true,
@@ -107,7 +107,7 @@ export function summary(overrides = {}) {
 }
 
 /** One environment in full, as the backend gives it for its own page. */
-export function detail(overrides = {}) {
+export function detail (overrides = {}) {
   return {
     ...summary(),
     models: [
@@ -139,7 +139,7 @@ export function detail(overrides = {}) {
 }
 
 /** One client secret as `clientSecrets.items` lists it: active, with its key hint. */
-export function clientSecretItem(overrides = {}) {
+export function clientSecretItem (overrides = {}) {
   return {
     id: 'cred-1',
     keyHint: 'a1b2',
@@ -154,7 +154,7 @@ export function clientSecretItem(overrides = {}) {
  * The client secrets part of an environment read: allowed, with the places
  * taken by the secrets that have not expired.
  */
-export function clientSecretsOf(items, overrides = {}) {
+export function clientSecretsOf (items, overrides = {}) {
   return {
     allowed: true,
     used: items.filter(({ status }) => status === 'active').length,
@@ -168,7 +168,7 @@ export function clientSecretsOf(items, overrides = {}) {
  * One application as `applications.items` lists it: a CDP service federated
  * in Infradev and ready.
  */
-export function federatedApplication(overrides = {}) {
+export function federatedApplication (overrides = {}) {
   return {
     id: 'app-1',
     name: 'flood-api',
@@ -194,12 +194,12 @@ export const connectionDetails = {
 }
 
 /** The applications part of an environment read. */
-export function applicationsOf(items, used = items.length) {
+export function applicationsOf (items, used = items.length) {
   return { used, limit: 20, items }
 }
 
 /** The environments read for the sample team. */
-export function environmentsRead(environments = [summary()]) {
+export function environmentsRead (environments = [summary()]) {
   return {
     team: { id: 'team-1', slug: sampleTeam.slug, name: sampleTeam.name },
     environments
@@ -210,7 +210,7 @@ export function environmentsRead(environments = [summary()]) {
  * The backend's team operations route answering by `status`.
  * @param {{open?: object[], recent?: object[]}} operations
  */
-export function operationsAnswer({ open = [], recent = [] } = {}) {
+export function operationsAnswer ({ open = [], recent = [] } = {}) {
   return (request) => {
     const status = new URL(request.url).searchParams.get('status')
 

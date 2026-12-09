@@ -7,7 +7,7 @@ import { signedOutController } from './controller.js'
 export const signedOut = {
   plugin: {
     name: 'signed-out',
-    register(server) {
+    register (server) {
       server.route([
         {
           method: 'GET',

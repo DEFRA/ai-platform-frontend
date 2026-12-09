@@ -16,11 +16,11 @@ import { usageViewOf } from './usage-view.js'
 const ENVIRONMENT_NOT_AVAILABLE = 'environment-not-available'
 const USAGE_NOT_AVAILABLE = 'usage-not-available'
 
-function usageUrl(slug, environment, days) {
+function usageUrl (slug, environment, days) {
   return `${environmentPageUrl(slug, environment)}/usage?days=${days}`
 }
 
-function back(slug, environment) {
+function back (slug, environment) {
   return {
     href: environmentPageUrl(slug, environment.environment),
     text: `Back to ${environment.registryName}`
@@ -30,7 +30,7 @@ function back(slug, environment) {
 // The page for a read the backend refused or could not do, or `undefined` for
 // a fault, which is thrown. The same 404 for a team that is not the person's
 // as for one that does not exist.
-function refusalPage(request, h, error, { slug, environment, days }) {
+function refusalPage (request, h, error, { slug, environment, days }) {
   if (isNotFound(error)) {
     if (error.code === ENVIRONMENT_NOT_AVAILABLE) {
       return environmentNotFound(h, slug)
@@ -38,11 +38,11 @@ function refusalPage(request, h, error, { slug, environment, days }) {
 
     return error.code === USAGE_NOT_AVAILABLE
       ? errorPage(h, {
-          status: statusCodes.notFound,
-          heading: `Usage is not available in ${environment.registryName} yet`,
-          message: `We cannot show usage for ${environment.registryName} yet.`,
-          back: back(slug, environment)
-        })
+        status: statusCodes.notFound,
+        heading: `Usage is not available in ${environment.registryName} yet`,
+        message: `We cannot show usage for ${environment.registryName} yet.`,
+        back: back(slug, environment)
+      })
       : teamNotFound(h)
   }
 
@@ -63,7 +63,7 @@ function refusalPage(request, h, error, { slug, environment, days }) {
   return undefined
 }
 
-async function showUsage(request, h) {
+async function showUsage (request, h) {
   const { slug } = request.params
   const environment = environmentFromAddress(request.params.environment)
 

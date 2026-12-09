@@ -14,7 +14,7 @@ const OFFERED_STATUSES = ['ready', 'setting-up']
 // What an environment holds already, and so cannot be added again.
 const HELD_STATUSES = ['ready', 'setting-up', 'removing']
 
-function servicesIn(detail, statuses) {
+function servicesIn (detail, statuses) {
   return (detail.applications?.items ?? [])
     .filter(({ host, status }) => host === CDP && statuses.includes(status))
     .map(({ service }) => service)
@@ -28,7 +28,7 @@ function servicesIn(detail, statuses) {
  * @param {{teamSlug: string, source: string, target: string}} environments
  * @returns {Promise<string[]>}
  */
-export async function loadFederableServices(
+export async function loadFederableServices (
   request,
   { teamSlug, source, target }
 ) {
@@ -63,7 +63,7 @@ export async function loadFederableServices(
 
 // Why one service could not be added: the backend's per-environment code for a
 // refusal, else the code of the error.
-function reasonOf(error) {
+function reasonOf (error) {
   return error.environments?.[0]?.code ?? error.code
 }
 
@@ -71,11 +71,11 @@ function reasonOf(error) {
 // reports the first two as a 502) says nothing about whether the request was
 // queued: it may have been, with only the answer lost. Only a 4xx is the
 // backend's own word that it was refused.
-function outcomeUnknown(error) {
+function outcomeUnknown (error) {
   return error.statusCode >= statusCodes.internalServerError
 }
 
-async function federateOne(request, { teamSlug, environment, entry }) {
+async function federateOne (request, { teamSlug, environment, entry }) {
   try {
     await postTeamFederations(
       request,
@@ -103,13 +103,13 @@ async function federateOne(request, { teamSlug, environment, entry }) {
   }
 }
 
-function joinServices(services) {
+function joinServices (services) {
   return services.length > 1
     ? `${services.slice(0, -1).join(', ')} and ${services.at(-1)}`
     : services[0]
 }
 
-function refusalSentence({ service, code }, environmentName) {
+function refusalSentence ({ service, code }, environmentName) {
   if (code === 'environment-not-set-up') {
     return `${service} cannot be added until ${environmentName} is set up. Federate it from the ${environmentName} page once your models are ready.`
   }
@@ -119,7 +119,7 @@ function refusalSentence({ service, code }, environmentName) {
   return `${reason}.`
 }
 
-function unknownSentence(unknown, environmentName) {
+function unknownSentence (unknown, environmentName) {
   const services = unknown.map(({ service }) => service)
   const verb = services.length > 1 ? 'were' : 'was'
 
@@ -134,7 +134,7 @@ function unknownSentence(unknown, environmentName) {
  * @param {string} environment - The environment code.
  * @returns {{type: string, heading: string, message: string} | null}
  */
-export function followUpNotification(outcomes, environment) {
+export function followUpNotification (outcomes, environment) {
   const name = environmentRegistryName(environment)
   const queued = outcomes.filter(({ queued: done }) => done)
   const unknown = outcomes.filter(({ unknown: lost }) => lost)
@@ -176,7 +176,7 @@ export function followUpNotification(outcomes, environment) {
  * @param {{teamSlug: string, environment: string, services: Array<{service: string, key: string}>}} params
  * @returns {Promise<{notification: ReturnType<typeof followUpNotification>, unresolved: boolean}>}
  */
-export async function federateAfterRequest(
+export async function federateAfterRequest (
   request,
   { teamSlug, environment, services }
 ) {

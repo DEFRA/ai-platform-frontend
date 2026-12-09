@@ -13,13 +13,13 @@ const FIELDS = [
 
 // The text without the thousands separators and spaces people type, or null
 // when it is not a whole number.
-function wholeNumberOf(value) {
+function wholeNumberOf (value) {
   const digits = String(value).trim().replaceAll(',', '')
 
   return WHOLE_NUMBER.test(digits) ? Number(digits) : null
 }
 
-function problemWith(field, raw, bounds) {
+function problemWith (field, raw, bounds) {
   const typed = String(raw ?? '').trim()
 
   if (typed === '') {
@@ -47,7 +47,7 @@ function problemWith(field, raw, bounds) {
  * @param {{tokensPerMinute: {min: number, max: number}, requestsPerMinute: {min: number, max: number}} | null} bounds
  * @returns {{limits: {tokensPerMinute: number, requestsPerMinute: number}} | {problems: {errorSummary: Array<{text: string, href: string}>, fieldErrors: Record<string, {text: string}>, values: object}}}
  */
-export function parseLimits(raw, bounds) {
+export function parseLimits (raw, bounds) {
   const found = FIELDS.map((field) => ({
     field,
     text: problemWith(field, raw?.[field.name], bounds)

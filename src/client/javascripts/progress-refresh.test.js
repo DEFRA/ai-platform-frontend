@@ -12,17 +12,17 @@ const { window } = new JSDOM('<!doctype html><html><body></body></html>', {
 })
 const { document } = window
 
-function status(inProgress, body = 'Setting up') {
+function status (inProgress, body = 'Setting up') {
   return `<div data-in-progress="${inProgress}"><p>${body}</p><a class="govuk-link" href="/teams/flood-risk-team" id="check">Check progress</a></div>`
 }
 
-function page(inner = status(true)) {
+function page (inner = status(true)) {
   document.body.innerHTML = `
     <button id="outside" type="button">Outside</button>
     <div id="region" aria-live="polite" data-progress-refresh="${STATUS_URL}">${inner}</div>`
 }
 
-function answer(html, { status: code = 200, etag = '"v1"' } = {}) {
+function answer (html, { status: code = 200, etag = '"v1"' } = {}) {
   return new Response(code === 304 ? null : html, {
     status: code,
     headers: etag ? { ETag: etag } : {}
@@ -31,7 +31,7 @@ function answer(html, { status: code = 200, etag = '"v1"' } = {}) {
 
 // What fetch gives for `redirect: 'manual'` when the server redirects: the
 // redirect is not followed, so nothing reaches the sign-in provider.
-function redirectNotFollowed() {
+function redirectNotFollowed () {
   const response = new Response(null)
 
   Object.defineProperty(response, 'type', { value: 'opaqueredirect' })
@@ -41,7 +41,7 @@ function redirectNotFollowed() {
   return response
 }
 
-function setHidden(hidden) {
+function setHidden (hidden) {
   Object.defineProperty(document, 'hidden', {
     configurable: true,
     get: () => hidden
@@ -74,7 +74,7 @@ describe('#initProgressRefresh', () => {
     document.body.innerHTML = ''
   })
 
-  function start() {
+  function start () {
     stop = initProgressRefresh()
     return stop
   }

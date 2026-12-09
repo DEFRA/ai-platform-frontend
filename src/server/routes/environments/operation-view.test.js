@@ -8,7 +8,7 @@ import {
 
 const modelNames = { 'gpt-4o': 'GPT-4o', 'gpt-4-1-mini': 'GPT-4.1 mini' }
 
-function steps(statuses, times = []) {
+function steps (statuses, times = []) {
   const labels = [
     'Request received',
     'Checks passed',
@@ -25,7 +25,7 @@ function steps(statuses, times = []) {
   }))
 }
 
-function operation(overrides = {}) {
+function operation (overrides = {}) {
   return {
     id: 'op-1234567',
     environment: 'infradev',

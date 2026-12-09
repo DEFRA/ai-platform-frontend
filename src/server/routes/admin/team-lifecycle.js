@@ -38,11 +38,11 @@ const DISABLED = 'disabled'
 const KEEPS_WORKING =
   'Its models, credentials and environments keep working: the team can still deploy models and create credentials. To stop an environment, disable its credentials on the Team deployments tab.'
 
-function disableUrl(team) {
+function disableUrl (team) {
   return `${adminTeamUrl(team)}/disable`
 }
 
-function breadcrumbsOf(team) {
+function breadcrumbsOf (team) {
   return [
     { text: 'Home', href: '/' },
     { text: 'Admin', href: ADMIN_TEAMS_URL },
@@ -52,7 +52,7 @@ function breadcrumbsOf(team) {
   ]
 }
 
-function reasonPageView(h, team, form) {
+function reasonPageView (h, team, form) {
   const error = form.error ? { text: form.error } : null
 
   return h
@@ -76,7 +76,7 @@ function reasonPageView(h, team, form) {
     .code(error ? statusCodes.badRequest : statusCodes.ok)
 }
 
-function failedView(h, team) {
+function failedView (h, team) {
   return h
     .view('admin/credential-failed', {
       pageTitle: `We could not disable ${team.name} - Admin`,
@@ -91,7 +91,7 @@ function failedView(h, team) {
     .code(statusCodes.badGateway)
 }
 
-async function loadTeam(request) {
+async function loadTeam (request) {
   const { team } = await loadAdminTeam(request, request.params.id)
 
   return team
@@ -99,7 +99,7 @@ async function loadTeam(request) {
 
 // Each page is asked for the team first, which is the check; whatever the
 // backend refuses is shown as the Admin area shows it.
-function guarded(handler) {
+function guarded (handler) {
   return async (request, h) => {
     try {
       return await handler(request, h)
@@ -109,12 +109,12 @@ function guarded(handler) {
   }
 }
 
-function toTeam(h, team) {
+function toTeam (h, team) {
   return h.redirect(adminTeamUrl(team)).code(statusCodes.seeOther)
 }
 
 // What a refused Disable says that the admin can put right on the page.
-function reasonRefusal(h, team, error, form) {
+function reasonRefusal (h, team, error, form) {
   const reasonText =
     error instanceof ApiError &&
     reasonCodeText(error.code, h.request.app.limits.reasonMax)
@@ -132,7 +132,7 @@ function reasonRefusal(h, team, error, form) {
 
 // Only an active team can be disabled; for any other the team page already
 // shows what it is, so the page goes there instead of asking for a reason.
-async function disableGet(request, h) {
+async function disableGet (request, h) {
   await useLimits(request)
   const team = await loadTeam(request)
 
@@ -141,7 +141,7 @@ async function disableGet(request, h) {
     : toTeam(h, team)
 }
 
-async function disablePost(request, h) {
+async function disablePost (request, h) {
   await useLimits(request)
   const team = await loadTeam(request)
 
@@ -187,7 +187,7 @@ async function disablePost(request, h) {
 // Enable is one button on the team page, so it is a POST with nothing to ask.
 // A team that is not disabled has nothing to enable, so the page shows it as
 // it is.
-async function enablePost(request, h) {
+async function enablePost (request, h) {
   const team = await loadTeam(request)
 
   if (team.status !== DISABLED) {

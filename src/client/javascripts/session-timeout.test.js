@@ -13,7 +13,7 @@ const IDLE = 30 * 60
 const MAX_AGE = 8 * 60 * 60
 const WARNING = 120
 
-function dialogHtml({
+function dialogHtml ({
   idleSeconds = IDLE,
   maxAgeSeconds = MAX_AGE,
   warningSeconds = WARNING
@@ -41,7 +41,7 @@ function dialogHtml({
     </dialog>`
 }
 
-function times(idleSeconds, maxAgeSeconds = MAX_AGE) {
+function times (idleSeconds, maxAgeSeconds = MAX_AGE) {
   return new Response(
     JSON.stringify({ idleSeconds, maxAgeSeconds, warningSeconds: WARNING }),
     { status: 200, headers: { 'content-type': 'application/json' } }
@@ -49,7 +49,7 @@ function times(idleSeconds, maxAgeSeconds = MAX_AGE) {
 }
 
 // What fetch gives for `redirect: 'manual'` when the server redirects.
-function redirectNotFollowed() {
+function redirectNotFollowed () {
   const response = new Response(null)
 
   Object.defineProperty(response, 'type', { value: 'opaqueredirect' })
@@ -61,7 +61,7 @@ function redirectNotFollowed() {
 
 // A queued answer can be asked for more than once; a body can be read once, so
 // every caller gets its own copy (a redirect has no body to copy).
-function replay(response) {
+function replay (response) {
   return response?.type === 'opaqueredirect' ? response : response.clone()
 }
 
@@ -73,12 +73,12 @@ const PAGE = {
 }
 const PAGE_RETURN_TO = '%2Fmanage%2Fcredentials%2Fcred-1%3Ftab%3Dkeys%23details'
 
-function signedOut(reason) {
+function signedOut (reason) {
   return `/signed-out?reason=${reason}&returnTo=${PAGE_RETURN_TO}`
 }
 
 // What fetch does when its signal is aborted, for a request that never answers.
-function abortedBy(signal) {
+function abortedBy (signal) {
   return new Promise((resolve, reject) => {
     signal?.addEventListener('abort', () =>
       reject(new DOMException('The operation was aborted.', 'AbortError'))
@@ -86,7 +86,7 @@ function abortedBy(signal) {
   })
 }
 
-function setHidden(hidden) {
+function setHidden (hidden) {
   Object.defineProperty(document, 'hidden', {
     configurable: true,
     get: () => hidden
@@ -134,7 +134,7 @@ describe('#initSessionTimeout', () => {
     document.body.innerHTML = ''
   })
 
-  function start() {
+  function start () {
     stop = initSessionTimeout()
     return stop
   }
@@ -368,7 +368,7 @@ describe('#initSessionTimeout', () => {
       })
 
       // The rejection is reported by Node once the real event loop turns.
-      async function letNodeReport() {
+      async function letNodeReport () {
         vi.useRealTimers()
         await new Promise((resolve) => setTimeout(resolve, 20))
       }
@@ -558,7 +558,7 @@ describe('#initSessionTimeout', () => {
   })
 
   describe('keeping the page the person was on (review thread zwnLV)', () => {
-    async function endSession() {
+    async function endSession () {
       fetchMock.mockResolvedValueOnce(times(WARNING))
       start()
       await tick(warnAt)
@@ -605,7 +605,7 @@ describe('#initSessionTimeout', () => {
     test('gives up on a body that never finishes arriving, and warns from its own clock', async () => {
       fetchMock.mockImplementation((url, { signal }) => {
         const body = new ReadableStream({
-          start(controller) {
+          start (controller) {
             signal?.addEventListener('abort', () =>
               controller.error(new DOMException('aborted', 'AbortError'))
             )

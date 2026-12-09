@@ -48,15 +48,15 @@ import {
 const CHECK_HEADING = 'Check your answers'
 const ENVIRONMENT_NOT_AVAILABLE = 'environment-not-available'
 
-function redirectTo(h, url) {
+function redirectTo (h, url) {
   return h.redirect(url).code(statusCodes.seeOther)
 }
 
-function change(team, step) {
+function change (team, step) {
   return federateUrl(team.slug, step, { change: true })
 }
 
-function environmentLine(pending, environment) {
+function environmentLine (pending, environment) {
   const name = environmentRegistryName(environment)
   const trust = cdpTrustText(environment)
 
@@ -69,7 +69,7 @@ function environmentLine(pending, environment) {
 // addition lists where it runs, the environments (except that Change is left
 // out when only one was offered) and the application, each with Change; a
 // change lists its environment and the new values.
-function answerRows(team, pending) {
+function answerRows (team, pending) {
   const isAdd = pending.kind === KIND.add
   const rows = []
 
@@ -129,13 +129,13 @@ function answerRows(team, pending) {
   return rows
 }
 
-function environmentNames(pending) {
+function environmentNames (pending) {
   return pending.environments
     .map((environment) => environmentRegistryName(environment))
     .join(' and ')
 }
 
-function checkView(h, { team, pending, errorMessage }) {
+function checkView (h, { team, pending, errorMessage }) {
   const isAdd = pending.kind === KIND.add
   const name = applicationNameOf(pending)
   const target = pending.target ?? {}
@@ -169,13 +169,13 @@ function checkView(h, { team, pending, errorMessage }) {
 
 // The request's answers as the backend wants them for a change: a CDP
 // application's service, or an Azure one's principal ID and name.
-function changeBody(pending) {
+function changeBody (pending) {
   return pending.host === HOSTS.cdp
     ? { service: pending.service }
     : { principalId: pending.principalId, name: pending.name }
 }
 
-async function makeRequest(request, { team, pending }) {
+async function makeRequest (request, { team, pending }) {
   if (pending.kind === KIND.change) {
     return patchTeamFederation(
       request,
@@ -194,7 +194,7 @@ async function makeRequest(request, { team, pending }) {
   )
 }
 
-function changeNotification(pending) {
+function changeNotification (pending) {
   const environment = environmentRegistryName(pending.target.environment)
 
   return {
@@ -207,7 +207,7 @@ function changeNotification(pending) {
 
 // What a request that went through leads to: an addition to the page that
 // follows its operations, a change to the environment's page.
-function succeeded(request, h, { team, pending, answer }) {
+function succeeded (request, h, { team, pending, answer }) {
   clearPendingFederation(request)
 
   if (pending.kind === KIND.change) {
@@ -234,7 +234,7 @@ function succeeded(request, h, { team, pending, answer }) {
   return redirectTo(h, federateProgressUrl(team.slug, id))
 }
 
-function environmentBack(team, pending) {
+function environmentBack (team, pending) {
   const environment = pending.target?.environment
 
   return environment
@@ -246,7 +246,7 @@ function environmentBack(team, pending) {
 }
 
 // Refusals that leave the answers to be corrected, said on the check page.
-function refusedChange(h, error, { team, pending }) {
+function refusedChange (h, error, { team, pending }) {
   const environmentName = environmentRegistryName(pending.target.environment)
   const name = applicationNameOf(pending)
   const messages = {
@@ -274,7 +274,7 @@ const CHANGE_REFUSALS = new Set([
 // A request the backend would not make, in words, or an error page for one the
 // person cannot act on. A key the backend has refused as reused is spent, so
 // the answers go with it.
-async function failed(request, h, error, { team, pending }) {
+async function failed (request, h, error, { team, pending }) {
   if (isNotFound(error)) {
     return error.code === ENVIRONMENT_NOT_AVAILABLE
       ? environmentNotFound(h, team.slug)
@@ -307,7 +307,7 @@ async function failed(request, h, error, { team, pending }) {
   return otherRefusal(request, h, error, { team, pending })
 }
 
-function otherRefusal(request, h, error, { team, pending }) {
+function otherRefusal (request, h, error, { team, pending }) {
   const back = environmentBack(team, pending)
 
   if (isCredentialsDisabledError(error)) {
@@ -361,7 +361,7 @@ function otherRefusal(request, h, error, { team, pending }) {
  */
 export const federateCheck = {
   get: {
-    async handler(request, h) {
+    async handler (request, h) {
       const context = await loadTeamContext(request, h)
 
       if (context.page) {
@@ -395,7 +395,7 @@ export const federateCheck = {
         payload: confirmSchema,
         // A key that is not text (a forged or repeated field) gets the check
         // page again, with the answers now held and their key, and no request.
-        async failAction(request, h) {
+        async failAction (request, h) {
           const context = await loadTeamContext(request, h)
 
           if (context.page) {
@@ -407,17 +407,17 @@ export const federateCheck = {
           return (
             isAnswered(pending)
               ? checkView(h, {
-                  team: context.team,
-                  pending,
-                  errorMessage:
+                team: context.team,
+                pending,
+                errorMessage:
                     'We could not read your answers. Check the answers shown, then try again.'
-                }).code(statusCodes.badRequest)
+              }).code(statusCodes.badRequest)
               : redirectTo(h, federateUrl(context.team.slug))
           ).takeover()
         }
       }
     },
-    async handler(request, h) {
+    async handler (request, h) {
       const context = await loadTeamContext(request, h)
 
       if (context.page) {

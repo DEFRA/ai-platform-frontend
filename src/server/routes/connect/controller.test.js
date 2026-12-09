@@ -51,11 +51,11 @@ const sampleModel = {
   limitsDefault: { requestsPerMinute: 60, tokensPerDay: 100000 }
 }
 
-async function signIn(server) {
+async function signIn (server) {
   return signInViaOidc(server, fetchMock)
 }
 
-async function reachDetailsStep(server, cookies) {
+async function reachDetailsStep (server, cookies) {
   const startShared = await server.inject({
     method: 'GET',
     url: '/connect/shared/start',
@@ -82,7 +82,7 @@ async function reachDetailsStep(server, cookies) {
   return cookies
 }
 
-async function reachCheckStep(server, cookies) {
+async function reachCheckStep (server, cookies) {
   cookies = await reachDetailsStep(server, cookies)
 
   const postDetails = await server.inject({

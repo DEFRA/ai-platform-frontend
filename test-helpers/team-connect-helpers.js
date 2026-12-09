@@ -69,7 +69,7 @@ export const swedenModel = {
 
 // The team as the backend returns it with its members, the signed-in test
 // user being an admin of it, a member of it, or neither.
-export function teamWithMembers(role = 'admin', team = sampleTeam) {
+export function teamWithMembers (role = 'admin', team = sampleTeam) {
   return {
     team,
     members: role
@@ -84,14 +84,14 @@ export function teamWithMembers(role = 'admin', team = sampleTeam) {
 /**
  * @param {import('vitest-fetch-mock').FetchMock} fetchMock
  */
-export function teamConnectHelpers(fetchMock) {
-  function mockResponse(body, init) {
+export function teamConnectHelpers (fetchMock) {
+  function mockResponse (body, init) {
     fetchMock.mockResponseOnce(JSON.stringify(body), init)
   }
 
   // What the team step reads: the person's teams, each team's deployments,
   // and the catalogue for the names when any team has a model.
-  function mockTeamChoices({
+  function mockTeamChoices ({
     teams = [sampleTeam],
     deployments = teams.map(() => []),
     models = [sampleModel, nanoModel]
@@ -110,7 +110,7 @@ export function teamConnectHelpers(fetchMock) {
   // What the model step reads: the team-tier catalogue for the environment,
   // the whole catalogue (for the models not in the UK yet), then the team's
   // own deployments (a model it already has cannot be chosen again).
-  function mockModelChoices({
+  function mockModelChoices ({
     models = [sampleModel],
     catalogue = models,
     deployments = []
@@ -120,7 +120,7 @@ export function teamConnectHelpers(fetchMock) {
     mockResponse({ items: deployments })
   }
 
-  function post(server, cookies, url, payload, headers = {}) {
+  function post (server, cookies, url, payload, headers = {}) {
     return server.inject({
       method: 'POST',
       url,
@@ -129,7 +129,7 @@ export function teamConnectHelpers(fetchMock) {
     })
   }
 
-  function get(server, cookies, url, headers = {}) {
+  function get (server, cookies, url, headers = {}) {
     return server.inject({
       method: 'GET',
       url,
@@ -139,7 +139,7 @@ export function teamConnectHelpers(fetchMock) {
 
   // Starts a team journey the way Add to a team does, carrying the model it
   // was pressed on when there is one, and chooses the sample team.
-  async function reachTeamStep(server, cookies, { modelSlug } = {}) {
+  async function reachTeamStep (server, cookies, { modelSlug } = {}) {
     const query = modelSlug ? `?modelSlug=${modelSlug}` : ''
 
     cookies = mergeCookies(
@@ -157,7 +157,7 @@ export function teamConnectHelpers(fetchMock) {
   }
 
   // Through the team and model steps to the details step.
-  async function reachDetails(server, cookies, modelSlugs = ['gpt-4o']) {
+  async function reachDetails (server, cookies, modelSlugs = ['gpt-4o']) {
     cookies = await reachTeamStep(server, cookies)
     mockModelChoices({ models: [sampleModel, nanoModel] })
 
@@ -167,7 +167,7 @@ export function teamConnectHelpers(fetchMock) {
     )
   }
 
-  async function reachCheckStep(server, cookies, modelSlugs) {
+  async function reachCheckStep (server, cookies, modelSlugs) {
     cookies = await reachDetails(server, cookies, modelSlugs)
 
     return mergeCookies(
@@ -180,7 +180,7 @@ export function teamConnectHelpers(fetchMock) {
 
   // Through the journey to the confirmed request, which the backend answers
   // with `deployments`; the session then remembers them for the wait page.
-  async function makeRequest(server, cookies, modelSlugs, deployments) {
+  async function makeRequest (server, cookies, modelSlugs, deployments) {
     cookies = await reachCheckStep(server, cookies, modelSlugs)
     mockResponse({ deployments })
 
@@ -190,7 +190,7 @@ export function teamConnectHelpers(fetchMock) {
     )
   }
 
-  function lastRequest() {
+  function lastRequest () {
     const [url, init] = fetchMock.mock.calls.at(-1)
 
     return { url, init, body: init.body ? JSON.parse(init.body) : undefined }

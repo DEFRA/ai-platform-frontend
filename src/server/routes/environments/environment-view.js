@@ -53,12 +53,12 @@ const NO_LOCK = { teamDisabled: false, disabledEnvironments: [] }
  * @param {{disabled?: boolean} | null | undefined} summary - The environment as read.
  * @returns {boolean}
  */
-export function isDisabled(lock, environment, summary) {
+export function isDisabled (lock, environment, summary) {
   return Boolean(summary?.disabled) || isEnvironmentLocked(lock, environment)
 }
 
 // What an environment says it is: a lock is ahead of a pause.
-function statusTag({ disabled, paused }) {
+function statusTag ({ disabled, paused }) {
   if (disabled) {
     return TAG_DISABLED
   }
@@ -72,7 +72,7 @@ function statusTag({ disabled, paused }) {
  * @param {{_id: string}} deployment
  * @returns {string}
  */
-export function requestUrl(team, deployment) {
+export function requestUrl (team, deployment) {
   return `/connect/team/request/${encodeURIComponent(team.slug)}/${encodeURIComponent(deployment._id)}`
 }
 
@@ -83,7 +83,7 @@ export function requestUrl(team, deployment) {
  * @param {string} [environment]
  * @returns {string}
  */
-export function deployUrl(team, environment) {
+export function deployUrl (team, environment) {
   const query = new URLSearchParams({ teamId: team.slug })
 
   if (environment) {
@@ -93,7 +93,7 @@ export function deployUrl(team, environment) {
   return `${START_URL}?${query}`
 }
 
-function lowerFirst(text) {
+function lowerFirst (text) {
   return text.charAt(0).toLowerCase() + text.slice(1)
 }
 
@@ -103,7 +103,7 @@ function lowerFirst(text) {
  * @param {Date} [now]
  * @returns {string}
  */
-export function formatWhen(at, now = new Date()) {
+export function formatWhen (at, now = new Date()) {
   if (!at) {
     return ''
   }
@@ -113,7 +113,7 @@ export function formatWhen(at, now = new Date()) {
     : formatDate(at, 'd MMMM')
 }
 
-function slots() {
+function slots () {
   return teamEnvironmentList().map((item) => ({
     code: item.environment,
     name: environmentRegistryName(item.environment),
@@ -129,7 +129,7 @@ function slots() {
  * @param {string} [current] - The environment code of the page.
  * @returns {Array<{code: string, name: string, displayName: string, available: boolean, current: boolean, href: string | null}>}
  */
-export function buildStrip(teamSlug, current) {
+export function buildStrip (teamSlug, current) {
   return slots().map((slot) => ({
     ...slot,
     current: slot.code === current,
@@ -137,7 +137,7 @@ export function buildStrip(teamSlug, current) {
   }))
 }
 
-function latestChangeText(operation, { modelNames, now }) {
+function latestChangeText (operation, { modelNames, now }) {
   if (!operation) {
     return 'None yet'
   }
@@ -149,13 +149,13 @@ function latestChangeText(operation, { modelNames, now }) {
   return `${change}: ${result.text}${whenText}`
 }
 
-function tokensText(limits) {
+function tokensText (limits) {
   return typeof limits?.tokensPerMinute === 'number'
     ? numberFormat.format(limits.tokensPerMinute)
     : 'Not set up yet'
 }
 
-function availableCard(slot, summary, { team, modelNames, now, lock }) {
+function availableCard (slot, summary, { team, modelNames, now, lock }) {
   const disabled = isDisabled(lock, slot.code, summary)
   const card = {
     ...slot,
@@ -220,7 +220,7 @@ function availableCard(slot, summary, { team, modelNames, now, lock }) {
  * @param {Date} [params.now]
  * @returns {object[]}
  */
-export function buildCards({
+export function buildCards ({
   team,
   summaries,
   modelNames,
@@ -246,7 +246,7 @@ export function buildCards({
   })
 }
 
-function modelDetailLink(deployment, team, { failed, inProgress }) {
+function modelDetailLink (deployment, team, { failed, inProgress }) {
   if (failed) {
     return { text: 'See what happened', href: requestUrl(team, deployment) }
   }
@@ -261,7 +261,7 @@ function modelDetailLink(deployment, team, { failed, inProgress }) {
 // One model in the environment: its state, what a person can do about it and,
 // for an admin, the way to remove it, which only a ready model has. In a
 // disabled environment the way to remove it is plain text.
-function modelRow(deployment, { team, isAdmin, modelNames, locked }) {
+function modelRow (deployment, { team, isAdmin, modelNames, locked }) {
   const { status } = deployment
   const failed = DEPLOYMENT_FAILURE_STATUSES.includes(status)
   const inProgress = isDeploymentInProgress(status)
@@ -285,11 +285,11 @@ function modelRow(deployment, { team, isAdmin, modelNames, locked }) {
 }
 
 // A limit the team file does not hold is null, which reads "Not set", not 0.
-function limitText(value) {
+function limitText (value) {
   return typeof value === 'number' ? numberFormat.format(value) : 'Not set'
 }
 
-function limitsView({ team, environment, detail, isAdmin, locked }) {
+function limitsView ({ team, environment, detail, isAdmin, locked }) {
   if (!detail.setUp || !detail.limits) {
     return null
   }
@@ -327,7 +327,7 @@ function limitsView({ team, environment, detail, isAdmin, locked }) {
  * @param {Date} [params.now]
  * @returns {object}
  */
-export function buildEnvironmentPage({
+export function buildEnvironmentPage ({
   team,
   isAdmin,
   environment: { environment, registryName, name },
@@ -407,7 +407,7 @@ export function buildEnvironmentPage({
  * @param {{modelNames: Record<string, string>, now?: Date}} context
  * @returns {object[]}
  */
-export function buildRecent(operations, { modelNames, now = new Date() }) {
+export function buildRecent (operations, { modelNames, now = new Date() }) {
   return operations.map((operation) => ({
     ...buildOperationItem(operation, { modelNames }),
     when: formatWhen(operation.createdAt, now)

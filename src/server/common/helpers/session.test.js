@@ -35,7 +35,7 @@ import {
   takeIssuedCredentialIf
 } from './session.js'
 
-function mockRequest() {
+function mockRequest () {
   let store = {}
 
   return {

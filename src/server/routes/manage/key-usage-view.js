@@ -27,7 +27,7 @@ const WITHIN = { text: 'Within limit', colour: 'green', series: SERIES_WITHIN }
 const NEAR = { text: 'Near the limit', colour: 'orange', series: SERIES_NEAR }
 const FULL = { text: 'Limit reached', colour: 'red', series: SERIES_FULL }
 
-function statusOf(share) {
+function statusOf (share) {
   if (share >= 1) {
     return FULL
   }
@@ -36,11 +36,11 @@ function statusOf(share) {
 }
 
 // Today is the last day of the period the backend reads.
-function usedTodayOf(usage) {
+function usedTodayOf (usage) {
   return usage.byDay.at(-1)?.totalTokens ?? 0
 }
 
-function tokensRowOf(allowance, usage) {
+function tokensRowOf (allowance, usage) {
   if (!allowance) {
     return null
   }
@@ -68,11 +68,11 @@ function tokensRowOf(allowance, usage) {
   }
 }
 
-function requestsRowOf(perMinute) {
+function requestsRowOf (perMinute) {
   return perMinute ? { figure: formatCount(perMinute) } : null
 }
 
-function daysLeftText(days) {
+function daysLeftText (days) {
   if (days === 0) {
     return 'Ends today'
   }
@@ -82,7 +82,7 @@ function daysLeftText(days) {
 
 // The key's own time, from the backend's reading where there is one and from
 // the key row where there is not.
-function keyRowOf(row, usage, renewalCap, credentialDays) {
+function keyRowOf (row, usage, renewalCap, credentialDays) {
   const key = usage?.key
   const expiresAt = key?.expiresAt ?? row.expiresAt
 
@@ -109,7 +109,7 @@ function keyRowOf(row, usage, renewalCap, credentialDays) {
   }
 }
 
-function chartOf(usage, allowance, days) {
+function chartOf (usage, allowance, days) {
   const total = (day) => day.totalTokens
   const share = (day) => (allowance ? total(day) / allowance : 0)
   const reached = allowance
@@ -165,7 +165,7 @@ function chartOf(usage, allowance, days) {
  * @param {number} renewalCap - The backend's renewal cap, for a key whose use could not be read.
  * @param {number} credentialDays - The backend's key lifetime, for a key whose use could not be read.
  */
-export function keyUsageRowOf(
+export function keyUsageRowOf (
   row,
   usage,
   limits,
@@ -191,7 +191,7 @@ export function keyUsageRowOf(
  * @param {object[]} keyRows - from `buildKeyRows`.
  * @returns {object[]}
  */
-export function workingKeysOf(keyRows) {
+export function workingKeysOf (keyRows) {
   return keyRows.filter((row) => !row.expired)
 }
 
@@ -203,14 +203,14 @@ export function workingKeysOf(keyRows) {
  * @param {string | undefined} requestedId - The key asked for.
  * @returns {object | null}
  */
-export function selectedKeyOf(working, requestedId) {
+export function selectedKeyOf (working, requestedId) {
   return working.find((row) => row._id === requestedId) ?? working[0] ?? null
 }
 
 // Keys for one model can coexist in different environments, so a model that
 // appears more than once is told apart by where the key was issued and the end
 // of the key.
-function optionLabelsOf(working) {
+function optionLabelsOf (working) {
   const counts = new Map()
 
   working.forEach((row) =>
@@ -242,7 +242,7 @@ function optionLabelsOf(working) {
  * @param {string} selectedId - The key shown now.
  * @returns {{id: string, name: string, label: string, items: object[]}}
  */
-export function keySelectOf(working, selectedId) {
+export function keySelectOf (working, selectedId) {
   const labels = optionLabelsOf(working)
 
   return {
@@ -263,7 +263,7 @@ export function keySelectOf(working, selectedId) {
  * where to get one, so the section is always on the page.
  * @param {{keyRows: object[], selected: object | null, usage: object | null, limits: Record<string, {tokensPerDay?: number, requestsPerMinute?: number}>, renewalCap: number, credentialDays: number, days?: number}} options - `selected` is the key shown, `usage` its reading or null, `limits` the default limits by model slug, `renewalCap` the backend's renewal cap.
  */
-export function keyUsageOf({
+export function keyUsageOf ({
   keyRows,
   selected,
   usage,
@@ -274,13 +274,13 @@ export function keyUsageOf({
 }) {
   const row = selected
     ? keyUsageRowOf(
-        selected,
-        usage,
-        limits[selected.modelSlug] ?? {},
-        days,
-        renewalCap,
-        credentialDays
-      )
+      selected,
+      usage,
+      limits[selected.modelSlug] ?? {},
+      days,
+      renewalCap,
+      credentialDays
+    )
     : null
 
   return {
@@ -291,7 +291,7 @@ export function keyUsageOf({
   }
 }
 
-function emptyOf(keyRows) {
+function emptyOf (keyRows) {
   return {
     text:
       keyRows.length === 0

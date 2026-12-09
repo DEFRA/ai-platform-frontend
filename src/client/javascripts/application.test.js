@@ -37,7 +37,7 @@ const BROWSER_GLOBALS = [
 
 // Loads the page script against a page made of `body`, as a browser would
 // after GOV.UK's own script has marked the page as supported.
-async function loadPage(body, { clipboard } = {}) {
+async function loadPage (body, { clipboard } = {}) {
   const { window } = new JSDOM(
     `<!doctype html><html><body class="govuk-frontend-supported">${body}</body></html>`,
     { url: 'http://localhost/' }

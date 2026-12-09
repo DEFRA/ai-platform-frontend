@@ -2,7 +2,7 @@ import { compile } from 'sass-embedded'
 
 const STYLESHEETS = 'src/client/stylesheets'
 
-function compileChrome() {
+function compileChrome () {
   return compile(`${STYLESHEETS}/partials/_chrome.scss`, {
     loadPaths: [STYLESHEETS],
     quietDeps: true

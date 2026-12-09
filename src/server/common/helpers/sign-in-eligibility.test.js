@@ -12,7 +12,7 @@ const HOME_TID = '3c9d8e7f-1a2b-4c3d-9e4f-5a6b7c8d9e0f'
 const ISS = `https://login.microsoftonline.com/${TID}/v2.0`
 
 // A member of the tenant, as Entra sends the token (profile and email scopes).
-function member(overrides = {}) {
+function member (overrides = {}) {
   return {
     iss: ISS,
     tid: TID,
@@ -27,7 +27,7 @@ function member(overrides = {}) {
 // A B2B guest, as Entra sends the token: the user name is the home one, the
 // `#EXT#` name only in `upn` (if asked for), `idp` is the home provider, and
 // `tid` is still the resource tenant.
-function guest(overrides = {}) {
+function guest (overrides = {}) {
   return member({
     idp: `https://sts.windows.net/${HOME_TID}/`,
     ...overrides

@@ -43,13 +43,13 @@ fetchMock.enableMocks()
 const DETAIL = '/v1/admin/team-deployments/team-1/infradev'
 const PAGE = '/admin/deployments/team-1/infradev'
 
-function answer(status, code) {
+function answer (status, code) {
   return reply(status, { statusCode: status, code, message: 'Refused' })
 }
 
 const FORBIDDEN = answer(403, 'platform-admin-required')
 
-function model(overrides = {}) {
+function model (overrides = {}) {
   return {
     id: 'op-1',
     modelSlug: 'gpt-4o',
@@ -62,7 +62,7 @@ function model(overrides = {}) {
   }
 }
 
-function detail(overrides = {}) {
+function detail (overrides = {}) {
   return {
     team: {
       id: 'team-1',
@@ -118,7 +118,7 @@ describe('#admin deployment detail', () => {
     cookies = await signInViaOidc(server, fetchMock, { isPlatformAdmin: true })
   })
 
-  function get(url, jar = cookies) {
+  function get (url, jar = cookies) {
     return server.inject({
       method: 'GET',
       url,
@@ -126,7 +126,7 @@ describe('#admin deployment detail', () => {
     })
   }
 
-  function post(url, payload = {}, jar = cookies) {
+  function post (url, payload = {}, jar = cookies) {
     return server.inject({
       method: 'POST',
       url,
@@ -135,14 +135,14 @@ describe('#admin deployment detail', () => {
     })
   }
 
-  function follow(response) {
+  function follow (response) {
     return get(
       response.headers.location,
       mergeCookies({ ...cookies }, response)
     )
   }
 
-  function writes() {
+  function writes () {
     return fetchMock
       .requests()
       .filter(

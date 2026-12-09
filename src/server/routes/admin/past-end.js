@@ -1,4 +1,4 @@
-function plural(count, [one, many]) {
+function plural (count, [one, many]) {
   return `${count} ${count === 1 ? one : many}`
 }
 
@@ -16,7 +16,7 @@ function plural(count, [one, many]) {
  * @param {(page: number) => string} options.href - The address of a page.
  * @returns {{page: number, summary: string, links: Array<{text: string, href: string}>} | null}
  */
-export function pastEnd({ shown, page, pageSize, total, nouns, href }) {
+export function pastEnd ({ shown, page, pageSize, total, nouns, href }) {
   if (shown > 0 || total === 0) {
     return null
   }

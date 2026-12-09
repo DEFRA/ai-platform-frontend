@@ -7,11 +7,11 @@ import {
 import { readTeamEnvironments } from '#/server/routes/environments/environments-api.js'
 import { summariseModels } from './team-list.js'
 
-function plural(count, noun) {
+function plural (count, noun) {
   return `${count} ${noun}${count === 1 ? '' : 's'}`
 }
 
-function environmentLine(slot, summary) {
+function environmentLine (slot, summary) {
   if (!slot.available) {
     return 'Not available yet'
   }
@@ -36,7 +36,7 @@ function environmentLine(slot, summary) {
  * @param {Record<string, string>} modelNames - Display names by slug.
  * @returns {{environments: object[], models: object[], environmentsUrl: string}}
  */
-export function buildOverviewTab(team, summaries, modelNames) {
+export function buildOverviewTab (team, summaries, modelNames) {
   return {
     environments: teamEnvironmentList().map((slot) => {
       const summary = summaries.find(
@@ -67,7 +67,7 @@ export function buildOverviewTab(team, summaries, modelNames) {
  * @param {{slug: string}} team
  * @returns {Promise<{unavailable: boolean, environmentsUrl: string, environments?: object[], models?: object[]}>}
  */
-export async function loadOverviewTab(request, team) {
+export async function loadOverviewTab (request, team) {
   const [environments, catalogue] = await Promise.allSettled([
     readTeamEnvironments(request, team.slug),
     apiClient(request).get('/v1/models?includeIneligible=true')

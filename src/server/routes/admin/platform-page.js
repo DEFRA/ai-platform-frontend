@@ -39,7 +39,7 @@ const NOT_FOUND_CODES = {
  * @param {string} environment - The environment code.
  * @returns {string}
  */
-export function platformDeployUrl(environment) {
+export function platformDeployUrl (environment) {
   return `${ADMIN_PLATFORM_URL}/${encodeURIComponent(environment)}/deploy`
 }
 
@@ -48,7 +48,7 @@ export function platformDeployUrl(environment) {
  * @param {string} environment - The environment code.
  * @returns {string}
  */
-export function platformCheckUrl(environment) {
+export function platformCheckUrl (environment) {
   return `${platformDeployUrl(environment)}/check`
 }
 
@@ -57,7 +57,7 @@ export function platformCheckUrl(environment) {
  * @param {string} operationId
  * @returns {string}
  */
-export function platformOperationUrl(operationId) {
+export function platformOperationUrl (operationId) {
   return `${ADMIN_PLATFORM_URL}/operations/${encodeURIComponent(operationId)}`
 }
 
@@ -66,7 +66,7 @@ export function platformOperationUrl(operationId) {
  * @param {string} operationId
  * @returns {string}
  */
-export function platformRetryUrl(operationId) {
+export function platformRetryUrl (operationId) {
   return `${platformOperationUrl(operationId)}/retry`
 }
 
@@ -77,7 +77,7 @@ export function platformRetryUrl(operationId) {
  * @param {string} [current] - The page's name; none on the tab itself.
  * @returns {Array<{text: string, href?: string}>}
  */
-export function platformBreadcrumbs(current) {
+export function platformBreadcrumbs (current) {
   const crumbs = [
     { text: 'Home', href: '/' },
     { text: 'Admin', href: ADMIN_TEAMS_URL }
@@ -98,7 +98,7 @@ export function platformBreadcrumbs(current) {
  * @param {import('@hapi/hapi').Request} request
  * @returns {Promise<object>}
  */
-export function readPlatform(request) {
+export function readPlatform (request) {
   return apiClient(request).get(PLATFORM_API)
 }
 
@@ -114,7 +114,7 @@ export const RELEASES_STEP = 6
  * @param {number} [limit] - A multiple of 6.
  * @returns {Promise<object>}
  */
-export function readReleases(request, environment, limit = RELEASES_STEP) {
+export function readReleases (request, environment, limit = RELEASES_STEP) {
   const more = limit === RELEASES_STEP ? '' : `&limit=${limit}`
 
   return apiClient(request).get(
@@ -136,7 +136,7 @@ export function readReleases(request, environment, limit = RELEASES_STEP) {
  * @param {string} [options.include] - A settings release tag the list must hold.
  * @returns {Promise<object>}
  */
-export function readSettings(
+export function readSettings (
   request,
   environment,
   { limit = RELEASES_STEP, include } = {}
@@ -168,7 +168,7 @@ export function readSettings(
  * @param {string} idempotencyKey
  * @returns {Promise<{operation: {id: string}}>}
  */
-export function postDeployment(request, environment, body, idempotencyKey) {
+export function postDeployment (request, environment, body, idempotencyKey) {
   return apiClient(request).post(
     `${PLATFORM_API}/environments/${encodeURIComponent(environment)}/deployments`,
     body,
@@ -182,7 +182,7 @@ export function postDeployment(request, environment, body, idempotencyKey) {
  * @param {string} operationId
  * @returns {Promise<{operation: object}>}
  */
-export function readOperation(request, operationId) {
+export function readOperation (request, operationId) {
   return apiClient(request).get(
     `${OPERATIONS_API}/${encodeURIComponent(operationId)}`
   )
@@ -195,7 +195,7 @@ export function readOperation(request, operationId) {
  * @param {string} operationId
  * @returns {Promise<{operation: {id: string, state: string}}>}
  */
-export function retryOperation(request, operationId) {
+export function retryOperation (request, operationId) {
   return apiClient(request).post(
     `${OPERATIONS_API}/${encodeURIComponent(operationId)}/retry`
   )
@@ -206,7 +206,7 @@ export function retryOperation(request, operationId) {
  * @param {unknown} error
  * @returns {boolean}
  */
-export function isBackendFailure(error) {
+export function isBackendFailure (error) {
   return (
     error instanceof ApiError &&
     error.statusCode >= statusCodes.internalServerError
@@ -221,7 +221,7 @@ export function isBackendFailure(error) {
  * @param {unknown} error
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function fragmentRefusal(h, error) {
+export function fragmentRefusal (h, error) {
   if (isBackendFailure(error)) {
     return statusFragmentUnavailable(h)
   }
@@ -239,7 +239,7 @@ export function fragmentRefusal(h, error) {
  * @param {string} code - The backend's code.
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function platformNotFoundView(h, code) {
+export function platformNotFoundView (h, code) {
   const { heading, message } = NOT_FOUND_CODES[code]
 
   return h
@@ -258,7 +258,7 @@ export function platformNotFoundView(h, code) {
  * @param {unknown} error
  * @returns {boolean}
  */
-export function isPlatformNotFound(error) {
+export function isPlatformNotFound (error) {
   return (
     error instanceof ApiError &&
     error.statusCode === statusCodes.notFound &&
@@ -276,7 +276,7 @@ export function isPlatformNotFound(error) {
  * @param {unknown} error
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function platformRefusalView(request, h, error) {
+export function platformRefusalView (request, h, error) {
   if (isPlatformNotFound(error)) {
     return platformNotFoundView(h, error.code)
   }

@@ -20,7 +20,7 @@ import {
 } from './plugins/require-sign-in-globally.js'
 import { metrics } from '@defra/cdp-metrics'
 
-export async function createServer() {
+export async function createServer () {
   const server = hapi.server({
     host: config.get('host'),
     port: config.get('port'),

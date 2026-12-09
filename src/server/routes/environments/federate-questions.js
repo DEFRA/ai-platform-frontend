@@ -59,13 +59,13 @@ const TEXT_STEPS = {
   }
 }
 
-function redirectTo(h, url) {
+function redirectTo (h, url) {
   return h.redirect(url).code(statusCodes.seeOther)
 }
 
 // Where the person goes after answering: back to the check page when they came
 // from it and every answer is there, else on to the next question.
-function nextUrl(request, team, pending, step) {
+function nextUrl (request, team, pending, step) {
   const next =
     isChange(request) && isAnswered(pending)
       ? STEP.check
@@ -75,7 +75,7 @@ function nextUrl(request, team, pending, step) {
 }
 
 // A page's Back link: the check page when the question was opened from it.
-function backLinkOf(request, team, pending, step) {
+function backLinkOf (request, team, pending, step) {
   return isChange(request) && isAnswered(pending)
     ? federateUrl(team.slug, STEP.check)
     : backUrl(team, pending, step)
@@ -83,11 +83,11 @@ function backLinkOf(request, team, pending, step) {
 
 // The environment a journey is started from (an environment page's link),
 // when this instance offers it.
-function startEnvironmentOf(request) {
+function startEnvironmentOf (request) {
   return environmentFromAddress(request.query.environment)?.environment
 }
 
-function captionOf(team, pending) {
+function captionOf (team, pending) {
   if (pending.kind !== KIND.change) {
     return team.name
   }
@@ -97,7 +97,7 @@ function captionOf(team, pending) {
   return `${team.name} · ${target.name} in ${environmentRegistryName(target.environment)}`
 }
 
-function whereView(h, { request, team, pending, problem }) {
+function whereView (h, { request, team, pending, problem }) {
   const start = pending?.start ?? startEnvironmentOf(request)
   const journey = pending ?? { kind: KIND.add, start }
 
@@ -112,7 +112,7 @@ function whereView(h, { request, team, pending, problem }) {
   })
 }
 
-function textView(h, { request, team, pending, step, problem }) {
+function textView (h, { request, team, pending, step, problem }) {
   const { field, heading, hint } = TEXT_STEPS[step]
 
   return h.view('environments/federate-text', {
@@ -128,7 +128,7 @@ function textView(h, { request, team, pending, step, problem }) {
   })
 }
 
-function problemOf(request, error) {
+function problemOf (request, error) {
   return {
     values: request.payload,
     errorSummary: buildErrorSummary(error),
@@ -138,20 +138,20 @@ function problemOf(request, error) {
 
 // A question that is for the other host (or has no journey under way) is not
 // this person's to answer yet: they start, or go on, from where it runs.
-function misplaced(h, team, pending, step) {
+function misplaced (h, team, pending, step) {
   const { host } = TEXT_STEPS[step]
   const fits = pending && (!host || pending.host === host)
 
   return fits ? null : redirectTo(h, federateUrl(team.slug))
 }
 
-function textStep(step) {
+function textStep (step) {
   const { field, schema } = TEXT_STEPS[step]
 
   return {
     get: {
       options: { validate: querySchema },
-      async handler(request, h) {
+      async handler (request, h) {
         const context = await loadTeamContext(request, h)
 
         if (context.page) {
@@ -171,7 +171,7 @@ function textStep(step) {
         validate: {
           ...querySchema,
           payload: schema,
-          async failAction(request, h, error) {
+          async failAction (request, h, error) {
             const context = await loadTeamContext(request, h)
 
             if (context.page) {
@@ -194,7 +194,7 @@ function textStep(step) {
           }
         }
       },
-      async handler(request, h) {
+      async handler (request, h) {
         const context = await loadTeamContext(request, h)
 
         if (context.page) {
@@ -218,7 +218,7 @@ function textStep(step) {
   }
 }
 
-function startOf(request, known) {
+function startOf (request, known) {
   return startEnvironmentOf(request) ?? known?.start
 }
 
@@ -227,7 +227,7 @@ function startOf(request, known) {
 const where = {
   get: {
     options: { validate: querySchema },
-    async handler(request, h) {
+    async handler (request, h) {
       const context = await loadTeamContext(request, h)
 
       if (context.page) {
@@ -245,7 +245,7 @@ const where = {
       validate: {
         ...querySchema,
         payload: hostSchema,
-        async failAction(request, h, error) {
+        async failAction (request, h, error) {
           const context = await loadTeamContext(request, h)
 
           if (context.page) {
@@ -263,7 +263,7 @@ const where = {
         }
       }
     },
-    async handler(request, h) {
+    async handler (request, h) {
       const context = await loadTeamContext(request, h)
 
       if (context.page) {

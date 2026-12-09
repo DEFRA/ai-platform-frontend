@@ -69,11 +69,11 @@ const coastal = {
   role: 'user'
 }
 
-function pageOf(result) {
+function pageOf (result) {
   return load(result)
 }
 
-function text(scope, selector) {
+function text (scope, selector) {
   const matches =
     typeof scope === 'function' ? scope(selector) : scope.find(selector)
 
@@ -104,7 +104,7 @@ describe('#environmentsController', () => {
     config.set('teamEnvironments', configured)
   })
 
-  function get(url, headers = {}) {
+  function get (url, headers = {}) {
     return server.inject({
       method: 'GET',
       url,
@@ -113,7 +113,7 @@ describe('#environmentsController', () => {
   }
 
   // What the pages read. A test changes only what it is about.
-  function backend(routes = {}, role = 'admin') {
+  function backend (routes = {}, role = 'admin') {
     mockApi(fetchMock, {
       'GET /v1/teams': { items: [sampleTeam] },
       'GET /v1/models': { items: [sampleModel, nanoModel] },
@@ -127,7 +127,7 @@ describe('#environmentsController', () => {
   }
 
   // What the page asked the backend for, leaving out the sign-in's own call.
-  function calledPaths() {
+  function calledPaths () {
     return fetchMock.mock.calls
       .map(([url]) => new URL(url).pathname)
       .filter((path) => path.startsWith('/v1/') && path !== '/v1/users/me')
@@ -1022,7 +1022,7 @@ describe('#environmentsController', () => {
     describe('the client secrets section', () => {
       const section = ($) => $('[data-testid="section-client-secrets"]')
 
-      function withSecrets(clientSecrets, environment = {}) {
+      function withSecrets (clientSecrets, environment = {}) {
         backend({
           [`GET ${TEAM_PATH}/environments/infradev`]: detail({
             clientSecrets,
@@ -1206,7 +1206,7 @@ describe('#environmentsController', () => {
     })
 
     describe('what each state of a model says', () => {
-      function modelsIn(states) {
+      function modelsIn (states) {
         return states.map(([id, modelSlug, status, extra]) => ({
           _id: id,
           teamId: 'team-1',

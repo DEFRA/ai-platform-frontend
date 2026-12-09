@@ -6,7 +6,7 @@ import { router } from './router.js'
 
 // The real Hapi server, plugins, Vite and the connect bridge: nothing here is
 // faked, so what is checked is what a developer's server does.
-function pathsOf(server) {
+function pathsOf (server) {
   return server.table().map(({ path }) => path)
 }
 

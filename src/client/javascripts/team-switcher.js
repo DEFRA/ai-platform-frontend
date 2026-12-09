@@ -22,7 +22,7 @@ const HINT =
 
 // The hint is only true with script, so script adds it. A form can word it
 // for what its selectors change (`data-switch-hint`).
-function describe(select, text) {
+function describe (select, text) {
   const hint = select.ownerDocument.createElement('span')
 
   hint.id = `${select.id}-switch-hint`
@@ -37,18 +37,18 @@ function describe(select, text) {
 
 // A key that moves through the list: the arrows and their kin, and a typed
 // letter, which a select takes as "go to the option that starts with it".
-function movesThroughList(event) {
+function movesThroughList (event) {
   return (
     MOVING_KEYS.has(event.key) ||
     (event.key.length === 1 && !event.ctrlKey && !event.metaKey)
   )
 }
 
-function wire(form) {
+function wire (form) {
   form.querySelectorAll('select').forEach((select) => wireSelect(form, select))
 }
 
-function wireSelect(form, select) {
+function wireSelect (form, select) {
   const current = select.value
   let usingKeyboard = false
 
@@ -81,6 +81,6 @@ function wireSelect(form, select) {
  * Makes the selectors of a form apply when an option is chosen.
  * @param {ParentNode} [root]
  */
-export function initTeamSwitcher(root = document) {
+export function initTeamSwitcher (root = document) {
   root.querySelectorAll(FORM_SELECTOR).forEach(wire)
 }

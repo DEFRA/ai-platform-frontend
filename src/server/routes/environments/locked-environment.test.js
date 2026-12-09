@@ -75,7 +75,7 @@ const LIMITS_URL = `${INFRADEV_URL}/limits`
 const QA_SET_UP_URL = `${OVERVIEW_URL}/qa/set-up`
 const TOP_ACTIONS = '[data-testid="page-actions"]'
 
-function teamRead(team, role = 'admin') {
+function teamRead (team, role = 'admin') {
   return teamWithMembers(role, { ...sampleTeam, ...team })
 }
 
@@ -90,7 +90,7 @@ const INFRADEV_ONLY = teamRead({
   disabledEnvironments: ['infradev']
 })
 
-function text(scope, selector) {
+function text (scope, selector) {
   const matches =
     typeof scope === 'function' ? scope(selector) : scope.find(selector)
 
@@ -118,7 +118,7 @@ describe('#environments of a disabled team', () => {
     cookies = await signInViaOidc(server, fetchMock)
   })
 
-  function backend(read, routes = {}) {
+  function backend (read, routes = {}) {
     mockApi(fetchMock, {
       'GET /v1/teams': { items: [sampleTeam] },
       'GET /v1/models': { items: [sampleModel] },
@@ -132,7 +132,7 @@ describe('#environments of a disabled team', () => {
     })
   }
 
-  async function get(url) {
+  async function get (url) {
     const response = await server.inject({
       method: 'GET',
       url,
@@ -144,7 +144,7 @@ describe('#environments of a disabled team', () => {
     return { response, $: load(response.result ?? '') }
   }
 
-  async function post(url, payload = {}) {
+  async function post (url, payload = {}) {
     const response = await server.inject({
       method: 'POST',
       url,
@@ -157,7 +157,7 @@ describe('#environments of a disabled team', () => {
     return { response, $: load(response.result ?? '') }
   }
 
-  function writes() {
+  function writes () {
     return fetchMock.mock.calls.filter(
       ([url, init]) =>
         url.includes('/v1/') &&
@@ -168,13 +168,13 @@ describe('#environments of a disabled team', () => {
     )
   }
 
-  function statusChangeRead() {
+  function statusChangeRead () {
     return fetchMock.mock.calls
       .map(([url]) => new URL(url))
       .filter(({ pathname }) => pathname === `${TEAM_PATH}/status-changes`)
   }
 
-  function expectCannotChange({ response, $ }, backHref) {
+  function expectCannotChange ({ response, $ }, backHref) {
     expect(response.statusCode).toBe(statusCodes.conflict)
     expect(text($, 'h1')).toBe(CANNOT_CHANGE)
     expect($('title').text()).toContain(CANNOT_CHANGE)
@@ -318,7 +318,7 @@ describe('#environments of a disabled team', () => {
       at: '2026-11-12T11:30:00.000Z'
     }
 
-    function rows($) {
+    function rows ($) {
       return $('[data-testid="recent-change"]')
         .map((_, row) => [
           [text($(row), 'td:nth-child(1)'), text($(row), 'td:nth-child(2)')]
@@ -403,7 +403,7 @@ describe('#environments of a disabled team', () => {
   })
 
   describe('an environment’s page', () => {
-    function backendFor(read, { applications = true } = {}) {
+    function backendFor (read, { applications = true } = {}) {
       backend(read, {
         [`GET ${TEAM_PATH}/environments/infradev`]: detail({
           disabled: read === INFRADEV_ONLY || read === INFRADEV_DISABLED,
@@ -612,7 +612,7 @@ describe('#environments of a disabled team', () => {
   })
 
   describe('the Federate journey', () => {
-    async function toEnvironments() {
+    async function toEnvironments () {
       await post(FEDERATE_URL, { host: 'cdp' })
       await post(`${FEDERATE_URL}/service`, { service: 'flood-api' })
 
@@ -670,13 +670,13 @@ describe('#environments of a disabled team', () => {
     })
 
     describe('the environments question straight after the host, before the application is named', () => {
-      function offeredEnvironments($) {
+      function offeredEnvironments ($) {
         return $('input[name="environments"]')
           .map((_, input) => $(input).val())
           .get()
       }
 
-      async function afterHost() {
+      async function afterHost () {
         await post(FEDERATE_URL, { host: 'cdp' })
 
         return get(`${FEDERATE_URL}/environments`)

@@ -16,7 +16,7 @@ const federate = '/environments/{slug}/federate'
 const application = '/environments/{slug}/{environment}/applications/{id}'
 
 // A step of the Federate journey: the page, and the form it posts.
-function stepRoutes(path, step) {
+function stepRoutes (path, step) {
   return [
     {
       method: 'GET',
@@ -164,7 +164,7 @@ const routes = [
 export const environments = {
   plugin: {
     name: 'environments',
-    register(server) {
+    register (server) {
       server.route(routes)
     }
   }

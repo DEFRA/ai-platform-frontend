@@ -24,29 +24,29 @@ const ACTIVE_STATUS = 'active'
 const RENEWAL_WARNING_DAYS = 3
 
 // A page of "Your teams", which keeps its place on the home page.
-function homeTeamsPageUrl(page) {
+function homeTeamsPageUrl (page) {
   return `/?page=${page}#your-teams`
 }
 
-function isFailed({ status }) {
+function isFailed ({ status }) {
   return DEPLOYMENT_FAILURE_STATUSES.includes(status)
 }
 
 // Being set up: on its way, whether or not it has started. A removal is the
 // team page's to show.
-function isSettingUp({ status }) {
+function isSettingUp ({ status }) {
   return isDeploymentInProgress(status) && status !== DEPLOYMENT_REMOVING_STATUS
 }
 
-function modelNameOf(modelNames, { modelSlug }) {
+function modelNameOf (modelNames, { modelSlug }) {
   return modelNames[modelSlug] ?? modelSlug
 }
 
-function unique(names) {
+function unique (names) {
   return [...new Set(names)].sort((a, b) => a.localeCompare(b))
 }
 
-function teamAttention({ team, deployments }, modelNames) {
+function teamAttention ({ team, deployments }, modelNames) {
   const line = (deployment, sentence, linkText) => ({
     text: `${modelNameOf(modelNames, deployment)} ${sentence} ${team.name}.`,
     linkText,
@@ -67,7 +67,7 @@ function teamAttention({ team, deployments }, modelNames) {
   }
 }
 
-function keyAttention(keyRows) {
+function keyAttention (keyRows) {
   return keyRows
     .filter(
       ({ expired, expiresAt }) =>
@@ -92,7 +92,7 @@ function keyAttention(keyRows) {
  * @param {Record<string, string>} modelNames - Display names by slug.
  * @returns {Array<{text: string, linkText: string, href: string}>}
  */
-export function buildAttention(teamReads, keyRows, modelNames) {
+export function buildAttention (teamReads, keyRows, modelNames) {
   const teams = teamReads.map((read) => teamAttention(read, modelNames))
 
   return [
@@ -104,7 +104,7 @@ export function buildAttention(teamReads, keyRows, modelNames) {
 
 // "GPT-4o in Development." for each environment holding ready models, in the
 // order a team meets them, then "GPT-4o setting up." for those on their way.
-function modelSentences(deployments, modelNames) {
+function modelSentences (deployments, modelNames) {
   const order = teamEnvironmentList().map(({ environment }) => environment)
   const readyByEnvironment = new Map()
 
@@ -145,7 +145,7 @@ function modelSentences(deployments, modelNames) {
  * @param {Record<string, string>} modelNames - Display names by slug.
  * @returns {{name: string, href: string, summary: string}}
  */
-export function buildTeamRow({ team, deployments }, modelNames) {
+export function buildTeamRow ({ team, deployments }, modelNames) {
   const role = team.role === 'admin' ? 'Admin' : 'Member'
   const sentences = deployments ? modelSentences(deployments, modelNames) : null
   let rest = 'We could not check its models just now.'
@@ -164,7 +164,7 @@ export function buildTeamRow({ team, deployments }, modelNames) {
  * @param {object[]} keyRows - The person's own keys, as on Personal access.
  * @returns {{text: string, hasKeys: boolean}}
  */
-export function buildKeysSummary(keyRows) {
+export function buildKeysSummary (keyRows) {
   const keys = keyRows.filter(({ expired }) => !expired)
 
   if (keys.length === 0) {
@@ -182,13 +182,13 @@ export function buildKeysSummary(keyRows) {
   return { text: `You have ${count}, for ${models}.${expiry}`, hasKeys: true }
 }
 
-function modelNamesFrom(catalogue) {
+function modelNamesFrom (catalogue) {
   return Object.fromEntries(
     (catalogue?.items ?? []).map((model) => [model.slug, model.displayName])
   )
 }
 
-function logFailed(request, read, message) {
+function logFailed (request, read, message) {
   if (read.status === 'rejected') {
     request.logger.warn({ err: read.reason }, message)
   }
@@ -196,7 +196,7 @@ function logFailed(request, read, message) {
 
 // The four first reads, together; each one that fails is logged and left
 // as a rejected read for the caller to leave out.
-async function readHomeBasics(request, client) {
+async function readHomeBasics (request, client) {
   const [teamsRead, credentialsRead, catalogueRead, usageRead] =
     await Promise.allSettled([
       client.get('/v1/teams'),
@@ -223,15 +223,15 @@ async function readHomeBasics(request, client) {
 
 // Every team is read (what needs attention looks across all of them); the
 // table shows 10 to a page.
-function teamsPageOf(request, teams, teamReads, modelNames) {
+function teamsPageOf (request, teams, teamReads, modelNames) {
   return teams
     ? pageOfRows(
-        teamReads.map((teamRead) => buildTeamRow(teamRead, modelNames)),
-        {
-          page: request.query?.page,
-          href: homeTeamsPageUrl
-        }
-      )
+      teamReads.map((teamRead) => buildTeamRow(teamRead, modelNames)),
+      {
+        page: request.query?.page,
+        href: homeTeamsPageUrl
+      }
+    )
     : null
 }
 
@@ -243,7 +243,7 @@ function teamsPageOf(request, teams, teamReads, modelNames) {
  * @param {import('@hapi/hapi').Request} request
  * @returns {Promise<{attention: object[], teams: object[] | null, keys: {text: string, hasKeys: boolean} | null}>}
  */
-export async function loadHomeView(request) {
+export async function loadHomeView (request) {
   const client = apiClient(request)
   const { teamsRead, credentialsRead, catalogueRead, usageRead } =
     await readHomeBasics(request, client)

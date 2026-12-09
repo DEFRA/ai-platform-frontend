@@ -15,7 +15,7 @@ const STATUS_CHANGE_TEXT = {
   enabled: 'Team enabled by the platform team'
 }
 
-function environmentsText(environments) {
+function environmentsText (environments) {
   const names = (environments ?? []).map(environmentRegistryName)
 
   return names.length < 2
@@ -31,7 +31,7 @@ function environmentsText(environments) {
  * @param {{now?: Date}} [context]
  * @returns {object[]}
  */
-export function buildStatusChangeRows(changes, { now = new Date() } = {}) {
+export function buildStatusChangeRows (changes, { now = new Date() } = {}) {
   return changes
     .filter(({ change }) => Object.hasOwn(STATUS_CHANGE_TEXT, change))
     .map(({ change, environments, at }) => ({
@@ -53,7 +53,7 @@ export function buildStatusChangeRows(changes, { now = new Date() } = {}) {
  * @param {number} [limit]
  * @returns {object[]}
  */
-export function mergeRecent(operationRows, statusRows, limit = RECENT_CHANGES) {
+export function mergeRecent (operationRows, statusRows, limit = RECENT_CHANGES) {
   return [...operationRows, ...statusRows]
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
     .slice(0, limit)

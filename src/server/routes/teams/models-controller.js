@@ -16,7 +16,7 @@ import { isNotFound, loadTeamForView } from './team-view.js'
 
 const ACTIVE_STATUS = 'active'
 
-function removeModelErrorMessage(error) {
+function removeModelErrorMessage (error) {
   if (error.code === 'deployment-not-removable') {
     return 'Only a model that has been set up and is ready can be removed.'
   }
@@ -32,7 +32,7 @@ function removeModelErrorMessage(error) {
   return error.message
 }
 
-function modelNotFound(h, teamRef) {
+function modelNotFound (h, teamRef) {
   return h
     .view('error/index', {
       pageTitle: 'Model not found',
@@ -48,7 +48,7 @@ function modelNotFound(h, teamRef) {
 // The model's display name for a heading, or its slug when the catalogue no
 // longer lists it or cannot be read: a name is a nicety, never a reason to
 // stop a removal or to fail after one.
-async function modelDisplayName(request, modelSlug) {
+async function modelDisplayName (request, modelSlug) {
   try {
     const model = await apiClient(request).get(
       `/v1/models/${encodeURIComponent(modelSlug)}`
@@ -61,12 +61,12 @@ async function modelDisplayName(request, modelSlug) {
 }
 
 // Only a model that is ready can be removed by a team's admin.
-function isRemovable(deployment) {
+function isRemovable (deployment) {
   return deployment.status === ACTIVE_STATUS
 }
 
 // The team's deployment, or null when it is not one of the team's.
-async function findDeployment(request, slug, deploymentId) {
+async function findDeployment (request, slug, deploymentId) {
   try {
     const { deployment } = await apiClient(request).get(
       `/v1/teams/${encodeURIComponent(slug)}/deployments/${encodeURIComponent(deploymentId)}`
@@ -82,7 +82,7 @@ async function findDeployment(request, slug, deploymentId) {
   }
 }
 
-function removalNotification(deployment, { name, environment }) {
+function removalNotification (deployment, { name, environment }) {
   if (deployment.status === DEPLOYMENT_REMOVED_STATUS) {
     return {
       type: 'success',
@@ -107,7 +107,7 @@ function removalNotification(deployment, { name, environment }) {
  */
 export const removeModelController = {
   get: {
-    async handler(request, h) {
+    async handler (request, h) {
       const { slug, deploymentId } = request.params
       let loaded
 
@@ -153,7 +153,7 @@ export const removeModelController = {
     }
   },
   post: {
-    async handler(request, h) {
+    async handler (request, h) {
       const { slug, deploymentId } = request.params
       // Where the result is shown: the environment the model is in.
       const current = await findDeployment(request, slug, deploymentId)

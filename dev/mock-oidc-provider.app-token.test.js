@@ -17,7 +17,7 @@ const CLIENT = '33333333-3333-4333-8333-333333333333'
 const API = '44444444-4444-4444-8444-444444444444'
 const SECRET = 'mock-secret'
 
-function freePort() {
+function freePort () {
   return new Promise((resolve) => {
     const probe = net.createServer().listen(0, () => {
       const { port } = probe.address()

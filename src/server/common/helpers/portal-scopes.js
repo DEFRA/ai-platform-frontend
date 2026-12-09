@@ -5,7 +5,7 @@ import { config } from '#/config/config.js'
  * the session can refresh, and the API's `Portal.Access` (design E #portal).
  * @returns {string}
  */
-export function userScope() {
+export function userScope () {
   return `openid profile email offline_access api://${config.get('azureAd.apiClientId')}/Portal.Access`
 }
 
@@ -14,6 +14,6 @@ export function userScope() {
  * API registration grants the application, which is no role in the first build.
  * @returns {string}
  */
-export function appScope() {
+export function appScope () {
   return `api://${config.get('azureAd.apiClientId')}/.default`
 }

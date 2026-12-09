@@ -36,7 +36,7 @@ import { setUpApplicationsUrl } from './set-up-applications.js'
 
 const CHECK_URL = '/connect/team/check'
 
-function environmentNotFoundView(h, slug) {
+function environmentNotFoundView (h, slug) {
   return h
     .view('error/index', {
       pageTitle: 'Page not found',
@@ -50,7 +50,7 @@ function environmentNotFoundView(h, slug) {
 
 // The team as the person sees it, or null when it is not theirs to see (a
 // team they do not belong to is the same answer as one that does not exist).
-async function loadTeam(request, slug) {
+async function loadTeam (request, slug) {
   try {
     return await loadTeamForView(request, slug)
   } catch (error) {
@@ -67,7 +67,7 @@ async function loadTeam(request, slug) {
  * the target environment can deploy and the team does not already have there.
  * @returns {Promise<Array<{slug: string, displayName: string}>>}
  */
-async function loadOffered(request, { slug, source, target }) {
+async function loadOffered (request, { slug, source, target }) {
   const choices = await loadModelChoices(request, {
     teamSlug: slug,
     environment: target,
@@ -81,7 +81,7 @@ async function loadOffered(request, { slug, source, target }) {
  * The journey this person already has for this team and environment, when they
  * come back here from a later step, or undefined.
  */
-function sameJourney(request, team, target) {
+function sameJourney (request, team, target) {
   const journey = teamJourneyOf(request)
 
   return journey?.accessType === 'team' &&
@@ -99,7 +99,7 @@ function sameJourney(request, team, target) {
  * @param {{environment: string}} target
  * @returns {{modelSlugs: string[], purpose: string} | undefined}
  */
-function savedAnswers(request, team, target) {
+function savedAnswers (request, team, target) {
   const journey = sameJourney(request, team, target)
 
   return journey?.modelSlugs?.length
@@ -110,7 +110,7 @@ function savedAnswers(request, team, target) {
 // The CDP services already answered for this team and environment, with the
 // keys of their requests, of those still on offer. An answer of none is an
 // answer, so it stays; no answer yet stays unanswered.
-function savedServices(request, team, target, services) {
+function savedServices (request, team, target, services) {
   const answered = sameJourney(request, team, target)?.federateServices
 
   return answered?.filter(({ service }) => services.includes(service))
@@ -118,14 +118,14 @@ function savedServices(request, team, target, services) {
 
 // A new journey ticks every model offered; one come back to from the check
 // page keeps what was ticked there (of what is still on offer).
-function initialSelection(request, { team, target, offered }) {
+function initialSelection (request, { team, target, offered }) {
   const saved = savedAnswers(request, team, target)
   const slugs = offered.map(({ slug }) => slug)
 
   return saved ? slugs.filter((slug) => saved.modelSlugs.includes(slug)) : slugs
 }
 
-function setUpView(h, { team, target, source, offered, selected, problem }) {
+function setUpView (h, { team, target, source, offered, selected, problem }) {
   const heading = `Which models do you want in ${target.name}?`
 
   return h.view('environments/set-up', {
@@ -150,7 +150,7 @@ function setUpView(h, { team, target, source, offered, selected, problem }) {
 // models on offer. `page` is what to show instead when one of them is not
 // there. The first available environment is where a team starts, so it has
 // nothing to set up from elsewhere: it goes to the request journey.
-async function loadSetUp(request, h) {
+async function loadSetUp (request, h) {
   const { slug } = request.params
   const target = environmentFromAddress(request.params.environment)
 
@@ -207,7 +207,7 @@ async function loadSetUp(request, h) {
  */
 export const environmentSetUpController = {
   get: {
-    async handler(request, h) {
+    async handler (request, h) {
       const result = await loadSetUp(request, h)
 
       if (result.page) {
@@ -225,7 +225,7 @@ export const environmentSetUpController = {
       ext: limitsExt,
       validate: {
         payload: validateWithLimits(selectModelsSchema),
-        async failAction(request, h, error) {
+        async failAction (request, h, error) {
           const result = await loadSetUp(request, h)
 
           return (
@@ -242,7 +242,7 @@ export const environmentSetUpController = {
         }
       }
     },
-    async handler(request, h) {
+    async handler (request, h) {
       const result = await loadSetUp(request, h)
 
       if (result.page) {

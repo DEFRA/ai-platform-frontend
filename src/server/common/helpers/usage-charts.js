@@ -22,7 +22,7 @@ const TEN = 10
 // Tidy multiples of a power of ten, as a fraction of it.
 const NICE_STEPS = '1 2 2.5 5 10'.split(' ').map(Number)
 
-function escapeHtml(text) {
+function escapeHtml (text) {
   return String(text)
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
@@ -30,11 +30,11 @@ function escapeHtml(text) {
     .replaceAll('"', '&quot;')
 }
 
-function seriesClass(index) {
+function seriesClass (index) {
   return `app-chart__s${index % SERIES_CLASSES}`
 }
 
-function round(value) {
+function round (value) {
   return Math.round(value * HUNDRED) / HUNDRED
 }
 
@@ -43,7 +43,7 @@ function round(value) {
  * @param {number} value
  * @returns {number}
  */
-export function niceMax(value) {
+export function niceMax (value) {
   if (!Number.isFinite(value) || value <= 0) {
     return 1
   }
@@ -55,7 +55,7 @@ export function niceMax(value) {
   return step * magnitude
 }
 
-function gridOf({ top, y, format }) {
+function gridOf ({ top, y, format }) {
   return Array.from(
     { length: GRID_INTERVALS + 1 },
     (_, index) => index / GRID_INTERVALS
@@ -69,7 +69,7 @@ function gridOf({ top, y, format }) {
     .join('')
 }
 
-function markerOf(marker, y) {
+function markerOf (marker, y) {
   if (!marker) {
     return ''
   }
@@ -85,7 +85,7 @@ function markerOf(marker, y) {
  * @param {{label: string, categories: Array<{label: string, parts: Array<{series: number, value: number}>, forecast?: number}>, format: (value: number) => string, marker?: {value: number, label: string}}} options
  * @returns {string} Markup, safe to put in a page.
  */
-export function stackedBars({ label, categories, format, marker }) {
+export function stackedBars ({ label, categories, format, marker }) {
   const totals = categories.map(
     (category) =>
       category.parts.reduce((sum, part) => sum + part.value, 0) +
@@ -145,7 +145,7 @@ const BAR_HEIGHT = 4
  * @param {{label: string, share: number, series?: number, className?: string}} options - `share` is 0 to 1; `label` says it in words.
  * @returns {string} Markup, safe to put in a page.
  */
-export function progressBar({ label, share, series = 0, className }) {
+export function progressBar ({ label, share, series = 0, className }) {
   const filled = round(Math.min(Math.max(share, 0), 1) * HUNDRED)
 
   return `<svg class="app-bar" viewBox="0 0 ${HUNDRED} ${BAR_HEIGHT}" preserveAspectRatio="none" role="img" aria-label="${escapeHtml(label)}"><rect class="app-bar__track" width="${HUNDRED}" height="${BAR_HEIGHT}"/><rect class="${className ?? seriesClass(series)}" width="${filled}" height="${BAR_HEIGHT}"/></svg>`
@@ -156,22 +156,22 @@ export function progressBar({ label, share, series = 0, className }) {
  * @param {{label: string, parts: Array<{series: number, value: number}>, centre: string, caption?: string}} options
  * @returns {string} Markup, safe to put in a page.
  */
-export function donut({ label, parts, centre, caption = '' }) {
+export function donut ({ label, parts, centre, caption = '' }) {
   const total = parts.reduce((sum, part) => sum + part.value, 0)
   let offset = 0
   const arcs =
     total > 0
       ? parts
-          .filter((part) => part.value > 0)
-          .map((part) => {
-            const length = (part.value / total) * CIRCUMFERENCE
-            const arc = `<circle class="${seriesClass(part.series)}" cx="${CENTRE}" cy="${CENTRE}" r="${RADIUS}" fill="none" stroke-width="${RING_WIDTH}" stroke-dasharray="${round(length)} ${round(CIRCUMFERENCE - length)}" stroke-dashoffset="${round(-offset)}" transform="rotate(-90 ${CENTRE} ${CENTRE})"/>`
+        .filter((part) => part.value > 0)
+        .map((part) => {
+          const length = (part.value / total) * CIRCUMFERENCE
+          const arc = `<circle class="${seriesClass(part.series)}" cx="${CENTRE}" cy="${CENTRE}" r="${RADIUS}" fill="none" stroke-width="${RING_WIDTH}" stroke-dasharray="${round(length)} ${round(CIRCUMFERENCE - length)}" stroke-dashoffset="${round(-offset)}" transform="rotate(-90 ${CENTRE} ${CENTRE})"/>`
 
-            offset += length
+          offset += length
 
-            return arc
-          })
-          .join('')
+          return arc
+        })
+        .join('')
       : ''
   const figureY = caption ? CENTRE : FIGURE_Y
   const captionText = caption

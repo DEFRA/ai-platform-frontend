@@ -64,7 +64,7 @@ import {
 
 const querySchema = { query: changeQuerySchema }
 
-function errorMessageForCode(error) {
+function errorMessageForCode (error) {
   if (error.code === 'deployment-exists') {
     return 'Your team already has one of these models.'
   }
@@ -88,7 +88,7 @@ export const teamConnectController = {
   selectTeam: {
     get: {
       options: { validate: querySchema },
-      async handler(request, h) {
+      async handler (request, h) {
         const pendingAccess = teamJourneyOf(request)
 
         if (pendingAccess?.accessType !== 'team') {
@@ -139,7 +139,7 @@ export const teamConnectController = {
           }
         }
       },
-      async handler(request, h) {
+      async handler (request, h) {
         const pendingAccess = teamJourneyOf(request)
 
         if (pendingAccess?.accessType !== 'team') {
@@ -214,7 +214,7 @@ export const teamConnectController = {
   selectModels: {
     get: {
       options: { validate: querySchema },
-      async handler(request, h) {
+      async handler (request, h) {
         const pendingAccess = teamJourneyOf(request)
 
         if (!pendingAccess?.teamSlug) {
@@ -272,7 +272,7 @@ export const teamConnectController = {
           }
         }
       },
-      async handler(request, h) {
+      async handler (request, h) {
         const pendingAccess = teamJourneyOf(request)
 
         if (!pendingAccess?.teamSlug) {
@@ -323,7 +323,7 @@ export const teamConnectController = {
   details: {
     get: {
       options: { ext: limitsExt, validate: querySchema },
-      handler(request, h) {
+      handler (request, h) {
         const pendingAccess = teamJourneyOf(request)
 
         if (!hasTeamJourneyState(pendingAccess)) {
@@ -357,20 +357,20 @@ export const teamConnectController = {
             return (
               defaultTeamEnvironment()
                 ? detailsView(h, {
-                    pendingAccess,
-                    change: isChange(request),
-                    values: request.payload,
-                    problem: {
-                      errorSummary: buildErrorSummary(error),
-                      fieldErrors: buildFieldErrors(error)
-                    }
-                  }).code(statusCodes.badRequest)
+                  pendingAccess,
+                  change: isChange(request),
+                  values: request.payload,
+                  problem: {
+                    errorSummary: buildErrorSummary(error),
+                    fieldErrors: buildFieldErrors(error)
+                  }
+                }).code(statusCodes.badRequest)
                 : environmentUnavailableView(h)
             ).takeover()
           }
         }
       },
-      handler(request, h) {
+      handler (request, h) {
         const pendingAccess = teamJourneyOf(request)
 
         if (!hasTeamJourneyState(pendingAccess)) {
@@ -400,7 +400,7 @@ export const teamConnectController = {
 
   check: {
     get: {
-      async handler(request, h) {
+      async handler (request, h) {
         const pendingAccess = teamJourneyOf(request)
 
         if (!hasCompletedTeamJourney(pendingAccess)) {
@@ -415,7 +415,7 @@ export const teamConnectController = {
       }
     },
     post: {
-      async handler(request, h) {
+      async handler (request, h) {
         const pendingAccess = teamJourneyOf(request)
         const sessionUser = getSessionUser(request)
 

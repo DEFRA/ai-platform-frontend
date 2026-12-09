@@ -17,7 +17,7 @@ const ACTIVE = 'active'
 /** The states of an application an admin can remove: not one being set up or removed. */
 export const REMOVABLE_STATUSES = new Set(['ready', 'failed'])
 
-function secretTag(status) {
+function secretTag (status) {
   return status === 'expired' ? EXPIRED_TAG : credentialTag(status)
 }
 
@@ -26,7 +26,7 @@ function secretTag(status) {
  * @param {{team: {id: string}, environment: string, clientSecrets?: {used: number, limit: number, items?: object[]}}} deployment
  * @returns {{countText: string, rows: object[]} | null}
  */
-export function clientSecretsSection({ team, environment, clientSecrets }) {
+export function clientSecretsSection ({ team, environment, clientSecrets }) {
   const items = clientSecrets?.items ?? []
 
   if (items.length === 0) {
@@ -57,7 +57,7 @@ export function clientSecretsSection({ team, environment, clientSecrets }) {
  * @param {{team: {id: string}, environment: string, federations?: object[]}} deployment
  * @returns {object[]}
  */
-export function federationRows({ team, environment, federations = [] }) {
+export function federationRows ({ team, environment, federations = [] }) {
   const base = adminDeploymentUrl(team.id, environment)
 
   return federations.map(

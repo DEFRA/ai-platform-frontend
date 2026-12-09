@@ -7,7 +7,7 @@ import { sessionController } from './controller.js'
 export const session = {
   plugin: {
     name: 'session',
-    register(server) {
+    register (server) {
       server.route([
         {
           method: 'GET',

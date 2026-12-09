@@ -34,7 +34,7 @@ const REMOVE_WARNING =
 // A link to where the team's credentials are managed: its deployment in the
 // first environment it is still in. A team in none has no credentials, so
 // there is no link.
-function deploymentsLink(team) {
+function deploymentsLink (team) {
   const environment = team.environments?.find(
     ({ fileStatus }) => fileStatus !== 'removed'
   )?.environment
@@ -48,7 +48,7 @@ function deploymentsLink(team) {
 }
 
 // The team for a page, or the page to show instead.
-async function loadTeam(request, h) {
+async function loadTeam (request, h) {
   try {
     return { loaded: await loadAdminTeam(request, request.params.id) }
   } catch (error) {
@@ -80,12 +80,12 @@ export const adminPeopleSearchController = createPeopleSearchController({
   }
 })
 
-function memberApiPath(team, member) {
+function memberApiPath (team, member) {
   return `${adminTeamPath(team.id)}/members/${encodeURIComponent(member._id)}`
 }
 
 // The team and the member the page is about, or the page to show instead.
-async function loadMember(request, h) {
+async function loadMember (request, h) {
   const { loaded, page } = await loadTeam(request, h)
 
   if (page) {
@@ -101,7 +101,7 @@ async function loadMember(request, h) {
     : { page: memberNotFoundView(h, loaded.team, adminTeamUrl(loaded.team)) }
 }
 
-function removeView(h, { team, member, errors }) {
+function removeView (h, { team, member, errors }) {
   return removeMemberView(h, {
     team,
     member,
@@ -120,14 +120,14 @@ function removeView(h, { team, member, errors }) {
  */
 export const adminRemoveMemberController = {
   get: {
-    async handler(request, h) {
+    async handler (request, h) {
       const { team, member, page } = await loadMember(request, h)
 
       return page ?? removeView(h, { team, member })
     }
   },
   post: {
-    async handler(request, h) {
+    async handler (request, h) {
       const { team, member, page } = await loadMember(request, h)
 
       if (page) {
@@ -155,7 +155,7 @@ export const adminRemoveMemberController = {
 // What a removal the backend refused says: the last admin stays (the person
 // is told what to do), a member already gone is not found, and anything else
 // is for the shared refusals.
-function removalRefusal(request, h, { team, member, error }) {
+function removalRefusal (request, h, { team, member, error }) {
   if (error instanceof ApiError && error.code === 'last-admin') {
     return removeView(h, {
       team,

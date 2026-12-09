@@ -6,7 +6,7 @@ import {
 
 const team = { slug: 'flood-risk-team', name: 'Flood Risk Team' }
 
-function application(overrides = {}) {
+function application (overrides = {}) {
   return {
     id: 'app-1',
     name: 'flood-api',
@@ -19,11 +19,11 @@ function application(overrides = {}) {
   }
 }
 
-function detail(items, used = items.length) {
+function detail (items, used = items.length) {
   return { setUp: true, applications: { used, limit: 20, items } }
 }
 
-function applications(items, options = {}) {
+function applications (items, options = {}) {
   return buildApplications({
     team,
     environment: 'infradev',
@@ -204,7 +204,7 @@ describe('#buildConnection', () => {
     cdpAudience: 'api://AzureADTokenExchange'
   }
 
-  function build(overrides = {}) {
+  function build (overrides = {}) {
     return buildConnection({
       detail: {
         connection,

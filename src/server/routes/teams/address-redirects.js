@@ -13,7 +13,7 @@ import {
  */
 export const addressRedirects = {
   environmentSetUp: {
-    handler(request, h) {
+    handler (request, h) {
       const { slug, environment: name } = request.params
       const environment = environmentFromName(name)
 
@@ -36,7 +36,7 @@ export const addressRedirects = {
   },
 
   modelsTab: {
-    handler(request, h) {
+    handler (request, h) {
       return h
         .redirect(teamEnvironmentsUrl(request.params.slug))
         .code(statusCodes.movedPermanently)

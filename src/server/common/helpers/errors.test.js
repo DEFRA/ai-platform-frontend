@@ -131,7 +131,7 @@ describe('#catchAll an API call the backend refused as unauthorised', () => {
       method: 'GET',
       path: '/test-unauthorised',
       options: { app: { public: true } },
-      handler() {
+      handler () {
         throw new ApiError({ statusCode: 401, code: 'invalid-token' })
       }
     })
@@ -186,7 +186,7 @@ describe('#catchAll a change the backend refused because the team is disabled', 
       method: 'GET',
       path: '/test-disabled',
       options: { app: { public: true } },
-      handler() {
+      handler () {
         throw new ApiError({ statusCode: 409, code: 'team-disabled' })
       }
     })
@@ -238,7 +238,7 @@ describe('#catchAll a change the backend refused because credentials are disable
       method: 'GET',
       path: '/test-credentials-disabled',
       options: { app: { public: true } },
-      handler() {
+      handler () {
         throw new ApiError({ statusCode: 409, code: 'credentials-disabled' })
       }
     })

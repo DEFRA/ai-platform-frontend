@@ -6,7 +6,7 @@ import { load } from 'cheerio'
 import * as filters from '#/config/nunjucks/filters/filters.js'
 import * as globals from '#/config/nunjucks/globals/globals.js'
 
-function camelCase(value) {
+function camelCase (value) {
   return value.replace(/[-_](.)/g, (_, char) => char.toUpperCase())
 }
 
@@ -33,7 +33,7 @@ Object.entries(filters).forEach(([name, filter]) => {
   nunjucksTestEnv.addFilter(name, filter)
 })
 
-export function renderComponent(componentName, params, callBlock) {
+export function renderComponent (componentName, params, callBlock) {
   const macroPath = `${componentName}/macro.njk`
   const macroName = `app${
     componentName.charAt(0).toUpperCase() + camelCase(componentName.slice(1))

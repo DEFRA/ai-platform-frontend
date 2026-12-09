@@ -40,7 +40,7 @@ const NOT_SEARCHED = {
 
 // The rows, the count over them and the way to the other pages, or a page that
 // is past the last, from what the backend answered.
-function listingView(result, query) {
+function listingView (result, query) {
   if (result === undefined) {
     return NOT_SEARCHED
   }
@@ -67,7 +67,7 @@ function listingView(result, query) {
 }
 
 // The search and status as the form shows them, and whether either is set.
-function filterView({ search = '', status = '' }) {
+function filterView ({ search = '', status = '' }) {
   return {
     values: { search, status },
     statusItems: STATUS_FILTERS.map((item) => ({
@@ -78,7 +78,7 @@ function filterView({ search = '', status = '' }) {
   }
 }
 
-function teamsView(h, { query, result, errors }) {
+function teamsView (h, { query, result, errors }) {
   return h.view('admin/teams', {
     pageTitle: `${errors ? 'Error: ' : ''}Teams - Admin`,
     heading: 'Teams',
@@ -101,7 +101,7 @@ function teamsView(h, { query, result, errors }) {
 // from. A disabled environment whose file is active shows Disabled alone, so
 // it never reads as both Active and Disabled; any other file status keeps its
 // own tag beside Disabled.
-function environmentRows(team) {
+function environmentRows (team) {
   return team.environments.map(
     ({ environment, fileStatus, removeAfter, disabled }) => {
       const locked = Boolean(disabled) && fileStatus !== 'removed'
@@ -126,7 +126,7 @@ function environmentRows(team) {
 // disabled. They are separate: a disabled team's people can view it but not
 // change its details or members, and its environments carry on; a disabled
 // environment (its credentials are disabled) is view-only for the team there.
-function disabledWarning(team) {
+function disabledWarning (team) {
   const disabled = disabledEnvironmentsOf(team)
   const sentences = []
 
@@ -150,7 +150,7 @@ function disabledWarning(team) {
 // The one lifecycle action the team's page offers: Disable for an active team,
 // Enable for a disabled one, and none for a team waiting to be removed. The
 // page shows at most this one button, never both.
-function lifecycleActionOf(team) {
+function lifecycleActionOf (team) {
   const status = team.status ?? 'active'
 
   if (status === 'active') {
@@ -162,7 +162,7 @@ function lifecycleActionOf(team) {
     : null
 }
 
-function memberRows(team, members) {
+function memberRows (team, members) {
   return members.map((member) => {
     const name = member.isYou
       ? `${member.displayName} (you)`
@@ -186,12 +186,12 @@ function memberRows(team, members) {
  */
 export const adminController = {
   index: {
-    handler(_request, h) {
+    handler (_request, h) {
       return h.redirect(ADMIN_TEAMS_URL)
     }
   },
   teams: {
-    async handler(request, h) {
+    async handler (request, h) {
       const query = listQuery(request.query)
       const limits = await useLimits(request)
 
@@ -213,7 +213,7 @@ export const adminController = {
     }
   },
   team: {
-    async handler(request, h) {
+    async handler (request, h) {
       let loaded
 
       try {

@@ -2,7 +2,7 @@ import { compile, NodePackageImporter } from 'sass-embedded'
 
 // The styles that the pages' layout relies on, read from the compiled
 // application stylesheet (the same load paths as vite.config.js).
-function compileApplication() {
+function compileApplication () {
   return compile('src/client/stylesheets/application.scss', {
     importers: [new NodePackageImporter()],
     loadPaths: [
@@ -23,7 +23,7 @@ function compileApplication() {
  * @param {string} selector
  * @returns {string}
  */
-function declarationsOf(css, selector) {
+function declarationsOf (css, selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const rules = css.matchAll(
     new RegExp(`(?:^|\\n)\\s*${escaped}\\s*\\{([^}]*)\\}`, 'g')

@@ -87,18 +87,18 @@ const REFUSALS = {
   })
 }
 
-function backTo(slug, environment) {
+function backTo (slug, environment) {
   return {
     href: environmentPageUrl(slug, environment.environment),
     text: `Back to ${environment.registryName}`
   }
 }
 
-function redirectTo(h, url) {
+function redirectTo (h, url) {
   return h.redirect(url).code(statusCodes.seeOther)
 }
 
-function unavailable(h, { slug, environment, retryUrl }) {
+function unavailable (h, { slug, environment, retryUrl }) {
   return errorPage(h, {
     status: statusCodes.serviceUnavailable,
     heading: 'Client secrets are not available just now',
@@ -113,7 +113,7 @@ function unavailable(h, { slug, environment, retryUrl }) {
 // The page to show instead, when the backend refused or failed a read: the
 // same 404 for a team that is not the person's as for one that does not
 // exist.
-function readFailed(request, h, error, { slug, environment, retryUrl }) {
+function readFailed (request, h, error, { slug, environment, retryUrl }) {
   if (isNotFound(error)) {
     return error.code === ENVIRONMENT_NOT_AVAILABLE
       ? environmentNotFound(h, slug)
@@ -129,7 +129,7 @@ function readFailed(request, h, error, { slug, environment, retryUrl }) {
   throw error
 }
 
-function adminRequired(h, { slug, environment }) {
+function adminRequired (h, { slug, environment }) {
   const { heading, message } = REFUSALS['admin-required'](
     environment.registryName
   )
@@ -143,7 +143,7 @@ function adminRequired(h, { slug, environment }) {
 }
 
 // An add that cannot be made now, as a page (the confirmation is not shown).
-function refusedPage(h, code, { team, environment }) {
+function refusedPage (h, code, { team, environment }) {
   const { heading, message } = REFUSALS[code](environment.registryName)
 
   return errorPage(h, {
@@ -161,7 +161,7 @@ function refusedPage(h, code, { team, environment }) {
  * when the backend failed). Only an admin adds a client secret; the backend
  * refuses everyone else too.
  */
-async function loadAdmin(request, h, { withDetail, retryUrl }) {
+async function loadAdmin (request, h, { withDetail, retryUrl }) {
   const { slug } = request.params
   const environment = environmentFromAddress(request.params.environment)
 
@@ -190,7 +190,7 @@ async function loadAdmin(request, h, { withDetail, retryUrl }) {
   return { team: loaded.team, environment, detail }
 }
 
-function addView(
+function addView (
   h,
   { team, environment, detail, key, name, errorMessage, nameError }
 ) {
@@ -222,7 +222,7 @@ function addView(
 // The add of this team's environment that was asked for and not answered, if
 // there is one: the same key and name are used again, so the backend adds one
 // secret whether or not the first request was made.
-function pendingAddFor(request, slug, environment) {
+function pendingAddFor (request, slug, environment) {
   const pending = getPendingClientSecret(request)
 
   return pending?.slug === slug &&
@@ -234,7 +234,7 @@ function pendingAddFor(request, slug, environment) {
 // The code that stops an add being offered. A full team does not stop one that
 // is waiting to be answered: it may be the add that filled the last place, and
 // asking again with its key only says what it did.
-function blockingCode(detail, pending) {
+function blockingCode (detail, pending) {
   const { code } = addableSecret(detail)
 
   return pending && code === LIMIT_REACHED ? null : code
@@ -243,7 +243,7 @@ function blockingCode(detail, pending) {
 // The backend failed, and the add may or may not have been made: the key and
 // name are kept in the session, so trying again (here, or from the page again
 // if this one cannot be read) is the same request.
-async function addAgain(request, h, { slug, environment, key, name }) {
+async function addAgain (request, h, { slug, environment, key, name }) {
   const result = await loadAdmin(request, h, {
     withDetail: true,
     retryUrl: clientSecretAddUrl(slug, environment.environment)
@@ -271,7 +271,7 @@ async function addAgain(request, h, { slug, environment, key, name }) {
 // A refusal the person can read becomes a banner on the environment's page;
 // anything else is a fault. An add that is answered, or refused for good, is
 // no longer waiting.
-async function failed(request, h, error, { slug, environment, key, name }) {
+async function failed (request, h, error, { slug, environment, key, name }) {
   if (isNotFound(error)) {
     clearPendingClientSecret(request)
 
@@ -300,7 +300,7 @@ async function failed(request, h, error, { slug, environment, key, name }) {
 }
 
 // Whether the one-time result in the session is the secret this page is for.
-function isAddedHere(slug, environment) {
+function isAddedHere (slug, environment) {
   return (issued) =>
     issued.teamSlug === slug &&
     issued.credential?.environment === environment.environment
@@ -308,7 +308,7 @@ function isAddedHere(slug, environment) {
 
 // Whether the mock issuer made the secret, which is shown but does not work
 // with the gateway. The add does not say; the credential does.
-async function readPlaceholder(request, credentialId) {
+async function readPlaceholder (request, credentialId) {
   const credential = await apiClient(request).get(
     `/v1/credentials/${encodeURIComponent(credentialId)}`
   )
@@ -319,7 +319,7 @@ async function readPlaceholder(request, credentialId) {
 // A form without its key (forged, or an old page) is shown again, with a key of
 // its own. One with a name that cannot be used is shown again as it was, with
 // the error, unless the person may not add a secret here after all.
-async function invalidAdd(request, h, error) {
+async function invalidAdd (request, h, error) {
   const [{ path, message }] = error.details
 
   if (path[0] !== NAME_FIELD) {
@@ -363,7 +363,7 @@ async function invalidAdd(request, h, error) {
 export const clientSecretAddController = {
   add: {
     get: {
-      async handler(request, h) {
+      async handler (request, h) {
         const result = await loadAdmin(request, h, { withDetail: true })
 
         if (result.page) {
@@ -380,10 +380,10 @@ export const clientSecretAddController = {
         return code
           ? refusedPage(h, code, result)
           : addView(h, {
-              ...result,
-              key: pending?.key ?? randomUUID(),
-              name: pending?.name
-            })
+            ...result,
+            key: pending?.key ?? randomUUID(),
+            name: pending?.name
+          })
       }
     },
     post: {
@@ -393,7 +393,7 @@ export const clientSecretAddController = {
           failAction: invalidAdd
         }
       },
-      async handler(request, h) {
+      async handler (request, h) {
         const { slug } = request.params
         const environment = environmentFromAddress(request.params.environment)
 
@@ -445,7 +445,7 @@ export const clientSecretAddController = {
 
   added: {
     get: {
-      async handler(request, h) {
+      async handler (request, h) {
         const { slug } = request.params
 
         // Who may see it is decided again here, before the one-time result is

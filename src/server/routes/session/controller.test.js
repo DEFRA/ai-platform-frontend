@@ -62,7 +62,7 @@ describe('#sessionController', () => {
     vi.useRealTimers()
   })
 
-  function status() {
+  function status () {
     return server.inject({
       method: 'GET',
       url: '/session/status',
@@ -70,7 +70,7 @@ describe('#sessionController', () => {
     })
   }
 
-  function extend(payload = { crumb: cookies.crumb }) {
+  function extend (payload = { crumb: cookies.crumb }) {
     return server.inject({
       method: 'POST',
       url: '/session/extend',

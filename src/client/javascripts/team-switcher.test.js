@@ -9,7 +9,7 @@ const { window } = new JSDOM('<!doctype html><html><body></body></html>', {
 })
 const { document } = window
 
-function page() {
+function page () {
   document.body.innerHTML = `
     <form data-team-switcher method="get" action="/environments">
       <label for="team">Team</label>
@@ -28,12 +28,12 @@ function page() {
   return { form, select: document.getElementById('team'), submitted }
 }
 
-function choose(select, value) {
+function choose (select, value) {
   select.value = value
   select.dispatchEvent(new window.Event('change', { bubbles: true }))
 }
 
-function key(select, name) {
+function key (select, name) {
   const event = new window.KeyboardEvent('keydown', {
     key: name,
     bubbles: true,

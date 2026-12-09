@@ -28,7 +28,7 @@ export const SECRET_STATE = {
  * @param {string} environment - The environment code.
  * @returns {string}
  */
-export function clientSecretAddUrl(teamSlug, environment) {
+export function clientSecretAddUrl (teamSlug, environment) {
   return `${environmentPageUrl(teamSlug, environment)}/client-secrets/add`
 }
 
@@ -38,11 +38,11 @@ export function clientSecretAddUrl(teamSlug, environment) {
  * @param {string} environment - The environment code.
  * @returns {string}
  */
-export function clientSecretAddedUrl(teamSlug, environment) {
+export function clientSecretAddedUrl (teamSlug, environment) {
   return `${environmentPageUrl(teamSlug, environment)}/client-secrets/added`
 }
 
-function expiryText(secret) {
+function expiryText (secret) {
   if (!secret.expiresAt) {
     return secret.status === EXPIRED ? null : 'Does not expire'
   }
@@ -55,7 +55,7 @@ function expiryText(secret) {
 // Only a secret still working can be viewed, rotated or revoked, and only by
 // an admin; the pages behind the links decide it again. In a disabled
 // environment viewing and rotating are plain text (no link): revoking stays.
-function actionsFor(secret, { team, isAdmin, locked }) {
+function actionsFor (secret, { team, isAdmin, locked }) {
   if (!isAdmin || secret.status !== ACTIVE) {
     return []
   }
@@ -69,7 +69,7 @@ function actionsFor(secret, { team, isAdmin, locked }) {
   ]
 }
 
-function secretRow(secret, context) {
+function secretRow (secret, context) {
   const actions = actionsFor(secret, context)
 
   return {
@@ -93,7 +93,7 @@ function secretRow(secret, context) {
  * @param {{used: number, limit: number}} summary
  * @returns {{used: number, limit: number, countText: string, full: boolean}}
  */
-export function secretCount({ used, limit }) {
+export function secretCount ({ used, limit }) {
   return {
     used,
     limit,
@@ -102,7 +102,7 @@ export function secretCount({ used, limit }) {
   }
 }
 
-function notAllowedSecrets(registryName, detail) {
+function notAllowedSecrets (registryName, detail) {
   return {
     state: SECRET_STATE.notAllowed,
     message: `Client secrets are not available in ${registryName}. Applications there use a passwordless credential.`,
@@ -113,7 +113,7 @@ function notAllowedSecrets(registryName, detail) {
   }
 }
 
-function notSetUpSecrets(registryName) {
+function notSetUpSecrets (registryName) {
   return {
     state: SECRET_STATE.notSetUp,
     message: `Deploy a model in ${registryName} first. You can add a client secret once it is set up.`,
@@ -122,7 +122,7 @@ function notSetUpSecrets(registryName) {
   }
 }
 
-function allowedSecrets({
+function allowedSecrets ({
   team,
   environment,
   registryName,
@@ -162,7 +162,7 @@ function allowedSecrets({
  * @param {boolean} [params.locked] - The environment is disabled: nothing can be added, viewed or rotated.
  * @returns {object | null}
  */
-export function buildClientSecrets({
+export function buildClientSecrets ({
   team,
   environment,
   registryName,
@@ -201,7 +201,7 @@ export function buildClientSecrets({
  * @param {object} detail - The backend's environment read.
  * @returns {{code: string | null, count?: object}}
  */
-export function addableSecret(detail) {
+export function addableSecret (detail) {
   const summary = detail.clientSecrets
 
   if (!summary?.allowed) {
@@ -233,7 +233,7 @@ export function addableSecret(detail) {
  * @param {boolean} params.placeholderCredential
  * @returns {object}
  */
-export function buildAddedSecret({
+export function buildAddedSecret ({
   team,
   environment,
   issued,

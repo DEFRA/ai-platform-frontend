@@ -95,7 +95,7 @@ export const confirmSchema = Joi.object({
  * @param {string[]} environments
  * @returns {object}
  */
-export function applicationBody(answers, environments) {
+export function applicationBody (answers, environments) {
   return answers.host === HOSTS.cdp
     ? { host: HOSTS.cdp, service: answers.service, environments }
     : {
@@ -130,7 +130,7 @@ const REFUSALS = {
  * @param {{name: string, environmentName: string}} context
  * @returns {string}
  */
-export function refusalText(code, context) {
+export function refusalText (code, context) {
   return (
     REFUSALS[code]?.(context) ??
     `${context.environmentName}: ${context.name} cannot get a passwordless credential there`

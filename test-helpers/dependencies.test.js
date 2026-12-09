@@ -11,7 +11,7 @@ const { packages } = JSON.parse(
 // `__proto__` error codes). @defra/hapi-auth-oidc 0.6.0 pins joi 18.2.9, so
 // package.json overrides the copy it loads until a release that depends on
 // 18.3.1 or later has been out for the 7 days the package-age rule needs.
-function atLeast(version, minimum) {
+function atLeast (version, minimum) {
   const have = version.split('.').map(Number)
   const need = minimum.split('.').map(Number)
   const index = have.findIndex((part, position) => part !== need[position])

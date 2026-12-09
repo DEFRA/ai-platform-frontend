@@ -6,7 +6,7 @@
  * @param {import('@hapi/hapi').Server} server
  * @returns {Promise<void>}
  */
-export async function registerViteAssets(server) {
+export async function registerViteAssets (server) {
   const { createServer: createViteServer } = await import('vite')
   const vite = await createViteServer({
     server: { middlewareMode: true },

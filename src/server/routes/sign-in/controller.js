@@ -15,7 +15,7 @@ export const signInController = {
     options: {
       validate: { query: signInQuerySchema }
     },
-    handler(request, h) {
+    handler (request, h) {
       const { returnTo, prompt } = request.query
 
       const params = new URLSearchParams()

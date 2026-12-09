@@ -2,7 +2,7 @@ import { buildTeamRow, summariseModels } from './team-list.js'
 
 const modelNames = { 'gpt-4o': 'GPT-4o', 'gpt-4-1-nano': 'GPT-4.1 nano' }
 
-function deployment(modelSlug, status, environment = 'infradev') {
+function deployment (modelSlug, status, environment = 'infradev') {
   return { modelSlug, status, environment }
 }
 

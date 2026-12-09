@@ -162,11 +162,11 @@ describe('#requireSignInGlobally session limits', () => {
     vi.useRealTimers()
   })
 
-  async function signIn() {
+  async function signIn () {
     return signInViaOidc(server, fetchMock)
   }
 
-  async function get(url, cookies) {
+  async function get (url, cookies) {
     return server.inject({
       method: 'GET',
       url,
@@ -174,7 +174,7 @@ describe('#requireSignInGlobally session limits', () => {
     })
   }
 
-  function after(ms) {
+  function after (ms) {
     vi.setSystemTime(START + ms)
   }
 

@@ -10,7 +10,7 @@ const HEADING = 'Get AI model access'
  * what needs their attention, their teams and their own keys.
  */
 export const homeController = {
-  async handler(request, h) {
+  async handler (request, h) {
     if (!getSessionUser(request)) {
       return h.view('home/index', {
         pageTitle: 'Home',

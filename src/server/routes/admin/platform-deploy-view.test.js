@@ -23,7 +23,7 @@ import {
 
 const env = environmentOf('infradev')
 
-function checkFor({
+function checkFor ({
   release = 'v0.14.0',
   settings = CURRENT_SETTINGS,
   releases = releasesRead(),

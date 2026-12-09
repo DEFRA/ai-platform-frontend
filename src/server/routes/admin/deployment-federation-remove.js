@@ -29,23 +29,23 @@ const NOT_AVAILABLE = 'That application is not available to remove.'
 const REMOVE_EFFECT =
   'Removing cannot be undone. This application’s federated credential is removed, so it gets no new token. A token already issued to it keeps working until it expires, up to 2 hours. To stop calls now, also use Disable credentials on this deployment. The team’s other applications and its secrets are not changed. The team is not told why.'
 
-function deploymentUrl(deployment) {
+function deploymentUrl (deployment) {
   return adminDeploymentUrl(deployment.team.id, deployment.environment)
 }
 
-function removeUrl(deployment, federationId) {
+function removeUrl (deployment, federationId) {
   return `${deploymentUrl(deployment)}/federations/${encodeURIComponent(federationId)}/remove`
 }
 
 // The application the page is for, when the deployment holds it and it can be
 // removed: one being set up or removed, or one made up in the address, is not.
-function removable(deployment, federationId) {
+function removable (deployment, federationId) {
   return (deployment.federations ?? []).find(
     ({ id, status }) => id === federationId && REMOVABLE_STATUSES.has(status)
   )
 }
 
-function reasonView(h, deployment, application, form) {
+function reasonView (h, deployment, application, form) {
   const heading = `Remove the application ${application.name}`
   const error = form.error ? { text: form.error } : null
 
@@ -63,7 +63,7 @@ function reasonView(h, deployment, application, form) {
   }).code(error ? statusCodes.badRequest : statusCodes.ok)
 }
 
-function failedView(h, deployment, application) {
+function failedView (h, deployment, application) {
   const heading = `We could not remove the application ${application.name}`
 
   return pageView(h, 'admin/credential-failed', deployment, heading, {
@@ -74,27 +74,27 @@ function failedView(h, deployment, application) {
   }).code(statusCodes.badGateway)
 }
 
-function backToDeployment(request, h, deployment, notification) {
+function backToDeployment (request, h, deployment, notification) {
   setAccountNotification(request, notification)
 
   return h.redirect(deploymentUrl(deployment)).code(statusCodes.seeOther)
 }
 
-function notAvailable(request, h, deployment) {
+function notAvailable (request, h, deployment) {
   return backToDeployment(request, h, deployment, {
     type: 'info',
     message: NOT_AVAILABLE
   })
 }
 
-function inProgress(request, h, deployment, application) {
+function inProgress (request, h, deployment, application) {
   return backToDeployment(request, h, deployment, {
     type: 'info',
     message: `${application.name} is being set up and cannot be removed yet. Try again when it is ready.`
   })
 }
 
-function removedNotification({ name }, result) {
+function removedNotification ({ name }, result) {
   return result?.federation?.status === 'removed'
     ? { type: 'info', message: `${name} was already removed.` }
     : {
@@ -107,7 +107,7 @@ function removedNotification({ name }, result) {
 // page, an application that went away or is not ready is a notice on the
 // deployment, a call that failed is shown as one that can be tried again, and
 // anything else is thrown.
-function refusal(request, h, { deployment, application, form, error }) {
+function refusal (request, h, { deployment, application, form, error }) {
   const reasonText =
     error instanceof ApiError &&
     reasonCodeText(error.code, request.app.limits.reasonMax)
@@ -135,7 +135,7 @@ function refusal(request, h, { deployment, application, form, error }) {
 }
 
 // Removes the application, with the reason and a key of its own.
-async function remove(request, h, { deployment, application, form }) {
+async function remove (request, h, { deployment, application, form }) {
   const { reason, formKey } = form
   const { id: teamId } = deployment.team
   const { environment } = deployment
@@ -166,7 +166,7 @@ async function remove(request, h, { deployment, application, form }) {
   }
 }
 
-async function load(request) {
+async function load (request) {
   await useLimits(request)
   const { teamId, environment, federationId } = request.params
   const deployment = await loadDeployment(request, teamId, environment)
@@ -175,14 +175,14 @@ async function load(request) {
 }
 
 const removeController = {
-  async get(request, h) {
+  async get (request, h) {
     const { deployment, application } = await load(request)
 
     return application
       ? reasonView(h, deployment, application, { formKey: issueFormKey() })
       : notAvailable(request, h, deployment)
   },
-  async post(request, h) {
+  async post (request, h) {
     const { deployment, application } = await load(request)
 
     if (!application) {
@@ -198,10 +198,10 @@ const removeController = {
     return error
       ? reasonView(h, deployment, application, { formKey, error, text })
       : remove(request, h, {
-          deployment,
-          application,
-          form: { formKey, reason, text }
-        })
+        deployment,
+        application,
+        form: { formKey, reason, text }
+      })
   }
 }
 

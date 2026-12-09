@@ -82,14 +82,14 @@ const OUT_OF_ORDER = {
 }
 
 // `root` is the page's `$`, or a selection to look inside.
-function text(root, selector) {
+function text (root, selector) {
   const found =
     typeof root === 'function' ? root(selector) : root.find(selector)
 
   return found.text().replace(/\s+/g, ' ').trim()
 }
 
-function stepLabels($) {
+function stepLabels ($) {
   return $('[data-testid="step-list-item"] .app-step-list__label')
     .map((_, el) => text($, el))
     .get()
@@ -113,7 +113,7 @@ describe('#admin Platform deployment page', () => {
     cookies = await signInViaOidc(server, fetchMock, { isPlatformAdmin: true })
   })
 
-  function backend(operation = platformOperation(), routes = {}) {
+  function backend (operation = platformOperation(), routes = {}) {
     mockApi(fetchMock, {
       [`GET ${OPERATION_API}`]: operation,
       [`GET ${PLATFORM_API}`]: platformRead(),
@@ -121,7 +121,7 @@ describe('#admin Platform deployment page', () => {
     })
   }
 
-  async function get(url = OPERATION_URL, jar = cookies) {
+  async function get (url = OPERATION_URL, jar = cookies) {
     const response = await server.inject({
       method: 'GET',
       url,
@@ -131,7 +131,7 @@ describe('#admin Platform deployment page', () => {
     return { response, $: load(response.result ?? '') }
   }
 
-  async function post(url = RETRY_URL, payload = {}, jar = cookies) {
+  async function post (url = RETRY_URL, payload = {}, jar = cookies) {
     const response = await server.inject({
       method: 'POST',
       url,
@@ -142,7 +142,7 @@ describe('#admin Platform deployment page', () => {
     return { response, $: load(response.result ?? '') }
   }
 
-  function backendCalls() {
+  function backendCalls () {
     return fetchMock.mock.calls
       .map(([url, init]) => `${init?.method ?? 'GET'} ${new URL(url).pathname}`)
       .filter((call) => call.includes('/v1/admin'))
@@ -945,7 +945,7 @@ describe('#admin Platform deployment page', () => {
         ]
       })
 
-      function failed(code, overrides = {}) {
+      function failed (code, overrides = {}) {
         return failedPlatformOperation(code, {
           platform: AFTER_FAILED_APPLY,
           ...overrides

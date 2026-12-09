@@ -48,7 +48,7 @@ vi.mock('openid-client', () => ({
 const fetchMock = createFetchMock(vi)
 fetchMock.enableMocks()
 
-function roleUrl(memberId) {
+function roleUrl (memberId) {
   return `${MEMBERS_URL}/${memberId}/role`
 }
 

@@ -5,7 +5,7 @@ const bounds = {
   requestsPerMinute: { min: 1, max: 300 }
 }
 
-function parse(tokensPerMinute, requestsPerMinute, limitBounds = bounds) {
+function parse (tokensPerMinute, requestsPerMinute, limitBounds = bounds) {
   return parseLimits({ tokensPerMinute, requestsPerMinute }, limitBounds)
 }
 

@@ -11,7 +11,7 @@ import { isUnavailable } from './environments-api.js'
  * @param {{what: string, back: {href: string, text: string}}} options
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function unavailablePage(h, { what, back }) {
+export function unavailablePage (h, { what, back }) {
   return errorPage(h, {
     status: statusCodes.serviceUnavailable,
     heading: 'Applications are not available just now',
@@ -29,7 +29,7 @@ export function unavailablePage(h, { what, back }) {
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @returns {Promise<{team: object, isAdmin: boolean, lock: object} | {page: import('@hapi/hapi').ResponseObject}>}
  */
-export async function loadTeamContext(request, h) {
+export async function loadTeamContext (request, h) {
   const { slug } = request.params
 
   try {

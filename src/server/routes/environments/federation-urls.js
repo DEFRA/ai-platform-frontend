@@ -11,7 +11,7 @@ const BASE = '/environments'
  * @param {{environment?: string, change?: boolean}} [options]
  * @returns {string}
  */
-export function federateUrl(teamSlug, step = '', options = {}) {
+export function federateUrl (teamSlug, step = '', options = {}) {
   const query = new URLSearchParams()
 
   if (options.environment) {
@@ -35,7 +35,7 @@ export function federateUrl(teamSlug, step = '', options = {}) {
  * @param {string} id - The id the federation was given when it was made.
  * @returns {string}
  */
-export function federateProgressUrl(teamSlug, id) {
+export function federateProgressUrl (teamSlug, id) {
   return federateUrl(teamSlug, `progress/${encodeURIComponent(id)}`)
 }
 
@@ -48,6 +48,6 @@ export function federateProgressUrl(teamSlug, id) {
  * @param {'change' | 'remove'} action
  * @returns {string}
  */
-export function applicationUrl(teamSlug, environment, federationId, action) {
+export function applicationUrl (teamSlug, environment, federationId, action) {
   return `${environmentPageUrl(teamSlug, environment)}/applications/${encodeURIComponent(federationId)}/${action}`
 }

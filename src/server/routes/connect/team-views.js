@@ -25,7 +25,7 @@ const MODEL_HEADING = 'Which models does your team need?'
 const DETAILS_HEADING = 'What will your team use it for? (optional)'
 const CHECK_ANSWERS_TITLE = 'Check your answers'
 
-export function redirectToStart(h) {
+export function redirectToStart (h) {
   return h.redirect('/models').takeover()
 }
 
@@ -35,7 +35,7 @@ export function redirectToStart(h) {
  * @param {object} pendingAccess
  * @returns {boolean}
  */
-export function servicesUnanswered(pendingAccess) {
+export function servicesUnanswered (pendingAccess) {
   return Boolean(
     pendingAccess.federationsOffered &&
     !Array.isArray(pendingAccess.federateServices)
@@ -44,7 +44,7 @@ export function servicesUnanswered(pendingAccess) {
 
 // Back to the question about CDP services, which the check page cannot be
 // reached without.
-export function redirectToServices(h, pendingAccess) {
+export function redirectToServices (h, pendingAccess) {
   return h
     .redirect(
       setUpApplicationsUrl(pendingAccess.teamSlug, pendingAccess.environment)
@@ -54,7 +54,7 @@ export function redirectToServices(h, pendingAccess) {
 
 // No environment is configured for teams to deploy to, so there is nothing
 // to state or save on the details step: say so rather than lose the journey.
-export function environmentUnavailableView(h) {
+export function environmentUnavailableView (h) {
   return h
     .view('error/index', {
       pageTitle: 'No environment is available yet',
@@ -72,7 +72,7 @@ export function environmentUnavailableView(h) {
 // page, so the details step goes back past it. A journey started from the
 // Environments section has its team chosen, so its first step goes back to the
 // page it came from instead of a team step.
-function firstStepBack(pendingAccess) {
+function firstStepBack (pendingAccess) {
   return pendingAccess.origin ?? SELECT_URL
 }
 
@@ -89,7 +89,7 @@ const BACK_LINKS = {
 // that environment's own page, which skips the rest. A deploy started from the
 // Environments section has the details step, whatever the environment, as it
 // was never set up from another one.
-function checkBackLink(pendingAccess) {
+function checkBackLink (pendingAccess) {
   if (pendingAccess.federationsOffered) {
     return setUpApplicationsUrl(
       pendingAccess.teamSlug,
@@ -104,7 +104,7 @@ function checkBackLink(pendingAccess) {
     : DETAILS_URL
 }
 
-function backHref(step, pendingAccess, change) {
+function backHref (step, pendingAccess, change) {
   // The check page only takes a person back once every answer is there: after
   // changing the team the models are asked for again.
   return change && hasCompletedTeamJourney(pendingAccess)
@@ -113,7 +113,7 @@ function backHref(step, pendingAccess, change) {
 }
 
 // A form of a step posts back to its own address, `?change=check` included.
-export function selectView(h, { teams, pendingAccess, change, problem = {} }) {
+export function selectView (h, { teams, pendingAccess, change, problem = {} }) {
   return h.view('connect/team/select', {
     pageTitle: `${problem.errorSummary ? 'Error: ' : ''}${SELECT_HEADING}`,
     heading: SELECT_HEADING,
@@ -124,7 +124,7 @@ export function selectView(h, { teams, pendingAccess, change, problem = {} }) {
   })
 }
 
-export function modelStepView(
+export function modelStepView (
   h,
   { choices, selected, pendingAccess, change, problem = {} }
 ) {
@@ -140,7 +140,7 @@ export function modelStepView(
   })
 }
 
-export function detailsView(
+export function detailsView (
   h,
   { pendingAccess, change, values, problem = {} }
 ) {
@@ -158,7 +158,7 @@ export function detailsView(
   })
 }
 
-export async function checkAnswersView(
+export async function checkAnswersView (
   request,
   h,
   pendingAccess,

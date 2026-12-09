@@ -81,7 +81,7 @@ const FEDERATION_LABELS = [
 ]
 
 // A federation's operation in one environment, at the given step statuses.
-function federationOperation(environment, statuses, overrides = {}) {
+function federationOperation (environment, statuses, overrides = {}) {
   return {
     ...openOperation({
       id: `op-${environment}`,
@@ -97,7 +97,7 @@ function federationOperation(environment, statuses, overrides = {}) {
   }
 }
 
-function text($, selector) {
+function text ($, selector) {
   return $(selector).text().replace(/\s+/g, ' ').trim()
 }
 
@@ -124,7 +124,7 @@ describe('the page that follows a federation', () => {
     cookies = await signInViaOidc(server, fetchMock)
   })
 
-  function backend(routes = {}, role = 'admin') {
+  function backend (routes = {}, role = 'admin') {
     mockApi(fetchMock, {
       'GET /v1/teams': { items: [sampleTeam] },
       'GET /v1/models': { items: [sampleModel] },
@@ -139,7 +139,7 @@ describe('the page that follows a federation', () => {
     })
   }
 
-  async function send(method, url, payload) {
+  async function send (method, url, payload) {
     const response = await server.inject({
       method,
       url,
@@ -153,7 +153,7 @@ describe('the page that follows a federation', () => {
   }
 
   // Federates flood-api in the environments, as a person would.
-  async function federated(
+  async function federated (
     environments = ['infradev', 'qa'],
     service = 'flood-api'
   ) {
@@ -171,7 +171,7 @@ describe('the page that follows a federation', () => {
     return confirmed
   }
 
-  function operationRoutes(operations) {
+  function operationRoutes (operations) {
     return Object.fromEntries(
       operations.map((operation) => [
         `GET ${TEAM_PATH}/operations/${operation.id}`,

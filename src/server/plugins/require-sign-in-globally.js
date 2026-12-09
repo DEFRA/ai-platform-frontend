@@ -12,7 +12,7 @@ import {
 
 const publicPathPrefixes = [config.get('assetPath'), '/favicon.ico']
 
-function isStaticFile(request) {
+function isStaticFile (request) {
   return publicPathPrefixes.some((prefix) => request.path.startsWith(prefix))
 }
 
@@ -20,7 +20,7 @@ function isStaticFile(request) {
 // long is left, and a script following a change for its status
 // (`?fragment=status`, progress-refresh.js), which would otherwise keep a
 // session open for up to 8 hours.
-function keepsIdleTime(request) {
+function keepsIdleTime (request) {
   return (
     request.route.settings.app?.keepsIdleTime === true ||
     wantsStatusFragment(request)
@@ -29,7 +29,7 @@ function keepsIdleTime(request) {
 
 // Where the person lands when the session has ended on its own. Only a GET
 // names the page to come back to: a POST has no page to return to.
-function signedOutRedirect(request, h, reason) {
+function signedOutRedirect (request, h, reason) {
   const query = new URLSearchParams({ reason })
 
   if (request.method === 'get') {
@@ -55,7 +55,7 @@ function signedOutRedirect(request, h, reason) {
 export const requireSignInGlobally = {
   plugin: {
     name: 'require-sign-in-globally',
-    register(server) {
+    register (server) {
       // onPostAuth, not onPreHandler: it runs before the route's own payload,
       // query and params validation, whose failAction may call the backend. An
       // ended session must not get that far (it has no right to the lookup).
@@ -94,7 +94,7 @@ export const requireSignInGlobally = {
  * shared cache, so Back after sign-out cannot show it again. Static files stay
  * cacheable.
  */
-export function noStoreWhenSignedIn(request, h) {
+export function noStoreWhenSignedIn (request, h) {
   const { response } = request
 
   if (!isStaticFile(request) && !response.isBoom && getSessionUser(request)) {

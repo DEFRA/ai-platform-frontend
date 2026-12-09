@@ -16,7 +16,7 @@ const manifestPath = path.join(
 
 let viteManifest
 
-export function context(request) {
+export function context (request) {
   if (config.get('isProduction') && !viteManifest) {
     try {
       viteManifest = JSON.parse(readFileSync(manifestPath, 'utf-8'))
@@ -41,7 +41,7 @@ export function context(request) {
     // The time left on each session limit, for the timeout warning; only a
     // signed-in session has one.
     sessionTimeout: signedInUser ? sessionTimes(request) : undefined,
-    getAssetPath(asset) {
+    getAssetPath (asset) {
       if (!config.get('isProduction')) {
         return `${assetPath}/${asset}`
       }

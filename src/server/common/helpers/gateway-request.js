@@ -21,7 +21,7 @@ const UNKNOWN_GATEWAY_HOST = 'https://<gateway-host>'
  * @param {string} environment - the environment code the key works in
  * @returns {{endpoint: string, requestBody: object}}
  */
-export function buildGatewayRequest(model, environment) {
+export function buildGatewayRequest (model, environment) {
   const baseUrls = config.get('gateway.baseUrls')
   const gatewayBaseUrl = Object.hasOwn(baseUrls, environment)
     ? baseUrls[environment]

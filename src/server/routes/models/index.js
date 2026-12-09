@@ -10,7 +10,7 @@ const publicRoute = { app: { public: true } }
 export const models = {
   plugin: {
     name: 'models',
-    register(server) {
+    register (server) {
       server.route([
         {
           method: 'GET',

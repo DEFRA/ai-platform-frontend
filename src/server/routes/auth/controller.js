@@ -26,11 +26,11 @@ export const loginQuerySchema = Joi.object({
   prompt: Joi.string().valid('select_account').optional()
 }).unknown(false)
 
-function redirectUri() {
+function redirectUri () {
   return `${config.get('appBaseUrl')}/auth/callback`
 }
 
-function currentUrl(request) {
+function currentUrl (request) {
   return new URL(
     request.url.pathname + request.url.search,
     config.get('appBaseUrl')
@@ -39,7 +39,7 @@ function currentUrl(request) {
 
 // Renders a real page instead of redirecting to /sign-in, which would just
 // bounce straight back to /auth/login and loop forever while Entra ID can't be reached.
-function unavailableView(h) {
+function unavailableView (h) {
   return h
     .view(ERROR_VIEW, {
       pageTitle: 'Sign-in unavailable',
@@ -52,7 +52,7 @@ function unavailableView(h) {
     .code(statusCodes.serviceUnavailable)
 }
 
-function failedView(h) {
+function failedView (h) {
   return h
     .view(ERROR_VIEW, {
       pageTitle: 'Sign-in problem',
@@ -69,7 +69,7 @@ function failedView(h) {
 // frontend tells from the ID token claims before anything is kept, or an
 // account the backend refuses the access token for (401). The session has
 // ended, so there is no loop back through sign-in.
-function notEligibleView(h) {
+function notEligibleView (h) {
   return h
     .view(ERROR_VIEW, {
       pageTitle: 'Sign-in not allowed',
@@ -86,7 +86,7 @@ export const authController = {
     options: {
       validate: { query: loginQuerySchema }
     },
-    async handler(request, h) {
+    async handler (request, h) {
       let oidcConfig
 
       try {
@@ -123,7 +123,7 @@ export const authController = {
     }
   },
   callback: {
-    async handler(request, h) {
+    async handler (request, h) {
       const pending = takeOidcLoginState(request)
 
       if (!pending) {

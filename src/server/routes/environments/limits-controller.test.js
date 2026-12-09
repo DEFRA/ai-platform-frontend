@@ -62,7 +62,7 @@ const BOUNDS = {
   requestsPerMinute: { min: 1, max: 300 }
 }
 
-function text($, selector) {
+function text ($, selector) {
   return $(selector).text().replace(/\s+/g, ' ').trim()
 }
 
@@ -86,7 +86,7 @@ describe('#limitsController', () => {
     cookies = await signInViaOidc(server, fetchMock)
   })
 
-  function backend({ role = 'admin', ...routes } = {}) {
+  function backend ({ role = 'admin', ...routes } = {}) {
     mockApi(fetchMock, {
       [`GET ${TEAM_PATH}`]: teamWithMembers(role),
       [`GET ${TEAM_PATH}/environments/infradev`]: detail(),
@@ -97,7 +97,7 @@ describe('#limitsController', () => {
     })
   }
 
-  function get(url, jar = cookies) {
+  function get (url, jar = cookies) {
     return server.inject({
       method: 'GET',
       url,
@@ -108,7 +108,7 @@ describe('#limitsController', () => {
   // A form posts what its page showed. The check page shows a key for its
   // answers, so a post to it carries that key (read as a person's browser
   // would) unless a test gives one, or none, itself.
-  async function post(url, payload = {}, jar = cookies) {
+  async function post (url, payload = {}, jar = cookies) {
     const body = { crumb: jar.crumb, ...payload }
 
     if (url === CHECK_URL && !('key' in payload)) {
@@ -123,12 +123,12 @@ describe('#limitsController', () => {
     })
   }
 
-  function shownKey($) {
+  function shownKey ($) {
     return $('input[name="key"]').attr('value') ?? ''
   }
 
   // The questions answered, ready for the check page.
-  async function answered(payload = {}) {
+  async function answered (payload = {}) {
     backend()
 
     const response = await post(LIMITS_URL, {
@@ -141,7 +141,7 @@ describe('#limitsController', () => {
   }
 
   // The limits changes asked for (the sign-in's own PUT is not one).
-  function putCalls() {
+  function putCalls () {
     return fetchMock.mock.calls.filter(
       ([url, init]) => init?.method === 'PUT' && url.includes('/limits')
     )
@@ -747,7 +747,7 @@ describe('#limitsController', () => {
     }
 
     // The key and body of each limits change the backend was asked for.
-    function recordingPut(answers) {
+    function recordingPut (answers) {
       const calls = []
 
       return {
@@ -768,10 +768,10 @@ describe('#limitsController', () => {
       const put = recordingPut((count) =>
         count === 1
           ? reply(400, {
-              code: 'limits-out-of-bounds',
-              message: 'No',
-              limitBounds: tight
-            })
+            code: 'limits-out-of-bounds',
+            message: 'No',
+            limitBounds: tight
+          })
           : reply(202, { operation: openOperation() })
       )
 

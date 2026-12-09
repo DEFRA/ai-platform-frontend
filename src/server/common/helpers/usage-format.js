@@ -16,7 +16,7 @@ export const DEFAULT_USAGE_DAYS = DAYS_IN_MONTH
  * @param {number} [fallback]
  * @returns {number}
  */
-export function usageDaysOf(value, fallback = DEFAULT_USAGE_DAYS) {
+export function usageDaysOf (value, fallback = DEFAULT_USAGE_DAYS) {
   const days = Number(value)
 
   return USAGE_DAYS.includes(days) ? days : fallback
@@ -27,7 +27,7 @@ export function usageDaysOf(value, fallback = DEFAULT_USAGE_DAYS) {
  * @param {number} value
  * @returns {string}
  */
-export function formatCount(value) {
+export function formatCount (value) {
   return countFormat.format(value)
 }
 
@@ -38,17 +38,17 @@ export function formatCount(value) {
  * @param {string} currency - An ISO 4217 code.
  * @returns {string}
  */
-export function formatCost(cost, currency) {
+export function formatCost (cost, currency) {
   return typeof cost === 'number'
     ? new Intl.NumberFormat('en-GB', {
-        style: 'currency',
-        currency,
-        currencyDisplay: 'narrowSymbol'
-      }).format(cost)
+      style: 'currency',
+      currency,
+      currencyDisplay: 'narrowSymbol'
+    }).format(cost)
     : NOT_AVAILABLE
 }
 
-function longDate(milliseconds) {
+function longDate (milliseconds) {
   return new Intl.DateTimeFormat('en-GB', {
     dateStyle: 'long',
     timeZone: 'UTC'
@@ -61,7 +61,7 @@ function longDate(milliseconds) {
  * @param {{from: string, to: string}} period
  * @returns {string}
  */
-export function periodText({ from, to }) {
+export function periodText ({ from, to }) {
   const first = Date.parse(`${from}T00:00:00Z`)
   const last = Date.parse(`${to}T00:00:00Z`) - MS_PER_DAY
 
@@ -73,7 +73,7 @@ export function periodText({ from, to }) {
  * @param {string} day - `YYYY-MM-DD`
  * @returns {string}
  */
-export function formatDay(day) {
+export function formatDay (day) {
   return new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
     month: 'short',
@@ -86,7 +86,7 @@ export function formatDay(day) {
  * @param {string} day - `YYYY-MM-DD`
  * @returns {string}
  */
-export function formatDayLong(day) {
+export function formatDayLong (day) {
   return new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
     month: 'long',
@@ -100,7 +100,7 @@ const THOUSAND = 1000
 const CARD_DIGITS_FROM = 100
 const SMALL_AMOUNT = 10
 
-function compact(value, divisor, suffix) {
+function compact (value, divisor, suffix) {
   const scaled = value / divisor
 
   return `${scaled >= CARD_DIGITS_FROM ? scaled.toFixed(0) : scaled.toFixed(1)}${suffix}`
@@ -111,7 +111,7 @@ function compact(value, divisor, suffix) {
  * @param {number} value
  * @returns {string}
  */
-export function formatTokens(value) {
+export function formatTokens (value) {
   if (value >= BILLION) {
     return `${(value / BILLION).toFixed(2)}bn`
   }
@@ -133,7 +133,7 @@ export function formatTokens(value) {
  * @param {number|null} kilograms
  * @returns {string}
  */
-export function formatCarbon(kilograms) {
+export function formatCarbon (kilograms) {
   if (typeof kilograms !== 'number') {
     return NOT_AVAILABLE
   }
@@ -152,7 +152,7 @@ export function formatCarbon(kilograms) {
  * @param {number|null} kilowattHours
  * @returns {string}
  */
-export function formatElectricity(kilowattHours) {
+export function formatElectricity (kilowattHours) {
   if (typeof kilowattHours !== 'number') {
     return NOT_AVAILABLE
   }
@@ -165,7 +165,7 @@ export function formatElectricity(kilowattHours) {
  * @param {number} share - 0 to 1.
  * @returns {string}
  */
-export function formatPercent(share) {
+export function formatPercent (share) {
   return `${Math.round(share * 100)}%`
 }
 
@@ -174,7 +174,7 @@ export function formatPercent(share) {
  * @param {string} key - `YYYY-MM`
  * @returns {string}
  */
-export function formatMonth(key) {
+export function formatMonth (key) {
   return new Intl.DateTimeFormat('en-GB', {
     month: 'short',
     timeZone: 'UTC'
@@ -186,7 +186,7 @@ export function formatMonth(key) {
  * @param {string} key - `YYYY-MM`
  * @returns {string}
  */
-export function formatMonthLong(key) {
+export function formatMonthLong (key) {
   return new Intl.DateTimeFormat('en-GB', {
     month: 'long',
     year: 'numeric',

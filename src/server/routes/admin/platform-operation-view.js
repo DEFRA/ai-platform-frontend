@@ -51,19 +51,19 @@ const KINDS = {
 // The kinds whose words say what the environment runs now.
 const KINDS_THAT_NAME_WHAT_RUNS = new Set(['checks', 'apply'])
 
-function httpsOnly(url) {
+function httpsOnly (url) {
   return typeof url === 'string' && url.startsWith('https://') ? url : null
 }
 
-function failedStep(operation) {
+function failedStep (operation) {
   return operation.steps.some(({ status }) => status === 'failed')
 }
 
-function isDone(operation) {
+function isDone (operation) {
   return operation.steps.at(-1)?.status === 'done'
 }
 
-function phaseOf(operation) {
+function phaseOf (operation) {
   if (operation.failure || failedStep(operation)) {
     return 'failed'
   }
@@ -71,7 +71,7 @@ function phaseOf(operation) {
   return isDone(operation) ? 'done' : 'progress'
 }
 
-function kindOf(operation) {
+function kindOf (operation) {
   return KINDS[operation.failure?.code] ?? 'other'
 }
 
@@ -83,14 +83,14 @@ function kindOf(operation) {
  * @param {object} operation - `operation` of `GET /v1/admin/operations/{id}`, one that holds a pin.
  * @returns {boolean}
  */
-export function needsEnvironment(operation) {
+export function needsEnvironment (operation) {
   return (
     operation.platform.order === 'out-of-order' ||
     KINDS_THAT_NAME_WHAT_RUNS.has(kindOf(operation))
   )
 }
 
-function earlierName(promotesFrom) {
+function earlierName (promotesFrom) {
   return promotesFrom
     ? environmentRegistryName(promotesFrom)
     : 'The environment before it'
@@ -101,7 +101,7 @@ function earlierName(promotesFrom) {
 // which after a failed apply is not the release the order was decided against
 // (what runs, else the pin, D7), and once deployed what runs is the release
 // itself (P2-F9).
-function orderOf({ order, release }, promotesFrom, envName) {
+function orderOf ({ order, release }, promotesFrom, envName) {
   if (order === 'out-of-order') {
     return {
       tag: TAG_OUT_OF_ORDER,
@@ -122,7 +122,7 @@ function orderOf({ order, release }, promotesFrom, envName) {
 // The tag and the words for settings that were earlier than the pin's: a
 // settings rollback. The backend says so (`settingsOrder`), told from the
 // settings and the ones they replaced; settings are never out of order.
-function settingsOrderOf({ settingsOrder }, envName) {
+function settingsOrderOf ({ settingsOrder }, envName) {
   return settingsOrder === 'rollback'
     ? {
         tag: TAG_ROLLBACK,
@@ -132,7 +132,7 @@ function settingsOrderOf({ settingsOrder }, envName) {
 }
 
 // "By Jo at 11:24": who asked and when, as the in progress line says it.
-function askedByValue(name, createdAt) {
+function askedByValue (name, createdAt) {
   const text = askedByText(name, createdAt)
     .replace(/^Asked for/, '')
     .trim()
@@ -146,7 +146,7 @@ function askedByValue(name, createdAt) {
 // ("unchecked": the pin could not be read, or `replaced` names no release). A
 // backend that gives neither field (an operation from before the check) is
 // taken at its word, as "deployed".
-function resultOf({ applied, replaced }) {
+function resultOf ({ applied, replaced }) {
   if (applied === undefined && replaced === undefined) {
     return 'deployed'
   }
@@ -162,7 +162,7 @@ function resultOf({ applied, replaced }) {
 // the run". The run of a deployed result deployed the release; the run of a
 // replaced one applied a later pin; when which pin was applied could not be
 // read, the page claims nothing of the run.
-function runContext(result, what) {
+function runContext (result, what) {
   if (result === 'replaced') {
     return ` that applied a later pin instead of ${what}`
   }
@@ -172,7 +172,7 @@ function runContext(result, what) {
 
 // The rows for how the deployment related to what ran: the Order, the Settings
 // order, and the Reason it was asked for when either was not in order.
-function orderRows({ order, settingsOrder }, reason) {
+function orderRows ({ order, settingsOrder }, reason) {
   return [
     ...(order ? [{ key: 'Order', ...order }] : []),
     ...(settingsOrder ? [{ key: 'Settings order', ...settingsOrder }] : []),
@@ -182,7 +182,7 @@ function orderRows({ order, settingsOrder }, reason) {
   ]
 }
 
-function doneRows(operation, base, result, now) {
+function doneRows (operation, base, result, now) {
   const { platform } = operation
   const runUrl = httpsOnly(operation.runUrl)
   const settings = settingsName(platform.settings)
@@ -220,7 +220,7 @@ function doneRows(operation, base, result, now) {
   ]
 }
 
-function failureOf(operation, kind) {
+function failureOf (operation, kind) {
   const { failure } = operation
 
   if (!failure) {
@@ -234,7 +234,7 @@ function failureOf(operation, kind) {
   }
 }
 
-function failedLead(kind, base, runsNow) {
+function failedLead (kind, base, runsNow) {
   const env = base.env.name
   const what = base.what
 
@@ -257,7 +257,7 @@ function failedLead(kind, base, runsNow) {
 // What to do next where the choice is more than Choose another release; the
 // release the environment runs now is the one to put it back to. A deployment
 // that changes settings chooses a release and settings (design F Words, 08).
-function actionTextOf(kind, canRetry, runsNow, choose) {
+function actionTextOf (kind, canRetry, runsNow, choose) {
   if (kind === 'apply') {
     const putBack = runsNow ? `, such as ${runsNow}, to put it back` : ''
 
@@ -273,7 +273,7 @@ function actionTextOf(kind, canRetry, runsNow, choose) {
   return null
 }
 
-function titleOf(kind, base) {
+function titleOf (kind, base) {
   const start = startingSentence(base.what)
   let words = UNFINISHED_TITLE
 
@@ -284,7 +284,7 @@ function titleOf(kind, base) {
   return `${start} ${words} ${base.env.name}`
 }
 
-function failedPage(operation, base, runsNow) {
+function failedPage (operation, base, runsNow) {
   const kind = kindOf(operation)
   const canRetry =
     operation.retryable && (kind === 'apply' || kind === 'timed-out')
@@ -310,7 +310,7 @@ function failedPage(operation, base, runsNow) {
 // From P7b the pages name the release and the settings together (design F
 // Words, "From P7b"); an operation recorded before settings were pinned names
 // no settings and keeps P7a's words.
-function replacedWords(base, applied) {
+function replacedWords (base, applied) {
   const env = base.env.name
 
   if (!base.withSettings) {
@@ -331,13 +331,13 @@ function replacedWords(base, applied) {
   }
 }
 
-function uncheckedLead(base) {
+function uncheckedLead (base) {
   const words = base.withSettings ? 'release and settings' : 'release'
 
   return `We could not check which ${words} ${base.env.name} applied. Its card on the Platform deployments tab shows the ${words} it runs.`
 }
 
-function donePage(operation, base, now) {
+function donePage (operation, base, now) {
   const { platform } = operation
   const result = resultOf(platform)
   const rows = doneRows(operation, base, result, now)
@@ -375,7 +375,7 @@ function donePage(operation, base, now) {
   }
 }
 
-function progressPage(operation, base) {
+function progressPage (operation, base) {
   return {
     ...base,
     ...headingOf(`Deploying ${base.what} to ${base.env.name}`),
@@ -386,7 +386,7 @@ function progressPage(operation, base) {
 }
 
 // The heading, and the page's title and last breadcrumb that follow it.
-function headingOf(heading) {
+function headingOf (heading) {
   return {
     heading,
     pageTitle: `${heading} - Admin`,
@@ -406,7 +406,7 @@ function headingOf(heading) {
  * @param {string | null} [context.runsNow] - The release the environment runs now (`runs` of `GET /v1/admin/platform`), where known; never the pin's release, which differs after a failed apply.
  * @returns {object}
  */
-export function buildOperationPage(
+export function buildOperationPage (
   operation,
   { now = new Date(), promotesFrom = null, runsNow = null } = {}
 ) {

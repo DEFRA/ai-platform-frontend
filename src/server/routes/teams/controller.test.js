@@ -58,7 +58,7 @@ const NOT_FOUND = reply(404, { code: 'not-found', message: 'Not Found' })
 
 const catalogue = [sampleModel, nanoModel]
 
-function deployment(overrides = {}) {
+function deployment (overrides = {}) {
   return {
     _id: 'deployment-1',
     teamId: 'team-1',
@@ -87,7 +87,7 @@ describe('#teamsController', () => {
     cookies = await signInViaOidc(server, fetchMock)
   })
 
-  function get(url, headers = {}) {
+  function get (url, headers = {}) {
     return server.inject({
       method: 'GET',
       url,
@@ -95,7 +95,7 @@ describe('#teamsController', () => {
     })
   }
 
-  function post(url, payload = {}) {
+  function post (url, payload = {}) {
     return server.inject({
       method: 'POST',
       url,
@@ -517,7 +517,7 @@ describe('#teamsController', () => {
   })
 
   describe('the Overview tab', () => {
-    function backend({
+    function backend ({
       role = 'admin',
       environments = environmentsRead(),
       ...routes

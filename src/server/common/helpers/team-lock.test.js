@@ -19,14 +19,14 @@ import {
 
 const BACK = { href: '/teams/flood', text: 'Back to the team' }
 
-function fakeToolkit() {
+function fakeToolkit () {
   const calls = []
   const h = {
-    view(template, context) {
+    view (template, context) {
       calls.push({ template, context })
 
       return {
-        code(statusCode) {
+        code (statusCode) {
           calls.at(-1).statusCode = statusCode
 
           return calls.at(-1)

@@ -5,7 +5,7 @@ const cached = new Map()
 
 // Kept briefly in memory; a failed read is never papered over with defaults,
 // it is the usual ApiError.
-async function readCached(request, path) {
+async function readCached (request, path) {
   const hit = cached.get(path)
 
   if (hit && Date.now() < hit.expiresAt) {
@@ -27,7 +27,7 @@ async function readCached(request, path) {
  * @param {import('@hapi/hapi').Request} request
  * @returns {Promise<object>}
  */
-export function getLimits(request) {
+export function getLimits (request) {
   return readCached(request, '/v1/limits')
 }
 
@@ -38,11 +38,11 @@ export function getLimits(request) {
  * @param {import('@hapi/hapi').Request} request
  * @returns {Promise<number>}
  */
-export async function getResearchDays(request) {
+export async function getResearchDays (request) {
   return (await readCached(request, '/v1/limits/research')).credentialDays
 }
 
 /** Forgets the limits read so far, so the next call reads them again. */
-export function resetLimitsCache() {
+export function resetLimitsCache () {
   cached.clear()
 }

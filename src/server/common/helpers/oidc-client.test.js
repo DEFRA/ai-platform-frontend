@@ -27,7 +27,7 @@ const START = Date.parse('2026-11-04T09:00:00Z')
 const MINUTE = 60 * 1000
 const GRANT = { authenticateClient: true }
 
-function stubConfig(values) {
+function stubConfig (values) {
   const settings = {
     'azureAd.tenantId': TENANT,
     'azureAd.clientId': CLIENT_ID,
@@ -43,7 +43,7 @@ function stubConfig(values) {
 }
 
 // Makes a grant the way access-token.js does, so what Entra is sent can be read.
-function clientCredentials(oidcConfig) {
+function clientCredentials (oidcConfig) {
   return client.clientCredentialsGrant(oidcConfig, { scope: 'scope-1' })
 }
 
@@ -178,7 +178,7 @@ describe('#getOidcConfig', () => {
       })
     })
 
-    function assertionExpiring(minutes, subject) {
+    function assertionExpiring (minutes, subject) {
       return webIdentityToken({ expiresAt: START + minutes * MINUTE, subject })
     }
 

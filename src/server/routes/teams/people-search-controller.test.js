@@ -81,7 +81,7 @@ describe('#people search route', () => {
     cookies = await signInViaOidc(server, fetchMock)
   })
 
-  function search(payload, { jar = cookies, crumb = jar.crumb } = {}) {
+  function search (payload, { jar = cookies, crumb = jar.crumb } = {}) {
     return server.inject({
       method: 'POST',
       url: URL_PATH,
@@ -94,7 +94,7 @@ describe('#people search route', () => {
     })
   }
 
-  function searchesMade() {
+  function searchesMade () {
     return fetchMock.mock.calls.filter(([url]) =>
       url.includes('/people/search')
     )

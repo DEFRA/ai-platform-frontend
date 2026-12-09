@@ -76,7 +76,7 @@ const AZURE_APPLICATION = federatedApplication({
   principalId: PRINCIPAL_ID
 })
 
-function text($, selector) {
+function text ($, selector) {
   return $(selector).text().replace(/\s+/g, ' ').trim()
 }
 
@@ -101,7 +101,7 @@ describe('changing and removing an application', () => {
     cookies = await signInViaOidc(server, fetchMock)
   })
 
-  function backend({ role = 'admin', applications, ...routes } = {}) {
+  function backend ({ role = 'admin', applications, ...routes } = {}) {
     mockApi(fetchMock, {
       'GET /v1/teams': { items: [sampleTeam] },
       'GET /v1/models': { items: [sampleModel] },
@@ -116,7 +116,7 @@ describe('changing and removing an application', () => {
     })
   }
 
-  async function send(method, url, payload) {
+  async function send (method, url, payload) {
     const response = await server.inject({
       method,
       url,
@@ -129,7 +129,7 @@ describe('changing and removing an application', () => {
     return { response, $: load(response.result ?? '') }
   }
 
-  function calls(method, path) {
+  function calls (method, path) {
     return fetchMock.mock.calls.filter(
       ([url, init]) => init?.method === method && new URL(url).pathname === path
     )

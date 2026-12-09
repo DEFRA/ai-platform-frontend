@@ -39,7 +39,7 @@ const LAST_MINUTE_OR_SECOND = 59
 const LAST_MILLISECOND = 999
 
 // How far UK time is ahead of UTC at an instant, in milliseconds.
-function ukOffsetMs(instantMs) {
+function ukOffsetMs (instantMs) {
   const part = (type) =>
     Number(
       wallClock.formatToParts(instantMs).find((p) => p.type === type).value
@@ -58,7 +58,7 @@ function ukOffsetMs(instantMs) {
 
 // The instant at which the UK clock shows these values. The second pass
 // settles the hours either side of a clock change.
-function ukInstant({ day, month, year }, [hour, minute, second, millisecond]) {
+function ukInstant ({ day, month, year }, [hour, minute, second, millisecond]) {
   const wall = Date.UTC(year, month - 1, day, hour, minute, second, millisecond)
   const first = wall - ukOffsetMs(wall)
 
@@ -70,7 +70,7 @@ function ukInstant({ day, month, year }, [hour, minute, second, millisecond]) {
  * @param {{day: number, month: number, year: number}} date
  * @returns {string}
  */
-export function startOfUkDay(date) {
+export function startOfUkDay (date) {
   return ukInstant(date, [0, 0, 0, 0])
 }
 
@@ -79,7 +79,7 @@ export function startOfUkDay(date) {
  * @param {{day: number, month: number, year: number}} date
  * @returns {string}
  */
-export function endOfUkDay(date) {
+export function endOfUkDay (date) {
   return ukInstant(date, [
     LAST_HOUR,
     LAST_MINUTE_OR_SECOND,
@@ -93,7 +93,7 @@ export function endOfUkDay(date) {
  * @param {string} iso
  * @returns {string}
  */
-export function formatUkDate(iso) {
+export function formatUkDate (iso) {
   return dateFormat.format(new Date(iso))
 }
 
@@ -102,7 +102,7 @@ export function formatUkDate(iso) {
  * @param {string} iso
  * @returns {string}
  */
-export function formatUkTime(iso) {
+export function formatUkTime (iso) {
   const parts = timeFormat.formatToParts(new Date(iso))
   const part = (type) => parts.find((p) => p.type === type).value
 
@@ -115,7 +115,7 @@ export function formatUkTime(iso) {
  * @param {string} iso
  * @returns {string}
  */
-export function formatUkTimeWithZone(iso) {
+export function formatUkTimeWithZone (iso) {
   const zone = zoneFormat
     .formatToParts(new Date(iso))
     .find((p) => p.type === 'timeZoneName').value
@@ -128,6 +128,6 @@ export function formatUkTimeWithZone(iso) {
  * @param {string} iso
  * @returns {string}
  */
-export function formatUkDateTime(iso) {
+export function formatUkDateTime (iso) {
   return `${formatUkDate(iso)}, ${formatUkTime(iso)}`
 }

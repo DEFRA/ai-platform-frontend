@@ -8,7 +8,7 @@
  * @param {import('vitest-fetch-mock').FetchMock} fetchMock
  * @param {Record<string, unknown>} routes
  */
-export function mockApi(fetchMock, routes) {
+export function mockApi (fetchMock, routes) {
   fetchMock.mockResponse(async (request) => {
     const { pathname, search } = new URL(request.url)
     const key = [
@@ -31,12 +31,12 @@ export function mockApi(fetchMock, routes) {
 }
 
 class Reply {
-  constructor(status, body) {
+  constructor (status, body) {
     this.status = status
     this.body = body
   }
 
-  init() {
+  init () {
     return this.body === undefined
       ? { status: this.status }
       : { status: this.status, body: JSON.stringify(this.body) }
@@ -48,6 +48,6 @@ class Reply {
  * @param {number} status
  * @param {unknown} [body]
  */
-export function reply(status, body) {
+export function reply (status, body) {
   return new Reply(status, body)
 }

@@ -89,12 +89,12 @@ describe('#add member', () => {
   })
 
   // The idempotency key a page of the add form carries.
-  function formKey({ result }) {
+  function formKey ({ result }) {
     return load(result)('input[name="idempotencyKey"]').attr('value')
   }
 
   // A search is a POST that changes nothing, so it is not a write.
-  function searches() {
+  function searches () {
     return fetchMock.mock.calls.filter(([url]) =>
       url.includes('/people/search')
     )
@@ -370,7 +370,7 @@ describe('#add member', () => {
     })
 
     describe('adding the person chosen', () => {
-      function add(payload = {}) {
+      function add (payload = {}) {
         return post(`${MEMBERS_URL}/add`, {
           action: 'add',
           search: 'sam',
@@ -408,7 +408,7 @@ describe('#add member', () => {
       })
 
       // The idempotency key of each add the backend was sent, in order.
-      function sentKeys() {
+      function sentKeys () {
         return writes().map(([, options]) => options.headers['idempotency-key'])
       }
 
@@ -416,7 +416,7 @@ describe('#add member', () => {
         const unavailable = reply(503, { code: 'directory-unavailable' })
 
         // Opens the form, as a tab does, and gives the key it carries.
-        async function openForm() {
+        async function openForm () {
           return formKey(await get(`${MEMBERS_URL}/add`))
         }
 
@@ -809,10 +809,10 @@ describe('#add member', () => {
           request.url.includes('/people/search')
             ? 'not json'
             : JSON.stringify({
-                team: sampleTeam,
-                members: [you('admin'), priya()],
-                environments: []
-              })
+              team: sampleTeam,
+              members: [you('admin'), priya()],
+              environments: []
+            })
         )
 
         const { statusCode } = await add({ oid: '' })
@@ -963,7 +963,7 @@ describe('#add member', () => {
       describe('with script, where the field holds the label of the person chosen', () => {
         const LABEL = 'Sam Carter - sam.carter@defra.gov.uk'
 
-        function addChosen(payload = {}) {
+        function addChosen (payload = {}) {
           return add({ search: LABEL, query: 'sam', ...payload })
         }
 
@@ -1103,10 +1103,10 @@ describe('#add member', () => {
           request.method === 'POST' && request.url.endsWith('/members')
             ? 'not json'
             : JSON.stringify({
-                team: sampleTeam,
-                members: [you('admin'), priya()],
-                environments: []
-              })
+              team: sampleTeam,
+              members: [you('admin'), priya()],
+              environments: []
+            })
         )
 
         const { statusCode } = await add()

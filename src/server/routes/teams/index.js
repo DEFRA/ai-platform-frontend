@@ -192,7 +192,7 @@ const routes = [
 export const teams = {
   plugin: {
     name: 'teams',
-    register(server) {
+    register (server) {
       server.route(routes)
     }
   }

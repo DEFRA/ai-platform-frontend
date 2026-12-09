@@ -39,7 +39,7 @@ const MS_PER_SECOND = 1000
  * with the frontend (AZURE_*, MOCK_OIDC_*) and the defaults above.
  * @param {NodeJS.ProcessEnv} [env]
  */
-export function settingsFromEnv(env = process.env) {
+export function settingsFromEnv (env = process.env) {
   const port = Number(env.MOCK_OIDC_PORT ?? DEFAULTS.port)
 
   return {
@@ -66,7 +66,7 @@ export function settingsFromEnv(env = process.env) {
  * Builds the mock provider; the caller listens on it.
  * @param {ReturnType<typeof settingsFromEnv>} settings
  */
-export function createMockProvider(settings) {
+export function createMockProvider (settings) {
   const resource = `api://${settings.apiClientId}`
   const portalAccess = `${resource}/Portal.Access`
   const defaultScope = `${resource}/.default`
@@ -107,14 +107,14 @@ export function createMockProvider(settings) {
       profile: ['name', 'preferred_username'],
       email: ['email']
     },
-    findAccount(_ctx, sub) {
+    findAccount (_ctx, sub) {
       if (sub !== mockAccount.accountId) {
         return undefined
       }
 
       return {
         accountId: sub,
-        async claims() {
+        async claims () {
           return {
             sub,
             email: mockAccount.email,
@@ -157,7 +157,7 @@ export function createMockProvider(settings) {
     },
     // Entra's v2 claims on the access token. A person's token has `scp`, `acct`
     // and the person's claims; the frontend's own has `idtyp` `app` and none of those.
-    extraTokenClaims(_ctx, token) {
+    extraTokenClaims (_ctx, token) {
       if (token.kind !== 'AccessToken' && token.kind !== 'ClientCredentials') {
         return undefined
       }
@@ -234,9 +234,9 @@ export function createMockProvider(settings) {
         const grant = details.grantId
           ? await provider.Grant.find(details.grantId)
           : new provider.Grant({
-              accountId: session.accountId,
-              clientId: params.client_id
-            })
+            accountId: session.accountId,
+            clientId: params.client_id
+          })
 
         // The API's scope is granted for the API; the rest are OpenID scopes.
         const requested = (params.scope ?? 'openid').split(' ')

@@ -25,18 +25,18 @@ const READY = 'ready'
 const FAILED = 'failed'
 const ENVIRONMENT_NOT_AVAILABLE = 'environment-not-available'
 
-function redirectTo(h, url) {
+function redirectTo (h, url) {
   return h.redirect(url).code(statusCodes.seeOther)
 }
 
-function backTo(team, environment) {
+function backTo (team, environment) {
   return {
     href: environmentPageUrl(team.slug, environment.environment),
     text: `Back to ${environment.registryName}`
   }
 }
 
-function applicationNotFound(h, { team, environment }) {
+function applicationNotFound (h, { team, environment }) {
   return errorPage(h, {
     status: statusCodes.notFound,
     heading: 'Application not found',
@@ -45,7 +45,7 @@ function applicationNotFound(h, { team, environment }) {
   })
 }
 
-function adminRequired(h, { team, environment }) {
+function adminRequired (h, { team, environment }) {
   return errorPage(h, {
     status: statusCodes.forbidden,
     heading: 'You cannot change this application',
@@ -54,7 +54,7 @@ function adminRequired(h, { team, environment }) {
   })
 }
 
-function notNow(h, { team, environment, application }) {
+function notNow (h, { team, environment, application }) {
   return errorPage(h, {
     status: statusCodes.conflict,
     heading: `${application.name} cannot be changed just now`,
@@ -66,7 +66,7 @@ function notNow(h, { team, environment, application }) {
 
 // The page to show instead of the application, when the backend refused or
 // failed reading the environment.
-function readFailed(request, h, error, { team, slug, environment }) {
+function readFailed (request, h, error, { team, slug, environment }) {
   if (isNotFound(error)) {
     return error.code === ENVIRONMENT_NOT_AVAILABLE
       ? environmentNotFound(h, slug)
@@ -94,7 +94,7 @@ function readFailed(request, h, error, { team, slug, environment }) {
  * removes an application, because that can cut off a running service; the
  * backend refuses a member too.
  */
-async function load(request, h, { change = false } = {}) {
+async function load (request, h, { change = false } = {}) {
   const { slug, id } = request.params
   const environment = environmentFromAddress(request.params.environment)
 
@@ -156,7 +156,7 @@ async function load(request, h, { change = false } = {}) {
     : { page: applicationNotFound(h, { team, environment }) }
 }
 
-function startChange(request, { team, environment, application }) {
+function startChange (request, { team, environment, application }) {
   const known = {
     kind: KIND.change,
     host: application.host,
@@ -178,7 +178,7 @@ function startChange(request, { team, environment, application }) {
   )
 }
 
-function removeView(h, { team, environment, application, errorMessage }) {
+function removeView (h, { team, environment, application, errorMessage }) {
   const heading = `Remove ${application.name} from ${environment.registryName}?`
 
   return h.view('environments/application-remove', {
@@ -193,7 +193,7 @@ function removeView(h, { team, environment, application, errorMessage }) {
   })
 }
 
-function removeNotification({ environment, application }) {
+function removeNotification ({ environment, application }) {
   return {
     type: 'success',
     heading: `${application.name} is being removed from ${environment.registryName}`,
@@ -204,7 +204,7 @@ function removeNotification({ environment, application }) {
 
 // A removal the backend would not make, in words, or an error page for one the
 // person cannot act on.
-function removeFailed(request, h, error, context) {
+function removeFailed (request, h, error, context) {
   if (isNotFound(error)) {
     return applicationNotFound(h, context)
   }
@@ -230,7 +230,7 @@ function removeFailed(request, h, error, context) {
   throw error
 }
 
-function canRemove({ status }) {
+function canRemove ({ status }) {
   return status === READY || status === FAILED
 }
 
@@ -241,7 +241,7 @@ function canRemove({ status }) {
  */
 export const applicationController = {
   change: {
-    async handler(request, h) {
+    async handler (request, h) {
       const result = await load(request, h, { change: true })
 
       if (result.page) {
@@ -265,7 +265,7 @@ export const applicationController = {
   },
   remove: {
     get: {
-      async handler(request, h) {
+      async handler (request, h) {
         const result = await load(request, h)
 
         if (result.page) {
@@ -278,7 +278,7 @@ export const applicationController = {
       }
     },
     post: {
-      async handler(request, h) {
+      async handler (request, h) {
         const result = await load(request, h)
 
         if (result.page) {

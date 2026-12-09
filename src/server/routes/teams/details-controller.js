@@ -44,15 +44,15 @@ const CHANGES = {
   }
 }
 
-function detailsUrl(team) {
+function detailsUrl (team) {
   return `${teamUrl(team)}/details`
 }
 
-function noErrors() {
+function noErrors () {
   return { errorSummary: null, fieldErrors: {} }
 }
 
-function changeView(h, { team, field, value, errors = noErrors() }) {
+function changeView (h, { team, field, value, errors = noErrors() }) {
   const { heading } = CHANGES[field]
 
   return h.view('teams/change-detail', {
@@ -66,7 +66,7 @@ function changeView(h, { team, field, value, errors = noErrors() }) {
   })
 }
 
-async function showChangeFailure(request, h, error, { field, action }) {
+async function showChangeFailure (request, h, error, { field, action }) {
   const { loaded, page } = await loadAdminTeam(request, h, action, 'details')
 
   return (
@@ -83,7 +83,7 @@ async function showChangeFailure(request, h, error, { field, action }) {
   ).takeover()
 }
 
-async function applyChange(request, h, { field, action, success }) {
+async function applyChange (request, h, { field, action, success }) {
   const { loaded, page } = await loadAdminTeam(request, h, action, 'details')
 
   if (page) {
@@ -118,13 +118,13 @@ async function applyChange(request, h, { field, action, success }) {
   return h.redirect(detailsUrl(team)).code(statusCodes.seeOther)
 }
 
-function changeController(field) {
+function changeController (field) {
   const { action, success, schema } = CHANGES[field]
 
   return {
     get: {
       options: { ext: limitsExt },
-      async handler(request, h) {
+      async handler (request, h) {
         const { loaded, page } = await loadAdminTeam(
           request,
           h,
@@ -163,7 +163,7 @@ function changeController(field) {
  */
 export const detailsController = {
   show: {
-    async handler(request, h) {
+    async handler (request, h) {
       let loaded
 
       try {

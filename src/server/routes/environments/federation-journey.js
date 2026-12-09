@@ -41,15 +41,15 @@ const ANSWER_FIELDS = [
   'target'
 ]
 
-function fingerprint(pending) {
+function fingerprint (pending) {
   return JSON.stringify(ANSWER_FIELDS.map((field) => pending?.[field] ?? null))
 }
 
-function firstQuestionOf(pending) {
+function firstQuestionOf (pending) {
   return pending.host === HOSTS.cdp ? STEP.service : STEP.principalId
 }
 
-function lastQuestionOf(pending) {
+function lastQuestionOf (pending) {
   return pending.host === HOSTS.cdp ? STEP.service : STEP.name
 }
 
@@ -61,7 +61,7 @@ function lastQuestionOf(pending) {
  * @param {string} current - A `STEP` value.
  * @returns {string}
  */
-export function stepAfter(pending, current) {
+export function stepAfter (pending, current) {
   if (current === STEP.where) {
     return STEP.environments
   }
@@ -84,7 +84,7 @@ export function stepAfter(pending, current) {
  * @param {string} current - A `STEP` value.
  * @returns {string | null}
  */
-export function stepBefore(pending, current) {
+export function stepBefore (pending, current) {
   if (current === STEP.where) {
     return null
   }
@@ -116,7 +116,7 @@ export function stepBefore(pending, current) {
  * @param {string} current
  * @returns {string}
  */
-export function backUrl(team, pending, current) {
+export function backUrl (team, pending, current) {
   const before = stepBefore(pending, current)
 
   if (before !== null) {
@@ -137,7 +137,7 @@ export function backUrl(team, pending, current) {
  * @param {string} teamSlug
  * @returns {object | undefined}
  */
-export function pendingFor(request, teamSlug) {
+export function pendingFor (request, teamSlug) {
   const pending = getPendingFederation(request)
 
   return pending &&
@@ -155,7 +155,7 @@ export function pendingFor(request, teamSlug) {
  * @param {object} changes - Answers to add to those held.
  * @returns {object} What is now held.
  */
-export function savePending(request, teamSlug, changes) {
+export function savePending (request, teamSlug, changes) {
   const known = pendingFor(request, teamSlug)
   const next = {
     ...known,
@@ -184,7 +184,7 @@ export function savePending(request, teamSlug, changes) {
  * @param {object} answers - What it starts with: `kind` and what is known.
  * @returns {object}
  */
-export function startPending(request, teamSlug, answers) {
+export function startPending (request, teamSlug, answers) {
   const saved = {
     ...answers,
     userId: getSessionUser(request).id,
@@ -202,7 +202,7 @@ export function startPending(request, teamSlug, answers) {
  * @param {object | undefined} pending
  * @returns {boolean}
  */
-export function isAnswered(pending) {
+export function isAnswered (pending) {
   if (!pending?.host) {
     return false
   }
@@ -216,6 +216,6 @@ export function isAnswered(pending) {
   )
 }
 
-function hasEnvironments(pending) {
+function hasEnvironments (pending) {
   return Array.isArray(pending.environments) && pending.environments.length > 0
 }

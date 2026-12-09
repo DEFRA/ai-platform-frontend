@@ -37,18 +37,18 @@ const servicesSchema = Joi.object({
  * @param {string} environment - The environment code.
  * @returns {string}
  */
-export function setUpApplicationsUrl(teamSlug, environment) {
+export function setUpApplicationsUrl (teamSlug, environment) {
   return `${environmentSetUpUrl(teamSlug, environment)}/applications`
 }
 
-function redirectTo(h, url) {
+function redirectTo (h, url) {
   return h.redirect(url).code(statusCodes.seeOther)
 }
 
 // The journey this person has under way to set this environment up, with the
 // models already chosen: this question follows them. Without one, the set-up
 // begins again.
-function journeyFor(request, team, target) {
+function journeyFor (request, team, target) {
   const journey = teamJourneyOf(request)
 
   return journey?.accessType === 'team' &&
@@ -59,13 +59,13 @@ function journeyFor(request, team, target) {
     : undefined
 }
 
-function sourceEnvironment() {
+function sourceEnvironment () {
   return teamEnvironmentList().find(
     ({ environment }) => environment === defaultTeamEnvironment()
   )
 }
 
-async function load(request, h) {
+async function load (request, h) {
   const { slug } = request.params
   const target = environmentFromAddress(request.params.environment)
 
@@ -99,15 +99,15 @@ async function load(request, h) {
 }
 
 // Ticked: what the person chose before, else every service offered.
-function selectedOf(journey, offered) {
+function selectedOf (journey, offered) {
   return journey.federateServices
     ? journey.federateServices
-        .map(({ service }) => service)
-        .filter((service) => offered.includes(service))
+      .map(({ service }) => service)
+      .filter((service) => offered.includes(service))
     : offered
 }
 
-function applicationsView(
+function applicationsView (
   h,
   { team, target, source, offered, selected, problem }
 ) {
@@ -131,7 +131,7 @@ function applicationsView(
 
 // The key of a service's request is made when it is chosen and kept while it
 // stays chosen, so confirming the same answers again is the same request.
-function entriesFor(journey, services) {
+function entriesFor (journey, services) {
   const held = new Map(
     (journey.federateServices ?? []).map((entry) => [entry.service, entry.key])
   )
@@ -151,7 +151,7 @@ function entriesFor(journey, services) {
  */
 export const setUpApplicationsController = {
   get: {
-    async handler(request, h) {
+    async handler (request, h) {
       const result = await load(request, h)
 
       if (result.page) {
@@ -180,7 +180,7 @@ export const setUpApplicationsController = {
     options: {
       validate: {
         payload: servicesSchema,
-        async failAction(request, h, error) {
+        async failAction (request, h, error) {
           const result = await load(request, h)
           const text = error.details[0].message
 
@@ -198,7 +198,7 @@ export const setUpApplicationsController = {
         }
       }
     },
-    async handler(request, h) {
+    async handler (request, h) {
       const result = await load(request, h)
 
       if (result.page) {

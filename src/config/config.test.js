@@ -1,4 +1,4 @@
-async function loadConfig(env) {
+async function loadConfig (env) {
   vi.resetModules()
 
   for (const [key, value] of Object.entries(env)) {

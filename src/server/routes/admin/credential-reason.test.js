@@ -3,7 +3,7 @@ import { limitsFixture } from '../../../../test-helpers/limits.js'
 
 const MAX_REASON_LENGTH = limitsFixture.reasonMax
 
-function readReason(value, reasonMax = MAX_REASON_LENGTH) {
+function readReason (value, reasonMax = MAX_REASON_LENGTH) {
   return readReasonWith(value, reasonMax)
 }
 

@@ -29,7 +29,7 @@ const routes = [
 export const usage = {
   plugin: {
     name: 'usage',
-    register(server) {
+    register (server) {
       server.route(routes)
     }
   }

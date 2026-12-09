@@ -2,7 +2,7 @@ const MIN_LENGTH = 3
 const MAX_LENGTH = 24
 const FALLBACK_SLUG = 'team'
 
-function trimToPattern(candidate) {
+function trimToPattern (candidate) {
   let trimmed = candidate.slice(0, MAX_LENGTH)
 
   while (trimmed.endsWith('-')) {
@@ -21,7 +21,7 @@ function trimToPattern(candidate) {
  * @param {string} name
  * @returns {string}
  */
-export function deriveTeamSlug(name) {
+export function deriveTeamSlug (name) {
   const folded = (name ?? '')
     .normalize('NFKD')
     .replaceAll(/[\u0300-\u036f]/g, '')

@@ -4,7 +4,7 @@ import { buildOverviewTab } from './overview-tab.js'
 const team = { slug: 'flood-risk-team', name: 'Flood Risk Team' }
 const modelNames = { 'gpt-4o': 'GPT-4o', 'gpt-4-1-nano': 'GPT-4.1 nano' }
 
-function summary(overrides = {}) {
+function summary (overrides = {}) {
   return {
     environment: 'infradev',
     setUp: true,

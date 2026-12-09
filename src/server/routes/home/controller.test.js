@@ -59,7 +59,7 @@ const memberTeam = {
   role: 'user'
 }
 
-function deployment(overrides = {}) {
+function deployment (overrides = {}) {
   return {
     _id: 'deployment-1',
     teamId: 'team-1',
@@ -70,7 +70,7 @@ function deployment(overrides = {}) {
   }
 }
 
-function ownKey(daysLeft, overrides = {}) {
+function ownKey (daysLeft, overrides = {}) {
   return {
     _id: 'cred-1',
     tier: 'research',
@@ -98,7 +98,7 @@ describe('#homeController', () => {
     fetchMock.resetMocks()
   })
 
-  async function signedInHome(routes, url = '/') {
+  async function signedInHome (routes, url = '/') {
     const cookies = await signInViaOidc(server, fetchMock)
 
     mockApi(fetchMock, {
@@ -117,13 +117,13 @@ describe('#homeController', () => {
     return { $: load(result), result, statusCode }
   }
 
-  function lines($, testId) {
+  function lines ($, testId) {
     return $(`[data-testid="${testId}"] li`)
       .map((_, element) => $(element).text().replace(/\s+/g, ' ').trim())
       .get()
   }
 
-  function text($, testId) {
+  function text ($, testId) {
     return $(`[data-testid="${testId}"]`).text().replace(/\s+/g, ' ').trim()
   }
 
@@ -546,7 +546,7 @@ describe('#homeController', () => {
   })
 
   describe('usage this month', () => {
-    function teamUsage(overrides = {}) {
+    function teamUsage (overrides = {}) {
       return {
         slug: 'flood-risk-team',
         name: 'Flood Risk Team',

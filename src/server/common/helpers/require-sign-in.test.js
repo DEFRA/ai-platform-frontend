@@ -1,6 +1,6 @@
 import { requireSignIn } from './require-sign-in.js'
 
-function mockRequest(user, search = '') {
+function mockRequest (user, search = '') {
   return {
     path: '/connect/team/start',
     url: { search },
@@ -10,7 +10,7 @@ function mockRequest(user, search = '') {
   }
 }
 
-function mockToolkit() {
+function mockToolkit () {
   return {
     redirect: vi.fn().mockReturnThis(),
     takeover: vi.fn().mockReturnValue('redirected'),

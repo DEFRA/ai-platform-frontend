@@ -25,7 +25,7 @@ const FIELDS = ['search', 'status', 'page']
  * @param {Record<string, unknown>} query - The request's query.
  * @returns {{search?: string, status?: string, page?: string}}
  */
-export function listQuery(query) {
+export function listQuery (query) {
   return Object.fromEntries(
     FIELDS.flatMap((field) => {
       const value = typeof query[field] === 'string' ? query[field].trim() : ''
@@ -41,7 +41,7 @@ export function listQuery(query) {
  * @param {number} [page]
  * @returns {string}
  */
-export function listUrl({ search, status }, page = 1) {
+export function listUrl ({ search, status }, page = 1) {
   const params = new URLSearchParams()
 
   if (search) {
@@ -67,7 +67,7 @@ export function listUrl({ search, status }, page = 1) {
  * @param {{search?: string, status?: string}} filters
  * @returns {object | null}
  */
-export function buildPagination(result, filters) {
+export function buildPagination (result, filters) {
   return buildPages(result, (number) => listUrl(filters, number))
 }
 
@@ -76,7 +76,7 @@ export function buildPagination(result, filters) {
  * @param {{id: string, name: string, status?: string, environments: string[], memberCount: number}} team
  * @returns {object}
  */
-export function buildTeamRow(team) {
+export function buildTeamRow (team) {
   return {
     name: team.name,
     href: adminTeamUrl(team),
@@ -95,7 +95,7 @@ export function buildTeamRow(team) {
  * @param {{search?: string, status?: string, page?: string}} query
  * @returns {Promise<{rows: object[], page: number, pageSize: number, total: number}>}
  */
-export async function loadAdminTeamList(request, query) {
+export async function loadAdminTeamList (request, query) {
   const params = new URLSearchParams(query).toString()
   const apiUrl = params ? `/v1/admin/teams?${params}` : '/v1/admin/teams'
   const { teams, page, pageSize, total } = await apiClient(request).get(apiUrl)
@@ -110,7 +110,7 @@ export async function loadAdminTeamList(request, query) {
  * @param {{search: {min: number, max: number}}} limits - The backend's limits.
  * @returns {{errorSummary: object[], fieldErrors: object}}
  */
-export function queryErrors({ search, status, page }, limits) {
+export function queryErrors ({ search, status, page }, limits) {
   const { min, max } = limits.search
   const searchWrongLength =
     search && (search.length < min || search.length > max)

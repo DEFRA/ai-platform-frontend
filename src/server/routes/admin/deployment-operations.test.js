@@ -43,11 +43,11 @@ fetchMock.enableMocks()
 const DETAIL = '/v1/admin/team-deployments/team-1/infradev'
 const PAGE = '/admin/deployments/team-1/infradev'
 
-function answer(status, code) {
+function answer (status, code) {
   return reply(status, { statusCode: status, code, message: 'Refused' })
 }
 
-function detail() {
+function detail () {
   return {
     team: {
       id: 'team-1',
@@ -98,7 +98,7 @@ describe('#admin Retry and Reconcile a change by its operation', () => {
     cookies = await signInViaOidc(server, fetchMock, { isPlatformAdmin: true })
   })
 
-  function get(url, jar = cookies) {
+  function get (url, jar = cookies) {
     return server.inject({
       method: 'GET',
       url,
@@ -106,7 +106,7 @@ describe('#admin Retry and Reconcile a change by its operation', () => {
     })
   }
 
-  function post(url, jar = cookies) {
+  function post (url, jar = cookies) {
     return server.inject({
       method: 'POST',
       url,
@@ -115,7 +115,7 @@ describe('#admin Retry and Reconcile a change by its operation', () => {
     })
   }
 
-  function follow(response) {
+  function follow (response) {
     return get(
       response.headers.location,
       mergeCookies({ ...cookies }, response)
@@ -123,7 +123,7 @@ describe('#admin Retry and Reconcile a change by its operation', () => {
   }
 
   // What was sent to the backend that changes anything.
-  function writes() {
+  function writes () {
     return fetchMock.mock.calls
       .filter(([, init]) => init?.method === 'POST')
       .filter(([url]) => new URL(url).pathname.startsWith('/v1/admin'))

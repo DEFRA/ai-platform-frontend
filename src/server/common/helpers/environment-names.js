@@ -24,7 +24,7 @@ const LEGACY_CREDENTIAL_ENVIRONMENT = 'sandbox'
  * @param {string} value
  * @returns {string}
  */
-export function environmentName(value) {
+export function environmentName (value) {
   return ENVIRONMENT_NAMES[value] ?? value
 }
 
@@ -34,7 +34,7 @@ export function environmentName(value) {
  * is not listed keeps its slot, so a page can say it is not available yet.
  * @returns {Array<{environment: string, name: string, available: boolean}>}
  */
-export function teamEnvironmentList() {
+export function teamEnvironmentList () {
   const configured = config.get('teamEnvironments')
 
   return ENVIRONMENT_SLOTS.map((codes) => {
@@ -56,7 +56,7 @@ export function teamEnvironmentList() {
  * names.
  * @returns {Array<{codes: string[], environment: string}>}
  */
-export function environmentPlaces() {
+export function environmentPlaces () {
   const named = teamEnvironmentList()
 
   return ENVIRONMENT_SLOTS.map((codes, index) => ({
@@ -69,7 +69,7 @@ export function environmentPlaces() {
  * The environment a new request goes to: the first available one.
  * @returns {string|undefined}
  */
-export function defaultTeamEnvironment() {
+export function defaultTeamEnvironment () {
   return teamEnvironmentList().find((item) => item.available)?.environment
 }
 
@@ -80,7 +80,7 @@ export function defaultTeamEnvironment() {
  * @param {string} code
  * @returns {{environment: string, name: string, registryName: string, available: true} | undefined}
  */
-export function environmentFromAddress(code) {
+export function environmentFromAddress (code) {
   const item = teamEnvironmentList().find(
     (candidate) => candidate.available && candidate.environment === code
   )
@@ -94,7 +94,7 @@ export function environmentFromAddress(code) {
  * @param {string} name
  * @returns {{environment: string, name: string, available: boolean} | undefined}
  */
-export function environmentFromName(name) {
+export function environmentFromName (name) {
   return teamEnvironmentList().find((item) => item.name.toLowerCase() === name)
 }
 
@@ -104,7 +104,7 @@ export function environmentFromName(name) {
  * @param {string} code
  * @returns {string}
  */
-export function environmentRegistryName(code) {
+export function environmentRegistryName (code) {
   return code === 'infradev' ? 'Infradev' : code.toUpperCase()
 }
 
@@ -113,7 +113,7 @@ export function environmentRegistryName(code) {
  * @param {string} teamSlug
  * @returns {string}
  */
-export function teamEnvironmentsUrl(teamSlug) {
+export function teamEnvironmentsUrl (teamSlug) {
   return `/environments/${encodeURIComponent(teamSlug)}`
 }
 
@@ -123,7 +123,7 @@ export function teamEnvironmentsUrl(teamSlug) {
  * @param {string} environment the environment code
  * @returns {string}
  */
-export function environmentPageUrl(teamSlug, environment) {
+export function environmentPageUrl (teamSlug, environment) {
   return `${teamEnvironmentsUrl(teamSlug)}/${encodeURIComponent(environment)}`
 }
 
@@ -133,7 +133,7 @@ export function environmentPageUrl(teamSlug, environment) {
  * @param {string} environment the environment code
  * @returns {string}
  */
-export function environmentSetUpUrl(teamSlug, environment) {
+export function environmentSetUpUrl (teamSlug, environment) {
   return `${environmentPageUrl(teamSlug, environment)}/set-up`
 }
 
@@ -141,7 +141,7 @@ export function environmentSetUpUrl(teamSlug, environment) {
  * The environment code research keys are issued in from this instance.
  * @returns {string}
  */
-export function researchEnvironment() {
+export function researchEnvironment () {
   return config.get('researchEnvironment')
 }
 
@@ -150,7 +150,7 @@ export function researchEnvironment() {
  * @param {{environment?: string|null}} credential
  * @returns {string}
  */
-export function credentialEnvironment(credential) {
+export function credentialEnvironment (credential) {
   return credential.environment ?? LEGACY_CREDENTIAL_ENVIRONMENT
 }
 
@@ -159,6 +159,6 @@ export function credentialEnvironment(credential) {
  * @param {{environment?: string|null}} credential
  * @returns {string}
  */
-export function credentialEnvironmentName(credential) {
+export function credentialEnvironmentName (credential) {
   return environmentName(credentialEnvironment(credential))
 }

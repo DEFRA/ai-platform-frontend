@@ -11,7 +11,7 @@ import {
 
 const PRINCIPAL_ID = '11111111-1111-4111-8111-111111111111'
 
-function messageOf(schema, payload) {
+function messageOf (schema, payload) {
   const { error } = schema.validate(payload)
 
   return error?.details[0].message

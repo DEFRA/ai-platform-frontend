@@ -37,12 +37,12 @@ vi.mock('openid-client', () => ({
   )
 }))
 
-function extractSetCookies(response) {
+function extractSetCookies (response) {
   const setCookie = response.headers['set-cookie']
   return Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : []
 }
 
-function mergeCookies(jar, response) {
+function mergeCookies (jar, response) {
   for (const cookie of extractSetCookies(response)) {
     const [pair] = cookie.split(';')
     const [name, ...rest] = pair.split('=')
@@ -51,7 +51,7 @@ function mergeCookies(jar, response) {
   return jar
 }
 
-function cookieHeader(jar) {
+function cookieHeader (jar) {
   return Object.entries(jar)
     .map(([name, value]) => `${name}=${value}`)
     .join('; ')
@@ -68,7 +68,7 @@ const ISS = `https://login.microsoftonline.com/${TID}/v2.0`
 describe('#authController', () => {
   let server
 
-  async function signedInJar() {
+  async function signedInJar () {
     const loginResponse = await server.inject({
       method: 'GET',
       url: '/auth/login'
@@ -182,7 +182,7 @@ describe('#authController', () => {
   })
 
   describe('the Admin link', () => {
-    async function navigationAfterSignIn(isPlatformAdmin) {
+    async function navigationAfterSignIn (isPlatformAdmin) {
       const loginResponse = await server.inject({
         method: 'GET',
         url: '/auth/login'
@@ -530,7 +530,7 @@ describe('#authController', () => {
   })
 
   describe('the account that signs in', () => {
-    async function callbackWith(claims) {
+    async function callbackWith (claims) {
       const { authorizationCodeGrant } = await import('openid-client')
       const loginResponse = await server.inject({
         method: 'GET',

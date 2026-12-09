@@ -60,11 +60,11 @@ const environmentParams = Joi.object({
   environment: Joi.string().pattern(ENVIRONMENT_PATTERN).required()
 })
 
-function isEnvironmentFailure(error) {
+function isEnvironmentFailure (error) {
   return error?.output?.payload?.validation?.source === 'params'
 }
 
-function unknownEnvironment(h) {
+function unknownEnvironment (h) {
   return platformNotFoundView(h, 'environment-not-found').takeover()
 }
 
@@ -78,12 +78,12 @@ const getOptions = {
 
 // The route options of a page that takes answers: the environment is checked
 // first, and answers that are not text are the page's own to answer.
-function postOptions(payload, onPayloadFailure) {
+function postOptions (payload, onPayloadFailure) {
   return {
     validate: {
       params: environmentParams,
       payload,
-      failAction(request, h, error) {
+      failAction (request, h, error) {
         return isEnvironmentFailure(error)
           ? unknownEnvironment(h)
           : onPayloadFailure(request, h)
@@ -123,7 +123,7 @@ const checkSchema = Joi.object({
 
 // A page for what the backend refuses or cannot do that is not for the form to
 // say: not a Platform Admin, no such environment, the backend down.
-async function guarded(request, h, run) {
+async function guarded (request, h, run) {
   try {
     return await run()
   } catch (error) {
@@ -131,7 +131,7 @@ async function guarded(request, h, run) {
   }
 }
 
-async function selectView(request, h, { releases, ...rest }) {
+async function selectView (request, h, { releases, ...rest }) {
   const promotesRunning = await promotedRelease(request, releases)
 
   return h.view(
@@ -140,7 +140,7 @@ async function selectView(request, h, { releases, ...rest }) {
   )
 }
 
-function checkView(h, { settingsList, ...context }) {
+function checkView (h, { settingsList, ...context }) {
   return h.view(
     'admin/platform-deploy-check',
     checkContext({ ...context, settings: settingsList })
@@ -148,7 +148,7 @@ function checkView(h, { settingsList, ...context }) {
 }
 
 // What the check page shows for this choice now, as the form posts it back.
-function shownOf({ settingsList, pending, ...context }) {
+function shownOf ({ settingsList, pending, ...context }) {
   return checkContext({
     ...context,
     settings: settingsList,
@@ -156,12 +156,12 @@ function shownOf({ settingsList, pending, ...context }) {
   }).shown
 }
 
-function redirect(h, url) {
+function redirect (h, url) {
   return h.redirect(url).code(statusCodes.seeOther)
 }
 
 // Nothing (or nothing offered now) to check: back to the question.
-function backToSelect(request, h, env, pending) {
+function backToSelect (request, h, env, pending) {
   if (pending) {
     clearPendingPlatformDeploy(request)
   }
@@ -172,7 +172,7 @@ function backToSelect(request, h, env, pending) {
 // What is chosen and still offered: the release and the settings in the lists
 // as they are now. Either missing (no longer published, or no longer listed
 // for the settings) is nothing to check.
-async function loadCheck(request) {
+async function loadCheck (request) {
   const { env, pending, releases, settingsList } = await loadPending(request)
   const entry = releases.releases.find(({ tag }) => tag === pending?.release)
   const settingsEntry = settingsList.settings.find(
@@ -184,7 +184,7 @@ async function loadCheck(request) {
 
 // Show more releases or Show more settings: 6 more of that list, and both
 // answers as they were; never more than the backend will list.
-async function showMore(request, h, payload) {
+async function showMore (request, h, payload) {
   const { action, release, settings, limit, settingsLimit } = payload
   const more = (current) => Math.min(current + RELEASES_STEP, MAX_RELEASES)
   const limits = {
@@ -212,7 +212,7 @@ async function showMore(request, h, payload) {
 const select = {
   get: {
     options: getOptions,
-    handler(request, h) {
+    handler (request, h) {
       return guarded(request, h, async () => {
         const { env, pending, releases, settingsList } =
           await loadPending(request)
@@ -249,7 +249,7 @@ const select = {
 
       return page.takeover()
     }),
-    handler(request, h) {
+    handler (request, h) {
       return guarded(request, h, async () => {
         const { release, settings, action, limit, settingsLimit } =
           request.payload
@@ -314,7 +314,7 @@ const select = {
   }
 }
 
-function releaseProblem(releases, release) {
+function releaseProblem (releases, release) {
   if (releases.releases.some(({ tag }) => tag === release)) {
     return null
   }
@@ -322,7 +322,7 @@ function releaseProblem(releases, release) {
   return release === '' ? WORDS.chooseRelease : WORDS.releaseNotListed
 }
 
-function settingsProblem(settingsList, settings) {
+function settingsProblem (settingsList, settings) {
   if (settingsList.settings.some(({ tag }) => tag === settings)) {
     return null
   }
@@ -334,7 +334,7 @@ function settingsProblem(settingsList, settings) {
 // or that the backend does not list (a release that is not published, or whose
 // commit is not on `main`, is not listed), or
 // both the release and the settings the environment is on already.
-function choiceProblems(releases, settingsList, choice) {
+function choiceProblems (releases, settingsList, choice) {
   const release = releaseProblem(releases, choice.release)
   const settings = settingsProblem(settingsList, choice.settings)
 
@@ -349,18 +349,18 @@ function choiceProblems(releases, settingsList, choice) {
 }
 
 // Nothing would change, so both answers are wrong together: both fields show it.
-function unchangedProblems() {
+function unchangedProblems () {
   return { release: WORDS.chooseDifferent, settings: WORDS.chooseDifferent }
 }
 
-function withoutAttempt({ attempt: _attempt, ...pending }) {
+function withoutAttempt ({ attempt: _attempt, ...pending }) {
   return pending
 }
 
 // What the backend refused when asked for the deployment, as the page to show.
 // A key it has refused as reused is spent, and so is a release or settings it
 // will not take, so the choice goes with them.
-function refusedPage(request, h, error, context) {
+function refusedPage (request, h, error, context) {
   const { env, releases, settingsList, pending } = context
   const release = pending.release
   const reselect = async (problems, status) => {
@@ -429,11 +429,11 @@ function refusedPage(request, h, error, context) {
         reasonError:
           error.code === 'reason-required'
             ? reasonRequiredText(
-                env,
-                context.entry,
-                releases,
-                context.settingsEntry
-              )
+              env,
+              context.entry,
+              releases,
+              context.settingsEntry
+            )
             : reasonTooLongText(context.reasonMax)
       }).code(statusCodes.badRequest)
     default:
@@ -441,7 +441,7 @@ function refusedPage(request, h, error, context) {
   }
 }
 
-async function deploy(request, h, context) {
+async function deploy (request, h, context) {
   const { env, entry, settingsEntry, pending } = context
   const reason = request.payload.reason.trim()
   const { reasonMax } = await getLimits(request)
@@ -458,13 +458,13 @@ async function deploy(request, h, context) {
   const problem =
     !attempt && needsReason
       ? reasonProblem(
-          env,
-          entry,
-          context.releases,
-          reason,
-          reasonMax,
-          settingsEntry
-        )
+        env,
+        entry,
+        context.releases,
+        reason,
+        reasonMax,
+        settingsEntry
+      )
       : null
 
   if (problem) {
@@ -527,7 +527,7 @@ async function deploy(request, h, context) {
 const check = {
   get: {
     options: getOptions,
-    handler(request, h) {
+    handler (request, h) {
       return guarded(request, h, async () => {
         const context = await loadCheck(request)
         const { env, pending, entry, settingsEntry } = context
@@ -548,16 +548,16 @@ const check = {
 
         return context.entry && context.settingsEntry
           ? checkView(h, {
-              ...context,
-              key: context.pending.key,
-              errorMessage: WORDS.answersUnreadable
-            }).code(statusCodes.badRequest)
+            ...context,
+            key: context.pending.key,
+            errorMessage: WORDS.answersUnreadable
+          }).code(statusCodes.badRequest)
           : backToSelect(request, h, context.env, context.pending)
       })
 
       return page.takeover()
     }),
-    handler(request, h) {
+    handler (request, h) {
       return guarded(request, h, async () => {
         const context = await loadCheck(request)
         const { env, pending, entry, settingsEntry } = context

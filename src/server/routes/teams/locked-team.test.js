@@ -76,7 +76,7 @@ const credential = {
   expiresAt: null
 }
 
-function teamRead(team, role = 'admin') {
+function teamRead (team, role = 'admin') {
   return {
     team: { ...sampleTeam, ...team },
     members: [you(role), priya(), tom],
@@ -115,7 +115,7 @@ describe('#teams of a disabled team', () => {
     cookies = await signInViaOidc(server, fetchMock)
   })
 
-  function backend(read, routes = {}) {
+  function backend (read, routes = {}) {
     mockApi(fetchMock, {
       [`GET ${TEAM_PATH}`]: read,
       'GET /v1/teams': { items: [] },
@@ -139,7 +139,7 @@ describe('#teams of a disabled team', () => {
     })
   }
 
-  function get(url) {
+  function get (url) {
     return server.inject({
       method: 'GET',
       url,
@@ -147,7 +147,7 @@ describe('#teams of a disabled team', () => {
     })
   }
 
-  function post(url, payload = {}) {
+  function post (url, payload = {}) {
     return server.inject({
       method: 'POST',
       url,
@@ -156,7 +156,7 @@ describe('#teams of a disabled team', () => {
     })
   }
 
-  function writes() {
+  function writes () {
     return fetchMock.mock.calls.filter(
       ([url, init]) =>
         url.includes('/v1/') &&
@@ -166,11 +166,11 @@ describe('#teams of a disabled team', () => {
     )
   }
 
-  function text($, selector) {
+  function text ($, selector) {
     return $(selector).text().replace(/\s+/g, ' ').trim()
   }
 
-  function expectCannotChange(response, backHref) {
+  function expectCannotChange (response, backHref) {
     const $ = load(response.result)
 
     expect(response.statusCode).toBe(statusCodes.conflict)

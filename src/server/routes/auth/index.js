@@ -9,7 +9,7 @@ const publicRoute = { app: { public: true } }
 export const auth = {
   plugin: {
     name: 'auth',
-    register(server) {
+    register (server) {
       server.route([
         {
           method: 'GET',

@@ -15,7 +15,7 @@ const defaultTimeoutMs = 5000
 // never a header: the backend takes nothing else on trust. A signed-in person
 // never falls back to the app identity: with no tokens (a session from before
 // tokens were kept) `getUserToken` refuses, and the session ends.
-function accessTokenFor(hapiRequest) {
+function accessTokenFor (hapiRequest) {
   return getSessionTokens(hapiRequest) || getSessionUser(hapiRequest)
     ? getUserToken(hapiRequest)
     : getAppToken()
@@ -23,7 +23,7 @@ function accessTokenFor(hapiRequest) {
 
 // Where a token cannot be had for the person, or the backend refuses it, the
 // request is marked so the session ends even if the page swallows the error.
-async function bearerFor(hapiRequest) {
+async function bearerFor (hapiRequest) {
   try {
     return `Bearer ${await accessTokenFor(hapiRequest)}`
   } catch (error) {
@@ -35,7 +35,7 @@ async function bearerFor(hapiRequest) {
   }
 }
 
-async function callApi(
+async function callApi (
   hapiRequest,
   path,
   { method = 'GET', payload, idempotencyKey } = {}
@@ -102,7 +102,7 @@ async function callApi(
  * frontend's own before sign-in) and forwards the CDP tracing header; maps
  * non-2xx responses to ApiError.
  */
-export function apiClient(hapiRequest) {
+export function apiClient (hapiRequest) {
   return {
     get: (path, options) =>
       callApi(hapiRequest, path, { ...options, method: 'GET' }),

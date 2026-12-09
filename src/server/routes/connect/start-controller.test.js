@@ -99,7 +99,7 @@ describe('#startController', () => {
   })
 
   describe('Try it on your own', () => {
-    function mockResearchModels(models) {
+    function mockResearchModels (models) {
       mockResponse({ items: models })
     }
 
@@ -353,7 +353,7 @@ describe('#startController', () => {
       config.set('teamEnvironments', configured)
     })
 
-    async function started(url = START, role = 'admin') {
+    async function started (url = START, role = 'admin') {
       const cookies = await signInViaOidc(server, fetchMock)
 
       mockResponse(teamWithMembers(role))

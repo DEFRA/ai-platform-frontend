@@ -165,7 +165,7 @@ const catalogue = {
   ]
 }
 
-function rowFor(result, displayName) {
+function rowFor (result, displayName) {
   const rows = result.split('data-testid="model-table-row"').slice(1)
 
   return rows.find((row) => row.includes(`>${displayName}</a>`))
@@ -187,7 +187,7 @@ describe('#modelsController', () => {
     fetchMock.resetMocks()
   })
 
-  async function getModels(url = '/models', cookies) {
+  async function getModels (url = '/models', cookies) {
     fetchMock.mockResponseOnce(JSON.stringify(catalogue))
 
     return server.inject({
@@ -564,7 +564,7 @@ describe('#modelsController', () => {
   describe('GET /models/{slug}', () => {
     // The model's page reads the model, then the list. The real single-model
     // answer has no `researchAvailable`; only the list carries it.
-    async function getDetail(model = sampleModel, cookies) {
+    async function getDetail (model = sampleModel, cookies) {
       const { researchAvailable, ...detail } = model
 
       fetchMock.mockResponseOnce(JSON.stringify(detail))

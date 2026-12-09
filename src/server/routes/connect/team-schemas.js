@@ -12,7 +12,7 @@ export const selectTeamSchema = Joi.object({
 })
 
 // One ticked box posts a string, several post a list; both become a list.
-export function selectModelsSchema({ modelsPerRequest }) {
+export function selectModelsSchema ({ modelsPerRequest }) {
   return Joi.object({
     modelSlugs: Joi.array()
       .items(Joi.string().pattern(/^[a-z0-9-]+$/))
@@ -31,7 +31,7 @@ export function selectModelsSchema({ modelsPerRequest }) {
   })
 }
 
-export function detailsSchema({ purposeMax }) {
+export function detailsSchema ({ purposeMax }) {
   return Joi.object({
     purpose: Joi.string()
       .trim()

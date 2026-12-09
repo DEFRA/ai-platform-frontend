@@ -19,17 +19,17 @@ const GONE_STATUSES = new Set([
   ...DEPLOYMENT_FAILURE_STATUSES
 ])
 
-function roleText(team) {
+function roleText (team) {
   return team.role === 'admin' ? 'You are an admin.' : 'You are a member.'
 }
 
-function isCreatedToday(team) {
+function isCreatedToday (team) {
   return (
     Boolean(team.createdAt) && isSameDay(parseISO(team.createdAt), new Date())
   )
 }
 
-function modelsText(team, deployments, environment, modelNames) {
+function modelsText (team, deployments, environment, modelNames) {
   const slugs = [
     ...new Set(
       deployments
@@ -52,7 +52,7 @@ function modelsText(team, deployments, environment, modelNames) {
     : 'No models yet.'
 }
 
-async function loadModelNames(client) {
+async function loadModelNames (client) {
   const { items } = await client.get('/v1/models?includeIneligible=true')
 
   return Object.fromEntries(
@@ -68,7 +68,7 @@ async function loadModelNames(client) {
  * @param {string | undefined} environment
  * @returns {Promise<Array<{slug: string, name: string, hint: string}>>}
  */
-export async function loadTeamChoices(request, environment) {
+export async function loadTeamChoices (request, environment) {
   const client = apiClient(request)
   const { items: teams } = await client.get('/v1/teams')
   const deploymentLists = await Promise.all(
@@ -93,7 +93,7 @@ export async function loadTeamChoices(request, environment) {
  * @param {string | undefined} selectedSlug
  * @returns {object[]}
  */
-export function buildTeamItems(teams, selectedSlug) {
+export function buildTeamItems (teams, selectedSlug) {
   return [
     ...teams.map((team) => ({
       value: team.slug,

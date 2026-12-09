@@ -28,7 +28,7 @@ export const OFFERED = ['disable', 'enable']
  *   - What the backend gave: a status word or an object with a status.
  * @returns {boolean}
  */
-export function isOffered(action, credential) {
+export function isOffered (action, credential) {
   return RULES[action]?.(credential) ?? false
 }
 
@@ -45,7 +45,7 @@ const DONE = {
  * @param {string | {status: string, held?: string} | null | undefined} credential
  * @returns {boolean}
  */
-export function isDone(action, credential) {
+export function isDone (action, credential) {
   return DONE[action]?.(credential) ?? false
 }
 
@@ -85,7 +85,7 @@ const MOST_ENVIRONMENTS = 10
  * @param {string} environment
  * @returns {string | object | null}
  */
-export function credentialIn(deployment, environment) {
+export function credentialIn (deployment, environment) {
   const entry = deployment.environments?.find(
     (candidate) => candidate.environment === environment
   )
@@ -113,7 +113,7 @@ const TOKEN_LIMIT_MS =
  * @param {string} environment
  * @returns {string | null}
  */
-export function enableNote(deployment, environment) {
+export function enableNote (deployment, environment) {
   if (!isOffered('enable', credentialIn(deployment, environment))) {
     return null
   }
@@ -153,7 +153,7 @@ const DISABLE_HINTS = {
  * @param {string[]} ticked - The environment codes to tick.
  * @returns {Array<{value: string, text: string, checked: boolean, hint?: {text: string}}>}
  */
-export function environmentChoices(action, deployment, ticked) {
+export function environmentChoices (action, deployment, ticked) {
   const codes = new Set([
     ...(deployment.environments ?? []).map(({ environment }) => environment),
     deployment.environment
@@ -182,7 +182,7 @@ export function environmentChoices(action, deployment, ticked) {
  * @param {unknown} value
  * @returns {string[]}
  */
-export function readEnvironments(value) {
+export function readEnvironments (value) {
   const values = Array.isArray(value) ? value : [value]
   const codes = values
     .filter((item) => typeof item === 'string')
@@ -202,7 +202,7 @@ export function readEnvironments(value) {
  * @param {string[]} requested
  * @returns {{environments: string[]} | {problem: 'none' | 'unknown' | 'not-offered'}}
  */
-export function resolveEnvironments(action, deployment, requested) {
+export function resolveEnvironments (action, deployment, requested) {
   const known = new Set([
     ...(deployment.environments ?? []).map(({ environment }) => environment),
     deployment.environment

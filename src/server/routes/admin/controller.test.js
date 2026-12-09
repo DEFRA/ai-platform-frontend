@@ -47,7 +47,7 @@ const FORBIDDEN = reply(403, {
   code: 'platform-admin-required'
 })
 
-function listItem(overrides = {}) {
+function listItem (overrides = {}) {
   return {
     id: 'team-1',
     name: 'Flood Risk Team',
@@ -77,7 +77,7 @@ describe('#admin teams', () => {
     cookies = await signInViaOidc(server, fetchMock, { isPlatformAdmin: true })
   })
 
-  function get(url, jar = cookies) {
+  function get (url, jar = cookies) {
     return server.inject({
       method: 'GET',
       url,
@@ -85,14 +85,14 @@ describe('#admin teams', () => {
     })
   }
 
-  function adminCalls() {
+  function adminCalls () {
     return fetchMock.mock.calls
       .map(([url]) => new URL(url))
       .filter(({ pathname }) => pathname.startsWith('/v1/admin'))
       .map(({ pathname, search }) => `${pathname}${search}`)
   }
 
-  function navigation($) {
+  function navigation ($) {
     return $('.govuk-service-navigation__link')
       .map((_, link) => $(link).text().trim())
       .get()
@@ -516,7 +516,7 @@ describe('#admin teams', () => {
   })
 
   describe('GET /admin/teams/{id}', () => {
-    function detail(overrides = {}, members) {
+    function detail (overrides = {}, members) {
       return {
         team: {
           id: 'team-1',

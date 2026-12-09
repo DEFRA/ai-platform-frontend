@@ -13,7 +13,7 @@ const memberTeam = {
   role: 'user'
 }
 
-function deployment(overrides = {}) {
+function deployment (overrides = {}) {
   return {
     _id: 'deployment-1',
     modelSlug: 'gpt-4o',
@@ -23,7 +23,7 @@ function deployment(overrides = {}) {
   }
 }
 
-function key(daysLeft, overrides = {}) {
+function key (daysLeft, overrides = {}) {
   return {
     _id: 'cred-1',
     modelDisplayName: 'GPT-4o',

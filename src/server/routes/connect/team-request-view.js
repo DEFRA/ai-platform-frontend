@@ -24,7 +24,7 @@ const PIPELINE_LINK_LABELS = {
  * @param {string | null | undefined} operationId
  * @returns {string | null}
  */
-export function supportReference(operationId) {
+export function supportReference (operationId) {
   if (typeof operationId !== 'string' || operationId.length === 0) {
     return null
   }
@@ -32,11 +32,11 @@ export function supportReference(operationId) {
   return `${REFERENCE_PREFIX}${operationId.slice(-REFERENCE_LENGTH).toUpperCase()}`
 }
 
-function timeOf(at) {
+function timeOf (at) {
   return at ? formatDate(at, 'HH:mm') : null
 }
 
-function stepHint(step) {
+function stepHint (step) {
   const time = timeOf(step.at)
 
   if (!time) {
@@ -53,7 +53,7 @@ function stepHint(step) {
  * @param {Array<{label: string, state: string, at?: string | null}> | null | undefined} progressSteps
  * @returns {Array<{text: string, state: string, hint?: string}>}
  */
-export function buildStepItems(progressSteps) {
+export function buildStepItems (progressSteps) {
   return (progressSteps ?? []).map((step) => ({
     text: step.label,
     state: step.state === 'pending' ? 'waiting' : step.state,
@@ -66,7 +66,7 @@ export function buildStepItems(progressSteps) {
  * @param {Record<string, unknown>} [links]
  * @returns {Array<{href: string, text: string}>}
  */
-export function buildPipelineLinks(links = {}) {
+export function buildPipelineLinks (links = {}) {
   return Object.entries(PIPELINE_LINK_LABELS)
     .filter(
       ([key]) =>

@@ -26,7 +26,7 @@ const ERROR_VIEW = 'error/index'
  * @param {unknown} error
  * @returns {boolean}
  */
-export function isCallFailure(error) {
+export function isCallFailure (error) {
   return (
     error instanceof ApiError &&
     (error.statusCode >= statusCodes.internalServerError ||
@@ -39,7 +39,7 @@ export function isCallFailure(error) {
  * @param {{id: string}} team
  * @returns {string}
  */
-export function adminTeamUrl(team) {
+export function adminTeamUrl (team) {
   return `${ADMIN_TEAMS_URL}/${encodeURIComponent(team.id)}`
 }
 
@@ -49,7 +49,7 @@ export function adminTeamUrl(team) {
  * @param {string} environment - The environment code.
  * @returns {string}
  */
-export function adminDeploymentUrl(teamId, environment) {
+export function adminDeploymentUrl (teamId, environment) {
   return `${ADMIN_DEPLOYMENTS_URL}/${encodeURIComponent(teamId)}/${encodeURIComponent(environment)}`
 }
 
@@ -62,7 +62,7 @@ export function adminDeploymentUrl(teamId, environment) {
  * @param {'retry'|'reconcile'} action
  * @returns {string}
  */
-export function adminOperationUrl(teamId, environment, operationId, action) {
+export function adminOperationUrl (teamId, environment, operationId, action) {
   return `${adminDeploymentUrl(teamId, environment)}/operations/${encodeURIComponent(operationId)}/${action}`
 }
 
@@ -72,7 +72,7 @@ export function adminOperationUrl(teamId, environment, operationId, action) {
  * @param {'teams'|'deployments'|'platform'|'usage'|'audit'} current
  * @returns {Array<{text: string, href: string, current: boolean}>}
  */
-export function adminTabs(current) {
+export function adminTabs (current) {
   return [
     { key: 'teams', text: 'Teams', href: ADMIN_TEAMS_URL },
     {
@@ -91,7 +91,7 @@ export function adminTabs(current) {
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function platformAdminRequiredView(h) {
+export function platformAdminRequiredView (h) {
   return h
     .view(ERROR_VIEW, {
       pageTitle: 'Only a Platform Admin can use this page',
@@ -109,7 +109,7 @@ export function platformAdminRequiredView(h) {
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function adminTeamNotFoundView(h) {
+export function adminTeamNotFoundView (h) {
   return h
     .view(ERROR_VIEW, {
       pageTitle: 'Team not found',
@@ -127,7 +127,7 @@ export function adminTeamNotFoundView(h) {
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function adminUnavailableView(request, h) {
+export function adminUnavailableView (request, h) {
   return h
     .view(ERROR_VIEW, {
       pageTitle: 'Service unavailable',
@@ -145,7 +145,7 @@ export function adminUnavailableView(request, h) {
  * @param {unknown} error
  * @returns {boolean}
  */
-export function isPlatformAdminRefusal(error) {
+export function isPlatformAdminRefusal (error) {
   return error instanceof ApiError && error.statusCode === statusCodes.forbidden
 }
 
@@ -154,7 +154,7 @@ export function isPlatformAdminRefusal(error) {
  * @param {unknown} error
  * @returns {boolean}
  */
-export function isTeamNotFound(error) {
+export function isTeamNotFound (error) {
   return (
     error instanceof ApiError &&
     error.statusCode === statusCodes.notFound &&
@@ -172,7 +172,7 @@ export function isTeamNotFound(error) {
  * @param {unknown} error
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function adminRefusalView(request, h, error) {
+export function adminRefusalView (request, h, error) {
   if (isPlatformAdminRefusal(error)) {
     clearSessionPlatformAdmin(request)
 
@@ -201,7 +201,7 @@ export function adminRefusalView(request, h, error) {
  * @param {object[]} members
  * @returns {object[]}
  */
-function viewMembers(request, members) {
+function viewMembers (request, members) {
   const sessionUser = getSessionUser(request)
 
   return members
@@ -217,7 +217,7 @@ function viewMembers(request, members) {
  * @param {string} teamId
  * @returns {Promise<{team: object, members: object[]}>}
  */
-export async function loadAdminTeam(request, teamId) {
+export async function loadAdminTeam (request, teamId) {
   const { team, members } = await apiClient(request).get(
     `/v1/admin/teams/${encodeURIComponent(teamId)}`
   )

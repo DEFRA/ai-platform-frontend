@@ -66,22 +66,22 @@ const NEW_TEAM_URL = '/teams/new?returnTo=%2Fconnect%2Fteam%2Fselect'
 
 const NOT_FOUND = { statusCode: 404, error: 'Not Found', message: 'Not Found' }
 
-async function signIn(server) {
+async function signIn (server) {
   return signInViaOidc(server, fetchMock)
 }
 
-function backLink(result, href) {
+function backLink (result, href) {
   return result.includes(`href="${href}" class="govuk-back-link"`)
 }
 
-function isDeploymentPost([url, init]) {
+function isDeploymentPost ([url, init]) {
   return (
     url.endsWith('/v1/teams/flood-risk-team/deployments') &&
     init.method === 'POST'
   )
 }
 
-function lastKey([, init]) {
+function lastKey ([, init]) {
   return init.headers['idempotency-key']
 }
 
@@ -102,7 +102,7 @@ describe('#teamConnectController', () => {
   })
 
   describe('the team step', () => {
-    async function started(modelSlug) {
+    async function started (modelSlug) {
       const query = modelSlug ? `?modelSlug=${modelSlug}` : ''
       const cookies = await signIn(server)
 

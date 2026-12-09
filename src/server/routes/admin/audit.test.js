@@ -57,7 +57,7 @@ const OPTIONS = {
   environments: ['infradev', 'prod']
 }
 
-function event(overrides = {}) {
+function event (overrides = {}) {
   return {
     id: 'e1',
     at: '2026-10-30T14:05:00.000Z',
@@ -74,7 +74,7 @@ function event(overrides = {}) {
   }
 }
 
-function listing(events = [event()], overrides = {}) {
+function listing (events = [event()], overrides = {}) {
   return {
     events,
     page: 1,
@@ -104,7 +104,7 @@ describe('#admin audit log', () => {
     cookies = await signInViaOidc(server, fetchMock, { isPlatformAdmin: true })
   })
 
-  function get(url, jar = cookies) {
+  function get (url, jar = cookies) {
     return server.inject({
       method: 'GET',
       url,
@@ -112,14 +112,14 @@ describe('#admin audit log', () => {
     })
   }
 
-  function adminCalls() {
+  function adminCalls () {
     return fetchMock.mock.calls
       .map(([url]) => new URL(url))
       .filter(({ pathname }) => pathname.startsWith('/v1/admin'))
       .map(({ pathname, search }) => `${pathname}${search}`)
   }
 
-  function cells(row, $) {
+  function cells (row, $) {
     return $(row)
       .find('td')
       .map((_, cell) => $(cell).text().replace(/\s+/g, ' ').trim())
@@ -920,7 +920,7 @@ describe('#admin audit log', () => {
   })
 
   describe('when the filters are wrong', () => {
-    function expectError($, { href, text }) {
+    function expectError ($, { href, text }) {
       expect($('title').text()).toContain('Error: Audit log - Admin')
       expect($('.govuk-error-summary__title').text().trim()).toBe(
         'There is a problem'

@@ -39,23 +39,23 @@ const PROBLEM_TEXT = {
 const ENVIRONMENTS_ANCHOR = '#environments'
 const REASON_ANCHOR = '#reason'
 
-function deploymentUrl(deployment) {
+function deploymentUrl (deployment) {
   return adminDeploymentUrl(deployment.team.id, deployment.environment)
 }
 
-function actionUrl(deployment, action, suffix = '') {
+function actionUrl (deployment, action, suffix = '') {
   return `${deploymentUrl(deployment)}/credentials/${action}${suffix}`
 }
 
 // The address of a page of an action for some environments, named in the
 // address (plan D11) and checked again by the page.
-function withEnvironments(url, environments) {
+function withEnvironments (url, environments) {
   return environments.length > 0
     ? `${url}?environments=${environments.map(encodeURIComponent).join(',')}`
     : url
 }
 
-function pageTitle(deployment, heading, isError = false) {
+function pageTitle (deployment, heading, isError = false) {
   return `${isError ? 'Error: ' : ''}${heading} - ${deployment.team.name} - Admin`
 }
 
@@ -69,7 +69,7 @@ function pageTitle(deployment, heading, isError = false) {
  * @param {object} context
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function pageView(h, template, deployment, heading, context) {
+export function pageView (h, template, deployment, heading, context) {
   return h.view(template, {
     pageTitle: pageTitle(
       deployment,
@@ -87,7 +87,7 @@ export function pageView(h, template, deployment, heading, context) {
 }
 
 // "Which environments?"
-function chooseView(h, deployment, action, { ticked, problem }) {
+function chooseView (h, deployment, action, { ticked, problem }) {
   const copy = CREDENTIAL_ACTIONS[action]
   const items = environmentChoices(action, deployment, ticked)
   const error = problem ? { text: PROBLEM_TEXT[problem] } : null
@@ -117,7 +117,7 @@ function chooseView(h, deployment, action, { ticked, problem }) {
 
 // The reason page, which is also the confirm step. The text is shown as it
 // was typed (escaped by the template).
-function reasonView(h, deployment, action, form) {
+function reasonView (h, deployment, action, form) {
   const copy = CREDENTIAL_ACTIONS[action]
   const heading = `${copy.title} in ${environmentList(form.environments)}`
   const error = form.error ? { text: form.error } : null
@@ -137,7 +137,7 @@ function reasonView(h, deployment, action, form) {
   }).code(error ? statusCodes.badRequest : statusCodes.ok)
 }
 
-function doneView(h, deployment, action, environments) {
+function doneView (h, deployment, action, environments) {
   const copy = CREDENTIAL_ACTIONS[action]
 
   return pageView(h, 'admin/credential-done', deployment, copy.done, {
@@ -148,7 +148,7 @@ function doneView(h, deployment, action, environments) {
   })
 }
 
-function failedView(h, deployment, action, { done, failed }) {
+function failedView (h, deployment, action, { done, failed }) {
   const copy = CREDENTIAL_ACTIONS[action]
   const heading = `We could not ${copy.notDone} the credentials in ${environmentList(failed)}`
   const retry = withEnvironments(
@@ -167,7 +167,7 @@ function failedView(h, deployment, action, { done, failed }) {
   }).code(statusCodes.badGateway)
 }
 
-function credentialsPath(deployment, environment, action) {
+function credentialsPath (deployment, environment, action) {
   return `${DEPLOYMENTS_API}/${encodeURIComponent(deployment.team.id)}/${encodeURIComponent(environment)}/credentials/${action}`
 }
 
@@ -175,7 +175,7 @@ function credentialsPath(deployment, environment, action) {
 // Resolves `done` or `failed`; what the backend refused that the admin cannot
 // put right here (a refusal of role, a team that is gone, a reason it will not
 // take) is thrown for the page to say.
-async function applyToEnvironment(request, args) {
+async function applyToEnvironment (request, args) {
   const { action, deployment, environment, reason, formKey } = args
   const path = credentialsPath(deployment, environment, action)
 
@@ -216,7 +216,7 @@ async function applyToEnvironment(request, args) {
 // Every environment is tried, so one that fails does not stop the others and
 // the page can say which did. Each is its own call, under its own lock in the
 // backend, so they run together; the lists keep the order chosen.
-async function applyToEnvironments(request, args) {
+async function applyToEnvironments (request, args) {
   const { environments } = args
   const outcomes = await Promise.all(
     environments.map((environment) =>
@@ -230,7 +230,7 @@ async function applyToEnvironments(request, args) {
   }
 }
 
-async function finish(request, h, args) {
+async function finish (request, h, args) {
   const { action, deployment } = args
   const { done, failed } = await applyToEnvironments(request, args)
 
@@ -257,7 +257,7 @@ async function finish(request, h, args) {
 // The environments a page is for, or the page to show instead: the 404 page
 // for one the team does not have, the choice again for none or one that is not
 // offered.
-function environmentsOrPage(h, deployment, action, requested) {
+function environmentsOrPage (h, deployment, action, requested) {
   const resolved = resolveEnvironments(action, deployment, requested)
 
   if (resolved.problem === 'unknown') {
@@ -276,7 +276,7 @@ function environmentsOrPage(h, deployment, action, requested) {
   return { environments: resolved.environments }
 }
 
-function chooseController(action) {
+function chooseController (action) {
   return {
     get: async (request, h) => {
       const deployment = await loadDeployment(
@@ -324,8 +324,8 @@ function chooseController(action) {
   }
 }
 
-function reasonController(action) {
-  async function load(request, h) {
+function reasonController (action) {
+  async function load (request, h) {
     await useLimits(request)
     const deployment = await loadDeployment(
       request,
@@ -406,7 +406,7 @@ function reasonController(action) {
   }
 }
 
-function doneController(action) {
+function doneController (action) {
   return async (request, h) => {
     const deployment = await loadDeployment(
       request,
@@ -444,7 +444,7 @@ function doneController(action) {
  * @param {(request: import('@hapi/hapi').Request, h: import('@hapi/hapi').ResponseToolkit) => Promise<unknown>} handler
  * @returns {(request: import('@hapi/hapi').Request, h: import('@hapi/hapi').ResponseToolkit) => Promise<unknown>}
  */
-export function guarded(handler) {
+export function guarded (handler) {
   return async (request, h) => {
     try {
       return await handler(request, h)
@@ -454,7 +454,7 @@ export function guarded(handler) {
   }
 }
 
-function guardedPair({ get, post }) {
+function guardedPair ({ get, post }) {
   return { get: { handler: guarded(get) }, post: { handler: guarded(post) } }
 }
 

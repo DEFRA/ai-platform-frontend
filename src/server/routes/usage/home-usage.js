@@ -15,7 +15,7 @@ const HOME_TEAMS = 4
 
 // A team's box on Home: the tokens it used this month, its name linked to its
 // usage, and what that cost so far and is forecast to cost.
-function homeTeamCardOf(item) {
+function homeTeamCardOf (item) {
   const currency = item.costBasis.currency
   const forecast =
     item.forecast.cost === null
@@ -32,7 +32,7 @@ function homeTeamCardOf(item) {
 
 // The figures of the one team a person has: tokens, cost and, once agreed,
 // carbon.
-function homeSingleTeamCardsOf(item, monthName) {
+function homeSingleTeamCardsOf (item, monthName) {
   const currency = item.costBasis.currency
   const month = monthName.split(' ')[0]
 
@@ -65,7 +65,7 @@ function homeSingleTeamCardsOf(item, monthName) {
   ]
 }
 
-function homeIntroOf(ready, monthName) {
+function homeIntroOf (ready, monthName) {
   if (ready.length === 1) {
     return `A short overview of what ${ready[0].name} has used so far in ${monthName}.`
   }
@@ -79,7 +79,7 @@ function homeIntroOf(ready, monthName) {
  * Usage pages for more, and each team's attention items.
  * @param {{items: object[]}} summary
  */
-export function homeUsageOf(summary) {
+export function homeUsageOf (summary) {
   const ready = summary.items.filter((item) => item.available)
 
   if (summary.items.length === 0) {

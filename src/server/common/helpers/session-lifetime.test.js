@@ -10,7 +10,7 @@ const MINUTE = 60 * 1000
 const HOUR = 60 * MINUTE
 const START = Date.parse('2026-11-04T09:00:00Z')
 
-function mockRequest() {
+function mockRequest () {
   const store = {}
 
   return {
@@ -23,7 +23,7 @@ function mockRequest() {
   }
 }
 
-function signedInAt(now = START) {
+function signedInAt (now = START) {
   const request = mockRequest()
   startSessionClock(request, now)
   return request

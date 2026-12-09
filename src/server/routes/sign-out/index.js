@@ -6,7 +6,7 @@ import { signOutController } from './controller.js'
 export const signOut = {
   plugin: {
     name: 'sign-out',
-    register(server) {
+    register (server) {
       server.route([
         {
           method: 'POST',

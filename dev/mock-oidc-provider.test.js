@@ -10,7 +10,7 @@ const OID = '11111111-1111-4111-8111-111111111111'
 const REDIRECT = 'http://localhost:3000/auth/callback'
 const USER_SCOPE = `openid profile email offline_access api://${API}/Portal.Access`
 
-function freePort() {
+function freePort () {
   return new Promise((resolve) => {
     const probe = net.createServer().listen(0, () => {
       const { port } = probe.address()
@@ -19,7 +19,7 @@ function freePort() {
   })
 }
 
-function decodeJwt(token) {
+function decodeJwt (token) {
   const [header, payload, signature] = token.split('.')
 
   return {
@@ -54,7 +54,7 @@ describe('#mock OIDC provider', () => {
     await new Promise((resolve) => server.close(resolve))
   })
 
-  async function signingKeyVerifies(token) {
+  async function signingKeyVerifies (token) {
     const { keys } = await (await fetch(`${issuer}/jwks`)).json()
     const jwt = decodeJwt(token)
     const key = keys.find((candidate) => candidate.kid === jwt.header.kid)
@@ -69,7 +69,7 @@ describe('#mock OIDC provider', () => {
 
   // The authorization code flow as a browser takes it: the mock approves the
   // one fixed person without a form, and the code comes back on the redirect.
-  async function signIn() {
+  async function signIn () {
     const verifier = randomBytes(32).toString('base64url')
     const challenge = createHash('sha256').update(verifier).digest('base64url')
     const jar = new Map()
@@ -266,7 +266,7 @@ describe('#mock OIDC provider', () => {
     const CUSTOM_TENANT = '55555555-5555-4555-8555-555555555555'
     const OVERRIDE_TENANT = '66666666-6666-4666-8666-666666666666'
 
-    async function appTokenTenant(env) {
+    async function appTokenTenant (env) {
       const port = await freePort()
       const settings = settingsFromEnv({ MOCK_OIDC_PORT: String(port), ...env })
       const listening = await new Promise((resolve) => {

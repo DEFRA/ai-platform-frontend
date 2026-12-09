@@ -30,13 +30,13 @@ import {
 const USAGE_NOT_AVAILABLE = 'usage-not-available'
 const ENVIRONMENT_NOT_AVAILABLE = 'environment-not-available'
 
-function usageUrl(environment, days, page) {
+function usageUrl (environment, days, page) {
   const paged = page > 1 ? `&page=${page}` : ''
 
   return `${ADMIN_USAGE_URL}?environment=${encodeURIComponent(environment)}&days=${days}${paged}`
 }
 
-function rowOf(item, currency) {
+function rowOf (item, currency) {
   return {
     requests: formatCount(item.requests),
     tokens: formatCount(item.totalTokens),
@@ -47,13 +47,13 @@ function rowOf(item, currency) {
 const RING_SERIES = 6
 const PERSONAL_ACCESS_API = 'research'
 
-function sumOf(items, field) {
+function sumOf (items, field) {
   return items.reduce((sum, item) => sum + item[field], 0)
 }
 
 // The teams' cost, or null when any one has no price: a total that leaves a
 // team out would say less than was spent.
-function teamCostOf(teams) {
+function teamCostOf (teams) {
   return teams.every((team) => typeof team.estimatedCost === 'number')
     ? sumOf(teams, 'estimatedCost')
     : null
@@ -61,7 +61,7 @@ function teamCostOf(teams) {
 
 // The ring and its legend: the busiest teams each get a colour and the rest
 // share the last one, so a long list never runs out of colours.
-function teamShareOf(teams) {
+function teamShareOf (teams) {
   const used = teams.filter((team) => team.totalTokens > 0)
   const total = sumOf(used, 'totalTokens')
   const shown =
@@ -111,7 +111,7 @@ function teamShareOf(teams) {
  * @param {{source: string, period: {from: string, to: string}, costBasis: {currency: string}, teams: object[], otherApis: object[]}} usage
  * @param {{page?: string, href?: (page: number) => string}} [paging] - The page of the teams table asked for, and the address of a page.
  */
-export function adminUsageViewOf(
+export function adminUsageViewOf (
   usage,
   { page, href = (number) => `?page=${number}` } = {}
 ) {
@@ -172,7 +172,7 @@ export function adminUsageViewOf(
   }
 }
 
-function notFoundView(h) {
+function notFoundView (h) {
   return h
     .view('error/index', {
       pageTitle: 'Environment not found',
@@ -184,7 +184,7 @@ function notFoundView(h) {
     .code(statusCodes.notFound)
 }
 
-function usageView(h, { environment, days, usage, page }) {
+function usageView (h, { environment, days, usage, page }) {
   return h.view('admin/usage', {
     pageTitle: 'Usage - Admin',
     heading: 'Usage',
@@ -217,7 +217,7 @@ function usageView(h, { environment, days, usage, page }) {
   })
 }
 
-async function showUsage(request, h) {
+async function showUsage (request, h) {
   const environment = environmentFromAddress(
     request.query.environment ?? defaultTeamEnvironment()
   )

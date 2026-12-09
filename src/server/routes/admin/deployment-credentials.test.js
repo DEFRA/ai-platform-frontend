@@ -46,13 +46,13 @@ const PAGE = '/admin/deployments/team-1/infradev'
 const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
-function answer(status, code) {
+function answer (status, code) {
   return reply(status, { statusCode: status, code, message: 'Refused' })
 }
 
 const FORBIDDEN = answer(403, 'platform-admin-required')
 
-function detail(overrides = {}) {
+function detail (overrides = {}) {
   return {
     team: {
       id: 'team-1',
@@ -111,7 +111,7 @@ describe('#admin deployment credentials', () => {
     cookies = await signInViaOidc(server, fetchMock, { isPlatformAdmin: true })
   })
 
-  function get(url, jar = cookies) {
+  function get (url, jar = cookies) {
     return server.inject({
       method: 'GET',
       url,
@@ -119,7 +119,7 @@ describe('#admin deployment credentials', () => {
     })
   }
 
-  function post(url, payload = {}, jar = cookies) {
+  function post (url, payload = {}, jar = cookies) {
     return server.inject({
       method: 'POST',
       url,
@@ -128,7 +128,7 @@ describe('#admin deployment credentials', () => {
     })
   }
 
-  function follow(response) {
+  function follow (response) {
     return get(
       response.headers.location,
       mergeCookies({ ...cookies }, response)
@@ -136,7 +136,7 @@ describe('#admin deployment credentials', () => {
   }
 
   // What was sent to the backend that changes anything.
-  function writes() {
+  function writes () {
     return fetchMock.mock.calls
       .filter(([, init]) => init?.method === 'POST')
       .filter(([url]) => new URL(url).pathname.startsWith('/v1/admin'))
@@ -147,7 +147,7 @@ describe('#admin deployment credentials', () => {
       }))
   }
 
-  function text(element) {
+  function text (element) {
     return element.text().replace(/\s+/g, ' ').trim()
   }
 
@@ -796,9 +796,9 @@ describe('#admin deployment credentials', () => {
           method === 'GET'
             ? await get(`${PAGE}/${path}`)
             : await post(`${PAGE}/${path}`, {
-                environments: 'infradev',
-                reason: 'Leaked'
-              })
+              environments: 'infradev',
+              reason: 'Leaked'
+            })
 
         expect(statusCode).toBe(statusCodes.notFound)
         expect(writes()).toEqual([])

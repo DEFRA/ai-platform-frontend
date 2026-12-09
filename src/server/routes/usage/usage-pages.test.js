@@ -18,7 +18,7 @@ const totals = {
   carbonGramsPerMillionTokens: 800
 }
 
-function overview(current = {}, overrides = {}) {
+function overview (current = {}, overrides = {}) {
   return {
     teamName: 'Flood Risk Team',
     teamSlug: 'flood-risk-team',
