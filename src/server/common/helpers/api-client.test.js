@@ -1,4 +1,5 @@
 import createFetchMock from 'vitest-fetch-mock'
+import { pino } from 'pino'
 
 import { apiClient, ApiError } from './api-client.js'
 import { wasUnauthorised } from './api-error.js'
@@ -18,9 +19,146 @@ const signedIn = () => ({
 })
 const signedOut = () => ({ headers: {}, yar: { get: () => undefined } })
 
+function diagnosticRequest() {
+  const entries = []
+  return {
+    request: {
+      ...signedIn(),
+      logger: pino(
+        { timestamp: false },
+        {
+          write: (line) => entries.push(JSON.parse(line))
+        }
+      )
+    },
+    entries
+  }
+}
+
 describe('#apiClient', () => {
   beforeEach(() => {
     fetchMock.resetMocks()
+  })
+
+  test('logs backend call timings with a sanitised platform endpoint and no payload or query', async () => {
+    const { request, entries } = diagnosticRequest()
+    fetchMock.mockResponseOnce(JSON.stringify({ private: 'response-secret' }))
+
+    await apiClient(request).post(
+      '/v1/admin/platform/environments/private-env/deployments?search=query-secret',
+      { reason: 'payload-secret' },
+      { idempotencyKey: 'key-secret' }
+    )
+
+    expect(entries).toHaveLength(2)
+    expect(entries[0]).toMatchObject({
+      msg: 'Backend API call started',
+      backendRoute: '/v1/admin/platform/environments/{environment}/deployments',
+      method: 'POST'
+    })
+    expect(entries[1]).toMatchObject({
+      msg: 'Backend API call completed',
+      backendCallId: entries[0].backendCallId,
+      durationMs: expect.any(Number),
+      statusCode: 200,
+      outcome: 'success'
+    })
+    expect(JSON.stringify(entries)).not.toMatch(
+      /private-env|query-secret|payload-secret|response-secret|key-secret|user-token/
+    )
+  })
+
+  test('distinguishes a backend 502 from a frontend timeout without logging its message', async () => {
+    const { request, entries } = diagnosticRequest()
+    fetchMock.mockResponseOnce(
+      JSON.stringify({
+        code: 'upstream-unavailable',
+        message: 'private-backend-error'
+      }),
+      { status: 502 }
+    )
+
+    await expect(
+      apiClient(request).get('/v1/admin/platform')
+    ).rejects.toMatchObject({
+      statusCode: 502,
+      code: 'upstream-unavailable'
+    })
+
+    expect(entries.at(-1)).toMatchObject({
+      msg: 'Backend API call failed',
+      backendRoute: '/v1/admin/platform',
+      statusCode: 502,
+      failureKind: 'backend-response',
+      outcome: 'failure'
+    })
+    expect(JSON.stringify(entries)).not.toContain('private-backend-error')
+  })
+
+  test('identifies a network failure separately from an access-token failure', async () => {
+    const { request, entries } = diagnosticRequest()
+    fetchMock.mockRejectOnce(new Error('private-network-error'))
+
+    await expect(
+      apiClient(request).get('/v1/admin/platform/releases')
+    ).rejects.toMatchObject({ statusCode: 502 })
+    expect(entries.at(-1)).toMatchObject({ failureKind: 'network' })
+
+    getUserToken.mockRejectedValueOnce(
+      new ApiError({
+        statusCode: 401,
+        code: 'token-refresh-failed'
+      })
+    )
+    await expect(
+      apiClient(request).get('/v1/admin/platform/releases')
+    ).rejects.toMatchObject({ statusCode: 401 })
+    expect(entries.at(-1)).toMatchObject({ failureKind: 'access-token' })
+    expect(JSON.stringify(entries)).not.toContain('private-network-error')
+  })
+
+  test('does not log unrelated API paths or their potentially personal values', async () => {
+    const { request, entries } = diagnosticRequest()
+    fetchMock.mockResponseOnce('{}')
+
+    await apiClient(request).get(
+      '/v1/admin/teams/private-team?person=private-person'
+    )
+
+    expect(entries).toEqual([])
+  })
+
+  test('waits beyond five seconds but aborts a pending backend call at thirty seconds', async () => {
+    vi.useFakeTimers()
+    try {
+      let signal
+      fetchMock.mockResponseOnce(async (request) => {
+        signal = request.signal
+        await new Promise((resolve) => setTimeout(resolve, 30000))
+        return JSON.stringify({})
+      })
+      const { request, entries } = diagnosticRequest()
+      const call = apiClient(request).get('/v1/admin/platform/releases')
+      const rejected = expect(call).rejects.toMatchObject({
+        statusCode: 502,
+        code: 'upstream-unavailable'
+      })
+
+      await vi.advanceTimersByTimeAsync(29999)
+      expect(signal.aborted).toBe(false)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(signal.aborted).toBe(true)
+      await rejected
+      expect(entries.at(-1)).toMatchObject({
+        failureKind: 'timeout',
+        durationMs: 30000,
+        statusCode: 502,
+        backendRoute: '/v1/admin/platform/releases'
+      })
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   test('get() resolves with the parsed JSON body on success', async () => {
