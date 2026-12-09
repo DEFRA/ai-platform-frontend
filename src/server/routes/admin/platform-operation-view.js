@@ -119,6 +119,18 @@ function orderOf({ order, release }, promotesFrom, envName) {
   return null
 }
 
+// The tag and the words for settings that were earlier than the pin's: a
+// settings rollback. The backend says so (`settingsOrder`), told from the
+// settings and the ones they replaced; settings are never out of order.
+function settingsOrderOf({ settingsOrder }, envName) {
+  return settingsOrder === 'rollback'
+    ? {
+        tag: TAG_ROLLBACK,
+        text: `Earlier than ${envName}’s settings when this deployment was asked for.`
+      }
+    : null
+}
+
 // "By Jo at 11:24": who asked and when, as the in progress line says it.
 function askedByValue(name, createdAt) {
   const text = askedByText(name, createdAt)
@@ -158,9 +170,20 @@ function runContext(result, what) {
   return result === 'unchecked' ? ' in GitHub' : ` that deployed ${what}`
 }
 
+// The rows for how the deployment related to what ran: the Order, the Settings
+// order, and the Reason it was asked for when either was not in order.
+function orderRows({ order, settingsOrder }, reason) {
+  return [
+    ...(order ? [{ key: 'Order', ...order }] : []),
+    ...(settingsOrder ? [{ key: 'Settings order', ...settingsOrder }] : []),
+    ...((order || settingsOrder) && reason
+      ? [{ key: 'Reason', value: reason }]
+      : [])
+  ]
+}
+
 function doneRows(operation, base, result, now) {
   const { platform } = operation
-  const { order } = base
   const runUrl = httpsOnly(operation.runUrl)
   const settings = settingsName(platform.settings)
   const previousSettings = settingsName(platform.previousSettings)
@@ -177,10 +200,7 @@ function doneRows(operation, base, result, now) {
     ...(previousSettings
       ? [{ key: 'Previous settings', value: previousSettings }]
       : []),
-    ...(order ? [{ key: 'Order', ...order }] : []),
-    ...(order && platform.reason
-      ? [{ key: 'Reason', value: platform.reason }]
-      : []),
+    ...orderRows(base, platform.reason),
     {
       key: 'Asked for',
       value: askedByValue(operation.requestedByName, operation.createdAt)
@@ -423,6 +443,7 @@ export function buildOperationPage(
     stepText: null,
     askedBy: askedByText(operation.requestedByName, operation.createdAt),
     order: orderOf(platform, promotesFrom, env.name),
+    settingsOrder: settingsOrderOf(platform, env.name),
     failure: null,
     runUrl: httpsOnly(operation.runUrl),
     inProgress: false,

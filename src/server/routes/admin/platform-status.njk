@@ -30,14 +30,9 @@
           {% else %}
             <dl class="govuk-summary-list app-summary-list--table">
               {% for row in card.rows %}
-                <div class="govuk-summary-list__row govuk-summary-list__row--no-actions">
+                <div class="govuk-summary-list__row govuk-summary-list__row--no-actions"{% if row.testId %} data-testid="{{ row.testId }}"{% endif %}>
                   <dt class="govuk-summary-list__key">{{ row.key }}</dt>
-                  <dd class="govuk-summary-list__value">
-                    {{ row.value }}
-                    {% if row.deployed %}
-                      <span class="govuk-hint govuk-!-margin-bottom-0 govuk-!-display-block" data-testid="deployed-when">{{ row.deployed }}</span>
-                    {% endif %}
-                  </dd>
+                  <dd class="govuk-summary-list__value">{{ row.value }}</dd>
                 </div>
               {% endfor %}
             </dl>

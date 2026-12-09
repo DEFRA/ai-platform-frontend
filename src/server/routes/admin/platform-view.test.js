@@ -38,7 +38,7 @@ describe('buildCards', () => {
     ])
   })
 
-  test('offers Deploy where the backend lists the environment, with a row for the release pin: the version it runs and when it was deployed', () => {
+  test('offers Deploy where the backend lists the environment, with a row for the release pin: the version it runs, and one Deployed row for when', () => {
     const [card] = buildCards([platformEnvironment()], { now: NOW })
 
     expect(card).toMatchObject({
@@ -49,12 +49,13 @@ describe('buildCards', () => {
       note: null
     })
     expect(card.rows).toEqual([
-      { key: 'Release', value: 'v0.14.0', deployed: 'Deployed 19 November' },
-      { key: 'Settings', value: 'Not known yet' }
+      { key: 'Release', value: 'v0.14.0' },
+      { key: 'Settings', value: 'Not known yet' },
+      { key: 'Deployed', value: '19 November', testId: 'deployed-when' }
     ])
   })
 
-  test('adds a row for the settings pin beside the release: the tag of the settings release it last applied and the date of that same apply (AC16)', () => {
+  test('adds a row for the settings pin beside the release: the tag of the settings release it last applied, with the one Deployed row after both (AC16)', () => {
     const [card] = buildCards(
       [
         platformEnvironment({
@@ -69,12 +70,13 @@ describe('buildCards', () => {
     )
 
     expect(card.rows).toEqual([
-      { key: 'Release', value: 'v0.14.0', deployed: 'Deployed 19 November' },
-      { key: 'Settings', value: 'v0.3.0', deployed: 'Deployed 19 November' }
+      { key: 'Release', value: 'v0.14.0' },
+      { key: 'Settings', value: 'v0.3.0' },
+      { key: 'Deployed', value: '19 November', testId: 'deployed-when' }
     ])
   })
 
-  test('shows the same date on both rows: one platform apply applies both', () => {
+  test('says the date once, in a Deployed row, and not under the release or the settings: one platform apply applies both', () => {
     const [card] = buildCards(
       [
         platformEnvironment({
@@ -88,13 +90,15 @@ describe('buildCards', () => {
       { now: NOW }
     )
 
-    expect(card.rows.map(({ deployed }) => deployed)).toEqual([
-      'Deployed today at 10:30',
-      'Deployed today at 10:30'
+    expect(card.rows.map(({ key, value }) => [key, value])).toEqual([
+      ['Release', 'v0.14.0'],
+      ['Settings', 'v0.3.0'],
+      ['Deployed', 'today at 10:30']
     ])
+    expect(card.rows.filter((row) => 'deployed' in row)).toEqual([])
   })
 
-  test('gives no date for settings when the backend gives no time for the apply', () => {
+  test('has no Deployed row when the backend gives no time for the apply', () => {
     const [card] = buildCards(
       [
         platformEnvironment({
@@ -108,10 +112,25 @@ describe('buildCards', () => {
       { now: NOW }
     )
 
-    expect(card.rows[1]).toEqual({ key: 'Settings', value: 'v0.3.0' })
+    expect(card.rows).toEqual([
+      { key: 'Release', value: 'v0.14.0' },
+      { key: 'Settings', value: 'v0.3.0' }
+    ])
   })
 
-  test('says the settings are not known, with no date, when the backend gives none, and keeps the release', () => {
+  test('has no Deployed row, and says Not known yet for both, when nothing has been applied', () => {
+    const [card] = buildCards(
+      [platformEnvironment({ runs: { release: null, deployedAt: null } })],
+      { now: NOW }
+    )
+
+    expect(card.rows).toEqual([
+      { key: 'Release', value: 'Not known yet' },
+      { key: 'Settings', value: 'Not known yet' }
+    ])
+  })
+
+  test('says the settings are not known when the backend gives none, and keeps the release and the one Deployed row', () => {
     const [card] = buildCards(
       [
         platformEnvironment({
@@ -125,7 +144,11 @@ describe('buildCards', () => {
       { now: NOW }
     )
 
-    expect(card.rows[1]).toEqual({ key: 'Settings', value: 'Not known yet' })
+    expect(card.rows).toEqual([
+      { key: 'Release', value: 'v0.14.0' },
+      { key: 'Settings', value: 'Not known yet' },
+      { key: 'Deployed', value: '19 November', testId: 'deployed-when' }
+    ])
   })
 
   test('says Not available yet, with no action, for an environment the backend does not list', () => {
@@ -182,8 +205,9 @@ describe('buildCards', () => {
       'v0.15.0 is deploying. You can deploy again when it finishes.'
     )
     expect(card.rows).toEqual([
-      { key: 'Release', value: 'v0.14.0', deployed: 'Deployed 19 November' },
-      { key: 'Settings', value: 'Not known yet' }
+      { key: 'Release', value: 'v0.14.0' },
+      { key: 'Settings', value: 'Not known yet' },
+      { key: 'Deployed', value: '19 November', testId: 'deployed-when' }
     ])
     expect(qa.deployLocked).toBe(false)
   })
@@ -351,12 +375,9 @@ describe('buildCards', () => {
     )
 
     expect(card.rows).toEqual([
-      {
-        key: 'Release',
-        value: 'v0.14.0',
-        deployed: 'Deployed today at 09:30'
-      },
-      { key: 'Settings', value: 'Not known yet' }
+      { key: 'Release', value: 'v0.14.0' },
+      { key: 'Settings', value: 'Not known yet' },
+      { key: 'Deployed', value: 'today at 09:30', testId: 'deployed-when' }
     ])
   })
 })
@@ -574,7 +595,13 @@ describe('buildRecentRows', () => {
       platformChange({ order: 'rollback' }),
       platformChange({ order: 'out-of-order' }),
       platformChange({ source: 'release' }),
-      platformChange({ source: 'break-glass', order: 'rollback' })
+      platformChange({ source: 'break-glass', order: 'rollback' }),
+      platformChange({
+        settings: CURRENT_SETTINGS,
+        previousSettings: NEWER_SETTINGS,
+        settingsOrder: 'rollback',
+        source: 'break-glass'
+      })
     ]
 
     expect(
@@ -583,7 +610,8 @@ describe('buildRecentRows', () => {
       'Deploy v0.15.0 (rollback)',
       'Deploy v0.15.0 (out of order)',
       'Deploy v0.15.0 (pinned by a release)',
-      'Deploy v0.15.0 (rollback, break-glass)'
+      'Deploy v0.15.0 (rollback, break-glass)',
+      'Deploy v0.15.0 and settings v0.3.0 (settings rollback, break-glass)'
     ])
   })
 

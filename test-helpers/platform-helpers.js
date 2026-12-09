@@ -121,7 +121,8 @@ export function settingsReleaseSha(tag) {
 
 /**
  * One settings release of the select's list (`current` is the one the pin
- * names; `runs` the one the environment last applied).
+ * names; `runs` the one the environment last applied; `order` is `rollback`
+ * when it is earlier than the pin's settings, as the backend says).
  * @param {string} tag - A `vX.Y.Z` tag.
  * @param {object} [overrides]
  */
@@ -132,6 +133,7 @@ export function platformSettings(tag, overrides = {}) {
     publishedAt: SETTINGS_RELEASES[tag]?.[0] ?? '2026-11-01T09:00:00.000Z',
     current: false,
     runs: false,
+    order: 'in-order',
     ...overrides
   }
 }
@@ -155,8 +157,8 @@ export function settingsRead(overrides = {}) {
     settings: [
       platformSettings(NEWER_SETTINGS),
       platformSettings(CURRENT_SETTINGS, { current: true, runs: true }),
-      platformSettings(OLDEST_SETTINGS),
-      platformSettings(EARLIER_SETTINGS)
+      platformSettings(OLDEST_SETTINGS, { order: 'rollback' }),
+      platformSettings(EARLIER_SETTINGS, { order: 'rollback' })
     ],
     hasMore: false,
     ...overrides

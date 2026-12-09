@@ -642,7 +642,10 @@ describe('#admin Platform deploy journey', () => {
       expect($('#settings option[selected]').attr('value')).toBe(
         CURRENT_SETTINGS
       )
-      expect($('#settings-error').length).toBe(0)
+      expect(text($, '#settings-error')).toBe(
+        'Error: Choose a different release or different settings'
+      )
+      expect($('.govuk-error-summary li').length).toBe(1)
       expect($('[data-testid="show-more-releases"]').length).toBe(1)
       expect(response.headers.location).toBeUndefined()
     })
@@ -1735,7 +1738,7 @@ describe('#admin Platform deploy journey', () => {
       expect($('textarea').length).toBe(0)
     })
 
-    test('says deploying earlier settings undoes the changes between them, and links from the earlier tag to the current one (21)', async () => {
+    test('says deploying earlier settings undoes the changes between them, links from the earlier tag to the current one, warns of a settings rollback and asks why in one box (21)', async () => {
       backend()
 
       const { $ } = await checkFor('v0.14.0', EARLIER_SETTINGS)
@@ -1751,8 +1754,48 @@ describe('#admin Platform deploy journey', () => {
         `${COMPARE}/v0.1.0...v0.3.0`
       )
       expect(text($, 'h2')).toContain('Now deploy the settings')
+      expect($('[data-testid="deploy-warning"]').length).toBe(1)
+      expect(text($, '[data-testid="deploy-warning"]')).toContain(
+        'Deploying v0.1.0 rolls Infradev’s settings back, so this deployment is recorded as a settings rollback.'
+      )
+      expect(text($, 'label[for="reason"]')).toBe(
+        'Why are you rolling Infradev’s settings back?'
+      )
+      expect($('textarea').length).toBe(1)
+    })
+
+    test('asks for no reason for newer settings (18)', async () => {
+      backend()
+
+      const { $ } = await checkFor('v0.14.0', NEWER_SETTINGS)
+
       expect($('textarea').length).toBe(0)
       expect($('[data-testid="deploy-warning"]').length).toBe(0)
+    })
+
+    test.each([
+      [
+        'a release rollback with earlier settings: both warnings above one box labelled as the release rollback',
+        'v0.13.2',
+        EARLIER_SETTINGS,
+        'Why are you rolling Infradev back?',
+        2
+      ],
+      [
+        'a newer release with earlier settings: one warning, the box labelled for the settings',
+        'v0.15.0',
+        EARLIER_SETTINGS,
+        'Why are you rolling Infradev’s settings back?',
+        1
+      ]
+    ])('shows %s (22)', async (_name, release, settings, label, warnings) => {
+      backend()
+
+      const { $ } = await checkFor(release, settings)
+
+      expect($('[data-testid="deploy-warning"]').length).toBe(warnings)
+      expect(text($, 'label[for="reason"]')).toBe(label)
+      expect($('textarea').length).toBe(1)
     })
 
     test('tells newer from earlier by version, not by the place in the list, when the pin is v0.9.0 and the choice v0.10.0', async () => {
@@ -1879,8 +1922,8 @@ describe('#admin Platform deploy journey', () => {
             current: true,
             runs: true
           }),
-          platformSettings(NEWER_SETTINGS),
-          platformSettings(CURRENT_SETTINGS)
+          platformSettings(NEWER_SETTINGS, { order: 'rollback' }),
+          platformSettings(CURRENT_SETTINGS, { order: 'rollback' })
         ]
       })
 
@@ -1935,7 +1978,8 @@ describe('#admin Platform deploy journey', () => {
           CHECK_URL,
           {
             key: sent.$('input[name="key"]').attr('value'),
-            shown: sent.$('input[name="shown"]').attr('value')
+            shown: sent.$('input[name="shown"]').attr('value'),
+            reason: 'The merged settings are not wanted.'
           },
           jar
         )
@@ -1944,7 +1988,8 @@ describe('#admin Platform deploy journey', () => {
         expect(calls).toHaveLength(1)
         expect(calls[0].body).toEqual({
           release: 'v0.14.0',
-          settings: NEWER_SETTINGS
+          settings: NEWER_SETTINGS,
+          reason: 'The merged settings are not wanted.'
         })
       })
 
@@ -2145,6 +2190,53 @@ describe('#admin Platform deploy journey', () => {
         release: 'v0.13.2',
         settings: CURRENT_SETTINGS,
         reason: 'Teams saw errors after the upgrade.'
+      })
+    })
+
+    test('sends the reason, trimmed, for earlier settings alone, and follows the operation (AC3)', async () => {
+      const { calls, route } = deployRecorder()
+      backend({ [`POST ${DEPLOY_API}`]: route })
+      const jar = await choose('v0.14.0', { settings: EARLIER_SETTINGS })
+
+      const { response } = await confirm(
+        CHECK_URL,
+        { reason: '  The quota change broke the gateway.  ' },
+        jar
+      )
+
+      expect(response.statusCode).toBe(statusCodes.seeOther)
+      expect(calls[0].body).toEqual({
+        release: 'v0.14.0',
+        settings: EARLIER_SETTINGS,
+        reason: 'The quota change broke the gateway.'
+      })
+    })
+
+    test('asks for the reason, in the summary and on the field, with no backend call, for earlier settings (AC2)', async () => {
+      const { calls, route } = deployRecorder()
+      backend({ [`POST ${DEPLOY_API}`]: route })
+      const jar = await choose('v0.14.0', { settings: EARLIER_SETTINGS })
+      const message = 'Enter why you are rolling Infradev’s settings back'
+
+      const { response, $ } = await confirm(CHECK_URL, { reason: '   ' }, jar)
+
+      expect(response.statusCode).toBe(statusCodes.badRequest)
+      expect(text($, '.govuk-error-summary')).toContain(message)
+      expect($('.govuk-error-summary a').attr('href')).toBe('#reason')
+      expect(text($, '#reason-error')).toBe(`Error: ${message}`)
+      expect(calls).toHaveLength(0)
+    })
+
+    test('sends no reason for newer settings even when one is posted (AC4)', async () => {
+      const { calls, route } = deployRecorder()
+      backend({ [`POST ${DEPLOY_API}`]: route })
+      const jar = await choose('v0.14.0', { settings: NEWER_SETTINGS })
+
+      await confirm(CHECK_URL, { reason: 'unasked' }, jar)
+
+      expect(calls[0].body).toEqual({
+        release: 'v0.14.0',
+        settings: NEWER_SETTINGS
       })
     })
 
@@ -2405,8 +2497,10 @@ describe('#admin Platform deploy journey', () => {
         'Error: Choose a different release or different settings'
       )
       expect($('.govuk-error-summary a').attr('href')).toBe('#release')
+      expect(text($, '#settings-error')).toBe(
+        'Error: Choose a different release or different settings'
+      )
       expect($('#release').length).toBe(1)
-      expect($('#settings').length).toBe(1)
 
       mergeCookies(jar, response)
       const next = await get(CHECK_URL, jar)
@@ -2501,6 +2595,19 @@ describe('#admin Platform deploy journey', () => {
         expect($('textarea').text()).toBe('Because')
       }
     )
+
+    test('says it is the settings a reason is for when the backend refuses earlier settings without one', async () => {
+      const { response, $ } = await refused(refusal(400, 'reason-required'), {
+        release: 'v0.14.0',
+        settings: EARLIER_SETTINGS,
+        reason: 'Because'
+      })
+
+      expect(response.statusCode).toBe(statusCodes.badRequest)
+      expect(text($, '#reason-error')).toBe(
+        'Error: Enter why you are rolling Infradev’s settings back'
+      )
+    })
 
     test('says it is not known whether the deployment started, and to check Platform deployments before trying again, when the backend cannot be reached (PRRT_kwDOUdSeX86-NTaV)', async () => {
       const { response, $ } = await refused(BAD_GATEWAY)
@@ -2614,14 +2721,19 @@ describe('#admin Platform deploy journey', () => {
         mergeCookies(jar, (await confirm(CHECK_URL, {}, jar)).response)
         jar = await choose('v0.15.0', { settings: EARLIER_SETTINGS })
 
-        const again = await confirm(CHECK_URL, {}, jar)
+        const again = await confirm(
+          CHECK_URL,
+          { reason: 'The newer settings broke the gateway.' },
+          jar
+        )
 
         expect(again.response.statusCode).toBe(statusCodes.seeOther)
         expect(seen).toHaveLength(2)
         expect(seen[1].key).not.toBe(seen[0].key)
         expect(seen[1].body).toEqual({
           release: 'v0.15.0',
-          settings: EARLIER_SETTINGS
+          settings: EARLIER_SETTINGS,
+          reason: 'The newer settings broke the gateway.'
         })
       })
 
