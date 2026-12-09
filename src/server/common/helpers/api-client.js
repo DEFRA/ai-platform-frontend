@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { config } from '../../../config/config.js'
 import { statusCodes } from '../constants/status-codes.js'
 import { getAppToken, getUserToken } from './access-token.js'
@@ -6,7 +8,7 @@ import { getSessionTokens, getSessionUser } from './session.js'
 
 const apiBaseUrl = config.get('apiBaseUrl')
 const tracingHeader = config.get('tracing.header')
-const defaultTimeoutMs = 5000
+const defaultTimeoutMs = 30_000
 
 // The person's access token once they have signed in, the frontend's own
 // app-only token before (the catalogue's reads). Who is calling is the token,
@@ -33,65 +35,134 @@ async function bearerFor (hapiRequest) {
   }
 }
 
+function diagnosticRouteOf (path) {
+  const pathname = path.split('?')[0]
+  if (
+    pathname === '/v1/admin/platform' ||
+    pathname === '/v1/admin/platform/releases'
+  ) {
+    return pathname
+  }
+
+  const environmentRoute =
+    /^\/v1\/admin\/platform\/environments\/[^/]+\/(settings|deployments)$/.exec(
+      pathname
+    )
+  return environmentRoute
+    ? `/v1/admin/platform/environments/{environment}/${environmentRoute[1]}`
+    : null
+}
+
+function backendCallDiagnostics (hapiRequest, path, method) {
+  const backendRoute = diagnosticRouteOf(path)
+  const logger = backendRoute ? hapiRequest?.server?.logger : undefined
+  const fields = logger
+    ? { backendRoute, method, backendCallId: randomUUID() }
+    : undefined
+  const startedAt = Date.now()
+  logger?.info(fields, 'Backend API call started')
+
+  function completed (statusCode) {
+    logger?.info(
+      {
+        ...fields,
+        durationMs: Date.now() - startedAt,
+        statusCode,
+        outcome: 'success'
+      },
+      'Backend API call completed'
+    )
+  }
+
+  function failed (error, failureKind, statusCode) {
+    const failureStatus = statusCode ?? error.statusCode
+    logger?.warn(
+      {
+        ...fields,
+        durationMs: Date.now() - startedAt,
+        failureKind,
+        outcome: 'failure',
+        ...(Number.isInteger(failureStatus) && { statusCode: failureStatus })
+      },
+      'Backend API call failed'
+    )
+  }
+
+  return { completed, failed }
+}
+
 async function callApi (
   hapiRequest,
   path,
   { method = 'GET', payload, idempotencyKey } = {}
 ) {
-  const headers = {
-    'content-type': 'application/json',
-    authorization: await bearerFor(hapiRequest)
-  }
-
-  const traceId = hapiRequest?.headers?.[tracingHeader]
-  if (traceId) {
-    headers[tracingHeader] = traceId
-  }
-
-  if (idempotencyKey) {
-    headers['idempotency-key'] = idempotencyKey
-  }
-
+  const diagnostics = backendCallDiagnostics(hapiRequest, path, method)
   const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), defaultTimeoutMs)
+  let failureKind = 'access-token'
+  let statusCode
 
-  let response
   try {
-    response = await fetch(`${apiBaseUrl}${path}`, {
-      method,
-      headers,
-      body: payload ? JSON.stringify(payload) : undefined,
-      signal: controller.signal
-    })
-  } catch (error) {
-    throw new ApiError({
-      statusCode: 502,
-      code: 'upstream-unavailable',
-      message: error.message
-    })
-  } finally {
-    clearTimeout(timeout)
-  }
-
-  const body =
-    response.status === statusCodes.noContent
-      ? null
-      : await response.json().catch(() => null)
-
-  if (!response.ok) {
-    if (response.status === statusCodes.unauthorized) {
-      markUnauthorised(hapiRequest)
+    const headers = {
+      'content-type': 'application/json',
+      authorization: await bearerFor(hapiRequest)
     }
 
-    throw new ApiError({
-      ...body,
-      statusCode: response.status,
-      code: body?.code ?? 'error',
-      message: body?.message ?? 'Something went wrong'
-    })
-  }
+    const traceId = hapiRequest?.headers?.[tracingHeader]
+    if (traceId) {
+      headers[tracingHeader] = traceId
+    }
 
-  return body
+    if (idempotencyKey) {
+      headers['idempotency-key'] = idempotencyKey
+    }
+
+    failureKind = 'network'
+    const timeout = setTimeout(() => controller.abort(), defaultTimeoutMs)
+    let response
+    try {
+      response = await fetch(`${apiBaseUrl}${path}`, {
+        method,
+        headers,
+        body: payload ? JSON.stringify(payload) : undefined,
+        signal: controller.signal
+      })
+    } catch (error) {
+      failureKind = controller.signal.aborted ? 'timeout' : 'network'
+      throw new ApiError({
+        statusCode: 502,
+        code: 'upstream-unavailable',
+        message: error.message
+      })
+    } finally {
+      clearTimeout(timeout)
+    }
+
+    failureKind = 'backend-response'
+    statusCode = response.status
+    const body =
+      response.status === statusCodes.noContent
+        ? null
+        : await response.json().catch(() => null)
+
+    if (!response.ok) {
+      if (response.status === statusCodes.unauthorized) {
+        markUnauthorised(hapiRequest)
+      }
+
+      throw new ApiError({
+        ...body,
+        statusCode: response.status,
+        code: body?.code ?? 'error',
+        message: body?.message ?? 'Something went wrong'
+      })
+    }
+
+    diagnostics.completed(statusCode)
+    return body
+  } catch (error) {
+    diagnostics.failed(error, failureKind, statusCode)
+    throw error
+  }
 }
 
 /**
