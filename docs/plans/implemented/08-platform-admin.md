@@ -184,9 +184,9 @@ backend, which refuses anyone without the role with the 403 page, as the other t
 order, the release floor or whether a settings commit is on `main`: it shows what the backend says.
 
 - **`/admin/platform`** is the third tab. One card for each environment the backend lists, in `ENVIRONMENT_SLOTS` order,
-  each with a Release row and a Settings row (the settings release's tag, or "Not known yet"), each with the date
-  ("Deployed {date}" in a hint; both rows share the apply's date), and **Deploy**, whose accessible name ends "to
-  {environment}". While a deployment is open the card keeps both rows, the tag says Deploying, Deploy is off and a note
+  each with a Release row, a Settings row (the settings release's tag, or "Not known yet"), and one Deployed row with the
+  shared apply date when known, followed by **Deploy**, whose accessible name ends "to {environment}". While a deployment
+  is open the card keeps its rows, the tag says Deploying, Deploy is off and a note
   says "{what} is deploying. You can deploy again when it finishes." ({what} is the release, `settings {tag}` or
   `{release} and settings {tag}`). Below the cards, Changes in progress and Recent changes (10 rows, `recent.njk`); a
   pin a settings merge wrote reads "pinned by a settings change". The status refreshes itself (polite live region,
