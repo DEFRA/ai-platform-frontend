@@ -32,7 +32,7 @@ function requestFor (userId) {
   }
 }
 
-describe('#teamUrl', () => {
+describe('the team URL', () => {
   test('is the team’s slug, never its id', () => {
     expect(teamUrl(team)).toBe('/teams/flood-risk-team')
   })
@@ -42,7 +42,7 @@ describe('#teamUrl', () => {
   })
 })
 
-describe('#teamTabs', () => {
+describe('the team tabs', () => {
   test.each(['overview', 'members', 'details'])(
     'lists Overview, Members and Details, with only %s current',
     (current) => {
@@ -65,7 +65,7 @@ describe('#teamTabs', () => {
   )
 })
 
-describe('#teamNotFoundView', () => {
+describe('the team not found view', () => {
   test('is a 404 that does not say whether the team exists', () => {
     const code = vi.fn()
     const h = { view: vi.fn(() => ({ code })) }
@@ -84,7 +84,7 @@ describe('#teamNotFoundView', () => {
   })
 })
 
-describe('#isForbidden and #isNotFound', () => {
+describe('recognising forbidden and not found errors', () => {
   test('read the status of an API error, and nothing else', () => {
     const forbidden = new ApiError({ statusCode: 403, code: 'admin-required' })
     const missing = new ApiError({ statusCode: 404, code: 'not-found' })
@@ -97,7 +97,7 @@ describe('#isForbidden and #isNotFound', () => {
   })
 })
 
-describe('#loadTeamForView', () => {
+describe('loading a team for a view', () => {
   beforeEach(() => {
     fetchMock.resetMocks()
   })

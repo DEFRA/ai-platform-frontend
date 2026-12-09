@@ -12,7 +12,7 @@ import {
   usageDaysOf
 } from '../../../../../src/server/common/helpers/usage-format.js'
 
-describe('#usageDaysOf', () => {
+describe('the usage days', () => {
   test.each([
     ['7', 7],
     [30, 30],
@@ -29,14 +29,14 @@ describe('#usageDaysOf', () => {
   )
 })
 
-describe('#formatCount', () => {
+describe('formatting a count', () => {
   test('puts thousands separators in a whole number', () => {
     expect(formatCount(1234567)).toBe('1,234,567')
     expect(formatCount(0)).toBe('0')
   })
 })
 
-describe('#formatCost', () => {
+describe('formatting a cost', () => {
   test('writes pounds or dollars from the currency code', () => {
     expect(formatCost(3.5, 'USD')).toBe('$3.50')
     expect(formatCost(1234.5, 'GBP')).toBe('£1,234.50')
@@ -52,7 +52,7 @@ describe('#formatCost', () => {
   })
 })
 
-describe('#periodText', () => {
+describe('the period text', () => {
   test('names the first and the last day, the end being exclusive', () => {
     expect(periodText({ from: '2026-11-20', to: '2026-11-27' })).toBe(
       '20 November 2026 to 26 November 2026'
@@ -66,13 +66,13 @@ describe('#periodText', () => {
   })
 })
 
-describe('#formatDay', () => {
+describe('formatting a day', () => {
   test('is a short UTC day', () => {
     expect(formatDay('2026-11-02')).toBe('2 Nov')
   })
 })
 
-describe('#formatTokens', () => {
+describe('formatting tokens', () => {
   test.each([
     [0, '0'],
     [999, '999'],
@@ -86,7 +86,7 @@ describe('#formatTokens', () => {
   })
 })
 
-describe('#formatCarbon', () => {
+describe('formatting carbon', () => {
   test('is kilograms from a kilogram, and grams below it', () => {
     expect(formatCarbon(11.7)).toBe('11.7 kg')
     expect(formatCarbon(0.027)).toBe('27 g')
@@ -99,7 +99,7 @@ describe('#formatCarbon', () => {
   })
 })
 
-describe('#formatElectricity', () => {
+describe('formatting electricity', () => {
   test('is kilowatt hours, or "Not available"', () => {
     expect(formatElectricity(58.4)).toBe('58 kWh')
     expect(formatElectricity(2.34)).toBe('2.3 kWh')
@@ -107,14 +107,14 @@ describe('#formatElectricity', () => {
   })
 })
 
-describe('#formatPercent', () => {
+describe('formatting a percentage', () => {
   test('is a whole percentage', () => {
     expect(formatPercent(0.4149)).toBe('41%')
     expect(formatPercent(1)).toBe('100%')
   })
 })
 
-describe('#formatMonth and #formatMonthLong', () => {
+describe('formatting a month', () => {
   test('name the month of a key', () => {
     expect(formatMonth('2026-11')).toBe('Nov')
     expect(formatMonthLong('2026-11')).toBe('November 2026')

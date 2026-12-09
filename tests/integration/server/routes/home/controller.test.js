@@ -82,7 +82,7 @@ function ownKey (daysLeft, overrides = {}) {
   }
 }
 
-describe('#homeController', () => {
+describe('the home page', () => {
   let server
 
   beforeAll(async () => {

@@ -25,7 +25,7 @@ const items = [
 ]
 
 describe('Environment strip component', () => {
-  test('Should render a labelled navigation with a list item for each environment, in order', () => {
+  test('renders a labelled navigation with a list item for each environment, in order', () => {
     const $strip = renderComponent('environment-strip', { items })
 
     expect($strip('nav').attr('aria-label')).toBe('Environments')
@@ -37,7 +37,7 @@ describe('Environment strip component', () => {
     ).toEqual(['Infradev', 'QA', 'PROD'])
   })
 
-  test('Should mark only the current environment with aria-current and its look', () => {
+  test('marks only the current environment with aria-current and its look', () => {
     const $strip = renderComponent('environment-strip', { items })
 
     expect($strip('[aria-current="page"]')).toHaveLength(1)
@@ -49,7 +49,7 @@ describe('Environment strip component', () => {
     ).toBe(true)
   })
 
-  test('Should link an available environment and give one that is not available yet no link, saying so', () => {
+  test('links an available environment and gives one that is not available yet no link, saying so', () => {
     const $strip = renderComponent('environment-strip', { items })
     const $unavailable = $strip('li').eq(1)
 
@@ -61,7 +61,7 @@ describe('Environment strip component', () => {
     expect($unavailable.text()).toContain('Not available yet')
   })
 
-  test('Should show the portal name under the registry name', () => {
+  test('shows the portal name under the registry name', () => {
     const $strip = renderComponent('environment-strip', { items })
 
     expect($strip('.app-environment-strip__display').first().text()).toBe(
@@ -69,7 +69,7 @@ describe('Environment strip component', () => {
     )
   })
 
-  test('Should take its own accessible name and extra classes', () => {
+  test('takes its own accessible name and extra classes', () => {
     const $strip = renderComponent('environment-strip', {
       items,
       label: 'Flood environments',
@@ -80,7 +80,7 @@ describe('Environment strip component', () => {
     expect($strip('nav').hasClass('extra')).toBe(true)
   })
 
-  test('Should escape names', () => {
+  test('escapes names', () => {
     const $strip = renderComponent('environment-strip', {
       items: [
         {
@@ -95,7 +95,7 @@ describe('Environment strip component', () => {
     expect($strip('b')).toHaveLength(0)
   })
 
-  test('Should render an empty list when there are no environments', () => {
+  test('renders an empty list when there are no environments', () => {
     const $strip = renderComponent('environment-strip', { items: [] })
 
     expect($strip('li')).toHaveLength(0)

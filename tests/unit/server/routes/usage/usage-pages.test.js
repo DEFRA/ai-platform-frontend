@@ -59,7 +59,7 @@ function overview (current = {}, overrides = {}) {
   }
 }
 
-describe('#attentionOf', () => {
+describe('what needs attention', () => {
   test('says one call, not calls, and links to that environment’s page', () => {
     expect(
       attentionOf({ environment: 'qa', count: 1, days: 7 }, 'a-team')
@@ -71,7 +71,7 @@ describe('#attentionOf', () => {
   })
 })
 
-describe('#costsViewOf', () => {
+describe('the costs view', () => {
   test('has no forecast bar and says not available when nothing can be priced', () => {
     const view = costsViewOf(
       overview({
@@ -115,7 +115,7 @@ describe('#costsViewOf', () => {
   })
 })
 
-describe('#carbonViewOf', () => {
+describe('the carbon view', () => {
   test('shows the figures when every model has a factor', () => {
     const view = carbonViewOf(overview())
 
@@ -153,7 +153,7 @@ describe('#carbonViewOf', () => {
   })
 })
 
-describe('#overviewViewOf', () => {
+describe('the overview view', () => {
   test('leaves out the forecast note and the carbon card when they are not there', () => {
     const view = overviewViewOf(
       overview(
@@ -186,7 +186,7 @@ describe('#overviewViewOf', () => {
   })
 })
 
-describe('#costsCsvOf', () => {
+describe('the costs CSV', () => {
   test('quotes a cell a spreadsheet would read as a formula, and a comma', () => {
     const csv = costsCsvOf(
       overview({

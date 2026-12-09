@@ -1,6 +1,6 @@
 import { createServer } from '../../../../src/server/server.js'
 
-describe('#contentSecurityPolicy', () => {
+describe('the content security policy', () => {
   let server
 
   beforeAll(async () => {
@@ -12,7 +12,7 @@ describe('#contentSecurityPolicy', () => {
     await server.stop({ timeout: 0 })
   })
 
-  test('Should set the CSP policy header', async () => {
+  test('sets the CSP policy header', async () => {
     const resp = await server.inject({
       method: 'GET',
       url: '/'

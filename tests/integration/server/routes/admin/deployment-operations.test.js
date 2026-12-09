@@ -80,7 +80,7 @@ function detail () {
   }
 }
 
-describe('#admin Retry and Reconcile a change by its operation', () => {
+describe('admin Retry and Reconcile a change by its operation', () => {
   let server
   let cookies
 

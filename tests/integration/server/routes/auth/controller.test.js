@@ -66,7 +66,7 @@ const TID = '7a1d2b3c-4e5f-4a6b-8c7d-9e0f1a2b3c4d'
 const HOME_TID = '3c9d8e7f-1a2b-4c3d-9e4f-5a6b7c8d9e0f'
 const ISS = `https://login.microsoftonline.com/${TID}/v2.0`
 
-describe('#authController', () => {
+describe('the auth routes', () => {
   let server
 
   async function signedInJar () {

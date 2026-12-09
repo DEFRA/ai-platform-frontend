@@ -3,7 +3,7 @@ import { derivedIdempotencyKey } from '../../../../../src/server/common/helpers/
 const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
-describe('#derivedIdempotencyKey', () => {
+describe('a derived idempotency key', () => {
   test('is a version 4 UUID, the shape the backend takes', () => {
     expect(derivedIdempotencyKey(['kind', 'session', 'team'])).toMatch(UUID_V4)
   })

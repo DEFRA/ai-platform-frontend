@@ -10,11 +10,11 @@ describe('Code examples component', () => {
     })
   })
 
-  test('Should render the code examples container', () => {
+  test('renders the code examples container', () => {
     expect($codeExamples('[data-testid="code-examples"]')).toHaveLength(1)
   })
 
-  test('Should include a curl example with the endpoint and a placeholder key', () => {
+  test('includes a curl example with the endpoint and a placeholder key', () => {
     const text = $codeExamples('[data-testid="code-examples-curl"]').text()
 
     expect(text).toEqual(
@@ -25,7 +25,7 @@ describe('Code examples component', () => {
     expect(text).toEqual(expect.stringContaining('<YOUR_SUBSCRIPTION_KEY>'))
   })
 
-  test('Should include Python and JavaScript examples', () => {
+  test('includes Python and JavaScript examples', () => {
     expect($codeExamples('[data-testid="code-examples-python"]')).toHaveLength(
       1
     )
@@ -34,7 +34,7 @@ describe('Code examples component', () => {
     ).toHaveLength(1)
   })
 
-  test('Should have a "Copy code" button in each tab, hidden until scripts reveal it, aimed at that tab’s code', () => {
+  test('has a "Copy code" button in each tab, hidden until scripts reveal it, aimed at that tab’s code', () => {
     const $buttons = $codeExamples('[data-testid="copy-code-button"]')
 
     expect($buttons).toHaveLength(3)
@@ -48,7 +48,7 @@ describe('Code examples component', () => {
     })
   })
 
-  test('Should escape untrusted values rather than injecting raw HTML', () => {
+  test('escapes untrusted values rather than injecting raw HTML', () => {
     const $escaped = renderComponent('code-examples', {
       endpoint: '<script>alert(1)</script>',
       secretPlaceholder: 'key'
@@ -60,7 +60,7 @@ describe('Code examples component', () => {
     )
   })
 
-  test('Should use a custom request body when given one (e.g. the responses apiProfile)', () => {
+  test('uses a custom request body when given one (e.g. the responses apiProfile)', () => {
     const $custom = renderComponent('code-examples', {
       endpoint:
         'https://deploytestdefra.azure-api.net/research/openai/responses',

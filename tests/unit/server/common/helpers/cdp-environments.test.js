@@ -3,7 +3,7 @@ import {
   cdpTrustText
 } from '../../../../../src/server/common/helpers/cdp-environments.js'
 
-describe('#cdpEnvironmentName', () => {
+describe('the CDP environment name', () => {
   test.each([
     ['infradev', 'dev'],
     ['sandbox', 'dev'],
@@ -20,7 +20,7 @@ describe('#cdpEnvironmentName', () => {
   })
 })
 
-describe('#cdpTrustText', () => {
+describe('the CDP trust text', () => {
   test('says which CDP environment an environment trusts', () => {
     expect(cdpTrustText('qa')).toBe('CDP’s test environment')
   })

@@ -148,7 +148,7 @@ function text ($, selector) {
   return $(selector).text().replace(/\s+/g, ' ').trim()
 }
 
-describe('#usage section', () => {
+describe('the usage section', () => {
   let server
   let cookies
 

@@ -38,7 +38,7 @@ fetchMock.enableMocks()
 const MINUTE = 60 * 1000
 const START = Date.parse('2026-11-04T09:00:00Z')
 
-describe('#signedOutController', () => {
+describe('the signed out page', () => {
   let server
 
   beforeAll(async () => {

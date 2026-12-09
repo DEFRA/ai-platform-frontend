@@ -96,7 +96,7 @@ function text (element) {
   return element.text().replace(/\s+/g, ' ').trim()
 }
 
-describe('#admin disable and enable a team', () => {
+describe('admin disabling and enabling a team', () => {
   let server
   let cookies
   let logged

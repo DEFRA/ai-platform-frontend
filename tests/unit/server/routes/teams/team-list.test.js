@@ -6,7 +6,7 @@ function deployment (modelSlug, status, environment = 'infradev') {
   return { modelSlug, status, environment }
 }
 
-describe('#summariseModels', () => {
+describe('summarising models', () => {
   test('lists each model once, by name, with nothing after a ready one', () => {
     expect(
       summariseModels(
@@ -68,7 +68,7 @@ describe('#summariseModels', () => {
   })
 })
 
-describe('#buildTeamRow', () => {
+describe('building a team row', () => {
   const team = {
     name: 'Flood Risk Team',
     slug: 'flood-risk-team',

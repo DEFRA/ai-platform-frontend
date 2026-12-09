@@ -76,7 +76,7 @@ function text (scope, selector) {
   return matches.text().replace(/\s+/g, ' ').trim()
 }
 
-describe('#environments with the team’s credentials disabled', () => {
+describe('environments with the team’s credentials disabled', () => {
   let server
   let cookies
   const configured = config.get('teamEnvironments')

@@ -29,7 +29,7 @@ function signedInAt (now = START) {
   return request
 }
 
-describe('#session lifetime', () => {
+describe('the session lifetime', () => {
   test('a new session has not ended', () => {
     expect(sessionEndReason(signedInAt(), START)).toBeUndefined()
   })

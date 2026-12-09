@@ -1,6 +1,6 @@
 import { deriveTeamSlug } from '../../../../../src/server/routes/teams/team-slug.js'
 
-describe('#deriveTeamSlug', () => {
+describe('deriving a team slug', () => {
   test.each([
     ['Flood Risk Team', 'flood-risk-team'],
     ['  Café  Données!  ', 'cafe-donnees'],

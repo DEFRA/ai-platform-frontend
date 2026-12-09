@@ -1,7 +1,7 @@
 import { statusCodes } from '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 
-describe('#aboutController', () => {
+describe('the about page', () => {
   let server
 
   beforeAll(async () => {
@@ -13,7 +13,7 @@ describe('#aboutController', () => {
     await server.stop({ timeout: 0 })
   })
 
-  test('Should provide expected response', async () => {
+  test('provides the expected response', async () => {
     const { result, statusCode } = await server.inject({
       method: 'GET',
       url: '/about'

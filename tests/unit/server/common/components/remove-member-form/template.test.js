@@ -8,7 +8,7 @@ const params = {
 }
 
 describe('Remove member form component', () => {
-  test('Should show the warning, in the box an error on the page points to', () => {
+  test('shows the warning, in the box an error on the page points to', () => {
     const $ = renderComponent('remove-member-form', params)
 
     expect($('#remove-member .govuk-warning-text__text').text()).toContain(
@@ -17,13 +17,13 @@ describe('Remove member form component', () => {
     expect($('#remove-member .govuk-visually-hidden').text()).toBe('Warning')
   })
 
-  test('Should show no link under the warning unless one is given', () => {
+  test('shows no link under the warning unless one is given', () => {
     const $ = renderComponent('remove-member-form', params)
 
     expect($('[data-testid="remove-member-warning-link"]')).toHaveLength(0)
   })
 
-  test('Should show the link given under the warning, inside its box', () => {
+  test('shows the link given under the warning, inside its box', () => {
     const $ = renderComponent('remove-member-form', {
       ...params,
       warningLink: { text: 'View the team’s deployments', href: '/admin/x' }
@@ -34,14 +34,14 @@ describe('Remove member form component', () => {
     expect($link.attr('href')).toBe('/admin/x')
   })
 
-  test('Should post with the CSRF token', () => {
+  test('posts with the CSRF token', () => {
     const $ = renderComponent('remove-member-form', params)
 
     expect($('form').attr('method')).toBe('post')
     expect($('input[name="crumb"]').attr('value')).toBe('crumb-1')
   })
 
-  test('Should have a red button naming the person, and a Cancel link', () => {
+  test('has a red button naming the person, and a Cancel link', () => {
     const $ = renderComponent('remove-member-form', params)
     const $button = $('[data-testid="remove-member-confirm"]')
 

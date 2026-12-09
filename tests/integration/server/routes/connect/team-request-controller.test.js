@@ -83,7 +83,7 @@ const teamCredential = {
   createdAt: '2026-10-21T10:45:00.000Z'
 }
 
-describe('#teamRequestController', () => {
+describe('the team request page', () => {
   let server
   let cookies
 

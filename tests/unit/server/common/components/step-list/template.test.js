@@ -13,7 +13,7 @@ function labels ($steps) {
 }
 
 describe('Step list component', () => {
-  test('Should render an ordered list with a step for each item, in order', () => {
+  test('renders an ordered list with a step for each item, in order', () => {
     const $steps = renderComponent('step-list', { items })
 
     expect($steps('ol.app-step-list')).toHaveLength(1)
@@ -26,7 +26,7 @@ describe('Step list component', () => {
     ])
   })
 
-  test('Should mark each step done, current or waiting for its look', () => {
+  test('marks each step done, current or waiting for its look', () => {
     const $steps = renderComponent('step-list', { items })
     const $items = $steps('[data-testid="step-list-item"]')
 
@@ -35,7 +35,7 @@ describe('Step list component', () => {
     expect($items.eq(2).hasClass('app-step-list__item--waiting')).toBe(true)
   })
 
-  test('Should put visually hidden state text before each label and hide the circle from assistive technology', () => {
+  test('puts visually hidden state text before each label and hides the circle from assistive technology', () => {
     const $steps = renderComponent('step-list', { items })
     const $first = $steps('[data-testid="step-list-item"]').first()
 
@@ -45,7 +45,7 @@ describe('Step list component', () => {
     )
   })
 
-  test('Should mark only the current step with aria-current', () => {
+  test('marks only the current step with aria-current', () => {
     const $steps = renderComponent('step-list', { items })
 
     expect($steps('[aria-current="step"]')).toHaveLength(1)
@@ -54,7 +54,7 @@ describe('Step list component', () => {
     ).toBe(true)
   })
 
-  test('Should show a hint under a label only when the step has one', () => {
+  test('shows a hint under a label only when the step has one', () => {
     const $steps = renderComponent('step-list', { items })
     const $hints = $steps('.app-step-list__hint')
 
@@ -64,7 +64,7 @@ describe('Step list component', () => {
     ])
   })
 
-  test('Should show a step with an unknown state as not started', () => {
+  test('shows a step with an unknown state as not started', () => {
     const $steps = renderComponent('step-list', {
       items: [{ text: 'Odd', state: 'exploded' }]
     })
@@ -72,7 +72,7 @@ describe('Step list component', () => {
     expect(labels($steps)).toEqual(['Not started: Odd'])
   })
 
-  test('Should show a failed step as failed, with its own look and no aria-current', () => {
+  test('shows a failed step as failed, with its own look and no aria-current', () => {
     const $steps = renderComponent('step-list', {
       items: [
         { text: 'Request received', state: 'done' },
@@ -87,7 +87,7 @@ describe('Step list component', () => {
     expect($failed.find('.app-step-list__hint').text()).toBe('Failed at 10:43')
   })
 
-  test('Should escape text and hints and add any extra classes', () => {
+  test('escapes text and hints and adds any extra classes', () => {
     const $steps = renderComponent('step-list', {
       classes: 'extra',
       items: [{ text: '<b>Bold</b>', state: 'done', hint: '<i>x</i>' }]
@@ -98,7 +98,7 @@ describe('Step list component', () => {
     expect($steps('i')).toHaveLength(0)
   })
 
-  test('Should render an empty list when there are no steps', () => {
+  test('renders an empty list when there are no steps', () => {
     const $steps = renderComponent('step-list', { items: [] })
 
     expect($steps('[data-testid="step-list-item"]')).toHaveLength(0)

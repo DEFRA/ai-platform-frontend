@@ -59,7 +59,7 @@ const lastAdmin = reply(409, {
   code: 'last-admin'
 })
 
-describe('#members', () => {
+describe('team members', () => {
   let server
   let cookies
 

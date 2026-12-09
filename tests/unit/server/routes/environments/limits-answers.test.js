@@ -9,7 +9,7 @@ function parse (tokensPerMinute, requestsPerMinute, limitBounds = bounds) {
   return parseLimits({ tokensPerMinute, requestsPerMinute }, limitBounds)
 }
 
-describe('#parseLimits', () => {
+describe('parsing limits', () => {
   test.each([
     ['2000', '120', 2000, 120],
     ['2,000', '1,20', 2000, 120],

@@ -100,7 +100,7 @@ async function reachCheckStep (server, cookies) {
   return cookies
 }
 
-describe('#connectController', () => {
+describe('the connect page', () => {
   let server
 
   beforeAll(async () => {

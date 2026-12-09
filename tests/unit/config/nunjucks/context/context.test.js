@@ -33,7 +33,7 @@ describe('context and cache', () => {
     vi.resetModules()
   })
 
-  describe('#context', () => {
+  describe('the template context', () => {
     const mockRequest = { path: '/' }
 
     describe('When Vite manifest file read succeeds', () => {
@@ -54,7 +54,7 @@ describe('context and cache', () => {
         contextResult = contextImport.context(mockRequest)
       })
 
-      test('Should provide expected context', () => {
+      test('provides the expected context', () => {
         expect(contextResult).toEqual({
           assetPath: '/public/assets',
           breadcrumbs: [],
@@ -83,7 +83,7 @@ describe('context and cache', () => {
       })
 
       describe('With valid asset path', () => {
-        test('Should provide expected asset path', () => {
+        test('provides the expected asset path', () => {
           expect(contextResult.getAssetPath('application.js')).toBe(
             '/public/application.js'
           )
@@ -98,7 +98,7 @@ describe('context and cache', () => {
           }
         })
 
-        test('Should give the pages the time left on each session limit', () => {
+        test('gives the pages the time left on each session limit', () => {
           const now = Date.now()
           const { sessionTimeout } = contextImport.context(
             signedIn({ startedAt: now, lastSeenAt: now })
@@ -111,13 +111,13 @@ describe('context and cache', () => {
           })
         })
 
-        test('Should give nothing to a signed-out visitor', () => {
+        test('gives nothing to a signed-out visitor', () => {
           expect(contextResult.sessionTimeout).toBeUndefined()
         })
       })
 
       describe('With invalid asset path', () => {
-        test('Should provide expected asset', () => {
+        test('provides the expected asset', () => {
           expect(contextResult.getAssetPath('an-image.png')).toBe(
             '/public/an-image.png'
           )
@@ -138,7 +138,7 @@ describe('context and cache', () => {
         contextImport.context(mockRequest)
       })
 
-      test('Should log that the Vite Manifest file is not available', () => {
+      test('logs that the Vite Manifest file is not available', () => {
         expect(mockLoggerError).toHaveBeenCalledWith(
           'Vite manifest.json not found'
         )
@@ -146,7 +146,7 @@ describe('context and cache', () => {
     })
   })
 
-  describe('#context cache', () => {
+  describe('the template context cache', () => {
     const mockRequest = { path: '/' }
     let contextResult
 
@@ -167,15 +167,15 @@ describe('context and cache', () => {
         contextResult = contextImport.context(mockRequest)
       })
 
-      test('Should read file', () => {
+      test('reads the manifest file', () => {
         expect(mockReadFileSync).toHaveBeenCalled()
       })
 
-      test('Should use cache', () => {
+      test('uses the cache', () => {
         expect(mockReadFileSync).not.toHaveBeenCalled()
       })
 
-      test('Should provide expected context', () => {
+      test('provides the expected context', () => {
         expect(contextResult).toEqual({
           assetPath: '/public/assets',
           breadcrumbs: [],

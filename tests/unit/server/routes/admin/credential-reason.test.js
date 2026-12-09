@@ -7,7 +7,7 @@ function readReason (value, reasonMax = MAX_REASON_LENGTH) {
   return readReasonWith(value, reasonMax)
 }
 
-describe('#readReason', () => {
+describe('reading a reason', () => {
   test('is the reason, trimmed', () => {
     expect(readReason('  Suspected misuse  ')).toEqual({
       reason: 'Suspected misuse',
@@ -47,8 +47,8 @@ describe('#readReason', () => {
   })
 })
 
-describe('#readReason limits', () => {
-  test('Should take the longest reason from the backend limits', () => {
+describe('the reason limits', () => {
+  test('takes the longest reason from the backend limits', () => {
     expect(readReason('a'.repeat(11), 10).error).toBeDefined()
     expect(readReason('a'.repeat(10), 10).error).toBeUndefined()
   })

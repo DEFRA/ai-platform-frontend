@@ -1,6 +1,6 @@
 import { buildErrorSummary, buildFieldErrors } from '../../../../../src/server/common/helpers/govuk-errors.js'
 
-describe('#govuk-errors', () => {
+describe('GOV.UK error messages', () => {
   const error = {
     details: [
       { message: 'Enter your email address', path: ['email'] },

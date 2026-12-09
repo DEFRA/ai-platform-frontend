@@ -3,7 +3,7 @@ import { appScope, userScope } from '../../../../../src/server/common/helpers/po
 
 const API = '44444444-4444-4444-8444-444444444444'
 
-describe('#portal scopes', () => {
+describe('portal scopes', () => {
   beforeEach(() => {
     vi.spyOn(config, 'get').mockImplementation((key) =>
       key === 'azureAd.apiClientId' ? API : config.default(key)

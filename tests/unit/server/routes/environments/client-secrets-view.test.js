@@ -28,7 +28,7 @@ function build ({ detail = {}, isAdmin = true } = {}) {
   })
 }
 
-describe('#client-secrets-view', () => {
+describe('the client secrets view', () => {
   describe('addresses', () => {
     test('are under the environment’s page', () => {
       expect(clientSecretAddUrl('flood-risk-team', 'infradev')).toBe(

@@ -107,7 +107,7 @@ function text (root, selector) {
   return found.text().replace(/\s+/g, ' ').trim()
 }
 
-describe('#admin Platform deploy journey', () => {
+describe('the admin Platform deploy journey', () => {
   const configured = config.get('teamEnvironments')
   let server
   let cookies

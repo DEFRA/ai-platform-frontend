@@ -20,7 +20,7 @@ function summary (overrides = {}) {
   }
 }
 
-describe('#buildOverviewTab', () => {
+describe('building the overview tab', () => {
   const configured = config.get('teamEnvironments')
 
   afterEach(() => {

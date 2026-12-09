@@ -13,7 +13,7 @@ const rows = [
 ]
 
 describe('Members table component', () => {
-  test('Should list each member with name, email and role, and the caption for a screen reader', () => {
+  test('lists each member with name, email and role, and the caption for a screen reader', () => {
     const $ = renderComponent('members-table', {
       caption: 'Members of Flood Risk Team',
       rows
@@ -45,7 +45,7 @@ describe('Members table component', () => {
     ])
   })
 
-  test('Should scroll inside a labelled region that a keyboard can reach, so the page itself never scrolls sideways', () => {
+  test('scrolls inside a labelled region that a keyboard can reach, so the page itself never scrolls sideways', () => {
     const $ = renderComponent('members-table', {
       caption: 'Members of Flood Risk Team',
       rows
@@ -58,14 +58,14 @@ describe('Members table component', () => {
     expect($region.find('table')).toHaveLength(1)
   })
 
-  test('Should have no action column when it is not given a heading for one', () => {
+  test('has no action column when it is not given a heading for one', () => {
     const $ = renderComponent('members-table', { caption: 'Members', rows })
 
     expect($('a')).toHaveLength(0)
     expect($('thead th')).toHaveLength(3)
   })
 
-  test('Should add a column of links, each saying who it is for to a screen reader', () => {
+  test('adds a column of links, each saying who it is for to a screen reader', () => {
     const $ = renderComponent('members-table', {
       caption: 'Members',
       rows,
@@ -84,7 +84,7 @@ describe('Members table component', () => {
     )
   })
 
-  test('Should leave the cell empty for a member with no action', () => {
+  test('leaves the cell empty for a member with no action', () => {
     const $ = renderComponent('members-table', {
       caption: 'Members',
       rows,
@@ -96,7 +96,7 @@ describe('Members table component', () => {
     expect($('a').first().attr('data-testid')).toBe('member-action')
   })
 
-  test('Should show a locked action as plain text, not a link, still saying who it is for', () => {
+  test('shows a locked action as plain text, not a link, still saying who it is for', () => {
     const $ = renderComponent('members-table', {
       caption: 'Members',
       rows: [
@@ -119,7 +119,7 @@ describe('Members table component', () => {
     )
   })
 
-  test('Should escape what a member is called', () => {
+  test('escapes what a member is called', () => {
     const $ = renderComponent('members-table', {
       caption: 'Members',
       rows: [{ name: '<b>Bold</b>', email: 'a@b', role: 'Member' }]

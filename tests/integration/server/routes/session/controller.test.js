@@ -37,7 +37,7 @@ fetchMock.enableMocks()
 const MINUTE = 60 * 1000
 const START = Date.parse('2026-11-04T09:00:00Z')
 
-describe('#sessionController', () => {
+describe('the session page', () => {
   let server
   let cookies
 

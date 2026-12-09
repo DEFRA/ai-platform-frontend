@@ -6,7 +6,7 @@ import {
 
 const NOW = new Date('2026-11-16T12:00:00.000Z')
 
-describe('#buildStatusChangeRows', () => {
+describe('building the status change rows', () => {
   test('says a disable and an enable in the platform team’s words, with no reason and no name', () => {
     const rows = buildStatusChangeRows(
       [
@@ -66,7 +66,7 @@ describe('#buildStatusChangeRows', () => {
   })
 })
 
-describe('#mergeRecent', () => {
+describe('merging recent changes', () => {
   const operation = (id, createdAt) => ({ id, createdAt })
 
   test('puts operations and status changes in one list, newest first', () => {

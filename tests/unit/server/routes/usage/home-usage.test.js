@@ -1,6 +1,6 @@
 import { homeUsageOf } from '../../../../../src/server/routes/usage/home-usage.js'
 
-describe('#homeUsageOf', () => {
+describe('the usage on the home page', () => {
   function item (overrides = {}) {
     return {
       slug: 'flood-risk-team',

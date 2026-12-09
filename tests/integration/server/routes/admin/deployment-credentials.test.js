@@ -78,7 +78,7 @@ const SECRET_REASON = 'Spotted at <b>jo.smith@defra.gov.uk</b> misusing it'
 // A made-up form identifier (a version 4 UUID), not a secret.
 const FORM_ID = 'c1a2b3c4-d5e6-4f70-8a9b-0c1d2e3f4a5b' // gitleaks:allow
 
-describe('#admin deployment credentials', () => {
+describe('admin deployment credentials', () => {
   let server
   let cookies
   let logged

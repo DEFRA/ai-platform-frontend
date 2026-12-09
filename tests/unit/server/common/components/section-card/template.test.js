@@ -1,7 +1,7 @@
 import { renderComponent } from '../../../../../fixtures/component-helpers.js'
 
 describe('Section card component', () => {
-  test('Should wrap what it is given in a GOV.UK summary card under a level 2 title', () => {
+  test('wraps what it is given in a GOV.UK summary card under a level 2 title', () => {
     const $card = renderComponent(
       'section-card',
       { title: 'Models' },
@@ -15,7 +15,7 @@ describe('Section card component', () => {
     expect($card('.govuk-summary-card__content .inner').text()).toBe('Body')
   })
 
-  test('Should keep a card always open, with no toggle, when told it does not collapse', () => {
+  test('keeps a card always open, with no toggle, when told it does not collapse', () => {
     const $card = renderComponent(
       'section-card',
       {
@@ -33,7 +33,7 @@ describe('Section card component', () => {
     expect($card('.govuk-summary-card__content a.act')).toHaveLength(1)
   })
 
-  test('Should take the heading level, classes and attributes it is given', () => {
+  test('takes the heading level, classes and attributes it is given', () => {
     const $card = renderComponent(
       'section-card',
       {
@@ -53,7 +53,7 @@ describe('Section card component', () => {
     )
   })
 
-  test('Should put actions in a block at the top of the content, and leave it out when there are none', () => {
+  test('puts actions in a block at the top of the content, and leaves it out when there are none', () => {
     const $with = renderComponent(
       'section-card',
       { title: 'Models', actionsHtml: '<a class="act" href="/x">Deploy</a>' },
@@ -72,7 +72,7 @@ describe('Section card component', () => {
     expect($without('.app-section-card__actions')).toHaveLength(0)
   })
 
-  test('Should collapse: the title is the summary of an open details element, with a chevron hidden from assistive technology', () => {
+  test('collapses with the title as the summary of an open details element, and a chevron hidden from assistive technology', () => {
     const $card = renderComponent('section-card', { title: 'Models' }, 'Body')
     const $details = $card('.app-section-card__details')
 
@@ -88,7 +88,7 @@ describe('Section card component', () => {
     )
   })
 
-  test('Should escape the title', () => {
+  test('escapes the title', () => {
     const $card = renderComponent(
       'section-card',
       { title: '<b>Models</b>' },
@@ -99,7 +99,7 @@ describe('Section card component', () => {
     expect($card('.govuk-summary-card__title').text()).toBe('<b>Models</b>')
   })
 
-  test('Should keep a card that scrolls as a named, keyboard-focusable region around its content', () => {
+  test('keeps a card that scrolls as a named, keyboard-focusable region around its content', () => {
     const $card = renderComponent(
       'section-card',
       { title: 'Recent changes', scrollable: true },
@@ -116,7 +116,7 @@ describe('Section card component', () => {
     expect($region.find('.inner').text()).toBe('Body')
   })
 
-  test('Should not add a scroll region unless asked', () => {
+  test('does not add a scroll region unless asked', () => {
     const $card = renderComponent('section-card', { title: 'Models' }, 'Body')
 
     expect($card('.app-section-card__scroll')).toHaveLength(0)

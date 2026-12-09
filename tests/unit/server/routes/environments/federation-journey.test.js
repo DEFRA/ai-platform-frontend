@@ -14,7 +14,7 @@ const changeCdp = { kind: KIND.change, host: 'cdp' }
 const changeAzure = { kind: KIND.change, host: 'azure' }
 
 describe('federation journey order', () => {
-  describe('#stepAfter', () => {
+  describe('the step after', () => {
     test('asks which environments straight after where the application runs', () => {
       expect(stepAfter(cdp, STEP.where)).toBe(STEP.environments)
       expect(stepAfter(azure, STEP.where)).toBe(STEP.environments)
@@ -46,7 +46,7 @@ describe('federation journey order', () => {
     })
   })
 
-  describe('#stepBefore', () => {
+  describe('the step before', () => {
     test('has nothing before the first question', () => {
       expect(stepBefore(cdp, STEP.where)).toBeNull()
     })
@@ -73,7 +73,7 @@ describe('federation journey order', () => {
     })
   })
 
-  describe('#backUrl', () => {
+  describe('the back URL', () => {
     test('is the step before, in the team’s journey', () => {
       expect(backUrl(team, cdp, STEP.service)).toBe(
         '/environments/flood-risk-team/federate/environments'
@@ -106,7 +106,7 @@ describe('federation journey order', () => {
     })
   })
 
-  describe('#isAnswered', () => {
+  describe('checking whether a step is answered', () => {
     test('needs a CDP service and the environments', () => {
       expect(isAnswered(undefined)).toBe(false)
       expect(isAnswered({ host: 'cdp', service: 'a' })).toBe(false)

@@ -41,7 +41,7 @@ vi.mock('openid-client', () => ({
 const fetchMock = createFetchMock(vi)
 fetchMock.enableMocks()
 
-describe('#signOutController', () => {
+describe('signing out', () => {
   let server
 
   beforeAll(async () => {

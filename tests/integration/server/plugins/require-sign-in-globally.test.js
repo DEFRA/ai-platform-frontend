@@ -45,7 +45,7 @@ vi.mock('openid-client', () => ({
 const fetchMock = createFetchMock(vi)
 fetchMock.enableMocks()
 
-describe('#requireSignInGlobally', () => {
+describe('requiring sign in on every page', () => {
   let server
 
   beforeAll(async () => {
@@ -129,7 +129,7 @@ describe('#requireSignInGlobally', () => {
   })
 })
 
-describe('#requireSignInGlobally session limits', () => {
+describe('session limits when requiring sign in on every page', () => {
   const MINUTE = 60 * 1000
   const HOUR = 60 * MINUTE
   const START = Date.parse('2026-11-04T09:00:00Z')

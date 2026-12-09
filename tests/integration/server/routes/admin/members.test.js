@@ -85,7 +85,7 @@ function team (status = 'active', environments = []) {
   }
 }
 
-describe('#admin team members', () => {
+describe('admin team members', () => {
   let server
   let cookies
   let logged

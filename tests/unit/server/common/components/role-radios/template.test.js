@@ -1,7 +1,7 @@
 import { renderComponent } from '../../../../../fixtures/component-helpers.js'
 
 describe('Role radios component', () => {
-  test('Should offer Member and Admin, each saying what it can do', () => {
+  test('offers Member and Admin, each saying what it can do', () => {
     const $ = renderComponent('role-radios', {})
     const $items = $('.govuk-radios__item')
 
@@ -17,7 +17,7 @@ describe('Role radios component', () => {
     )
   })
 
-  test('Should post the role as "user" or "admin"', () => {
+  test('posts the role as "user" or "admin"', () => {
     const $ = renderComponent('role-radios', {})
 
     expect(
@@ -27,25 +27,25 @@ describe('Role radios component', () => {
     ).toEqual(['user', 'admin'])
   })
 
-  test('Should choose Member when no role is given', () => {
+  test('chooses Member when no role is given', () => {
     const $ = renderComponent('role-radios', {})
 
     expect($('input:checked').attr('value')).toBe('user')
   })
 
-  test('Should choose the role it is given', () => {
+  test('chooses the role it is given', () => {
     const $ = renderComponent('role-radios', { value: 'admin' })
 
     expect($('input:checked').attr('value')).toBe('admin')
   })
 
-  test('Should choose neither role when it is given an empty one', () => {
+  test('chooses neither role when it is given an empty one', () => {
     const $ = renderComponent('role-radios', { value: '' })
 
     expect($('input:checked')).toHaveLength(0)
   })
 
-  test('Should show an error on the field, with the first radio as its target', () => {
+  test('shows an error on the field, with the first radio as its target', () => {
     const $ = renderComponent('role-radios', {
       errorMessage: { text: 'Select a role' }
     })

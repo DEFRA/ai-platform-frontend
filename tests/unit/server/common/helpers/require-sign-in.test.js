@@ -18,7 +18,7 @@ function mockToolkit () {
   }
 }
 
-describe('#requireSignIn', () => {
+describe('requiring sign in', () => {
   test('redirects to /sign-in with a returnTo when signed out', () => {
     const request = mockRequest(undefined)
     const h = mockToolkit()

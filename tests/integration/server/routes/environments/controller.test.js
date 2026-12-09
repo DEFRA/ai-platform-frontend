@@ -80,7 +80,7 @@ function text (scope, selector) {
   return matches.text().replace(/\s+/g, ' ').trim()
 }
 
-describe('#environmentsController', () => {
+describe('the environments page', () => {
   let server
   let cookies
   const configured = config.get('teamEnvironments')

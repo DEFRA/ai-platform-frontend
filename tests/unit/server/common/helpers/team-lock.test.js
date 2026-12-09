@@ -38,7 +38,7 @@ function fakeToolkit () {
   return { h, calls }
 }
 
-describe('#teamLockOf', () => {
+describe('the team lock', () => {
   test('reads a team with no lock fields as nothing locked', () => {
     expect(teamLockOf({ status: 'active' })).toEqual({
       teamDisabled: false,
@@ -69,7 +69,7 @@ describe('#teamLockOf', () => {
   })
 })
 
-describe('#isEnvironmentLocked', () => {
+describe('whether an environment is locked', () => {
   test('is true only for an environment in the list, whatever the team status', () => {
     const lock = teamLockOf({
       status: 'disabled',
@@ -84,7 +84,7 @@ describe('#isEnvironmentLocked', () => {
   })
 })
 
-describe('#withDisabledEnvironment', () => {
+describe('a lock with a disabled environment', () => {
   test('adds an environment to the disabled ones once, leaving the rest alone', () => {
     const lock = teamLockOf({
       status: 'disabled',
@@ -102,7 +102,7 @@ describe('#withDisabledEnvironment', () => {
   })
 })
 
-describe('#isDeployLocked', () => {
+describe('whether a deploy is locked', () => {
   const disabledTeam = teamLockOf({ status: 'disabled' })
   const activeTeam = teamLockOf({ status: 'active' })
 
@@ -135,7 +135,7 @@ describe('#isDeployLocked', () => {
   })
 })
 
-describe('#isTeamDisabledError', () => {
+describe('recognising a team disabled error', () => {
   test('is true only for the backend refusal with the team-disabled code', () => {
     expect(
       isTeamDisabledError(
@@ -151,7 +151,7 @@ describe('#isTeamDisabledError', () => {
   })
 })
 
-describe('#isCredentialsDisabledError', () => {
+describe('recognising a credentials disabled error', () => {
   test('is true only for the backend refusal with the credentials-disabled code', () => {
     expect(
       isCredentialsDisabledError(
@@ -173,7 +173,7 @@ describe('#isCredentialsDisabledError', () => {
   })
 })
 
-describe('#credentialsBanner', () => {
+describe('the credentials banner', () => {
   test('says what can and cannot be done, and never why', () => {
     const banner = credentialsBanner(true)
 
@@ -196,7 +196,7 @@ describe('#credentialsBanner', () => {
   })
 })
 
-describe('#credentialsDisabledPage', () => {
+describe('the credentials disabled page', () => {
   test('is a 409 page that says credentials are disabled, with the way back', () => {
     const { h, calls } = fakeToolkit()
 
@@ -216,7 +216,7 @@ describe('#credentialsDisabledPage', () => {
   })
 })
 
-describe('#credentialsDisabledBack', () => {
+describe('the credentials disabled back link', () => {
   test('goes back to the environments of the team in the address, else to the teams', () => {
     expect(
       credentialsDisabledBack({
@@ -234,7 +234,7 @@ describe('#credentialsDisabledBack', () => {
   })
 })
 
-describe('#lockBanner', () => {
+describe('the lock banner', () => {
   test('says the team is disabled and that its details and members can be viewed but not changed', () => {
     expect(lockBanner(teamLockOf({ status: 'disabled' }))).toEqual({
       heading: 'This team is disabled',
@@ -273,7 +273,7 @@ describe('#lockBanner', () => {
   })
 })
 
-describe('#lockContext', () => {
+describe('the lock context', () => {
   test('gives the banner and whether team-wide actions are greyed', () => {
     expect(lockContext(teamLockOf({ status: 'disabled' }))).toEqual({
       lockBanner: expect.objectContaining({ heading: 'This team is disabled' }),
@@ -286,7 +286,7 @@ describe('#lockContext', () => {
   })
 })
 
-describe('#teamDisabledPage', () => {
+describe('the team disabled page', () => {
   test('is a 409 page that says the team cannot be changed, with the way back', () => {
     const { h, calls } = fakeToolkit()
 
@@ -317,7 +317,7 @@ describe('#teamDisabledPage', () => {
   })
 })
 
-describe('#lockedPage', () => {
+describe('the locked page', () => {
   const where = { back: BACK }
 
   test('is the team page for a team-wide action when the team is disabled', () => {
@@ -368,7 +368,7 @@ describe('#lockedPage', () => {
   })
 })
 
-describe('#teamDisabledBack', () => {
+describe('the team disabled back link', () => {
   test('goes to the team page for a team address', () => {
     expect(
       teamDisabledBack({

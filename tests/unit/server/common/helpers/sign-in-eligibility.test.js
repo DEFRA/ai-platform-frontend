@@ -34,7 +34,7 @@ function guest (overrides = {}) {
   })
 }
 
-describe('#sign-in-eligibility', () => {
+describe('sign-in eligibility', () => {
   describe('the domains that are allowed', () => {
     test('are defra.gov.uk and defra.onmicrosoft.com by default', () => {
       expect(allowedEmailDomains()).toEqual([

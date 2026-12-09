@@ -151,7 +151,7 @@ describe('federation answers', () => {
     })
   })
 
-  describe('#applicationBody', () => {
+  describe('the application body', () => {
     test('is a CDP service with only its name and the environments', () => {
       expect(
         applicationBody(
@@ -180,7 +180,7 @@ describe('federation answers', () => {
     })
   })
 
-  describe('#refusalText', () => {
+  describe('the refusal text', () => {
     const context = { name: 'flood-api', environmentName: 'Infradev' }
 
     test.each([

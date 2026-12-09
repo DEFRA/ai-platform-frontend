@@ -95,7 +95,7 @@ function stepLabels ($) {
     .get()
 }
 
-describe('#admin Platform deployment page', () => {
+describe('the admin Platform deployment page', () => {
   let server
   let cookies
 

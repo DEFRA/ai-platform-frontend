@@ -7,7 +7,7 @@ const items = [
 ]
 
 describe('Sub-navigation component', () => {
-  test('Should render a labelled navigation with a link for each item, in order', () => {
+  test('renders a labelled navigation with a link for each item, in order', () => {
     const $nav = renderComponent('sub-navigation', { items, label: 'Team' })
     const $links = $nav('a')
 
@@ -24,13 +24,13 @@ describe('Sub-navigation component', () => {
     ])
   })
 
-  test('Should name the navigation "Sub navigation" when no label is given', () => {
+  test('names the navigation "Sub navigation" when no label is given', () => {
     const $nav = renderComponent('sub-navigation', { items })
 
     expect($nav('nav').attr('aria-label')).toBe('Sub navigation')
   })
 
-  test('Should mark only the current link with aria-current="page" and the green bar', () => {
+  test('marks only the current link with aria-current="page" and the green bar', () => {
     const $nav = renderComponent('sub-navigation', { items })
     const $current = $nav('[aria-current="page"]')
 
@@ -42,7 +42,7 @@ describe('Sub-navigation component', () => {
     ).toBe(true)
   })
 
-  test('Should show the other links as GOV.UK links', () => {
+  test('shows the other links as GOV.UK links', () => {
     const $nav = renderComponent('sub-navigation', { items })
     const $others = $nav('a:not([aria-current])')
 
@@ -50,7 +50,7 @@ describe('Sub-navigation component', () => {
     expect($others.first().hasClass('govuk-link')).toBe(true)
   })
 
-  test('Should mark no link current when none is', () => {
+  test('marks no link current when none is', () => {
     const $nav = renderComponent('sub-navigation', {
       items: items.map(({ current: _current, ...item }) => item)
     })
@@ -58,7 +58,7 @@ describe('Sub-navigation component', () => {
     expect($nav('[aria-current]')).toHaveLength(0)
   })
 
-  test('Should escape link text', () => {
+  test('escapes link text', () => {
     const $nav = renderComponent('sub-navigation', {
       items: [{ text: '<b>x</b>', href: '/x' }]
     })

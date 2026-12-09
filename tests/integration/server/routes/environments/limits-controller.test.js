@@ -66,7 +66,7 @@ function text ($, selector) {
   return $(selector).text().replace(/\s+/g, ' ').trim()
 }
 
-describe('#limitsController', () => {
+describe('the limits page', () => {
   let server
   let cookies
   const configured = config.get('teamEnvironments')

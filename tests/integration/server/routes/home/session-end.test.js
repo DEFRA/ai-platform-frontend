@@ -46,7 +46,7 @@ const START = Date.parse('2026-11-04T09:00:00Z')
 // A page that reads with Promise.allSettled swallows what a read throws, so a
 // failed refresh never reaches the error handler as an error. The session must
 // still end (review FE-3).
-describe('#a failed token refresh on a page that reads with Promise.allSettled', () => {
+describe('a failed token refresh on a page that reads with Promise.allSettled', () => {
   let server
 
   beforeAll(async () => {

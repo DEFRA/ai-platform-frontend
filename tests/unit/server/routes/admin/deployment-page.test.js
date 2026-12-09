@@ -5,7 +5,7 @@ const deployment = {
   environment: 'infradev'
 }
 
-describe('#deploymentBreadcrumbs', () => {
+describe('the deployment breadcrumbs', () => {
   test('goes down to the team, which is the page itself', () => {
     expect(deploymentBreadcrumbs(deployment)).toEqual([
       { text: 'Home', href: '/' },
@@ -29,7 +29,7 @@ describe('#deploymentBreadcrumbs', () => {
   })
 })
 
-describe('#environmentList', () => {
+describe('the environment list', () => {
   test.each([
     [[], ''],
     [['infradev'], 'Development'],

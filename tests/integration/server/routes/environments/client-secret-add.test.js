@@ -78,7 +78,7 @@ function text ($, selector) {
   return $(selector).text().replace(/\s+/g, ' ').trim()
 }
 
-describe('#clientSecretAddController', () => {
+describe('adding a client secret', () => {
   let server
   let cookies
   let logged

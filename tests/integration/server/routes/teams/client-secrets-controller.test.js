@@ -68,7 +68,7 @@ const credential = {
   expiresAt: null
 }
 
-describe('#clientSecretsController', () => {
+describe('client secrets', () => {
   let server
   let cookies
 

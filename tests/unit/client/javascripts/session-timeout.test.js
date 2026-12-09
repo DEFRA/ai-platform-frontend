@@ -101,7 +101,7 @@ const announcement = () =>
   document.querySelector('[data-timeout-announcement]').textContent
 const extendForm = () => document.querySelector('[data-timeout-extend]')
 
-describe('#initSessionTimeout', () => {
+describe('the session timeout', () => {
   let fetchMock
   let assign
   let showModal

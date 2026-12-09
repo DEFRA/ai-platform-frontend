@@ -9,7 +9,7 @@ import {
   resolveEnvironments
 } from '../../../../../src/server/routes/admin/credential-actions.js'
 
-describe('#isOffered', () => {
+describe('whether an action is offered', () => {
   test.each([
     ['disable', 'active', true],
     ['disable', 'disabled', false],
@@ -45,7 +45,7 @@ describe('#isOffered', () => {
   })
 })
 
-describe('#isDone', () => {
+describe('whether an action is done', () => {
   test.each([
     ['disable', 'disabled', true],
     ['disable', 'active', false],
@@ -56,7 +56,7 @@ describe('#isDone', () => {
   })
 })
 
-describe('#CREDENTIAL_ACTIONS', () => {
+describe('the credential actions', () => {
   test('has Disable and Enable only', () => {
     expect(Object.keys(CREDENTIAL_ACTIONS)).toEqual(['disable', 'enable'])
   })
@@ -91,7 +91,7 @@ const deployment = {
   ]
 }
 
-describe('#environmentChoices', () => {
+describe('the environment choices', () => {
   test('lists the environments the action is offered for, the current one ticked', () => {
     expect(
       environmentChoices('disable', deployment, ['infradev']).map(
@@ -147,7 +147,7 @@ describe('#environmentChoices', () => {
   })
 })
 
-describe('#readEnvironments', () => {
+describe('reading the environments', () => {
   test('reads one, many or none from a form', () => {
     expect(readEnvironments('qa')).toEqual(['qa'])
     expect(readEnvironments(['qa', 'prod', 'qa'])).toEqual(['qa', 'prod'])
@@ -170,7 +170,7 @@ describe('#readEnvironments', () => {
   })
 })
 
-describe('#resolveEnvironments', () => {
+describe('resolving the environments', () => {
   test('is the environments asked for, when each is offered', () => {
     expect(resolveEnvironments('disable', deployment, ['infradev'])).toEqual({
       environments: ['infradev']

@@ -58,7 +58,7 @@ const team = {
   verified: false
 }
 
-describe('#details', () => {
+describe('team details', () => {
   let server
   let cookies
 

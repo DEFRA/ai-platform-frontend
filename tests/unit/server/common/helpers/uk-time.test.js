@@ -7,7 +7,7 @@ import {
   startOfUkDay
 } from '../../../../../src/server/common/helpers/uk-time.js'
 
-describe('#startOfUkDay and #endOfUkDay', () => {
+describe('the start and end of a UK day', () => {
   test.each([
     // [day, month, year, start, end]
     [28, 3, 2026, '2026-03-28T00:00:00.000Z', '2026-03-28T23:59:59.999Z'],
@@ -29,18 +29,18 @@ describe('#startOfUkDay and #endOfUkDay', () => {
 })
 
 describe('UK time display', () => {
-  test('Should show a winter (GMT) event as it is in UTC', () => {
+  test('shows a winter (GMT) event as it is in UTC', () => {
     expect(formatUkDate('2026-10-30T14:05:00.000Z')).toBe('30 October 2026')
     expect(formatUkTime('2026-10-30T14:05:00.000Z')).toBe('2:05pm')
   })
 
-  test('Should show a summer (BST) event an hour on', () => {
+  test('shows a summer (BST) event an hour on', () => {
     expect(formatUkTime('2026-07-15T13:05:00.000Z')).toBe('2:05pm')
     expect(formatUkDate('2026-07-15T23:30:00.000Z')).toBe('16 July 2026')
     expect(formatUkTime('2026-07-15T23:30:00.000Z')).toBe('12:30am')
   })
 
-  test('Should say midday and midnight in the same way as other times', () => {
+  test('says midday and midnight in the same way as other times', () => {
     expect(formatUkTime('2026-01-10T12:00:00.000Z')).toBe('12:00pm')
     expect(formatUkTime('2026-01-10T00:09:00.000Z')).toBe('12:09am')
   })
@@ -55,7 +55,7 @@ describe('UK time display', () => {
     expect(formatUkTimeWithZone(iso)).toBe(expected)
   })
 
-  test('Should give the date and time together', () => {
+  test('gives the date and time together', () => {
     expect(formatUkDateTime('2026-07-15T13:05:00.000Z')).toBe(
       '15 July 2026, 2:05pm'
     )

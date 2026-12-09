@@ -4,7 +4,7 @@ import {
   federateUrl
 } from '../../../../../src/server/routes/environments/federation-urls.js'
 
-describe('#federateUrl', () => {
+describe('the federate URL', () => {
   test('is the team’s first question by default', () => {
     expect(federateUrl('flood-risk-team')).toBe(
       '/environments/flood-risk-team/federate'
@@ -33,7 +33,7 @@ describe('#federateUrl', () => {
   })
 })
 
-describe('#federateProgressUrl', () => {
+describe('the federate progress URL', () => {
   test('is the address of the page that follows one federation, by its id', () => {
     expect(federateProgressUrl('flood-risk-team', 'a b')).toBe(
       '/environments/flood-risk-team/federate/progress/a%20b'
@@ -41,7 +41,7 @@ describe('#federateProgressUrl', () => {
   })
 })
 
-describe('#applicationUrl', () => {
+describe('the application URL', () => {
   test('is the environment’s address for one application and an action', () => {
     expect(
       applicationUrl('flood-risk-team', 'infradev', 'app 1', 'remove')

@@ -17,7 +17,7 @@ const operation = {
   reason: 'Suspected misuse'
 }
 
-describe('#credentialKey', () => {
+describe('the credential key', () => {
   test('is a version 4 UUID, the shape the backend takes', () => {
     expect(credentialKey(request, operation)).toMatch(UUID_V4)
   })
@@ -47,7 +47,7 @@ describe('#credentialKey', () => {
   })
 })
 
-describe('#teamDisableKey', () => {
+describe('the team disable key', () => {
   const disable = {
     teamId: 'team-1',
     formKey: issueFormKey(),
@@ -81,7 +81,7 @@ describe('#teamDisableKey', () => {
   })
 })
 
-describe('#issueFormKey and #carryFormKey', () => {
+describe('the issue and carry form keys', () => {
   test('issues a UUID, and a different one each time', () => {
     expect(issueFormKey()).toMatch(UUID_V4)
     expect(issueFormKey()).not.toBe(issueFormKey())

@@ -85,7 +85,7 @@ const status = () =>
     .join(' ')
     .trim()
 
-describe('#initPeopleSearch', () => {
+describe('the people search', () => {
   let fetchMock
 
   async function settle (ms = 0) {

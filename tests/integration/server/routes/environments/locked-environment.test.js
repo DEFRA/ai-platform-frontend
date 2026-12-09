@@ -97,7 +97,7 @@ function text (scope, selector) {
   return matches.text().replace(/\s+/g, ' ').trim()
 }
 
-describe('#environments of a disabled team', () => {
+describe('environments of a disabled team', () => {
   let server
   let cookies
   const configured = config.get('teamEnvironments')

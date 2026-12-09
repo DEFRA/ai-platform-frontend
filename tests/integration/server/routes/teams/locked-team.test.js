@@ -97,7 +97,7 @@ const INFRADEV_ONLY = teamRead({
   disabledEnvironments: ['infradev']
 })
 
-describe('#teams of a disabled team', () => {
+describe('teams of a disabled team', () => {
   let server
   let cookies
 

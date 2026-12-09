@@ -76,7 +76,7 @@ function text (root, selector) {
   return found.text().replace(/\s+/g, ' ').trim()
 }
 
-describe('#admin Platform tab', () => {
+describe('the admin Platform tab', () => {
   const configured = config.get('teamEnvironments')
   let server
   let cookies

@@ -68,7 +68,7 @@ function deployment (overrides = {}) {
   }
 }
 
-describe('#environmentSetUpController', () => {
+describe('setting up an environment', () => {
   let server
   let cookies
   const configured = config.get('teamEnvironments')

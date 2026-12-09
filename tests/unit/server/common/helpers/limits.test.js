@@ -17,7 +17,7 @@ fetchMock.enableMocks()
 
 const request = { headers: {}, yar: { get: () => ({ accessToken: 'token' }) } }
 
-describe('#getLimits', () => {
+describe('getting the limits', () => {
   beforeEach(() => {
     fetchMock.resetMocks()
     resetLimitsCache()
@@ -71,7 +71,7 @@ describe('#getLimits', () => {
   })
 })
 
-describe('#getResearchDays', () => {
+describe('getting the research days', () => {
   const signedOut = { headers: {}, yar: { get: () => undefined } }
 
   beforeEach(() => {

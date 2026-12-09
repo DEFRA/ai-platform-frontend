@@ -9,7 +9,7 @@ function readDeploymentsQuery (query, limits = limitsFixture) {
   return readDeploymentsQueryWith(query, limits)
 }
 
-describe('#readDeploymentsQuery', () => {
+describe('reading the deployments query', () => {
   test('reads nothing as no filters and asks for what the backend defaults', () => {
     expect(readDeploymentsQuery({})).toEqual({
       filters: {
@@ -122,7 +122,7 @@ describe('#readDeploymentsQuery', () => {
   })
 })
 
-describe('#deploymentsUrl', () => {
+describe('the deployments URL', () => {
   const filters = {
     environment: 'infradev',
     search: 'flood',
@@ -151,8 +151,8 @@ describe('#deploymentsUrl', () => {
   })
 })
 
-describe('#readDeploymentsQuery limits', () => {
-  test('Should take the search length from the backend limits', () => {
+describe('the deployments query limits', () => {
+  test('takes the search length from the backend limits', () => {
     const limits = limitsWith({ search: { min: 4, max: 6 } })
 
     expect(

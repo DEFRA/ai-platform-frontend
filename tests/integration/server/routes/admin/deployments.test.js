@@ -84,7 +84,7 @@ function listing (deployments = [row()], overrides = {}) {
   }
 }
 
-describe('#admin deployments list', () => {
+describe('the admin deployments list', () => {
   let server
   let cookies
 

@@ -20,8 +20,8 @@ function currentItems (navigation) {
   return navigation.filter((item) => item.current).map((item) => item.text)
 }
 
-describe('#buildNavigation', () => {
-  test('Should show Home, Model catalogue and Help when signed out', () => {
+describe('building the navigation', () => {
+  test('shows Home, Model catalogue and Help when signed out', () => {
     expect(
       buildNavigation(mockRequest({ path: '/non-existent-path' }))
     ).toEqual([
@@ -31,7 +31,7 @@ describe('#buildNavigation', () => {
     ])
   })
 
-  test('Should show Home, Model catalogue, Personal access, Teams, Environments, Usage and Help in order when signed in', () => {
+  test('shows Home, Model catalogue, Personal access, Teams, Environments, Usage and Help in order when signed in', () => {
     expect(
       buildNavigation(
         mockRequest({ path: '/non-existent-path' }, { signedIn: true })
@@ -47,7 +47,7 @@ describe('#buildNavigation', () => {
     ])
   })
 
-  test('Should show Admin after Teams, before Help, when a signed in person is a Platform Admin', () => {
+  test('shows Admin after Teams, before Help, when a signed in person is a Platform Admin', () => {
     expect(
       buildNavigation(
         mockRequest(
@@ -81,7 +81,7 @@ describe('#buildNavigation', () => {
     ).toEqual(['Admin'])
   })
 
-  test('Should not show Admin to a signed out person, whatever the session holds', () => {
+  test('does not show Admin to a signed out person, whatever the session holds', () => {
     expect(
       buildNavigation(
         mockRequest({ path: '/admin' }, { platformAdmin: true })
@@ -110,13 +110,13 @@ describe('#buildNavigation', () => {
     ).toEqual([text])
   })
 
-  test('Should highlight Home alone on the home page, not every address', () => {
+  test('highlights Home alone on the home page, not every address', () => {
     expect(currentItems(buildNavigation(mockRequest({ path: '/' })))).toEqual([
       'Home'
     ])
   })
 
-  test('Should not show Personal access, Teams or Environments to a signed out person on a teams address', () => {
+  test('does not show Personal access, Teams or Environments to a signed out person on a teams address', () => {
     const navigation = buildNavigation(mockRequest({ path: '/teams' }))
 
     expect(navigation.map((item) => item.text)).toEqual([
@@ -127,7 +127,7 @@ describe('#buildNavigation', () => {
     expect(currentItems(navigation)).toEqual([])
   })
 
-  test('Should cope with a request that has no path', () => {
+  test('copes with a request that has no path', () => {
     expect(
       currentItems(buildNavigation(mockRequest({}, { signedIn: true })))
     ).toEqual([])

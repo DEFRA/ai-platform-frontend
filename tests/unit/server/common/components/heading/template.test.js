@@ -12,7 +12,7 @@ describe('Heading Component', () => {
       })
     })
 
-    test('Should put the caption before the heading', () => {
+    test('puts the caption before the heading', () => {
       const $caption = $heading('[data-testid="app-heading-caption"]')
 
       expect($caption.text().trim()).toBe('OpenAI')
@@ -22,7 +22,7 @@ describe('Heading Component', () => {
       ).toHaveLength(1)
     })
 
-    test('Should render the caption once', () => {
+    test('renders the caption once', () => {
       expect($heading('[data-testid="app-heading-caption"]')).toHaveLength(1)
     })
   })
@@ -35,17 +35,17 @@ describe('Heading Component', () => {
       })
     })
 
-    test('Should render app heading component', () => {
+    test('renders the app heading component', () => {
       expect($heading('[data-testid="app-heading"]')).toHaveLength(1)
     })
 
-    test('Should contain expected heading', () => {
+    test('contains the expected heading', () => {
       expect($heading('[data-testid="app-heading-title"]').text().trim()).toBe(
         'Services'
       )
     })
 
-    test('Should have expected heading caption', () => {
+    test('has the expected heading caption', () => {
       expect(
         $heading('[data-testid="app-heading-caption"]').text().trim()
       ).toBe('A page showing available services')

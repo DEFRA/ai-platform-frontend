@@ -47,7 +47,7 @@ function clientCredentials (oidcConfig) {
   return client.clientCredentialsGrant(oidcConfig, { scope: 'scope-1' })
 }
 
-describe('#getOidcConfig', () => {
+describe('getting the OIDC config', () => {
   beforeAll(blockNetwork)
   afterAll(endNetworkBlock)
 

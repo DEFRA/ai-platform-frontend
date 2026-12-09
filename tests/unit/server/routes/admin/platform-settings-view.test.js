@@ -11,7 +11,7 @@ import {
 const TAG = 'v0.2.0'
 const OTHER = 'v0.1.0'
 
-describe('#platform settings words', () => {
+describe('the platform settings wording', () => {
   test('names settings by their release tag', () => {
     expect(settingsName(TAG)).toBe('v0.2.0')
   })

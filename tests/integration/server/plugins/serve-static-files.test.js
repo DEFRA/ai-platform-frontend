@@ -1,7 +1,7 @@
 import { statusCodes } from '../../../../src/server/common/constants/status-codes.js'
 import { startServer } from '../../../../src/server/common/helpers/start-server.js'
 
-describe('#serveStaticFiles', () => {
+describe('serving static files', () => {
   let server
 
   describe('When secure context is disabled', () => {
@@ -13,7 +13,7 @@ describe('#serveStaticFiles', () => {
       await server.stop({ timeout: 0 })
     })
 
-    test('Should serve favicon as expected', async () => {
+    test('serves the favicon', async () => {
       const { statusCode } = await server.inject({
         method: 'GET',
         url: '/favicon.ico'

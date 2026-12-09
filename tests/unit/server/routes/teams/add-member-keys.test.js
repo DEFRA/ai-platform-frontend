@@ -33,7 +33,7 @@ function aRequest (id = 'session-one') {
   }
 }
 
-describe('#add-member-keys', () => {
+describe('the keys for adding a member', () => {
   let request
 
   beforeEach(() => {

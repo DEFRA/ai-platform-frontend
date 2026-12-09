@@ -171,7 +171,7 @@ function rowFor (result, displayName) {
   return rows.find((row) => row.includes(`>${displayName}</a>`))
 }
 
-describe('#modelsController', () => {
+describe('the models page', () => {
   let server
 
   beforeAll(async () => {

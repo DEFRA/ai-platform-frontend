@@ -14,13 +14,13 @@ vi.mock('ioredis', () => ({
   })
 }))
 
-describe('#buildRedisClient', () => {
+describe('building a Redis client', () => {
   describe('When Redis Single InstanceCache is requested', () => {
     beforeEach(() => {
       buildRedisClient(config.get('redis'))
     })
 
-    test('Should instantiate a single Redis client', () => {
+    test('instantiates a single Redis client', () => {
       expect(Redis).toHaveBeenCalledWith({
         db: 0,
         host: '127.0.0.1',
@@ -41,7 +41,7 @@ describe('#buildRedisClient', () => {
       })
     })
 
-    test('Should instantiate a Redis Cluster client', () => {
+    test('instantiates a Redis Cluster client', () => {
       expect(Cluster).toHaveBeenCalledWith(
         [{ host: '127.0.0.1', port: 6379 }],
         {

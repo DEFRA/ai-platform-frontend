@@ -10,7 +10,7 @@ function compileChrome () {
 }
 
 describe('Defra primary navigation', () => {
-  test('Should make the mobile menu toggle white on the green bar when it is not focused', () => {
+  test('makes the mobile menu toggle white on the green bar when it is not focused', () => {
     const rule = compileChrome().match(
       /\.defra-primary-nav \.govuk-service-navigation__toggle:not\(:focus\)\s*\{([^}]*)\}/
     )

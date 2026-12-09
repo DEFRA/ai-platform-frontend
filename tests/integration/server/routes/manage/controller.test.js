@@ -61,7 +61,7 @@ async function signIn (server) {
   return signInViaOidc(server, fetchMock)
 }
 
-describe('#manageController', () => {
+describe('the manage page', () => {
   let server
 
   beforeAll(async () => {

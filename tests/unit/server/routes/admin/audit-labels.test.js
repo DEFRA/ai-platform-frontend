@@ -6,7 +6,7 @@ import {
   outcomeTag
 } from '../../../../../src/server/routes/admin/audit-labels.js'
 
-describe('#actionLabel', () => {
+describe('the action label', () => {
   test.each([
     ['user.signIn', 'Signed in'],
     ['team.create', 'Created a team'],
@@ -28,7 +28,7 @@ describe('#actionLabel', () => {
     expect(actionLabel({ action: 'access.denied', code })).toBe(label)
   })
 
-  test('Should say a refusal with a code it has no words for, with the code', () => {
+  test('says a refusal with a code it has no words for, with the code', () => {
     expect(actionLabel({ action: 'access.denied', code: 'odd-code' })).toBe(
       'Access refused (odd-code)'
     )
@@ -50,7 +50,7 @@ describe('#actionLabel', () => {
     expect(actionLabel({ action, code: null })).toBe(label)
   })
 
-  test('Should offer the federation remove and the operation retry and reconcile to the Action filter, by their labels', () => {
+  test('offers the federation remove and the operation retry and reconcile to the Action filter, by their labels', () => {
     expect(
       ACTION_OPTIONS.filter(
         ({ value }) =>
@@ -64,7 +64,7 @@ describe('#actionLabel', () => {
     ])
   })
 
-  test('Should offer the team disable and enable actions to the Action filter, by their labels', () => {
+  test('offers the team disable and enable actions to the Action filter, by their labels', () => {
     expect(
       ACTION_OPTIONS.filter(({ value }) => value.startsWith('admin.team.')).map(
         ({ value, text }) => [value, text]
@@ -75,7 +75,7 @@ describe('#actionLabel', () => {
     ])
   })
 
-  test('Should offer the two whole-environment credential actions to the Action filter, by their labels, and no whole-environment revoke', () => {
+  test('offers the two whole-environment credential actions to the Action filter, by their labels, and no whole-environment revoke', () => {
     expect(
       ACTION_OPTIONS.filter(({ value }) =>
         value.startsWith('admin.credentials.')
@@ -83,7 +83,7 @@ describe('#actionLabel', () => {
     ).toEqual(['Disabled a team’s credentials', 'Enabled a team’s credentials'])
   })
 
-  test('Should say a platform deployment, and offer it to the Action filter', () => {
+  test('says a platform deployment, and offers it to the Action filter', () => {
     expect(actionLabel({ action: 'admin.platform.deploy', code: null })).toBe(
       'Deployed a platform release'
     )
@@ -93,7 +93,7 @@ describe('#actionLabel', () => {
     ).toBe('Deployed a platform release')
   })
 
-  test('Should say how a platform deployment ended, and offer it to the Action filter', () => {
+  test('says how a platform deployment ended, and offers it to the Action filter', () => {
     expect(
       actionLabel({ action: 'platformPin.transition', code: 'deploy-failed' })
     ).toBe('Platform deployment changed state')
@@ -103,20 +103,20 @@ describe('#actionLabel', () => {
     ).toBe('Platform deployment changed state')
   })
 
-  test('Should show the removed whole-environment revoke as its code, as for any action with no label', () => {
+  test('shows the removed whole-environment revoke as its code, as for any action with no label', () => {
     expect(actionLabel({ action: 'admin.credentials.revoke' })).toBe(
       'admin.credentials.revoke'
     )
   })
 
-  test('Should show the action as it is when it has no label yet', () => {
+  test('shows the action as it is when it has no label yet', () => {
     expect(actionLabel({ action: 'admin.team.archive', code: null })).toBe(
       'admin.team.archive'
     )
   })
 })
 
-describe('#actorTypeLabel', () => {
+describe('the actor type label', () => {
   test.each([
     ['platform-admin', 'Platform Admin'],
     ['team-admin', 'Team Admin'],
@@ -127,11 +127,11 @@ describe('#actorTypeLabel', () => {
     expect(actorTypeLabel(type)).toBe(label)
   })
 
-  test('Should show a type it does not know as it is', () => {
+  test('shows a type it does not know as it is', () => {
     expect(actorTypeLabel('robot')).toBe('robot')
   })
 
-  test('Should offer the five types, in the order the filter shows them', () => {
+  test('offers the five types, in the order the filter shows them', () => {
     expect(ACTOR_TYPES.map(({ value }) => value)).toEqual([
       'platform-admin',
       'team-admin',
@@ -142,8 +142,8 @@ describe('#actorTypeLabel', () => {
   })
 })
 
-describe('#outcomeTag', () => {
-  test('Should say Done in green, Failed in red and Refused for a refusal', () => {
+describe('the outcome tag', () => {
+  test('says Done in green, Failed in red and Refused for a refusal', () => {
     expect(outcomeTag({ outcome: 'success', action: 'team.create' })).toEqual({
       text: 'Done',
       classes: 'govuk-tag--green'
@@ -158,8 +158,8 @@ describe('#outcomeTag', () => {
   })
 })
 
-describe('#ACTION_OPTIONS', () => {
-  test('Should offer each action once, by its plain label, in label order', () => {
+describe('the action options', () => {
+  test('offers each action once, by its plain label, in label order', () => {
     const labels = ACTION_OPTIONS.map(({ text }) => text)
 
     expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b)))

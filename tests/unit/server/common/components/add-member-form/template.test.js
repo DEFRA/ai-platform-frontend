@@ -10,7 +10,7 @@ const base = {
 }
 
 describe('Add member form component', () => {
-  test('Should post with the CSRF token and the key of this add in hidden fields', () => {
+  test('posts with the CSRF token and the key of this add in hidden fields', () => {
     const $ = renderComponent('add-member-form', base)
 
     expect($('form').attr('method')).toBe('post')
@@ -18,7 +18,7 @@ describe('Add member form component', () => {
     expect($('input[name="idempotencyKey"]').attr('value')).toBe('key-1')
   })
 
-  test('Should tell the script where to search, and offer a Search button for no script', () => {
+  test('tells the script where to search, and offers a Search button for no script', () => {
     const $ = renderComponent('add-member-form', {
       ...base,
       values: { ...base.values, query: 'pri' }
@@ -34,7 +34,7 @@ describe('Add member form component', () => {
     expect($('[data-testid="search-people"]').attr('value')).toBe('search')
   })
 
-  test('Should keep the text searched for', () => {
+  test('keeps the text searched for', () => {
     const $ = renderComponent('add-member-form', {
       ...base,
       values: { search: 'priya', role: 'user' }
@@ -43,7 +43,7 @@ describe('Add member form component', () => {
     expect($('input#search').attr('value')).toBe('priya')
   })
 
-  test('Should offer the matches in a select list, saying how many there are', () => {
+  test('offers the matches in a select list, saying how many there are', () => {
     const $ = renderComponent('add-member-form', {
       ...base,
       personCount: 2,
@@ -59,7 +59,7 @@ describe('Add member form component', () => {
     expect($('#oid-hint').text().trim()).toBe('2 people found')
   })
 
-  test('Should say one person, not one people', () => {
+  test('says one person, not one people', () => {
     const $ = renderComponent('add-member-form', {
       ...base,
       personCount: 1,
@@ -69,7 +69,7 @@ describe('Add member form component', () => {
     expect($('#oid-hint').text().trim()).toBe('1 person found')
   })
 
-  test('Should say no one was found, with what was searched for, when a search found no one', () => {
+  test('says no one was found, with what was searched for, when a search found no one', () => {
     const $ = renderComponent('add-member-form', {
       ...base,
       values: { search: 'zzz', role: 'user' },
@@ -82,14 +82,14 @@ describe('Add member form component', () => {
     )
   })
 
-  test('Should show neither the list nor the empty message before a search', () => {
+  test('shows neither the list nor the empty message before a search', () => {
     const $ = renderComponent('add-member-form', base)
 
     expect($('select')).toHaveLength(0)
     expect($('[data-testid="no-people"]')).toHaveLength(0)
   })
 
-  test('Should offer the roles, Member chosen, and an Add button', () => {
+  test('offers the roles, Member chosen, and an Add button', () => {
     const $ = renderComponent('add-member-form', base)
 
     expect($('input[name="role"]:checked').attr('value')).toBe('user')
@@ -99,7 +99,7 @@ describe('Add member form component', () => {
     )
   })
 
-  test('Should show an error on each field it belongs to', () => {
+  test('shows an error on each field it belongs to', () => {
     const $ = renderComponent('add-member-form', {
       ...base,
       personItems: [{ value: '', text: 'Select a person' }],

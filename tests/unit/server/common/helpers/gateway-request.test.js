@@ -4,7 +4,7 @@ import { buildGatewayRequest } from '../../../../../src/server/common/helpers/ga
 const sandboxHost = 'https://deploytestdefra.azure-api.net'
 const infradevHost = 'https://apim-aip-infradev.azure-api.net'
 
-describe('#buildGatewayRequest', () => {
+describe('building a gateway request', () => {
   const originalBaseUrls = config.get('gateway.baseUrls')
 
   afterEach(() => {

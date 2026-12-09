@@ -7,8 +7,8 @@ import {
 
 const href = (number) => `/list?page=${number}`
 
-describe('#buildPagination', () => {
-  test('Should be nothing when one page holds everything', () => {
+describe('building the pagination', () => {
+  test('is nothing when one page holds everything', () => {
     expect(buildPagination({ page: 1, pageSize: 25, total: 25 }, href)).toBe(
       null
     )
@@ -17,7 +17,7 @@ describe('#buildPagination', () => {
     )
   })
 
-  test('Should offer Next and both pages for 26 items, with the address from the function given', () => {
+  test('offers Next and both pages for 26 items, with the address from the function given', () => {
     expect(buildPagination({ page: 1, pageSize: 25, total: 26 }, href)).toEqual(
       {
         previous: undefined,
@@ -30,7 +30,7 @@ describe('#buildPagination', () => {
     )
   })
 
-  test('Should offer Previous on the last page and no Next', () => {
+  test('offers Previous on the last page and no Next', () => {
     const pagination = buildPagination(
       { page: 2, pageSize: 25, total: 30 },
       href
@@ -40,7 +40,7 @@ describe('#buildPagination', () => {
     expect(pagination.next).toBeUndefined()
   })
 
-  test('Should leave a gap where pages are left out, but not for a single page', () => {
+  test('leaves a gap where pages are left out, but not for a single page', () => {
     const far = buildPagination({ page: 5, pageSize: 25, total: 250 }, href)
     const near = buildPagination({ page: 3, pageSize: 25, total: 125 }, href)
 
@@ -59,7 +59,7 @@ describe('#buildPagination', () => {
   })
 })
 
-describe('#isBadPage', () => {
+describe('checking a page number', () => {
   test.each([[undefined], ['1'], ['25']])('Should accept %s', (page) => {
     expect(isBadPage(page)).toBe(false)
   })
@@ -72,16 +72,16 @@ describe('#isBadPage', () => {
   )
 })
 
-describe('#pageOfRows', () => {
+describe('taking a page of rows', () => {
   const rows = Array.from({ length: 23 }, (_, index) => `row ${index + 1}`)
 
-  test('Should show 10 rows a page, whatever table it is for', () => {
+  test('shows 10 rows a page, whatever table it is for', () => {
     expect(TABLE_PAGE_SIZE).toBe(10)
     expect(pageOfRows(rows, { href }).rows).toHaveLength(10)
     expect(pageOfRows(rows, { href }).pageSize).toBe(10)
   })
 
-  test('Should show the first page when none is asked for, with what it shows and the links', () => {
+  test('shows the first page when none is asked for, with what it shows and the links', () => {
     const page = pageOfRows(rows, { href })
 
     expect(page.rows[0]).toBe('row 1')
@@ -91,7 +91,7 @@ describe('#pageOfRows', () => {
     expect(page.pagination.previous).toBeUndefined()
   })
 
-  test('Should show the rows of the page asked for, and a shorter last page', () => {
+  test('shows the rows of the page asked for, and a shorter last page', () => {
     const second = pageOfRows(rows, { page: '2', href })
     const third = pageOfRows(rows, { page: '3', href })
 
@@ -108,14 +108,14 @@ describe('#pageOfRows', () => {
     }
   )
 
-  test('Should show the last page for one past the end, never an empty one', () => {
+  test('shows the last page for one past the end, never an empty one', () => {
     const page = pageOfRows(rows, { page: '99', href })
 
     expect(page.page).toBe(3)
     expect(page.rows).toHaveLength(3)
   })
 
-  test('Should offer no pagination, and no rows to count, when 10 or fewer rows hold everything', () => {
+  test('offers no pagination, and no rows to count, when 10 or fewer rows hold everything', () => {
     expect(pageOfRows(rows.slice(0, 10), { href })).toMatchObject({
       total: 10,
       first: 1,

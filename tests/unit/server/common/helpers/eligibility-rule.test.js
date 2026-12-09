@@ -49,7 +49,7 @@ const REFUSED = [
   ['a space in the domain', 'ada@defra.gov.uk .example.com', undefined]
 ]
 
-describe('#eligibility-rule (the shared rule)', () => {
+describe('the shared eligibility rule', () => {
   test.each(ACCEPTED)('accepts %s', (_name, userPrincipalName, mail) => {
     expect(isEligible({ userPrincipalName, mail }, DOMAINS)).toBe(true)
   })

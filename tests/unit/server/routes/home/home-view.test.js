@@ -33,7 +33,7 @@ function key (daysLeft, overrides = {}) {
   }
 }
 
-describe('#buildTeamRow', () => {
+describe('building a team row', () => {
   test('reads an admin of a team with a ready model', () => {
     expect(
       buildTeamRow({ team: adminTeam, deployments: [deployment()] }, modelNames)
@@ -88,7 +88,7 @@ describe('#buildTeamRow', () => {
   })
 })
 
-describe('#buildAttention', () => {
+describe('building what needs attention', () => {
   test('is empty when nothing needs attention', () => {
     expect(
       buildAttention(
@@ -138,7 +138,7 @@ describe('#buildAttention', () => {
   })
 })
 
-describe('#buildKeysSummary', () => {
+describe('building the keys summary', () => {
   test('says there are no keys when there are none, or only expired ones', () => {
     const none = { text: 'You have no keys of your own.', hasKeys: false }
 

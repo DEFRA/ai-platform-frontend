@@ -1,6 +1,6 @@
 import { safeReturnTo } from '../../../../../src/server/common/helpers/safe-redirect.js'
 
-describe('#safeReturnTo', () => {
+describe('a safe return address', () => {
   test('keeps a same-origin path', () => {
     expect(safeReturnTo('/connect/team/select')).toBe('/connect/team/select')
   })

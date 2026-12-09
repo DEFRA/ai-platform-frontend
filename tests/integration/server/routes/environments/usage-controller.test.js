@@ -94,7 +94,7 @@ function text ($, selector) {
   return $(selector).text().replace(/\s+/g, ' ').trim()
 }
 
-describe('#usageController', () => {
+describe('the usage page', () => {
   let server
   let cookies
   const configured = config.get('teamEnvironments')

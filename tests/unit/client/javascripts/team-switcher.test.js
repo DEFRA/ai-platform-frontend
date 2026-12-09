@@ -45,7 +45,7 @@ function key (select, name) {
   return event
 }
 
-describe('#initTeamSwitcher', () => {
+describe('the team switcher', () => {
   afterEach(() => {
     document.body.innerHTML = ''
   })

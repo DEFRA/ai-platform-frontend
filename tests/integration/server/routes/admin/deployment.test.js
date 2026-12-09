@@ -100,7 +100,7 @@ function detail (overrides = {}) {
   }
 }
 
-describe('#admin deployment detail', () => {
+describe('the admin deployment detail', () => {
   let server
   let cookies
 

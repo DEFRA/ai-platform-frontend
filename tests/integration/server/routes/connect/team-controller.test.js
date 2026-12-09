@@ -85,7 +85,7 @@ function lastKey ([, init]) {
   return init.headers['idempotency-key']
 }
 
-describe('#teamConnectController', () => {
+describe('connecting a team', () => {
   let server
 
   beforeAll(async () => {

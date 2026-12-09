@@ -52,7 +52,7 @@ function setHidden (hidden) {
 const region = () => document.getElementById('region')
 const text = () => region().textContent.replace(/\s+/g, ' ').trim()
 
-describe('#initProgressRefresh', () => {
+describe('the progress refresh', () => {
   let fetchMock
   let stop
 

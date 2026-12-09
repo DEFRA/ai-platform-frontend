@@ -1,7 +1,7 @@
 import { renderComponent } from '../../../../../fixtures/component-helpers.js'
 
 describe('Copy value component', () => {
-  test('Should show the value as text, readable with no script', () => {
+  test('shows the value as text, readable with no script', () => {
     const $copy = renderComponent('copy-value', {
       id: 'client-id',
       value: '00000000-0000-0000-0000-000000000001',
@@ -13,7 +13,7 @@ describe('Copy value component', () => {
     )
   })
 
-  test('Should give a Copy button that is hidden until the script reveals it, and points at the value', () => {
+  test('gives a Copy button that is hidden until the script reveals it, and points at the value', () => {
     const $copy = renderComponent('copy-value', {
       id: 'client-id',
       value: 'abc',
@@ -26,7 +26,7 @@ describe('Copy value component', () => {
     expect($button.attr('data-copy-target')).toBe('client-id')
   })
 
-  test('Should name what is copied for a screen reader', () => {
+  test('names what is copied for a screen reader', () => {
     const $copy = renderComponent('copy-value', {
       id: 'tenant-id',
       value: 'abc',
@@ -41,7 +41,7 @@ describe('Copy value component', () => {
     )
   })
 
-  test('Should escape the value', () => {
+  test('escapes the value', () => {
     const $copy = renderComponent('copy-value', {
       id: 'x',
       value: '<b>x</b>',

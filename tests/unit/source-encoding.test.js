@@ -21,7 +21,7 @@ function sourceFiles (folder) {
   })
 }
 
-describe('#source encoding', () => {
+describe('source file encoding', () => {
   test('no source file has text that was saved with the wrong encoding (mojibake)', () => {
     const damaged = FOLDERS.flatMap((folder) =>
       sourceFiles(path.join(root, folder))

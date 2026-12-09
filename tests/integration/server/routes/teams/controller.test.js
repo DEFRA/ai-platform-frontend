@@ -69,7 +69,7 @@ function deployment (overrides = {}) {
   }
 }
 
-describe('#teamsController', () => {
+describe('the teams page', () => {
   let server
   let cookies
 

@@ -2,7 +2,7 @@ import { donut, niceMax, progressBar, stackedBars } from '../../../../../src/ser
 
 const format = (value) => String(value)
 
-describe('#niceMax', () => {
+describe('the nice maximum', () => {
   test.each([
     [0, 1],
     [-5, 1],
@@ -17,7 +17,7 @@ describe('#niceMax', () => {
   })
 })
 
-describe('#stackedBars', () => {
+describe('stacked bars', () => {
   const categories = [
     { label: 'Jun', parts: [{ series: 0, value: 10 }] },
     {
@@ -102,7 +102,7 @@ describe('#stackedBars', () => {
   })
 })
 
-describe('#progressBar', () => {
+describe('a progress bar', () => {
   test('fills a share of the track and says it in words', () => {
     const svg = progressBar({ label: '61 of 100 used', share: 0.61, series: 3 })
 
@@ -133,7 +133,7 @@ describe('#progressBar', () => {
   })
 })
 
-describe('#donut', () => {
+describe('a donut chart', () => {
   test('splits a ring into one arc for each part that has a value', () => {
     const svg = donut({
       label: 'Share',

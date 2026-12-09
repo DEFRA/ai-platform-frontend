@@ -1,7 +1,7 @@
 import { ApiError } from '../../../../../src/server/common/helpers/api-client.js'
 import { adminDeploymentUrl, adminTabs, isCallFailure } from '../../../../../src/server/routes/admin/admin-page.js'
 
-describe('#isCallFailure', () => {
+describe('whether a call failed', () => {
   test.each([
     [500, true],
     [502, true],
@@ -23,8 +23,8 @@ describe('#isCallFailure', () => {
   })
 })
 
-describe('#adminTabs', () => {
-  test('Should list Teams, Team deployments, Platform deployments, Usage and Audit log, in that order', () => {
+describe('the admin tabs', () => {
+  test('lists Teams, Team deployments, Platform deployments, Usage and Audit log, in that order', () => {
     expect(adminTabs('teams')).toEqual([
       { text: 'Teams', href: '/admin/teams', current: true },
       { text: 'Team deployments', href: '/admin/deployments', current: false },
@@ -34,7 +34,7 @@ describe('#adminTabs', () => {
     ])
   })
 
-  test('Should mark Team deployments as the current one on its pages', () => {
+  test('marks Team deployments as the current one on its pages', () => {
     expect(adminTabs('deployments').map(({ current }) => current)).toEqual([
       false,
       true,
@@ -44,7 +44,7 @@ describe('#adminTabs', () => {
     ])
   })
 
-  test('Should mark Platform deployments as the current one on its pages', () => {
+  test('marks Platform deployments as the current one on its pages', () => {
     expect(adminTabs('platform').map(({ current }) => current)).toEqual([
       false,
       false,
@@ -54,7 +54,7 @@ describe('#adminTabs', () => {
     ])
   })
 
-  test('Should mark Usage as the current one on its own page', () => {
+  test('marks Usage as the current one on its own page', () => {
     expect(adminTabs('usage').map(({ current }) => current)).toEqual([
       false,
       false,
@@ -64,7 +64,7 @@ describe('#adminTabs', () => {
     ])
   })
 
-  test('Should mark Audit log as the current one on its own page', () => {
+  test('marks Audit log as the current one on its own page', () => {
     expect(adminTabs('audit').map(({ current }) => current)).toEqual([
       false,
       false,
@@ -75,8 +75,8 @@ describe('#adminTabs', () => {
   })
 })
 
-describe('#adminDeploymentUrl', () => {
-  test('Should name the team and the environment, each escaped', () => {
+describe('the admin deployment URL', () => {
+  test('names the team and the environment, each escaped', () => {
     expect(adminDeploymentUrl('team-1', 'infradev')).toBe(
       '/admin/deployments/team-1/infradev'
     )

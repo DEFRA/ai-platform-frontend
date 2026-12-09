@@ -29,7 +29,7 @@ const request = {
 const OID = '0b8f6f4e-3c0f-4c46-9c58-2d3a8d2f1a11'
 const KEY = '3f1c1c36-6a7e-4a52-8a53-1d2f5f0c9b11'
 
-describe('#team people API', () => {
+describe('the team people API', () => {
   beforeEach(() => {
     fetchMock.resetMocks()
   })

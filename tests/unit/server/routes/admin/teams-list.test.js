@@ -11,37 +11,37 @@ function queryErrors (query, limits = limitsFixture) {
   return queryErrorsWith(query, limits)
 }
 
-describe('#listQuery', () => {
-  test('Should keep only the search, status and page, trimmed', () => {
+describe('the list query', () => {
+  test('keeps only the search, status and page, trimmed', () => {
     expect(
       listQuery({ search: '  flood ', status: 'active', page: '2', other: 'x' })
     ).toEqual({ search: 'flood', status: 'active', page: '2' })
   })
 
-  test('Should leave out what is empty, blank or not a single value', () => {
+  test('leaves out what is empty, blank or not a single value', () => {
     expect(
       listQuery({ search: '', status: ['active', 'disabled'], page: '   ' })
     ).toEqual({})
   })
 })
 
-describe('#listUrl', () => {
-  test('Should be the list itself with no filters on the first page', () => {
+describe('the list URL', () => {
+  test('is the list itself with no filters on the first page', () => {
     expect(listUrl({})).toBe('/admin/teams')
     expect(listUrl({}, 1)).toBe('/admin/teams')
   })
 
-  test('Should carry the filters, encoded, and the page after the first', () => {
+  test('carries the filters, encoded, and the page after the first', () => {
     expect(listUrl({ search: 'a&b c', status: 'pending-removal' }, 3)).toBe(
       '/admin/teams?search=a%26b+c&status=pending-removal&page=3'
     )
   })
 })
 
-describe('#buildPagination', () => {
+describe('building the pagination', () => {
   const filters = { search: 'flood' }
 
-  test('Should be nothing when one page holds every team', () => {
+  test('is nothing when one page holds every team', () => {
     expect(buildPagination({ page: 1, pageSize: 25, total: 25 }, filters)).toBe(
       null
     )
@@ -50,7 +50,7 @@ describe('#buildPagination', () => {
     )
   })
 
-  test('Should offer Next and the two pages for 26 teams', () => {
+  test('offers Next and the two pages for 26 teams', () => {
     expect(
       buildPagination({ page: 1, pageSize: 25, total: 26 }, filters)
     ).toEqual({
@@ -67,7 +67,7 @@ describe('#buildPagination', () => {
     })
   })
 
-  test('Should offer Previous on the last page and no Next', () => {
+  test('offers Previous on the last page and no Next', () => {
     const pagination = buildPagination(
       { page: 2, pageSize: 25, total: 30 },
       filters
@@ -77,7 +77,7 @@ describe('#buildPagination', () => {
     expect(pagination.next).toBeUndefined()
   })
 
-  test('Should leave a gap where pages are left out', () => {
+  test('leaves a gap where pages are left out', () => {
     const pagination = buildPagination(
       { page: 5, pageSize: 25, total: 250 },
       {}
@@ -95,7 +95,7 @@ describe('#buildPagination', () => {
     expect(pagination.items.find((item) => item.current).number).toBe(5)
   })
 
-  test('Should not leave a gap for a single page left out', () => {
+  test('does not leave a gap for a single page left out', () => {
     const pagination = buildPagination(
       { page: 3, pageSize: 25, total: 125 },
       {}
@@ -107,8 +107,8 @@ describe('#buildPagination', () => {
   })
 })
 
-describe('#buildTeamRow', () => {
-  test('Should give a link by id, the status tag, environments by name and the members', () => {
+describe('building a team row', () => {
+  test('gives a link by id, the status tag, environments by name and the members', () => {
     expect(
       buildTeamRow({
         id: 'team 1',
@@ -126,7 +126,7 @@ describe('#buildTeamRow', () => {
     })
   })
 
-  test('Should say None for a team in no environment and read no status as active', () => {
+  test('says None for a team in no environment and reads no status as active', () => {
     const row = buildTeamRow({
       id: 't',
       name: 'T',
@@ -139,7 +139,7 @@ describe('#buildTeamRow', () => {
   })
 })
 
-describe('#queryErrors', () => {
+describe('the query errors', () => {
   test.each([['a'], ['x'.repeat(101)]])(
     'Should put a search of the wrong length on the search field',
     (search) => {
@@ -152,7 +152,7 @@ describe('#queryErrors', () => {
     }
   )
 
-  test('Should put a status that is not offered on the status field', () => {
+  test('puts a status that is not offered on the status field', () => {
     const { errorSummary, fieldErrors } = queryErrors({
       search: 'flood',
       status: 'gone'
@@ -176,21 +176,21 @@ describe('#queryErrors', () => {
     }
   )
 
-  test('Should blame the search before the page when both are wrong', () => {
+  test('blames the search before the page when both are wrong', () => {
     expect(queryErrors({ search: 'a', page: '0' }).errorSummary[0].text).toBe(
       'Search must be 2 to 100 characters'
     )
   })
 
-  test('Should still say something on the search field when no cause can be found', () => {
+  test('still says something on the search field when no cause can be found', () => {
     expect(queryErrors({ search: 'flood' }).errorSummary[0].href).toBe(
       '#search'
     )
   })
 })
 
-describe('#queryErrors limits', () => {
-  test('Should take the search length from the backend limits', () => {
+describe('the query error limits', () => {
+  test('takes the search length from the backend limits', () => {
     const limits = limitsWith({ search: { min: 4, max: 6 } })
 
     expect(

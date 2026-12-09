@@ -10,7 +10,7 @@ const team = {
   ]
 }
 
-describe('#disabledEnvironmentsOf', () => {
+describe('the disabled environments', () => {
   test('takes the environments marked disabled and those the team lists, once each', () => {
     expect(disabledEnvironmentsOf(team)).toEqual(['infradev'])
     expect(

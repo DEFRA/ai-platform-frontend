@@ -37,7 +37,7 @@ const TWO_BUTTONS = `
     <button id="add" type="submit" name="action" value="add">Add</button>
   </form>`
 
-describe('#initSubmitLock', () => {
+describe('the submit lock', () => {
   test('greys out the button that was pressed, with a spinner and "Loading" for those who cannot see it', async () => {
     const window = page(TWO_BUTTONS)
     const { document } = window

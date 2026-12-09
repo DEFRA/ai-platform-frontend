@@ -13,7 +13,7 @@ const revokedCredential = {
 }
 
 describe('Credential actions component', () => {
-  test('Should always render a View link', () => {
+  test('always renders a View link', () => {
     const $actions = renderComponent('credential-actions', {
       credential: activeCredential,
       showRenewRevoke: false
@@ -26,7 +26,7 @@ describe('Credential actions component', () => {
     expect($view.hasClass('govuk-button')).toBe(false)
   })
 
-  test('Should not render Renew or Revoke when showRenewRevoke is false', () => {
+  test('does not render Renew or Revoke when showRenewRevoke is false', () => {
     const $actions = renderComponent('credential-actions', {
       credential: activeCredential,
       showRenewRevoke: false
@@ -36,7 +36,7 @@ describe('Credential actions component', () => {
     expect($actions('[data-testid="credential-action-revoke"]')).toHaveLength(0)
   })
 
-  test('Should render Renew as a link-styled button and Revoke as a link for an active credential when showRenewRevoke is true', () => {
+  test('renders Renew as a link-styled button and Revoke as a link for an active credential when showRenewRevoke is true', () => {
     const $actions = renderComponent('credential-actions', {
       credential: activeCredential,
       showRenewRevoke: true,
@@ -53,7 +53,7 @@ describe('Credential actions component', () => {
     expect($revoke.hasClass('govuk-button')).toBe(false)
   })
 
-  test('Should not render Renew when there are no renewals remaining', () => {
+  test('does not render Renew when there are no renewals remaining', () => {
     const $actions = renderComponent('credential-actions', {
       credential: { ...activeCredential, renewalsRemaining: 0 },
       showRenewRevoke: true
@@ -62,7 +62,7 @@ describe('Credential actions component', () => {
     expect($actions('[data-testid="credential-action-renew"]')).toHaveLength(0)
   })
 
-  test('Should not render Renew or Revoke for a revoked credential', () => {
+  test('does not render Renew or Revoke for a revoked credential', () => {
     const $actions = renderComponent('credential-actions', {
       credential: revokedCredential,
       showRenewRevoke: true
@@ -72,7 +72,7 @@ describe('Credential actions component', () => {
     expect($actions('[data-testid="credential-action-revoke"]')).toHaveLength(0)
   })
 
-  test('Should never render a Rotate link, because a team client secret is rotated from the team’s page', () => {
+  test('never renders a Rotate link, because a team client secret is rotated from the team’s page', () => {
     const $actions = renderComponent('credential-actions', {
       credential: activeCredential,
       showRenewRevoke: true

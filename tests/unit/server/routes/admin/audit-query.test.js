@@ -16,8 +16,8 @@ function api (query) {
   return readAuditQuery(query).apiQuery
 }
 
-describe('#readAuditQuery', () => {
-  test('Should ask for everything when nothing is filtered', () => {
+describe('reading the audit query', () => {
+  test('asks for everything when nothing is filtered', () => {
     const { apiQuery, errors, filters } = readAuditQuery({})
 
     expect(apiQuery).toBe('')
@@ -26,7 +26,7 @@ describe('#readAuditQuery', () => {
     expect(filters.from).toEqual({ day: '', month: '', year: '' })
   })
 
-  test('Should pass each filter on, trimmed, and nothing else', () => {
+  test('passes each filter on, trimmed, and nothing else', () => {
     expect(
       api({
         team: ' team-1 ',
@@ -42,13 +42,13 @@ describe('#readAuditQuery', () => {
     )
   })
 
-  test('Should leave out what is empty, blank or not a single value', () => {
+  test('leaves out what is empty, blank or not a single value', () => {
     expect(
       api({ team: '', environment: ['a', 'b'], person: '   ', page: ' ' })
     ).toBe('')
   })
 
-  test('Should turn the UK days into the first and last instants of the days, as UTC', () => {
+  test('turns the UK days into the first and last instants of the days, as UTC', () => {
     expect(
       api({
         'from-day': '29',
@@ -63,7 +63,7 @@ describe('#readAuditQuery', () => {
     )
   })
 
-  test('Should take one end of the range alone, and the same day for both', () => {
+  test('takes one end of the range alone, and the same day for both', () => {
     expect(api({ 'to-day': '1', 'to-month': '7', 'to-year': '2026' })).toBe(
       `to=${encodeURIComponent('2026-07-01T22:59:59.999Z')}`
     )
@@ -79,7 +79,7 @@ describe('#readAuditQuery', () => {
     ).toContain('from=')
   })
 
-  test('Should keep what was typed, for the form to show again', () => {
+  test('keeps what was typed, for the form to show again', () => {
     const { filters } = readAuditQuery({
       team: 't',
       person: ' Jo ',
@@ -109,7 +109,7 @@ describe('#readAuditQuery', () => {
       }
     )
 
-    test('Should accept a person of 2 and of 100 characters', () => {
+    test('accepts a person of 2 and of 100 characters', () => {
       expect(readAuditQuery({ person: 'Jo' }).errors).toBeNull()
       expect(
         readAuditQuery({ person: 'x'.repeat(MAX_PERSON_LENGTH) }).errors
@@ -136,7 +136,7 @@ describe('#readAuditQuery', () => {
       expect(errors.fieldErrors.from.text).toBe(text)
     })
 
-    test('Should point the incomplete date’s link at the first part that is missing, and mark only the missing parts', () => {
+    test('points the incomplete date’s link at the first part that is missing, and marks only the missing parts', () => {
       const { errors } = readAuditQuery({ 'to-day': '1', 'to-year': '2026' })
 
       expect(errors.errorSummary).toEqual([
@@ -167,7 +167,7 @@ describe('#readAuditQuery', () => {
       expect(errors.dateErrors.to).toEqual(['day', 'month', 'year'])
     })
 
-    test('Should accept 29 February in a leap year', () => {
+    test('accepts 29 February in a leap year', () => {
       expect(
         readAuditQuery({
           'to-day': '29',
@@ -177,7 +177,7 @@ describe('#readAuditQuery', () => {
       ).toBeNull()
     })
 
-    test('Should refuse From after To, on the To field, but allow the same day', () => {
+    test('refuses From after To, on the To field, but allows the same day', () => {
       const { apiQuery, errors } = readAuditQuery({
         'from-day': '2',
         'from-month': '7',
@@ -238,7 +238,7 @@ describe('#readAuditQuery', () => {
       expect(readAuditQuery({ [field]: value }).errors).toBeNull()
     })
 
-    test('Should list every error, in the order of the form', () => {
+    test('lists every error, in the order of the form', () => {
       const { errors } = readAuditQuery({
         page: '0',
         'to-day': '1',
@@ -258,12 +258,12 @@ describe('#readAuditQuery', () => {
   })
 })
 
-describe('#auditUrl', () => {
-  test('Should be the page itself with no filters on the first page', () => {
+describe('the audit URL', () => {
+  test('is the page itself with no filters on the first page', () => {
     expect(auditUrl({})).toBe('/admin/audit')
   })
 
-  test('Should carry the filters as typed, encoded, and the page after the first', () => {
+  test('carries the filters as typed, encoded, and the page after the first', () => {
     const { filters } = readAuditQuery({
       team: 'team 1',
       person: 'a&b',
@@ -279,8 +279,8 @@ describe('#auditUrl', () => {
   })
 })
 
-describe('#auditFormQuery', () => {
-  test('Should give the filters as the form field names', () => {
+describe('the audit form query', () => {
+  test('gives the filters as the form field names', () => {
     const { filters } = readAuditQuery({
       action: 'team.create',
       'to-day': '1',
@@ -297,8 +297,8 @@ describe('#auditFormQuery', () => {
   })
 })
 
-describe('#readAuditQuery limits', () => {
-  test('Should take the person length from the backend limits', () => {
+describe('the audit query limits', () => {
+  test('takes the person length from the backend limits', () => {
     const limits = limitsWith({ search: { min: 4, max: 6 } })
 
     expect(

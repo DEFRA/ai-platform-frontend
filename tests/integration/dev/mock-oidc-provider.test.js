@@ -34,7 +34,7 @@ function decodeJwt (token) {
 // does when it is given a client secret), so that is what the mock registers.
 const clientSecretPost = { client_id: CLIENT, client_secret: 'mock-secret' }
 
-describe('#mock OIDC provider', () => {
+describe('the mock OIDC provider', () => {
   let issuer
   let server
 

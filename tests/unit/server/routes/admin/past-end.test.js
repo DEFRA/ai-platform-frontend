@@ -3,7 +3,7 @@ import { pastEnd } from '../../../../../src/server/routes/admin/past-end.js'
 const href = (page) => `/list?page=${page}`
 const nouns = ['event', 'events']
 
-describe('#pastEnd', () => {
+describe('the past end check', () => {
   test('is nothing when the page has rows', () => {
     expect(
       pastEnd({ shown: 3, page: 2, pageSize: 25, total: 30, nouns, href })

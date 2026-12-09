@@ -56,7 +56,7 @@ const {
   mockTeamChoices
 } = teamConnectHelpers(fetchMock)
 
-describe('#startController', () => {
+describe('the start page', () => {
   let server
 
   beforeAll(async () => {

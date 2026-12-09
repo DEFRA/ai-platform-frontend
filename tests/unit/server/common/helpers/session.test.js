@@ -54,7 +54,7 @@ function mockRequest () {
   }
 }
 
-describe('#session helpers', () => {
+describe('session helpers', () => {
   test('keeps the limits a person has asked for until they are cleared', () => {
     const request = mockRequest()
 

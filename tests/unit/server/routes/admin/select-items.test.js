@@ -1,6 +1,6 @@
 import { selectItems } from '../../../../../src/server/routes/admin/select-items.js'
 
-describe('#selectItems', () => {
+describe('building select items', () => {
   const choices = [
     { value: 'a', text: 'Alpha' },
     { value: 'b', text: 'Beta' }

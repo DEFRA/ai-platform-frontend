@@ -48,7 +48,7 @@ const sam = {
   email: 'sam.carter@defra.gov.uk'
 }
 
-describe('#people search route', () => {
+describe('the people search route', () => {
   let server
   let cookies
   let logged

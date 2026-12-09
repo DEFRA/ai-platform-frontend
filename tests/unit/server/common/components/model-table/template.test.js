@@ -20,7 +20,7 @@ const notForTeamsModel = {
 }
 
 describe('Model table component', () => {
-  test('Should have the four columns of the design', () => {
+  test('has the four columns of the design', () => {
     const $table = renderComponent('model-table', { models: [ukModel] })
     const headings = $table('th')
       .map((_, th) => $table(th).text().trim())
@@ -34,7 +34,7 @@ describe('Model table component', () => {
     ])
   })
 
-  test('Should render a row per model', () => {
+  test('renders a row per model', () => {
     const $table = renderComponent('model-table', {
       models: [ukModel, notForTeamsModel]
     })
@@ -42,7 +42,7 @@ describe('Model table component', () => {
     expect($table('[data-testid="model-table-row"]')).toHaveLength(2)
   })
 
-  test('Should link the name to the model page and show what it is good for', () => {
+  test('links the name to the model page and shows what it is good for', () => {
     const $table = renderComponent('model-table', { models: [ukModel] })
     const $link = $table('[data-testid="model-table-link"]')
 
@@ -53,7 +53,7 @@ describe('Model table component', () => {
     )
   })
 
-  test('Should link "Try it" into the research journey with the model', () => {
+  test('links "Try it" into the research journey with the model', () => {
     const $table = renderComponent('model-table', { models: [ukModel] })
     const $try = $table('[data-testid="model-table-try"] a')
 
@@ -61,7 +61,7 @@ describe('Model table component', () => {
     expect($try.text()).toContain('Try it')
   })
 
-  test('Should link "Add to a team" into the team journey with the model, with the hint "Runs in the UK or EU"', () => {
+  test('links "Add to a team" into the team journey with the model, with the hint "Runs in the UK or EU"', () => {
     const $table = renderComponent('model-table', { models: [ukModel] })
     const $cell = $table('[data-testid="model-table-team"]')
 
@@ -86,7 +86,7 @@ describe('Model table component', () => {
     }
   )
 
-  test('Should not offer "Try it" for a model that cannot be tried', () => {
+  test('does not offer "Try it" for a model that cannot be tried', () => {
     const $table = renderComponent('model-table', {
       models: [{ ...ukModel, canTry: false }]
     })
@@ -96,7 +96,7 @@ describe('Model table component', () => {
     expect($cell.text().trim()).toBe('Not available')
   })
 
-  test('Should use no tags', () => {
+  test('uses no tags', () => {
     const $table = renderComponent('model-table', {
       models: [ukModel, notForTeamsModel]
     })
@@ -104,7 +104,7 @@ describe('Model table component', () => {
     expect($table('.govuk-tag')).toHaveLength(0)
   })
 
-  test('Should show an empty state when there are no models', () => {
+  test('shows an empty state when there are no models', () => {
     const $table = renderComponent('model-table', { models: [] })
 
     expect($table('[data-testid="model-table-empty"]')).toHaveLength(1)

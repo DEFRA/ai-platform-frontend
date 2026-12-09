@@ -8,7 +8,7 @@ import {
   statusTag
 } from '../../../../../src/server/routes/admin/deployment-labels.js'
 
-describe('#statusTag', () => {
+describe('the status tag', () => {
   test.each([
     ['ready', 'Ready', 'govuk-tag--green'],
     ['setting-up', 'Setting up', 'govuk-tag--yellow'],
@@ -42,7 +42,7 @@ describe('#statusTag', () => {
   })
 })
 
-describe('#credentialTag', () => {
+describe('the credential tag', () => {
   test.each([
     ['active', 'Active'],
     ['disabled', 'Disabled'],
@@ -70,7 +70,7 @@ describe('#credentialTag', () => {
   })
 })
 
-describe('#credentialStatus', () => {
+describe('the credential status', () => {
   test('reads a status given as a word or as an object with a status', () => {
     expect(credentialStatus('active')).toBe('active')
     expect(credentialStatus({ status: 'disabled', blockedAt: 'x' })).toBe(
@@ -84,7 +84,7 @@ describe('#credentialStatus', () => {
   })
 })
 
-describe('#credentialHeld', () => {
+describe('whether a credential is held', () => {
   test('is the status itself when nothing is under a block', () => {
     expect(credentialHeld('active')).toBe('active')
     expect(credentialHeld({ status: 'revoked' })).toBe('revoked')
@@ -104,7 +104,7 @@ describe('#credentialHeld', () => {
   })
 })
 
-describe('#modelStatusTag', () => {
+describe('the model status tag', () => {
   test('uses the words the team pages use for a deployment state', () => {
     expect(modelStatusTag('active')).toEqual({
       text: 'Ready to use',

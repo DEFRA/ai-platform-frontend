@@ -64,7 +64,7 @@ const alex = {
   email: 'alex.doe@defra.gov.uk'
 }
 
-describe('#add member', () => {
+describe('adding a member', () => {
   let server
   let cookies
 

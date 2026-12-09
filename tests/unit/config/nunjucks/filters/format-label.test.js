@@ -1,6 +1,6 @@
 import { formatLabel } from '../../../../../src/config/nunjucks/filters/format-label.js'
 
-describe('#formatLabel', () => {
+describe('formatting a label', () => {
   test('Maps a known raw value to its display label', () => {
     expect(formatLabel('openai')).toBe('OpenAI')
     expect(formatLabel('anthropic')).toBe('Anthropic')

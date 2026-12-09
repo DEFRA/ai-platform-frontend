@@ -73,7 +73,7 @@ describe('an error that is not the backend’s', () => {
   })
 })
 
-describe('#federateAfterRequest when the outcome of an add is not known', () => {
+describe('federating after a request when the outcome of an add is not known', () => {
   const request = { logger: { warn: vi.fn() } }
   const params = {
     teamSlug: 'flood-risk-team',
@@ -160,7 +160,7 @@ describe('#federateAfterRequest when the outcome of an add is not known', () => 
   })
 })
 
-describe('#loadFederableServices when the target environment has nothing to read', () => {
+describe('loading federable services when the target environment has nothing to read', () => {
   const request = { logger: { warn: vi.fn() } }
 
   test('offers every service of the source when the backend has no record of the target', async () => {
@@ -190,7 +190,7 @@ describe('#loadFederableServices when the target environment has nothing to read
   })
 })
 
-describe('#followUpNotification', () => {
+describe('the follow-up notification', () => {
   test('says nothing when no service was confirmed', () => {
     expect(followUpNotification([], 'qa')).toBeNull()
   })

@@ -85,7 +85,7 @@ const refreshGrant = (refreshToken) => ({
   client_secret: CLIENT_SECRET
 })
 
-describe('#access tokens', () => {
+describe('access tokens', () => {
   beforeAll(blockNetwork)
   afterAll(endNetworkBlock)
 
@@ -112,7 +112,7 @@ describe('#access tokens', () => {
     clearInterceptors()
   })
 
-  describe('#tokensFromResponse', () => {
+  describe('reading tokens from a response', () => {
     test('turns a token response into what the session keeps, with the time it ends', () => {
       expect(tokensFromResponse(grantResponse())).toEqual({
         accessToken: 'access-2',
@@ -131,7 +131,7 @@ describe('#access tokens', () => {
     })
   })
 
-  describe('#getUserToken', () => {
+  describe('getting a user token', () => {
     test('gives the stored token while more than 2 minutes are left, asking Entra nothing', async () => {
       const entra = interceptDiscovery()
       const request = mockRequest(
@@ -344,7 +344,7 @@ describe('#access tokens', () => {
     })
   })
 
-  describe('#getAppToken', () => {
+  describe('getting an app token', () => {
     const appGrant = {
       grant_type: 'client_credentials',
       scope: `api://${API_CLIENT_ID}/.default`,

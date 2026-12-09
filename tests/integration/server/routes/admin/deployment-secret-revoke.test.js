@@ -80,7 +80,7 @@ function detail (secrets) {
   }
 }
 
-describe('#admin revoke one client secret', () => {
+describe('admin revoking one client secret', () => {
   let server
   let cookies
   let logged

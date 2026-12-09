@@ -16,7 +16,7 @@ const activation = {
   activatedAt: '2026-10-21T10:30:00.000Z'
 }
 
-describe('#teamSecretFor', () => {
+describe('the team secret', () => {
   test('is ready for the active client secret of the team in the environment', () => {
     expect(teamSecretFor([credential], [activation], scope)).toEqual({
       state: TEAM_SECRET_STATE.ready,

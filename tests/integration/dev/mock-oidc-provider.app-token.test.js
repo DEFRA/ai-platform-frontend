@@ -31,7 +31,7 @@ const claimsOf = (token) =>
 // The real frontend client (openid-client through oidc-client.js and
 // access-token.js) against the bundled mock provider, nothing in between:
 // what a developer's `npm run dev` does for the catalogue's reads.
-describe('#the frontend app token from the bundled mock OIDC provider', () => {
+describe('the frontend app token from the bundled mock OIDC provider', () => {
   let server
   let issuer
 

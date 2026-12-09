@@ -59,7 +59,7 @@ function listItem (overrides = {}) {
   }
 }
 
-describe('#admin teams', () => {
+describe('admin teams', () => {
   let server
   let cookies
 

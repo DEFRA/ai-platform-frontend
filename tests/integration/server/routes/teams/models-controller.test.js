@@ -66,7 +66,7 @@ function deployment (overrides = {}) {
   }
 }
 
-describe('#removeModelController', () => {
+describe('removing a model from a team', () => {
   let server
   let cookies
 

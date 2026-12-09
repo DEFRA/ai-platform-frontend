@@ -89,7 +89,7 @@ function detail (federations) {
   }
 }
 
-describe('#admin remove a federated application', () => {
+describe('admin removing a federated application', () => {
   let server
   let cookies
   let logged

@@ -1,6 +1,6 @@
 import { teamStatusTag } from '../../../../../src/server/common/helpers/team-status.js'
 
-describe('#teamStatusTag', () => {
+describe('the team status tag', () => {
   test.each([
     ['active', 'Active', 'govuk-tag--green'],
     ['disabled', 'Disabled', 'govuk-tag--grey'],
@@ -10,14 +10,14 @@ describe('#teamStatusTag', () => {
     expect(teamStatusTag(status)).toEqual({ text, classes })
   })
 
-  test('Should read a team with no status as active', () => {
+  test('reads a team with no status as active', () => {
     expect(teamStatusTag(undefined)).toEqual({
       text: 'Active',
       classes: 'govuk-tag--green'
     })
   })
 
-  test('Should show a status it does not know as it is, in grey', () => {
+  test('shows a status it does not know as it is, in grey', () => {
     expect(teamStatusTag('archived')).toEqual({
       text: 'archived',
       classes: 'govuk-tag--grey'

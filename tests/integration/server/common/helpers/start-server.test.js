@@ -11,7 +11,7 @@ import * as createServerImport from '../../../../../src/server/server.js'
 // coverage and many test files at once) inside the hook's 30 second limit.
 vi.hoisted(() => vi.stubEnv('PORT', '3097'))
 
-describe('#startServer', () => {
+describe('starting the server', () => {
   let createServerSpy
   let hapiServerSpy
 
@@ -31,7 +31,7 @@ describe('#startServer', () => {
       await server.stop({ timeout: 0 })
     })
 
-    test('Should start up server as expected', async () => {
+    test('starts the server', async () => {
       server = await startServer()
 
       expect(createServerSpy).toHaveBeenCalled()
@@ -48,7 +48,7 @@ describe('#startServer', () => {
   })
 
   describe('When server start fails', () => {
-    test('Should log failed startup message', async () => {
+    test('logs failed startup message', async () => {
       createServerSpy.mockRejectedValue(new Error('Server failed to start'))
 
       await expect(startServer()).rejects.toThrow('Server failed to start')

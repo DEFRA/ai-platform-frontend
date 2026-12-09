@@ -18,7 +18,7 @@ const signedIn = () => ({
 })
 const signedOut = () => ({ headers: {}, yar: { get: () => undefined } })
 
-describe('#apiClient', () => {
+describe('calling the backend API', () => {
   beforeEach(() => {
     fetchMock.resetMocks()
   })

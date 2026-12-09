@@ -1,6 +1,6 @@
 import { isPlaceholderCredential } from '../../../../../src/server/common/helpers/placeholder-credential.js'
 
-describe('#isPlaceholderCredential', () => {
+describe('recognising a placeholder credential', () => {
   test('is true for a team credential the mock issuer made', () => {
     expect(isPlaceholderCredential({ tier: 'team', issuerKey: 'mock' })).toBe(
       true

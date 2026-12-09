@@ -39,7 +39,7 @@ function checkFor ({
   })
 }
 
-describe('#platform deploy view', () => {
+describe('the platform deploy view', () => {
   describe('the digest of what the check page showed (R1-3)', () => {
     const shown = (options) => checkFor(options).shown
 

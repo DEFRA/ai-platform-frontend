@@ -8,7 +8,7 @@ async function loadConfig (env) {
   return import('../../../src/config/config.js')
 }
 
-describe('#config session lifetime', () => {
+describe('the session lifetime config', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
   })
@@ -30,7 +30,7 @@ describe('#config session lifetime', () => {
   })
 })
 
-describe('#config how the frontend authenticates to Entra', () => {
+describe('how the frontend authenticates to Entra', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
   })
@@ -109,7 +109,7 @@ describe('#config how the frontend authenticates to Entra', () => {
   })
 })
 
-describe('#config research environment and gateway', () => {
+describe('the research environment and gateway config', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
   })
@@ -155,7 +155,7 @@ describe('#config research environment and gateway', () => {
   })
 })
 
-describe('#config limits cache', () => {
+describe('the limits cache config', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
   })

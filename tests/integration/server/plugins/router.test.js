@@ -10,7 +10,7 @@ function pathsOf (server) {
   return server.table().map(({ path }) => path)
 }
 
-describe('#router', () => {
+describe('the router', () => {
   const isTest = config.get('isTest')
   const isProduction = config.get('isProduction')
   let server

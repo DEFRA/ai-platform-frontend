@@ -33,7 +33,7 @@ function applications (items, options = {}) {
   })
 }
 
-describe('#buildApplications', () => {
+describe('building the applications', () => {
   test('is nothing for an environment that is not set up', () => {
     expect(
       buildApplications({
@@ -172,7 +172,7 @@ describe('#buildApplications', () => {
   })
 })
 
-describe('#environmentHasRoom', () => {
+describe('checking whether an environment has room', () => {
   test('is true for a set-up environment holding fewer applications than its limit', () => {
     expect(
       environmentHasRoom({
@@ -192,7 +192,7 @@ describe('#environmentHasRoom', () => {
   })
 })
 
-describe('#buildConnection', () => {
+describe('building the connection', () => {
   const connection = {
     placeholder: true,
     gatewayUrl: 'https://gateway.example/flood-risk-team',

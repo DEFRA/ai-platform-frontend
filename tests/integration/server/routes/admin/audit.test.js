@@ -86,7 +86,7 @@ function listing (events = [event()], overrides = {}) {
   }
 }
 
-describe('#admin audit log', () => {
+describe('the admin audit log', () => {
   let server
   let cookies
 

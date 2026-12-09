@@ -34,7 +34,7 @@ function usage (overrides = {}) {
   }
 }
 
-describe('#keyUsageRowOf', () => {
+describe('a key usage row', () => {
   beforeEach(() => {
     vi.useFakeTimers({
       toFake: ['Date'],
@@ -183,7 +183,7 @@ describe('#keyUsageRowOf', () => {
   })
 })
 
-describe('#workingKeysOf', () => {
+describe('finding the working keys', () => {
   test('keeps the keys that still work, in order, and drops expired ones', () => {
     const keys = [
       row,
@@ -198,7 +198,7 @@ describe('#workingKeysOf', () => {
   })
 })
 
-describe('#selectedKeyOf', () => {
+describe('finding the selected key', () => {
   const working = [row, { ...row, _id: 'cred-3' }]
 
   test('is the key asked for when it still works', () => {
@@ -215,7 +215,7 @@ describe('#selectedKeyOf', () => {
   })
 })
 
-describe('#keySelectOf', () => {
+describe('the key select', () => {
   test('lists the keys by model, with the one shown selected', () => {
     const select = keySelectOf(
       [row, { ...row, _id: 'cred-3', modelDisplayName: 'GPT-5 mini' }],
@@ -249,7 +249,7 @@ describe('#keySelectOf', () => {
   })
 })
 
-describe('#keyUsageOf', () => {
+describe('the key usage', () => {
   test('has no row, and says why, when there is no working key', () => {
     expect(
       keyUsageOf({ keyRows: [], selected: null, usage: null, limits: {} })

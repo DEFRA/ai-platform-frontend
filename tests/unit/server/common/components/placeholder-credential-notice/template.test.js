@@ -1,7 +1,7 @@
 import { renderComponent } from '../../../../../fixtures/component-helpers.js'
 
 describe('Placeholder credential notice component', () => {
-  test('Should say the client secret is a placeholder and why, in a GOV.UK inset', () => {
+  test('says the client secret is a placeholder and why, in a GOV.UK inset', () => {
     const $notice = renderComponent('placeholder-credential-notice', {})
     const $inset = $notice('[data-testid="placeholder-credential-notice"]')
 
