@@ -20,6 +20,12 @@ import { compareReleaseTags, settingsName } from './platform-settings-view.js'
 
 export const MAX_REASON_LENGTH = 500
 
+// The orders the backend gives a release or settings (`order`), and the
+// reasons the check page asks for because of them.
+const ROLLBACK = 'rollback'
+const OUT_OF_ORDER = 'out-of-order'
+const SETTINGS_ROLLBACK = 'settings-rollback'
+
 /** The most releases or settings the question will ask the backend for (a multiple of 6). */
 export const MAX_RELEASES = 600
 
@@ -99,15 +105,15 @@ export function environmentOf(code) {
 export function reasonKind(entry, releases, settingsEntry) {
   const changing = entry.tag !== currentRelease(releases)
 
-  if (changing && entry.order === 'rollback') {
-    return 'rollback'
+  if (changing && entry.order === ROLLBACK) {
+    return ROLLBACK
   }
 
-  if (settingsEntry?.order === 'rollback') {
-    return 'settings-rollback'
+  if (settingsEntry?.order === ROLLBACK) {
+    return SETTINGS_ROLLBACK
   }
 
-  return changing && entry.order === 'out-of-order' ? 'out-of-order' : null
+  return changing && entry.order === OUT_OF_ORDER ? OUT_OF_ORDER : null
 }
 
 /**
@@ -170,9 +176,9 @@ export function releaseTooOldText(env, release) {
  */
 export function reasonRequiredText(env, entry, releases, settingsEntry) {
   switch (reasonKind(entry, releases, settingsEntry)) {
-    case 'rollback':
+    case ROLLBACK:
       return `Enter why you are rolling ${env.name} back`
-    case 'settings-rollback':
+    case SETTINGS_ROLLBACK:
       return `Enter why you are rolling ${env.name}’s settings back`
     default:
       return `Enter why you are deploying a release ${earlierName(releases)} has not run`
@@ -369,7 +375,7 @@ function releaseWarnings(env, entry, releases) {
   const earlier = earlierName(releases)
   const starting = earlierNameStarting(releases)
 
-  if (entry.order === 'rollback') {
+  if (entry.order === ROLLBACK) {
     return [
       rollbackWarning(env, entry, releases),
       ...(entry.outOfOrder
@@ -380,7 +386,7 @@ function releaseWarnings(env, entry, releases) {
     ]
   }
 
-  return entry.order === 'out-of-order'
+  return entry.order === OUT_OF_ORDER
     ? [
         `${starting} has not run ${entry.tag}. Releases usually reach ${env.name} after ${earlier}, so this deployment is recorded as out of order.`
       ]
@@ -388,7 +394,7 @@ function releaseWarnings(env, entry, releases) {
 }
 
 function settingsWarnings(env, settingsEntry) {
-  return settingsEntry.order === 'rollback'
+  return settingsEntry.order === ROLLBACK
     ? [
         `Deploying ${settingsEntry.tag} rolls ${env.name}’s settings back, so this deployment is recorded as a settings rollback.`
       ]
@@ -399,11 +405,11 @@ function settingsWarnings(env, settingsEntry) {
 // release's over the settings' (design F Words).
 function reasonLabelFor(env, kind, releases) {
   switch (kind) {
-    case 'rollback':
+    case ROLLBACK:
       return `Why are you rolling ${env.name} back?`
-    case 'settings-rollback':
+    case SETTINGS_ROLLBACK:
       return `Why are you rolling ${env.name}’s settings back?`
-    case 'out-of-order':
+    case OUT_OF_ORDER:
       return `Why are you deploying a release ${earlierName(releases)} has not run?`
     default:
       return undefined
@@ -476,7 +482,7 @@ function settingsChange(env, list, chosen) {
     return null
   }
 
-  const newer = chosen.order !== 'rollback'
+  const newer = chosen.order !== ROLLBACK
   const [older, later] = newer ? [pinned, chosen.tag] : [chosen.tag, pinned]
   const effect = newer
     ? 'applies the changes between them'

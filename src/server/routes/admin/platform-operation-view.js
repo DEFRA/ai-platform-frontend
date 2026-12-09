@@ -170,9 +170,20 @@ function runContext(result, what) {
   return result === 'unchecked' ? ' in GitHub' : ` that deployed ${what}`
 }
 
+// The rows for how the deployment related to what ran: the Order, the Settings
+// order, and the Reason it was asked for when either was not in order.
+function orderRows({ order, settingsOrder }, reason) {
+  return [
+    ...(order ? [{ key: 'Order', ...order }] : []),
+    ...(settingsOrder ? [{ key: 'Settings order', ...settingsOrder }] : []),
+    ...((order || settingsOrder) && reason
+      ? [{ key: 'Reason', value: reason }]
+      : [])
+  ]
+}
+
 function doneRows(operation, base, result, now) {
   const { platform } = operation
-  const { order, settingsOrder } = base
   const runUrl = httpsOnly(operation.runUrl)
   const settings = settingsName(platform.settings)
   const previousSettings = settingsName(platform.previousSettings)
@@ -189,11 +200,7 @@ function doneRows(operation, base, result, now) {
     ...(previousSettings
       ? [{ key: 'Previous settings', value: previousSettings }]
       : []),
-    ...(order ? [{ key: 'Order', ...order }] : []),
-    ...(settingsOrder ? [{ key: 'Settings order', ...settingsOrder }] : []),
-    ...((order || settingsOrder) && platform.reason
-      ? [{ key: 'Reason', value: platform.reason }]
-      : []),
+    ...orderRows(base, platform.reason),
     {
       key: 'Asked for',
       value: askedByValue(operation.requestedByName, operation.createdAt)
