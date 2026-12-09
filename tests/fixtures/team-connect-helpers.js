@@ -6,7 +6,7 @@ import { mergeCookies, cookieHeader } from './oidc-session-helpers.js'
  * `fetchMock` in call order.
  */
 
-export const sampleTeam = {
+const sampleTeam = {
   _id: 'team-1',
   slug: 'flood-risk-team',
   name: 'Flood Risk Team',
@@ -14,7 +14,7 @@ export const sampleTeam = {
   createdAt: '2020-01-01T09:00:00.000Z'
 }
 
-export const sampleModel = {
+const sampleModel = {
   slug: 'gpt-4o',
   displayName: 'GPT-4o',
   provider: 'openai',
@@ -30,7 +30,7 @@ export const sampleModel = {
   limitsDefault: { requestsPerMinute: 60 }
 }
 
-export const nanoModel = {
+const nanoModel = {
   ...sampleModel,
   slug: 'gpt-4-1-nano',
   displayName: 'GPT-4.1 nano',
@@ -40,7 +40,7 @@ export const nanoModel = {
 }
 
 // Offered to teams, but only in a US region.
-export const abroadModel = {
+const abroadModel = {
   ...sampleModel,
   slug: 'gpt-5-mini',
   displayName: 'GPT-5 mini',
@@ -49,7 +49,7 @@ export const abroadModel = {
 
 // Offered to teams only as a worldwide SKU, which is never usable, even in a
 // UK region.
-export const worldwideModel = {
+const worldwideModel = {
   ...sampleModel,
   slug: 'gpt-5-nano',
   displayName: 'GPT-5 nano',
@@ -57,7 +57,7 @@ export const worldwideModel = {
 }
 
 // Runs in Sweden Central, which is allowed.
-export const swedenModel = {
+const swedenModel = {
   ...sampleModel,
   slug: 'gpt-4-1-mini',
   displayName: 'GPT-4.1 mini',
@@ -66,7 +66,7 @@ export const swedenModel = {
 
 // The team as the backend returns it with its members, the signed-in test
 // user being an admin of it, a member of it, or neither.
-export function teamWithMembers (role = 'admin', team = sampleTeam) {
+function teamWithMembers (role = 'admin', team = sampleTeam) {
   return {
     team,
     members: role
@@ -81,7 +81,7 @@ export function teamWithMembers (role = 'admin', team = sampleTeam) {
 /**
  * @param {import('vitest-fetch-mock').FetchMock} fetchMock
  */
-export function teamConnectHelpers (fetchMock) {
+function teamConnectHelpers (fetchMock) {
   function mockResponse (body, init) {
     fetchMock.mockResponseOnce(JSON.stringify(body), init)
   }
@@ -205,4 +205,15 @@ export function teamConnectHelpers (fetchMock) {
     makeRequest,
     lastRequest
   }
+}
+
+export {
+  sampleTeam,
+  sampleModel,
+  nanoModel,
+  abroadModel,
+  worldwideModel,
+  swedenModel,
+  teamWithMembers,
+  teamConnectHelpers
 }

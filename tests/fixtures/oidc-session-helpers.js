@@ -4,12 +4,12 @@
  * `vi.mock` blocks themselves (Vitest hoists mocks per-file).
  */
 
-export function extractSetCookies (response) {
+function extractSetCookies (response) {
   const setCookie = response.headers['set-cookie']
   return Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : []
 }
 
-export function mergeCookies (jar, response) {
+function mergeCookies (jar, response) {
   for (const cookie of extractSetCookies(response)) {
     const [pair] = cookie.split(';')
     const [name, ...rest] = pair.split('=')
@@ -18,7 +18,7 @@ export function mergeCookies (jar, response) {
   return jar
 }
 
-export function cookieHeader (jar) {
+function cookieHeader (jar) {
   return Object.entries(jar)
     .map(([name, value]) => `${name}=${value}`)
     .join('; ')
@@ -29,7 +29,7 @@ export function cookieHeader (jar) {
 // in - there is no separate team step. Callers must mock the PUT /v1/users/me
 // response on fetchMock before calling this (see signInViaOidc for the common
 // case).
-export async function completeOidcLogin (server) {
+async function completeOidcLogin (server) {
   const loginResponse = await server.inject({
     method: 'GET',
     url: '/auth/login'
@@ -49,7 +49,7 @@ export async function completeOidcLogin (server) {
 // returns the authenticated session's cookie jar for use by subsequent
 // server.inject calls. `isPlatformAdmin` is what the backend answers the
 // sign-in with: left out unless given.
-export async function signInViaOidc (
+async function signInViaOidc (
   server,
   fetchMock,
   { isPlatformAdmin } = {}
@@ -67,4 +67,12 @@ export async function signInViaOidc (
   )
 
   return completeOidcLogin(server)
+}
+
+export {
+  extractSetCookies,
+  mergeCookies,
+  cookieHeader,
+  completeOidcLogin,
+  signInViaOidc
 }

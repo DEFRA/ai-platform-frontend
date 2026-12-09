@@ -8,7 +8,7 @@
  * @param {import('vitest-fetch-mock').FetchMock} fetchMock
  * @param {Record<string, unknown>} routes
  */
-export function mockApi (fetchMock, routes) {
+function mockApi (fetchMock, routes) {
   fetchMock.mockResponse(async (request) => {
     const { pathname, search } = new URL(request.url)
     const key = [
@@ -48,6 +48,8 @@ class Reply {
  * @param {number} status
  * @param {unknown} [body]
  */
-export function reply (status, body) {
+function reply (status, body) {
   return new Reply(status, body)
 }
+
+export { mockApi, reply }

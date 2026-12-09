@@ -7,28 +7,28 @@ import { steps } from './environments-helpers.js'
  * them, so a test builds one and changes what it is about.
  */
 
-export const PLATFORM_API = '/v1/admin/platform'
-export const RELEASES_API = `${PLATFORM_API}/releases?environment=infradev`
-export const QA_RELEASES_API = `${PLATFORM_API}/releases?environment=qa`
-export const DEPLOY_API = `${PLATFORM_API}/environments/infradev/deployments`
-export const QA_DEPLOY_API = `${PLATFORM_API}/environments/qa/deployments`
-export const SETTINGS_API = `${PLATFORM_API}/environments/infradev/settings`
-export const QA_SETTINGS_API = `${PLATFORM_API}/environments/qa/settings`
-export const OPERATIONS_API = '/v1/admin/operations'
-export const OPERATION_ID = 'op-platform-1'
-export const OPERATION_API = `${OPERATIONS_API}/${OPERATION_ID}`
+const PLATFORM_API = '/v1/admin/platform'
+const RELEASES_API = `${PLATFORM_API}/releases?environment=infradev`
+const QA_RELEASES_API = `${PLATFORM_API}/releases?environment=qa`
+const DEPLOY_API = `${PLATFORM_API}/environments/infradev/deployments`
+const QA_DEPLOY_API = `${PLATFORM_API}/environments/qa/deployments`
+const SETTINGS_API = `${PLATFORM_API}/environments/infradev/settings`
+const QA_SETTINGS_API = `${PLATFORM_API}/environments/qa/settings`
+const OPERATIONS_API = '/v1/admin/operations'
+const OPERATION_ID = 'op-platform-1'
+const OPERATION_API = `${OPERATIONS_API}/${OPERATION_ID}`
 
-export const PLATFORM_URL = '/admin/platform'
-export const DEPLOY_URL = `${PLATFORM_URL}/infradev/deploy`
-export const CHECK_URL = `${DEPLOY_URL}/check`
-export const QA_DEPLOY_URL = `${PLATFORM_URL}/qa/deploy`
-export const QA_CHECK_URL = `${QA_DEPLOY_URL}/check`
-export const OPERATION_URL = `${PLATFORM_URL}/operations/${OPERATION_ID}`
+const PLATFORM_URL = '/admin/platform'
+const DEPLOY_URL = `${PLATFORM_URL}/infradev/deploy`
+const CHECK_URL = `${DEPLOY_URL}/check`
+const QA_DEPLOY_URL = `${PLATFORM_URL}/qa/deploy`
+const QA_CHECK_URL = `${QA_DEPLOY_URL}/check`
+const OPERATION_URL = `${PLATFORM_URL}/operations/${OPERATION_ID}`
 
 const SHA = 'a'.repeat(40)
 
 /** One environment of `GET /v1/admin/platform`: Infradev on v0.14.0. */
-export function platformEnvironment (overrides = {}) {
+function platformEnvironment (overrides = {}) {
   return {
     name: 'infradev',
     runs: { release: 'v0.14.0', deployedAt: '2026-11-19T10:00:00.000Z' },
@@ -40,7 +40,7 @@ export function platformEnvironment (overrides = {}) {
 }
 
 /** One change, as the in-progress and recent lists give it. */
-export function platformChange (overrides = {}) {
+function platformChange (overrides = {}) {
   return {
     id: OPERATION_ID,
     environment: 'infradev',
@@ -57,7 +57,7 @@ export function platformChange (overrides = {}) {
 }
 
 /** What `GET /v1/admin/platform` answers. */
-export function platformRead (overrides = {}) {
+function platformRead (overrides = {}) {
   return {
     environments: [platformEnvironment()],
     inProgress: [],
@@ -71,7 +71,7 @@ export function platformRead (overrides = {}) {
  * `outOfOrder` is true when the environment before it has not applied it, and
  * can be true with `order` `rollback`: design 12b).
  */
-export function platformRelease (tag, overrides = {}) {
+function platformRelease (tag, overrides = {}) {
   return {
     tag,
     sha: SHA,
@@ -90,7 +90,7 @@ export function platformRelease (tag, overrides = {}) {
  * @param {string} short - Seven or more lowercase hex characters.
  * @returns {string}
  */
-export function settingsSha (short) {
+function settingsSha (short) {
   return short.padEnd(40, '0')
 }
 
@@ -98,10 +98,10 @@ export function settingsSha (short) {
  * The settings releases of `ai-platform-environments` Infradev's pin names
  * (v0.3.0), and the ones before and after it, listed newest first by version.
  */
-export const CURRENT_SETTINGS = 'v0.3.0'
-export const NEWER_SETTINGS = 'v0.4.0'
-export const OLDEST_SETTINGS = 'v0.2.0'
-export const EARLIER_SETTINGS = 'v0.1.0'
+const CURRENT_SETTINGS = 'v0.3.0'
+const NEWER_SETTINGS = 'v0.4.0'
+const OLDEST_SETTINGS = 'v0.2.0'
+const EARLIER_SETTINGS = 'v0.1.0'
 
 const SETTINGS_RELEASES = {
   [NEWER_SETTINGS]: ['2026-12-02T09:00:00.000Z', '8b1e4d2'],
@@ -115,7 +115,7 @@ const SETTINGS_RELEASES = {
  * @param {string} tag
  * @returns {string}
  */
-export function settingsReleaseSha (tag) {
+function settingsReleaseSha (tag) {
   return settingsSha(SETTINGS_RELEASES[tag]?.[1] ?? 'f00ba12')
 }
 
@@ -126,7 +126,7 @@ export function settingsReleaseSha (tag) {
  * @param {string} tag - A `vX.Y.Z` tag.
  * @param {object} [overrides]
  */
-export function platformSettings (tag, overrides = {}) {
+function platformSettings (tag, overrides = {}) {
   return {
     tag,
     sha: settingsReleaseSha(tag),
@@ -143,7 +143,7 @@ export function platformSettings (tag, overrides = {}) {
  * Infradev with the settings v0.3.0: a newer and two earlier ones; nothing
  * more to show (`hasMore` false).
  */
-export function settingsRead (overrides = {}) {
+function settingsRead (overrides = {}) {
   return {
     environment: 'infradev',
     pinned: {
@@ -166,7 +166,7 @@ export function settingsRead (overrides = {}) {
 }
 
 /** QA, whose pin names no settings yet (design 25b): none is current. */
-export function qaSettingsRead (overrides = {}) {
+function qaSettingsRead (overrides = {}) {
   return settingsRead({
     environment: 'qa',
     pinned: { settings: null, settingsSha: null },
@@ -184,7 +184,7 @@ export function qaSettingsRead (overrides = {}) {
  * current one): a newer release, and two earlier (rollbacks); nothing more to
  * show (`hasMore` false).
  */
-export function releasesRead (overrides = {}) {
+function releasesRead (overrides = {}) {
   return {
     environment: 'infradev',
     runs: { release: 'v0.14.0', deployedAt: '2026-11-19T10:00:00.000Z' },
@@ -214,7 +214,7 @@ export function releasesRead (overrides = {}) {
  * QA on v0.13.2 (the current one), after Infradev, which has run v0.14.0 but
  * not v0.15.0.
  */
-export function qaReleasesRead (overrides = {}) {
+function qaReleasesRead (overrides = {}) {
   return releasesRead({
     environment: 'qa',
     runs: { release: 'v0.13.2', deployedAt: '2026-11-14T09:00:00.000Z' },
@@ -241,7 +241,7 @@ export function qaReleasesRead (overrides = {}) {
 /**
  * An operation as `GET /v1/admin/operations/{id}` answers: deploying v0.15.0.
  */
-export function platformOperation (overrides = {}) {
+function platformOperation (overrides = {}) {
   return {
     operation: {
       id: OPERATION_ID,
@@ -267,7 +267,7 @@ export function platformOperation (overrides = {}) {
 }
 
 /** A finished operation. */
-export function deployedOperation (overrides = {}) {
+function deployedOperation (overrides = {}) {
   return platformOperation({
     state: 'active',
     steps: steps(['done', 'done', 'done', 'done', 'done']),
@@ -277,7 +277,7 @@ export function deployedOperation (overrides = {}) {
 }
 
 /** A failed operation: its failed step, and the `failure` the backend gives. */
-export function failedPlatformOperation (code, overrides = {}) {
+function failedPlatformOperation (code, overrides = {}) {
   const atChecks = code === 'checks-failed' || code === 'stale-revision'
 
   return platformOperation({
@@ -298,4 +298,41 @@ export function failedPlatformOperation (code, overrides = {}) {
     finishedAt: '2026-11-26T11:30:00.000Z',
     ...overrides
   })
+}
+
+export {
+  PLATFORM_API,
+  RELEASES_API,
+  QA_RELEASES_API,
+  DEPLOY_API,
+  QA_DEPLOY_API,
+  SETTINGS_API,
+  QA_SETTINGS_API,
+  OPERATIONS_API,
+  OPERATION_ID,
+  OPERATION_API,
+  PLATFORM_URL,
+  DEPLOY_URL,
+  CHECK_URL,
+  QA_DEPLOY_URL,
+  QA_CHECK_URL,
+  OPERATION_URL,
+  CURRENT_SETTINGS,
+  NEWER_SETTINGS,
+  OLDEST_SETTINGS,
+  EARLIER_SETTINGS,
+  platformEnvironment,
+  platformChange,
+  platformRead,
+  platformRelease,
+  settingsSha,
+  settingsReleaseSha,
+  platformSettings,
+  settingsRead,
+  qaSettingsRead,
+  releasesRead,
+  qaReleasesRead,
+  platformOperation,
+  deployedOperation,
+  failedPlatformOperation
 }

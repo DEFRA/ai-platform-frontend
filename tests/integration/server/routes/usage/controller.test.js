@@ -49,7 +49,7 @@ function zeroTokens () {
   return { requests: 0, promptTokens: 0, completionTokens: 0, tokens: 0 }
 }
 
-export function overview (overrides = {}) {
+function overview (overrides = {}) {
   return {
     teamId: 'team-1',
     teamName: 'Flood Risk Team',

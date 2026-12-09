@@ -7,9 +7,9 @@ import { sampleTeam } from './team-connect-helpers.js'
  * and `.../operations`), so a test builds one and changes what it is about.
  */
 
-export const TEAM_PATH = `/v1/teams/${sampleTeam.slug}`
-export const OVERVIEW_URL = `/environments/${sampleTeam.slug}`
-export const INFRADEV_URL = `${OVERVIEW_URL}/infradev`
+const TEAM_PATH = `/v1/teams/${sampleTeam.slug}`
+const OVERVIEW_URL = `/environments/${sampleTeam.slug}`
+const INFRADEV_URL = `${OVERVIEW_URL}/infradev`
 
 const STEP_LABELS = [
   'Request received',
@@ -30,7 +30,7 @@ const TIMES = [
  * The five steps, each with a status (`done`, `current`, `failed` or `todo`).
  * @param {string[]} statuses
  */
-export function steps (statuses) {
+function steps (statuses) {
   return STEP_LABELS.map((label, index) => ({
     key: label.toLowerCase().replaceAll(' ', '-'),
     label,
@@ -40,7 +40,7 @@ export function steps (statuses) {
 }
 
 /** An operation in progress: deploying GPT-4o in Infradev, at step 3. */
-export function openOperation (overrides = {}) {
+function openOperation (overrides = {}) {
   return {
     id: 'op-open-12345',
     environment: 'infradev',
@@ -60,7 +60,7 @@ export function openOperation (overrides = {}) {
 }
 
 /** An operation that finished: GPT-4o deployed. */
-export function doneOperation (overrides = {}) {
+function doneOperation (overrides = {}) {
   return openOperation({
     id: 'op-done-67890',
     state: 'active',
@@ -72,7 +72,7 @@ export function doneOperation (overrides = {}) {
 }
 
 /** An operation that failed its checks. */
-export function failedOperation (overrides = {}) {
+function failedOperation (overrides = {}) {
   return openOperation({
     id: 'op-failed-24680',
     state: 'checks-failed',
@@ -86,7 +86,7 @@ export function failedOperation (overrides = {}) {
 }
 
 /** One environment as the backend lists it. */
-export function summary (overrides = {}) {
+function summary (overrides = {}) {
   return {
     environment: 'infradev',
     setUp: true,
@@ -108,7 +108,7 @@ export function summary (overrides = {}) {
 }
 
 /** One environment in full, as the backend gives it for its own page. */
-export function detail (overrides = {}) {
+function detail (overrides = {}) {
   return {
     ...summary(),
     models: [
@@ -143,7 +143,7 @@ export function detail (overrides = {}) {
  * One client secret as `clientSecrets.items` lists it: active, with its key
  * hint.
  */
-export function clientSecretItem (overrides = {}) {
+function clientSecretItem (overrides = {}) {
   return {
     id: 'cred-1',
     keyHint: 'a1b2',
@@ -158,7 +158,7 @@ export function clientSecretItem (overrides = {}) {
  * The client secrets part of an environment read: allowed, with the places
  * taken by the secrets that have not expired.
  */
-export function clientSecretsOf (items, overrides = {}) {
+function clientSecretsOf (items, overrides = {}) {
   return {
     allowed: true,
     used: items.filter(({ status }) => status === 'active').length,
@@ -172,7 +172,7 @@ export function clientSecretsOf (items, overrides = {}) {
  * One application as `applications.items` lists it: a CDP service federated
  * in Infradev and ready.
  */
-export function federatedApplication (overrides = {}) {
+function federatedApplication (overrides = {}) {
   return {
     id: 'app-1',
     name: 'flood-api',
@@ -186,7 +186,7 @@ export function federatedApplication (overrides = {}) {
 }
 
 /** The placeholder connection details the backend gives under the mock. */
-export const connectionDetails = {
+const connectionDetails = {
   placeholder: true,
   gatewayUrl: 'https://gateway.example/flood-risk-team',
   tokenEndpoint:
@@ -198,12 +198,12 @@ export const connectionDetails = {
 }
 
 /** The applications part of an environment read. */
-export function applicationsOf (items, used = items.length) {
+function applicationsOf (items, used = items.length) {
   return { used, limit: 20, items }
 }
 
 /** The environments read for the sample team. */
-export function environmentsRead (environments = [summary()]) {
+function environmentsRead (environments = [summary()]) {
   return {
     team: { id: 'team-1', slug: sampleTeam.slug, name: sampleTeam.name },
     environments
@@ -214,7 +214,7 @@ export function environmentsRead (environments = [summary()]) {
  * The backend's team operations route answering by `status`.
  * @param {{open?: object[], recent?: object[]}} operations
  */
-export function operationsAnswer ({ open = [], recent = [] } = {}) {
+function operationsAnswer ({ open = [], recent = [] } = {}) {
   return (request) => {
     const status = new URL(request.url).searchParams.get('status')
 
@@ -225,7 +225,7 @@ export function operationsAnswer ({ open = [], recent = [] } = {}) {
 /**
  * The team's own credential for Infradev, as `GET /v1/credentials` lists it.
  */
-export const teamCredential = {
+const teamCredential = {
   _id: 'cred-1',
   tier: 'team',
   teamId: 'team-1',
@@ -233,4 +233,24 @@ export const teamCredential = {
   status: 'active',
   expiresAt: '2027-10-19T00:00:00.000Z',
   createdAt: '2026-10-21T10:45:00.000Z'
+}
+
+export {
+  TEAM_PATH,
+  OVERVIEW_URL,
+  INFRADEV_URL,
+  steps,
+  openOperation,
+  doneOperation,
+  failedOperation,
+  summary,
+  detail,
+  clientSecretItem,
+  clientSecretsOf,
+  federatedApplication,
+  connectionDetails,
+  applicationsOf,
+  environmentsRead,
+  operationsAnswer,
+  teamCredential
 }

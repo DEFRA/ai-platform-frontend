@@ -1,5 +1,5 @@
 // What GET /v1/limits answers, as the backend does.
-export const limitsFixture = {
+const limitsFixture = {
   team: {
     nameMax: 60,
     descriptionMax: 500,
@@ -17,7 +17,7 @@ export const limitsFixture = {
  * @param {object} [overrides] - Top-level keys replace the fixture's; nested
  *   objects are merged one level.
  */
-export function limitsWith (overrides = {}) {
+function limitsWith (overrides = {}) {
   const merged = { ...limitsFixture }
 
   for (const [key, value] of Object.entries(overrides)) {
@@ -29,3 +29,5 @@ export function limitsWith (overrides = {}) {
 
   return merged
 }
+
+export { limitsFixture, limitsWith }

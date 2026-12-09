@@ -7,16 +7,16 @@ import { TEAM_PATH, INFRADEV_URL } from './environments-helpers.js'
  * the page sent.
  */
 
-export const FEDERATE_URL = `${INFRADEV_URL.replace('/infradev', '')}/federate`
-export const FEDERATIONS_PATH = `${TEAM_PATH}/federations`
-export const PRINCIPAL_ID = '11111111-1111-4111-8111-111111111111'
+const FEDERATE_URL = `${INFRADEV_URL.replace('/infradev', '')}/federate`
+const FEDERATIONS_PATH = `${TEAM_PATH}/federations`
+const PRINCIPAL_ID = '11111111-1111-4111-8111-111111111111'
 
 /**
  * The dry run: for each environment asked for, the code it is refused with
  * (`codes[environment]`), or null.
  * @param {Record<string, string>} codes
  */
-export function dryRun (codes = {}) {
+function dryRun (codes = {}) {
   return async (request) => {
     const body = await request.json()
 
@@ -33,7 +33,7 @@ export function dryRun (codes = {}) {
  * The backend queuing one operation for each environment asked for.
  * @param {Record<string, string>} [operationIds] - By environment.
  */
-export function queued (operationIds = {}) {
+function queued (operationIds = {}) {
   return async (request) => {
     const body = await request.json()
 
@@ -47,3 +47,5 @@ export function queued (operationIds = {}) {
     })
   }
 }
+
+export { FEDERATE_URL, FEDERATIONS_PATH, PRINCIPAL_ID, dryRun, queued }

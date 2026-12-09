@@ -9,12 +9,12 @@ import { sampleTeam } from './team-connect-helpers.js'
  * `vi.mock` blocks itself (Vitest hoists mocks per file).
  */
 
-export const TEAM_PATH = `/v1/teams/${sampleTeam.slug}`
-export const TEAM_URL = `/teams/${sampleTeam.slug}`
-export const MEMBERS_URL = `${TEAM_URL}/members`
-export const NOT_FOUND = reply(404, { code: 'not-found', message: 'Not Found' })
+const TEAM_PATH = `/v1/teams/${sampleTeam.slug}`
+const TEAM_URL = `/teams/${sampleTeam.slug}`
+const MEMBERS_URL = `${TEAM_URL}/members`
+const NOT_FOUND = reply(404, { code: 'not-found', message: 'Not Found' })
 
-export const you = (role) => ({
+const you = (role) => ({
   _id: 'member-1',
   userId: 'user-1',
   displayName: 'Test User',
@@ -22,7 +22,7 @@ export const you = (role) => ({
   role,
   status: 'active'
 })
-export const priya = (role = 'admin') => ({
+const priya = (role = 'admin') => ({
   _id: 'member-2',
   userId: 'user-2',
   displayName: 'Priya Raman',
@@ -30,7 +30,7 @@ export const priya = (role = 'admin') => ({
   role,
   status: 'active'
 })
-export const tom = {
+const tom = {
   _id: 'member-3',
   userId: 'user-3',
   displayName: 'Tom Ellis',
@@ -47,7 +47,7 @@ export const tom = {
  * @param {() => Record<string, string>} options.getCookies The signed-in
  *   session's cookie jar, read when a step runs (a test may replace it).
  */
-export function membersHelpers ({ fetchMock, getServer, getCookies }) {
+function membersHelpers ({ fetchMock, getServer, getCookies }) {
   // The signed-in person is a member or an admin of the team, with Priya an
   // admin and Tom a member; or (no role) is not in the team at all, which the
   // backend answers as not found.
@@ -101,4 +101,15 @@ export function membersHelpers ({ fetchMock, getServer, getCookies }) {
   }
 
   return { backend, get, post, follow, writes }
+}
+
+export {
+  TEAM_PATH,
+  TEAM_URL,
+  MEMBERS_URL,
+  NOT_FOUND,
+  you,
+  priya,
+  tom,
+  membersHelpers
 }
