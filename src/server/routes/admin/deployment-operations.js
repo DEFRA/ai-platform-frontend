@@ -1,13 +1,13 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ApiError, apiClient } from '#/server/common/helpers/api-client.js'
-import { setAccountNotification } from '#/server/common/helpers/session.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { ApiError, apiClient } from '../../common/helpers/api-client.js'
+import { setAccountNotification } from '../../common/helpers/session.js'
 import { adminDeploymentUrl } from './admin-page.js'
-import { ACTION_NAMES, deploymentView } from './deployment.js'
 import {
   deploymentNotFoundView,
   deploymentRefusalView,
   loadDeployment
 } from './deployment-page.js'
+import { ACTION_NAMES, deploymentView } from './deployment.js'
 
 // Retry and Reconcile for a change that holds no model: a federated
 // application's change or a limits change. The backend recovers it by its
@@ -20,7 +20,7 @@ const NOT_RETRYABLE = 'operation-not-retryable'
 const NOT_FOUND = 'operation-not-found'
 
 // What the operation is for, as the page names it, and where on the page it is.
-function targetOf(deployment, operationId) {
+function targetOf (deployment, operationId) {
   const federation = (deployment.federations ?? []).find(
     (application) => application.operationId === operationId
   )
@@ -44,20 +44,23 @@ function targetOf(deployment, operationId) {
 
 // What a refused Retry or Reconcile says. The backend decided and gave a code;
 // the words are the page's.
-function refusalText(action, target, error) {
+function refusalText (action, target, error) {
   if (action === 'retry' && error.code === NOT_RETRYABLE) {
     return `${target.lead} cannot be retried in its current state`
   }
 
   const reason =
     error.code === NOT_FOUND
-      ? `: its change is no longer there`
+      ? ': its change is no longer there'
       : ' in its current state'
 
-  return `${ACTION_NAMES[action]} could not be done for ${target.name}${reason}. Check the table and try again`
+  return (
+    `${ACTION_NAMES[action]} could not be done for ` +
+    `${target.name}${reason}. Check the table and try again`
+  )
 }
 
-function refusedView(h, { deployment, action, target, error }) {
+function refusedView (h, { deployment, action, target, error }) {
   return deploymentView(h, deployment, {
     errorSummary: [
       { text: refusalText(action, target, error), href: target.anchor }
@@ -65,14 +68,14 @@ function refusedView(h, { deployment, action, target, error }) {
   }).code(error.statusCode)
 }
 
-function isRefusal(error) {
+function isRefusal (error) {
   return (
     error instanceof ApiError &&
     (error.statusCode === statusCodes.conflict || error.code === NOT_FOUND)
   )
 }
 
-function isBackendFailure(error) {
+function isBackendFailure (error) {
   return (
     error instanceof ApiError &&
     error.statusCode >= statusCodes.internalServerError
@@ -81,7 +84,7 @@ function isBackendFailure(error) {
 
 // The operation's address takes only a POST, so the way on is the deployment
 // page, where Retry and Reconcile are offered again.
-function failedView(h, { teamId, environment }) {
+function failedView (h, { teamId, environment }) {
   return h
     .view('error/index', {
       pageTitle: 'Service unavailable',
@@ -94,7 +97,7 @@ function failedView(h, { teamId, environment }) {
     .code(statusCodes.badGateway)
 }
 
-async function runAction(request, h, action) {
+async function runAction (request, h, action) {
   const { teamId, environment, operationId } = request.params
   const deployment = await loadDeployment(request, teamId, environment)
   const target = targetOf(deployment, operationId)
@@ -117,7 +120,9 @@ async function runAction(request, h, action) {
 
   setAccountNotification(request, {
     type: 'success',
-    message: `${ACTION_NAMES[action]} requested for ${target.name}. The table shows where it is.`
+    message:
+      `${ACTION_NAMES[action]} requested for ${target.name}. The table ` +
+      'shows where it is.'
   })
 
   return h
@@ -125,9 +130,9 @@ async function runAction(request, h, action) {
     .code(statusCodes.seeOther)
 }
 
-function actionController(action) {
+function actionController (action) {
   return {
-    async handler(request, h) {
+    async handler (request, h) {
       try {
         return await runAction(request, h, action)
       } catch (error) {
@@ -144,7 +149,11 @@ function actionController(action) {
  * operation, from the deployment page. Each asks the backend for the
  * deployment first, which decides who may use it (plan D2).
  */
-export const adminOperationController = {
+const adminOperationController = {
   reconcile: actionController('reconcile'),
   retry: actionController('retry')
+}
+
+export {
+  adminOperationController
 }

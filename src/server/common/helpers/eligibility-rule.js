@@ -13,7 +13,7 @@ const GUEST_MARKER = '#ext#'
  * @param {unknown} address
  * @returns {string|null}
  */
-function domainOf(address) {
+function domainOf (address) {
   if (typeof address !== 'string') {
     return null
   }
@@ -35,7 +35,7 @@ function domainOf(address) {
  * @param {{mail?: unknown}} person
  * @returns {unknown}
  */
-function mailOf(person) {
+function mailOf (person) {
   const { mail } = person
 
   return typeof mail === 'string' ? mail.trim() || null : (mail ?? null)
@@ -50,7 +50,7 @@ function mailOf(person) {
  * @param {string[]} allowedDomains
  * @returns {boolean}
  */
-export function isEligible(person, allowedDomains) {
+function isEligible (person, allowedDomains) {
   const domains = new Set(
     allowedDomains.map((domain) => domain.trim().toLowerCase()).filter(Boolean)
   )
@@ -69,4 +69,8 @@ export function isEligible(person, allowedDomains) {
   const mailDomain = domainOf(mail)
 
   return mailDomain !== null && domains.has(mailDomain)
+}
+
+export {
+  isEligible
 }

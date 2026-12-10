@@ -1,4 +1,4 @@
-export const statusCodes = {
+const statusCodes = {
   ok: 200,
   noContent: 204,
   movedPermanently: 301,
@@ -16,4 +16,8 @@ export const statusCodes = {
   notImplemented: 501,
   badGateway: 502,
   serviceUnavailable: 503
+}
+
+export {
+  statusCodes
 }

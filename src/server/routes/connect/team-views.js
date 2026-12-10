@@ -1,31 +1,31 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient } from '../../common/helpers/api-client.js'
 import {
   defaultTeamEnvironment,
   environmentName,
   environmentSetUpUrl
-} from '#/server/common/helpers/environment-names.js'
-import { hasCompletedTeamJourney, stepUrl } from './team-journey.js'
-import { setUpApplicationsUrl } from '#/server/routes/environments/set-up-applications.js'
+} from '../../common/helpers/environment-names.js'
+import { setUpApplicationsUrl } from '../environments/set-up-applications.js'
 import { buildTeamItems } from './team-choices.js'
+import { hasCompletedTeamJourney, stepUrl } from './team-journey.js'
 import {
   buildModelCheckboxes,
   joinNames,
   notInRegionsSentence
 } from './team-model-choices.js'
 
-export const SELECT_URL = '/connect/team/select'
-export const MODEL_URL = '/connect/team/model'
-export const DETAILS_URL = '/connect/team/details'
-export const CHECK_URL = '/connect/team/check'
-export const NEW_TEAM_URL = `/teams/new?returnTo=${encodeURIComponent(SELECT_URL)}`
+const SELECT_URL = '/connect/team/select'
+const MODEL_URL = '/connect/team/model'
+const DETAILS_URL = '/connect/team/details'
+const CHECK_URL = '/connect/team/check'
+const NEW_TEAM_URL = `/teams/new?returnTo=${encodeURIComponent(SELECT_URL)}`
 
 const SELECT_HEADING = 'Which team is this for?'
 const MODEL_HEADING = 'Which models does your team need?'
 const DETAILS_HEADING = 'What will your team use it for? (optional)'
 const CHECK_ANSWERS_TITLE = 'Check your answers'
 
-export function redirectToStart(h) {
+function redirectToStart (h) {
   return h.redirect('/models').takeover()
 }
 
@@ -35,7 +35,7 @@ export function redirectToStart(h) {
  * @param {object} pendingAccess
  * @returns {boolean}
  */
-export function servicesUnanswered(pendingAccess) {
+function servicesUnanswered (pendingAccess) {
   return Boolean(
     pendingAccess.federationsOffered &&
     !Array.isArray(pendingAccess.federateServices)
@@ -44,7 +44,7 @@ export function servicesUnanswered(pendingAccess) {
 
 // Back to the question about CDP services, which the check page cannot be
 // reached without.
-export function redirectToServices(h, pendingAccess) {
+function redirectToServices (h, pendingAccess) {
   return h
     .redirect(
       setUpApplicationsUrl(pendingAccess.teamSlug, pendingAccess.environment)
@@ -54,13 +54,14 @@ export function redirectToServices(h, pendingAccess) {
 
 // No environment is configured for teams to deploy to, so there is nothing
 // to state or save on the details step: say so rather than lose the journey.
-export function environmentUnavailableView(h) {
+function environmentUnavailableView (h) {
   return h
     .view('error/index', {
       pageTitle: 'No environment is available yet',
       heading: 'No environment is available yet',
       message:
-        'Models cannot be set up for a team in any environment yet. Try again later.',
+        'Models cannot be set up for a team in any environment yet. ' +
+        'Try again later.',
       actionHref: '/models',
       actionText: 'Browse models'
     })
@@ -72,7 +73,7 @@ export function environmentUnavailableView(h) {
 // page, so the details step goes back past it. A journey started from the
 // Environments section has its team chosen, so its first step goes back to the
 // page it came from instead of a team step.
-function firstStepBack(pendingAccess) {
+function firstStepBack (pendingAccess) {
   return pendingAccess.origin ?? SELECT_URL
 }
 
@@ -89,7 +90,7 @@ const BACK_LINKS = {
 // that environment's own page, which skips the rest. A deploy started from the
 // Environments section has the details step, whatever the environment, as it
 // was never set up from another one.
-function checkBackLink(pendingAccess) {
+function checkBackLink (pendingAccess) {
   if (pendingAccess.federationsOffered) {
     return setUpApplicationsUrl(
       pendingAccess.teamSlug,
@@ -104,7 +105,7 @@ function checkBackLink(pendingAccess) {
     : DETAILS_URL
 }
 
-function backHref(step, pendingAccess, change) {
+function backHref (step, pendingAccess, change) {
   // The check page only takes a person back once every answer is there: after
   // changing the team the models are asked for again.
   return change && hasCompletedTeamJourney(pendingAccess)
@@ -113,7 +114,7 @@ function backHref(step, pendingAccess, change) {
 }
 
 // A form of a step posts back to its own address, `?change=check` included.
-export function selectView(h, { teams, pendingAccess, change, problem = {} }) {
+function selectView (h, { teams, pendingAccess, change, problem = {} }) {
   return h.view('connect/team/select', {
     pageTitle: `${problem.errorSummary ? 'Error: ' : ''}${SELECT_HEADING}`,
     heading: SELECT_HEADING,
@@ -124,7 +125,7 @@ export function selectView(h, { teams, pendingAccess, change, problem = {} }) {
   })
 }
 
-export function modelStepView(
+function modelStepView (
   h,
   { choices, selected, pendingAccess, change, problem = {} }
 ) {
@@ -140,10 +141,7 @@ export function modelStepView(
   })
 }
 
-export function detailsView(
-  h,
-  { pendingAccess, change, values, problem = {} }
-) {
+function detailsView (h, { pendingAccess, change, values, problem = {} }) {
   return h.view('connect/team/details', {
     pageTitle: `${problem.errorSummary ? 'Error: ' : ''}${DETAILS_HEADING}`,
     heading: DETAILS_HEADING,
@@ -158,12 +156,7 @@ export function detailsView(
   })
 }
 
-export async function checkAnswersView(
-  request,
-  h,
-  pendingAccess,
-  problem = {}
-) {
+async function checkAnswersView (request, h, pendingAccess, problem = {}) {
   const models = await Promise.all(
     pendingAccess.modelSlugs.map((slug) =>
       apiClient(request).get(`/v1/models/${slug}`)
@@ -192,4 +185,20 @@ export async function checkAnswersView(
     errorMessage: problem.errorMessage ?? null,
     existingRequestUrl: problem.existingRequestUrl ?? null
   })
+}
+
+export {
+  SELECT_URL,
+  MODEL_URL,
+  DETAILS_URL,
+  CHECK_URL,
+  NEW_TEAM_URL,
+  redirectToStart,
+  servicesUnanswered,
+  redirectToServices,
+  environmentUnavailableView,
+  selectView,
+  modelStepView,
+  detailsView,
+  checkAnswersView
 }

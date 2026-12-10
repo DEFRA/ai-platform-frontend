@@ -1,5 +1,5 @@
-import { isBadPage } from '#/server/common/helpers/pagination.js'
-import { endOfUkDay, startOfUkDay } from '#/server/common/helpers/uk-time.js'
+import { isBadPage } from '../../common/helpers/pagination.js'
+import { endOfUkDay, startOfUkDay } from '../../common/helpers/uk-time.js'
 import { ADMIN_AUDIT_URL } from './admin-page.js'
 import { ACTOR_TYPES } from './audit-labels.js'
 
@@ -10,30 +10,31 @@ const YEAR_LENGTH = 4
 
 // Where an error summary link goes when no single field is at fault (a page
 // number, a query the backend refused): the form, whose heading takes focus.
-export const FORM_ANCHOR = '#filter-heading'
+const FORM_ANCHOR = '#filter-heading'
 
 const PAGE_MESSAGE =
-  'The page number must be a whole number, 1 or more. Filter again to start from the first page'
+  'The page number must be a whole number, 1 or more. Filter again ' +
+  'to start from the first page'
 
 // One value, trimmed; nothing when it is missing, blank or given twice.
-function single(query, name) {
+function single (query, name) {
   const value = query[name]
 
   return typeof value === 'string' ? value.trim() : ''
 }
 
-function readParts(query, name) {
+function readParts (query, name) {
   return Object.fromEntries(
     DATE_PARTS.map((part) => [part, single(query, `${name}-${part}`)])
   )
 }
 
-function joinWords(words) {
+function joinWords (words) {
   return words.length === 2 ? `${words[0]} and ${words[1]}` : words[0]
 }
 
 // Whether the three parts name a day that exists.
-function realDate({ day, month, year }) {
+function realDate ({ day, month, year }) {
   if (
     !/^\d{1,2}$/.test(day) ||
     !/^\d{1,2}$/.test(month) ||
@@ -54,7 +55,7 @@ function realDate({ day, month, year }) {
 }
 
 // A date typed in three parts: nothing, a real date, or what is wrong.
-function readDate(name, parts) {
+function readDate (name, parts) {
   const label = DATE_LABELS[name]
   const given = DATE_PARTS.filter((part) => parts[part] !== '')
 
@@ -89,13 +90,13 @@ function readDate(name, parts) {
       }
 }
 
-function dayNumber({ day, month, year }) {
+function dayNumber ({ day, month, year }) {
   return Date.UTC(year, month - 1, day)
 }
 
 // What the backend accepts of a Person (the search limits), so the page can
 // say so before asking.
-function personError(person, { min, max }) {
+function personError (person, { min, max }) {
   const wrongLength = person && (person.length < min || person.length > max)
 
   return wrongLength
@@ -138,13 +139,13 @@ const SELECT_RULES = [
   }
 ]
 
-function selectErrors(filters) {
+function selectErrors (filters) {
   return SELECT_RULES.filter(
     ({ field, valid }) => filters[field] && !valid(filters[field])
   ).map(({ field, text }) => ({ field, text, href: `#${field}` }))
 }
 
-function dateErrors(from, to) {
+function dateErrors (from, to) {
   const errors = [from.error, to.error].filter(Boolean)
 
   const backwards =
@@ -165,7 +166,7 @@ function dateErrors(from, to) {
   return errors
 }
 
-function collectErrors({ filters, page, from, to, search }) {
+function collectErrors ({ filters, page, from, to, search }) {
   const rest = dateErrors(from, to)
   const errors = [
     ...selectErrors(filters),
@@ -211,10 +212,11 @@ function collectErrors({ filters, page, from, to, search }) {
  * @returns {{
  *   filters: object,
  *   apiQuery: string | null,
- *   errors: {errorSummary: object[], fieldErrors: object, dateErrors: object} | null
+ * errors: {errorSummary: object[], fieldErrors: object, dateErrors: object} |
+ * null
  * }}
  */
-export function readAuditQuery(query, limits) {
+function readAuditQuery (query, limits) {
   const filters = {
     ...Object.fromEntries(
       TEXT_FIELDS.map((name) => [name, single(query, name)])
@@ -266,7 +268,7 @@ export function readAuditQuery(query, limits) {
  * @param {{from: object, to: object} & Record<string, string>} filters
  * @returns {Record<string, string>}
  */
-export function auditFormQuery(filters) {
+function auditFormQuery (filters) {
   const entries = [
     ...TEXT_FIELDS.map((name) => [name, filters[name]]),
     ...['from', 'to'].flatMap((name) =>
@@ -283,7 +285,7 @@ export function auditFormQuery(filters) {
  * @param {number} [page]
  * @returns {string}
  */
-export function auditUrl(filters, page = 1) {
+function auditUrl (filters, page = 1) {
   const params = new URLSearchParams(auditFormQuery(filters))
 
   if (page > 1) {
@@ -293,4 +295,11 @@ export function auditUrl(filters, page = 1) {
   const text = params.toString()
 
   return text ? `${ADMIN_AUDIT_URL}?${text}` : ADMIN_AUDIT_URL
+}
+
+export {
+  FORM_ANCHOR,
+  readAuditQuery,
+  auditFormQuery,
+  auditUrl
 }

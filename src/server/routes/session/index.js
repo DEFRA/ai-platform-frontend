@@ -4,10 +4,10 @@ import { sessionController } from './controller.js'
  * Sets up the routes the timeout warning uses. Registered in
  * src/server/plugins/router.js. Both need a signed-in session.
  */
-export const session = {
+const session = {
   plugin: {
     name: 'session',
-    register(server) {
+    register (server) {
       server.route([
         {
           method: 'GET',
@@ -23,4 +23,8 @@ export const session = {
       ])
     }
   }
+}
+
+export {
+  session
 }

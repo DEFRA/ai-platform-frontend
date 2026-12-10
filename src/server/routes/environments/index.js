@@ -1,14 +1,14 @@
-import { environmentsController } from './controller.js'
-import { limitsController } from './limits-controller.js'
-import { usageController } from './usage-controller.js'
-import { environmentSetUpController } from './set-up-controller.js'
-import { setUpApplicationsController } from './set-up-applications.js'
-import { federateQuestions } from './federate-questions.js'
-import { federateEnvironments } from './federate-environments.js'
-import { federateCheck } from './federate-check.js'
-import { federateProgress } from './federate-progress.js'
 import { applicationController } from './application-controller.js'
 import { clientSecretAddController } from './client-secret-add.js'
+import { environmentsController } from './controller.js'
+import { federateCheck } from './federate-check.js'
+import { federateEnvironments } from './federate-environments.js'
+import { federateProgress } from './federate-progress.js'
+import { federateQuestions } from './federate-questions.js'
+import { limitsController } from './limits-controller.js'
+import { setUpApplicationsController } from './set-up-applications.js'
+import { environmentSetUpController } from './set-up-controller.js'
+import { usageController } from './usage-controller.js'
 
 const limits = '/environments/{slug}/{environment}/limits'
 const clientSecrets = '/environments/{slug}/{environment}/client-secrets'
@@ -16,7 +16,7 @@ const federate = '/environments/{slug}/federate'
 const application = '/environments/{slug}/{environment}/applications/{id}'
 
 // A step of the Federate journey: the page, and the form it posts.
-function stepRoutes(path, step) {
+function stepRoutes (path, step) {
   return [
     {
       method: 'GET',
@@ -161,11 +161,15 @@ const routes = [
  * (src/server/plugins/require-sign-in-globally.js). Registered in
  * src/server/plugins/router.js.
  */
-export const environments = {
+const environments = {
   plugin: {
     name: 'environments',
-    register(server) {
+    register (server) {
       server.route(routes)
     }
   }
+}
+
+export {
+  environments
 }

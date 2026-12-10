@@ -1,11 +1,10 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ApiError, apiClient } from '#/server/common/helpers/api-client.js'
-import { environmentName } from '#/server/common/helpers/environment-names.js'
-import { useLimits } from '#/server/common/helpers/limits-validation.js'
-import { buildPagination } from '#/server/common/helpers/pagination.js'
-import { formatUkDateTime } from '#/server/common/helpers/uk-time.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { ApiError, apiClient } from '../../common/helpers/api-client.js'
+import { environmentName } from '../../common/helpers/environment-names.js'
+import { useLimits } from '../../common/helpers/limits-validation.js'
+import { buildPagination } from '../../common/helpers/pagination.js'
+import { formatUkDateTime } from '../../common/helpers/uk-time.js'
 import { ADMIN_TEAMS_URL, adminDeploymentUrl, adminTabs } from './admin-page.js'
-import { deploymentRefusalView } from './deployment-page.js'
 import {
   CREDENTIAL_FILTERS,
   credentialStatus,
@@ -13,6 +12,7 @@ import {
   STATUS_FILTERS,
   statusTag
 } from './deployment-labels.js'
+import { deploymentRefusalView } from './deployment-page.js'
 import {
   deploymentsUrl,
   FORM_ANCHOR,
@@ -39,7 +39,7 @@ const BACKEND_REFUSED = {
  * @param {object} deployment
  * @returns {object}
  */
-export function buildDeploymentRow(deployment) {
+function buildDeploymentRow (deployment) {
   return {
     team: {
       name: deployment.teamName,
@@ -58,7 +58,7 @@ export function buildDeploymentRow(deployment) {
 
 // A tab for each environment, the one shown marked. Changing environment
 // starts again: the filters are for the environment they were made in.
-function environmentTabs(options, environment) {
+function environmentTabs (options, environment) {
   return options.environments.map((code) => ({
     text: environmentName(code),
     href: deploymentsUrl({ environment: code }),
@@ -66,7 +66,7 @@ function environmentTabs(options, environment) {
   }))
 }
 
-function modelItems(options, selected) {
+function modelItems (options, selected) {
   return selectItems({
     all: 'All models',
     choices: options.models.map(({ slug, name }) => ({
@@ -78,7 +78,8 @@ function modelItems(options, selected) {
   })
 }
 
-// What the page shows of the list before anything has been asked of the backend.
+// What the page shows of the list before anything has been asked of the
+// backend.
 const NOT_SEARCHED = {
   searched: false,
   pastEnd: null,
@@ -91,7 +92,7 @@ const NOT_SEARCHED = {
 
 // The rows, the count over them and the way to the other pages, or a page that
 // is past the last, from what the backend answered.
-function listingView(result, filters, environment) {
+function listingView (result, filters, environment) {
   if (result === undefined) {
     return NOT_SEARCHED
   }
@@ -119,7 +120,7 @@ function listingView(result, filters, environment) {
 }
 
 // The filter form's choices, each with the one the person made selected.
-function filterView(options, filters) {
+function filterView (options, filters) {
   return {
     values: { search: filters.search },
     modelItems: modelItems(options, filters.model),
@@ -139,7 +140,7 @@ function filterView(options, filters) {
   }
 }
 
-function deploymentsView(h, { filters, options, result, errors }) {
+function deploymentsView (h, { filters, options, result, errors }) {
   const environment = result?.environment ?? filters.environment
   const environmentLabel = environment ? environmentName(environment) : null
 
@@ -166,13 +167,13 @@ function deploymentsView(h, { filters, options, result, errors }) {
 // The environments and models the tabs and the model filter need come with
 // the rows, so a page that has no rows to show (a filter that is wrong) asks
 // for the unfiltered first page to get them. The rows are not used.
-async function loadOptions(request) {
+async function loadOptions (request) {
   const { options } = await apiClient(request).get(LIST_API)
 
   return options
 }
 
-async function invalidView(request, h, filters, errors) {
+async function invalidView (request, h, filters, errors) {
   return deploymentsView(h, {
     filters,
     options: await loadOptions(request),
@@ -180,7 +181,7 @@ async function invalidView(request, h, filters, errors) {
   }).code(statusCodes.badRequest)
 }
 
-async function showDeployments(request, h) {
+async function showDeployments (request, h) {
   const { filters, apiQuery, errors } = readDeploymentsQuery(
     request.query,
     await useLimits(request)
@@ -210,12 +211,17 @@ async function showDeployments(request, h) {
  * The page asks the backend on every request; the backend decides who may
  * read it and records a refusal (plan D2).
  */
-export const adminDeploymentsController = {
-  async handler(request, h) {
+const adminDeploymentsController = {
+  async handler (request, h) {
     try {
       return await showDeployments(request, h)
     } catch (error) {
       return deploymentRefusalView(request, h, error)
     }
   }
+}
+
+export {
+  buildDeploymentRow,
+  adminDeploymentsController
 }

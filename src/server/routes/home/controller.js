@@ -1,5 +1,5 @@
-import { getResearchDays } from '#/server/common/helpers/limits.js'
-import { getSessionUser } from '#/server/common/helpers/session.js'
+import { getResearchDays } from '../../common/helpers/limits.js'
+import { getSessionUser } from '../../common/helpers/session.js'
 import { loadHomeView } from './home-view.js'
 
 const HEADING = 'Get AI model access'
@@ -9,8 +9,8 @@ const HEADING = 'Get AI model access'
  * is and the two ways to get access; signed-in people get the two ways in,
  * what needs their attention, their teams and their own keys.
  */
-export const homeController = {
-  async handler(request, h) {
+const homeController = {
+  async handler (request, h) {
     if (!getSessionUser(request)) {
       return h.view('home/index', {
         pageTitle: 'Home',
@@ -27,4 +27,8 @@ export const homeController = {
       ...(await loadHomeView(request))
     })
   }
+}
+
+export {
+  homeController
 }

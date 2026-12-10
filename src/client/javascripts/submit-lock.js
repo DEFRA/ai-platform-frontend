@@ -11,17 +11,17 @@
 const SUBMITTING = 'data-submitting'
 const LOCKED = 'data-submit-locked'
 
-function isPosted(form) {
+function isPosted (form) {
   return form.tagName === 'FORM' && form.method.toLowerCase() === 'post'
 }
 
 // The buttons that can submit the form, including those that belong to it
 // from outside it (`form="id"`).
-function submitButtons(form) {
+function submitButtons (form) {
   return Array.from(form.elements).filter(({ type }) => type === 'submit')
 }
 
-function showWorking(button) {
+function showWorking (button) {
   // A submit input has no content to hold a spinner.
   if (button.tagName !== 'BUTTON') {
     return
@@ -40,7 +40,7 @@ function showWorking(button) {
   button.append(loadingText)
 }
 
-function lock(form, pressed) {
+function lock (form, pressed) {
   for (const button of submitButtons(form)) {
     if (!button.disabled) {
       button.disabled = true
@@ -53,7 +53,7 @@ function lock(form, pressed) {
   }
 }
 
-function unlock(form) {
+function unlock (form) {
   form.removeAttribute(SUBMITTING)
 
   for (const button of form.ownerDocument.querySelectorAll(`[${LOCKED}]`)) {
@@ -69,7 +69,7 @@ function unlock(form) {
  * cancels a second submit of it.
  * @param {Document} [root]
  */
-export function initSubmitLock(root = document) {
+function initSubmitLock (root = document) {
   root.addEventListener('submit', (event) => {
     const form = event.target
 
@@ -94,4 +94,8 @@ export function initSubmitLock(root = document) {
       root.querySelectorAll(`[${SUBMITTING}]`).forEach(unlock)
     }
   })
+}
+
+export {
+  initSubmitLock
 }

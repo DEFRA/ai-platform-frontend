@@ -1,18 +1,15 @@
-import { config } from '#/config/config.js'
-import { requireSignIn } from '#/server/common/helpers/require-sign-in.js'
-import { wantsStatusFragment } from '#/server/common/helpers/status-fragment.js'
-import {
-  getSessionUser,
-  resetSession
-} from '#/server/common/helpers/session.js'
+import { config } from '../../config/config.js'
+import { requireSignIn } from '../common/helpers/require-sign-in.js'
 import {
   sessionEndReason,
   touchSession
-} from '#/server/common/helpers/session-lifetime.js'
+} from '../common/helpers/session-lifetime.js'
+import { getSessionUser, resetSession } from '../common/helpers/session.js'
+import { wantsStatusFragment } from '../common/helpers/status-fragment.js'
 
 const publicPathPrefixes = [config.get('assetPath'), '/favicon.ico']
 
-function isStaticFile(request) {
+function isStaticFile (request) {
   return publicPathPrefixes.some((prefix) => request.path.startsWith(prefix))
 }
 
@@ -20,7 +17,7 @@ function isStaticFile(request) {
 // long is left, and a script following a change for its status
 // (`?fragment=status`, progress-refresh.js), which would otherwise keep a
 // session open for up to 8 hours.
-function keepsIdleTime(request) {
+function keepsIdleTime (request) {
   return (
     request.route.settings.app?.keepsIdleTime === true ||
     wantsStatusFragment(request)
@@ -29,7 +26,7 @@ function keepsIdleTime(request) {
 
 // Where the person lands when the session has ended on its own. Only a GET
 // names the page to come back to: a POST has no page to return to.
-function signedOutRedirect(request, h, reason) {
+function signedOutRedirect (request, h, reason) {
   const query = new URLSearchParams({ reason })
 
   if (request.method === 'get') {
@@ -48,14 +45,16 @@ function signedOutRedirect(request, h, reason) {
  * ends after 30 minutes without a request or 8 hours after sign-in. Every
  * request restarts the idle time, except a route that sets
  * `options: { app: { keepsIdleTime: true } }` (asking how long is left must
- * not add to it) and a background poll for a page's status (`?fragment=status`):
- * only what the person does counts. An ended session is cleared; a protected route then sends
+ * not add to it) and a background poll for a page's status
+ * (`?fragment=status`):
+ * only what the person does counts. An ended session is cleared; a protected
+ * route then sends
  * the person to the signed-out page, a public one shows them signed out.
  */
-export const requireSignInGlobally = {
+const requireSignInGlobally = {
   plugin: {
     name: 'require-sign-in-globally',
-    register(server) {
+    register (server) {
       // onPostAuth, not onPreHandler: it runs before the route's own payload,
       // query and params validation, whose failAction may call the backend. An
       // ended session must not get that far (it has no right to the lookup).
@@ -94,7 +93,7 @@ export const requireSignInGlobally = {
  * shared cache, so Back after sign-out cannot show it again. Static files stay
  * cacheable.
  */
-export function noStoreWhenSignedIn(request, h) {
+function noStoreWhenSignedIn (request, h) {
   const { response } = request
 
   if (!isStaticFile(request) && !response.isBoom && getSessionUser(request)) {
@@ -102,4 +101,9 @@ export function noStoreWhenSignedIn(request, h) {
   }
 
   return h.continue
+}
+
+export {
+  requireSignInGlobally,
+  noStoreWhenSignedIn
 }

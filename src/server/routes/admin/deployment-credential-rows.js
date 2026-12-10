@@ -1,7 +1,7 @@
 import {
   federationKind,
   federationTag
-} from '#/server/routes/environments/federation-view.js'
+} from '../environments/federation-view.js'
 import { adminDeploymentUrl, adminOperationUrl } from './admin-page.js'
 import { credentialTag } from './deployment-labels.js'
 
@@ -14,19 +14,23 @@ import { credentialTag } from './deployment-labels.js'
 const EXPIRED_TAG = { text: 'Expired', classes: 'govuk-tag--grey' }
 const ACTIVE = 'active'
 
-/** The states of an application an admin can remove: not one being set up or removed. */
-export const REMOVABLE_STATUSES = new Set(['ready', 'failed'])
+/**
+ * The states of an application an admin can remove: not one being set up or
+ * removed.
+ */
+const REMOVABLE_STATUSES = new Set(['ready', 'failed'])
 
-function secretTag(status) {
+function secretTag (status) {
   return status === 'expired' ? EXPIRED_TAG : credentialTag(status)
 }
 
 /**
  * The client secrets table, or null when the team holds none to list.
- * @param {{team: {id: string}, environment: string, clientSecrets?: {used: number, limit: number, items?: object[]}}} deployment
+ * @param {{team: {id: string}, environment: string, clientSecrets?: {used:
+ *   number, limit: number, items?: object[]}}} deployment
  * @returns {{countText: string, rows: object[]} | null}
  */
-export function clientSecretsSection({ team, environment, clientSecrets }) {
+function clientSecretsSection ({ team, environment, clientSecrets }) {
   const items = clientSecrets?.items ?? []
 
   if (items.length === 0) {
@@ -54,10 +58,11 @@ export function clientSecretsSection({ team, environment, clientSecrets }) {
  * The federated credentials table rows, none when the team has none. Retry is
  * offered when the backend says the application's change can be retried;
  * Reconcile also beside one that failed.
- * @param {{team: {id: string}, environment: string, federations?: object[]}} deployment
+ * @param {{team: {id: string}, environment: string, federations?: object[]}}
+ *   deployment
  * @returns {object[]}
  */
-export function federationRows({ team, environment, federations = [] }) {
+function federationRows ({ team, environment, federations = [] }) {
   const base = adminDeploymentUrl(team.id, environment)
 
   return federations.map(
@@ -83,4 +88,10 @@ export function federationRows({ team, environment, federations = [] }) {
       }
     }
   )
+}
+
+export {
+  REMOVABLE_STATUSES,
+  clientSecretsSection,
+  federationRows
 }

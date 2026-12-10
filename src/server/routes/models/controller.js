@@ -1,12 +1,12 @@
 import Joi from 'joi'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
-import { buildGatewayRequest } from '#/server/common/helpers/gateway-request.js'
-import { researchEnvironment } from '#/server/common/helpers/environment-names.js'
-import { pageOfRows } from '#/server/common/helpers/pagination.js'
-import { getResearchDays } from '#/server/common/helpers/limits.js'
-import { formatLabel } from '#/config/nunjucks/filters/format-label.js'
+import { formatLabel } from '../../../config/nunjucks/filters/format-label.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
+import { researchEnvironment } from '../../common/helpers/environment-names.js'
+import { buildGatewayRequest } from '../../common/helpers/gateway-request.js'
+import { getResearchDays } from '../../common/helpers/limits.js'
+import { pageOfRows } from '../../common/helpers/pagination.js'
 import {
   SHOW_OPTIONS,
   TEAM_AVAILABILITY,
@@ -35,15 +35,15 @@ const slugParamSchema = Joi.object({
     .required()
 }).unknown(false)
 
-function sharedStartUrl(slug) {
+function sharedStartUrl (slug) {
   return `/connect/shared/start?modelSlug=${encodeURIComponent(slug)}`
 }
 
-function teamStartUrl(slug) {
+function teamStartUrl (slug) {
   return `/connect/team/start?modelSlug=${encodeURIComponent(slug)}`
 }
 
-function buildShowItems(selected) {
+function buildShowItems (selected) {
   return Object.entries(SHOW_OPTIONS).map(([value, text]) => ({
     value,
     text,
@@ -51,7 +51,7 @@ function buildShowItems(selected) {
   }))
 }
 
-function buildModelRow(model) {
+function buildModelRow (model) {
   return {
     slug: model.slug,
     displayName: model.displayName,
@@ -64,7 +64,7 @@ function buildModelRow(model) {
   }
 }
 
-function forATeamText(model) {
+function forATeamText (model) {
   if (!isEligible(model)) {
     return 'Not available to add to a team yet.'
   }
@@ -72,23 +72,27 @@ function forATeamText(model) {
   const region = teamRegion(model)
 
   return region
-    ? `A deployment just for your team, in ${formatLabel(region.toLowerCase())}. Shared by the team through one client secret.`
+    ? 'A deployment just for your team, in ' +
+        `${formatLabel(region.toLowerCase())}. Shared by the team ` +
+        'through one client secret.'
     : teamAvailability(model)
 }
 
-function onYourOwnText(model, researchDays) {
+function onYourOwnText (model, researchDays) {
   return canTry(model)
-    ? `A personal key for ${researchDays} days. Requests can be processed in the UK or the EU, so do not use OFFICIAL-SENSITIVE data.`
+    ? `A personal key for ${researchDays} days. Requests can be ` +
+        'processed in the UK or the EU, so do not use OFFICIAL-SENSITIVE ' +
+        'data.'
     : 'Not available to try on your own yet.'
 }
 
-function versionText(model) {
+function versionText (model) {
   const pinned = 'Pinned, so it will not change under you.'
 
   return model.version ? `${model.version}. ${pinned}` : pinned
 }
 
-function buildUseRows(model, researchDays) {
+function buildUseRows (model, researchDays) {
   return [
     { key: { text: 'For a team' }, value: { text: forATeamText(model) } },
     {
@@ -101,7 +105,7 @@ function buildUseRows(model, researchDays) {
 
 // The model's page reads one model, which does not say whether it can be tried
 // on your own; the list does, so ask it for the same model.
-async function researchAvailableOf(request, slug) {
+async function researchAvailableOf (request, slug) {
   const { items } = await apiClient(request).get(
     '/v1/models?includeIneligible=true'
   )
@@ -111,7 +115,7 @@ async function researchAvailableOf(request, slug) {
 
 // The address of a page of one of the two lists, keeping the choice in "Show"
 // and the page of the other list.
-function listUrl({ show, page, notAvailablePage }, changes) {
+function listUrl ({ show, page, notAvailablePage }, changes) {
   const query = new URLSearchParams({
     show,
     page,
@@ -134,13 +138,13 @@ function listUrl({ show, page, notAvailablePage }, changes) {
   return text ? `/models?${text}` : '/models'
 }
 
-export const modelsController = {
+const modelsController = {
   list: {
     get: {
       options: {
         validate: { query: listQuerySchema }
       },
-      async handler(request, h) {
+      async handler (request, h) {
         const { show } = request.query
         const { items } = await apiClient(request).get(
           '/v1/models?includeIneligible=true'
@@ -162,14 +166,15 @@ export const modelsController = {
         const notAvailablePageOfRows = pageOfRows(
           show === 'all'
             ? notAvailable.map((model) => ({
-                key: { text: model.displayName },
-                value: { text: model.reason }
-              }))
+              key: { text: model.displayName },
+              value: { text: model.reason }
+            }))
             : [],
           {
             page: asked.notAvailablePage,
             href: (page) =>
-              `${listUrl(asked, { notAvailablePage: String(page) })}#models-not-available-heading`
+              `${listUrl(asked, { notAvailablePage: String(page) })}` +
+              '#models-not-available-heading'
           }
         )
 
@@ -192,7 +197,7 @@ export const modelsController = {
       options: {
         validate: { params: slugParamSchema }
       },
-      async handler(request, h) {
+      async handler (request, h) {
         const { slug } = request.params
 
         let model
@@ -241,4 +246,8 @@ export const modelsController = {
       }
     }
   }
+}
+
+export {
+  modelsController
 }

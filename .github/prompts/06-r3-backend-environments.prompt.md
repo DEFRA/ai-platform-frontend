@@ -56,7 +56,7 @@ check, not a runtime concern.
   `vitest-fetch-mock` setup clobbers fetch otherwise.
 - Never log a full secret. `keyHint` everywhere but the two reveal points.
 - On Windows run tests with `$env:TZ='UTC'` then `npx vitest run`.
-- Before finishing: `npm run format`, then `format:check`, `lint` and `test` pass.
+- Before finishing: `npm run lint:js:fix`, then `lint` and `test` pass.
 
 ## Done when
 

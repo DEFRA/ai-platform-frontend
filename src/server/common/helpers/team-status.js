@@ -14,11 +14,15 @@ const STATUS_TAGS = {
  * @param {string | undefined} status
  * @returns {{text: string, classes: string}}
  */
-export function teamStatusTag(status) {
+function teamStatusTag (status) {
   return (
     STATUS_TAGS[status ?? 'active'] ?? {
       text: String(status),
       classes: 'govuk-tag--grey'
     }
   )
+}
+
+export {
+  teamStatusTag
 }

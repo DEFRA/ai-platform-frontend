@@ -1,5 +1,5 @@
-import { defineConfig } from 'vite'
 import { NodePackageImporter } from 'sass-embedded'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
   base: '/public',

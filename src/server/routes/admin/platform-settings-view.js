@@ -8,9 +8,9 @@
 // request.
 
 /** What the backend accepts as a settings release: a `vX.Y.Z` tag. */
-export const TAG_PATTERN = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
+const TAG_PATTERN = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 
-function partsOf(tag) {
+function partsOf (tag) {
   return TAG_PATTERN.exec(tag).slice(1).map(Number)
 }
 
@@ -23,7 +23,7 @@ function partsOf(tag) {
  * @param {string} b - A `vX.Y.Z` tag.
  * @returns {number}
  */
-export function compareReleaseTags(a, b) {
+function compareReleaseTags (a, b) {
   const left = partsOf(a)
   const right = partsOf(b)
   const index = left.findIndex((part, position) => part !== right[position])
@@ -37,7 +37,7 @@ export function compareReleaseTags(a, b) {
  * @param {string | null | undefined} tag
  * @returns {string | null}
  */
-export function settingsName(tag) {
+function settingsName (tag) {
   return typeof tag === 'string' && TAG_PATTERN.test(tag) ? tag : null
 }
 
@@ -50,7 +50,7 @@ export function settingsName(tag) {
  * @param {string | null | undefined} previousSettings - A tag.
  * @returns {boolean}
  */
-export function settingsChanged(settings, previousSettings) {
+function settingsChanged (settings, previousSettings) {
   return (
     settingsName(settings) !== null && settings !== (previousSettings ?? null)
   )
@@ -67,7 +67,7 @@ export function settingsChanged(settings, previousSettings) {
  * @param {string | null} [change.previousSettings]
  * @returns {boolean}
  */
-export function onlySettingsChanged({
+function onlySettingsChanged ({
   release,
   previousRelease = null,
   settings,
@@ -89,7 +89,7 @@ export function onlySettingsChanged({
  * @param {string | null} [change.previousSettings]
  * @returns {string}
  */
-export function whatChanged(change) {
+function whatChanged (change) {
   if (!settingsChanged(change.settings, change.previousSettings)) {
     return change.release
   }
@@ -105,6 +105,16 @@ export function whatChanged(change) {
  * @param {string} words
  * @returns {string}
  */
-export function startingSentence(words) {
+function startingSentence (words) {
   return words.startsWith('settings ') ? `S${words.slice(1)}` : words
+}
+
+export {
+  TAG_PATTERN,
+  compareReleaseTags,
+  settingsName,
+  settingsChanged,
+  onlySettingsChanged,
+  whatChanged,
+  startingSentence
 }

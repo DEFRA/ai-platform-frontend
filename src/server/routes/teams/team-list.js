@@ -1,11 +1,11 @@
-import { apiClient } from '#/server/common/helpers/api-client.js'
+import { apiClient } from '../../common/helpers/api-client.js'
 import {
   DEPLOYMENT_FAILURE_STATUSES,
   DEPLOYMENT_REMOVED_STATUS,
   DEPLOYMENT_REMOVING_STATUS,
   isDeploymentInProgress
-} from '#/server/common/helpers/deployment-status.js'
-import { pageOfRows } from '#/server/common/helpers/pagination.js'
+} from '../../common/helpers/deployment-status.js'
+import { pageOfRows } from '../../common/helpers/pagination.js'
 import { teamUrl } from './team-view.js'
 
 const REMOVED_MEMBER_STATUS = 'removed'
@@ -20,7 +20,7 @@ const BEING_REMOVED = { suffix: 'being removed' }
 const READY = { suffix: null }
 const MODEL_STATES = [COULD_NOT_BE_SET_UP, SETTING_UP, BEING_REMOVED, READY]
 
-function modelStateOf(status) {
+function modelStateOf (status) {
   if (DEPLOYMENT_FAILURE_STATUSES.includes(status)) {
     return COULD_NOT_BE_SET_UP
   }
@@ -40,7 +40,7 @@ function modelStateOf(status) {
  * @param {Record<string, string>} modelNames - Display names by slug.
  * @returns {Array<{name: string, suffix: string | null, failed: boolean}>}
  */
-export function summariseModels(deployments, modelNames) {
+function summariseModels (deployments, modelNames) {
   const stateBySlug = new Map()
 
   for (const { modelSlug, status } of deployments) {
@@ -67,12 +67,14 @@ export function summariseModels(deployments, modelNames) {
 
 /**
  * One row of the Teams table.
- * @param {{name: string, slug: string, role: string}} team - A team from the person's list.
- * @param {{members: object[] | null, deployments: object[] | null}} details - What was read about it; null for what could not be.
+ * @param {{name: string, slug: string, role: string}} team - A team from the
+ *   person's list.
+ * @param {{members: object[] | null, deployments: object[] | null}} details -
+ *   What was read about it; null for what could not be.
  * @param {Record<string, string>} modelNames - Display names by slug.
  * @returns {object}
  */
-export function buildTeamRow(team, { members, deployments }, modelNames) {
+function buildTeamRow (team, { members, deployments }, modelNames) {
   return {
     name: team.name,
     href: teamUrl(team),
@@ -92,7 +94,7 @@ export function buildTeamRow(team, { members, deployments }, modelNames) {
  * @param {import('@hapi/hapi').Request} request - `?page=` says which page.
  * @returns {Promise<{rows: object[], listing: ReturnType<typeof pageOfRows>}>}
  */
-export async function loadTeamRows(request) {
+async function loadTeamRows (request) {
   const client = apiClient(request)
   const { items } = await client.get('/v1/teams')
   const listing = pageOfRows(items, {
@@ -150,4 +152,10 @@ export async function loadTeamRows(request) {
   })
 
   return { rows, listing }
+}
+
+export {
+  summariseModels,
+  buildTeamRow,
+  loadTeamRows
 }

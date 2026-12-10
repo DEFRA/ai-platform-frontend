@@ -1,23 +1,23 @@
 import Joi from 'joi'
 
-import { config } from '#/config/config.js'
-import { safeReturnTo } from '#/server/common/helpers/safe-redirect.js'
-import { getSessionUser } from '#/server/common/helpers/session.js'
+import { config } from '../../../config/config.js'
+import { safeReturnTo } from '../../common/helpers/safe-redirect.js'
+import { getSessionUser } from '../../common/helpers/session.js'
 
 const MS_PER_MINUTE = 60 * 1000
 const MINUTES_PER_HOUR = 60
 
-export const signedOutQuerySchema = Joi.object({
+const signedOutQuerySchema = Joi.object({
   reason: Joi.string().valid('idle', 'expired').optional(),
   returnTo: Joi.string().optional()
 }).unknown(false)
 
-function plural(count, unit) {
+function plural (count, unit) {
   return `${count} ${unit}${count === 1 ? '' : 's'}`
 }
 
 // "30 minutes", "1 hour", "8 hours": the limit as a person reads it.
-function describe(ms) {
+function describe (ms) {
   const minutes = Math.round(ms / MS_PER_MINUTE)
 
   return minutes % MINUTES_PER_HOUR === 0
@@ -25,23 +25,31 @@ function describe(ms) {
     : plural(minutes, 'minute')
 }
 
-function explanation(reason) {
+function explanation (reason) {
   if (reason === 'idle') {
-    return `For your security, we signed you out because you did not use this service for ${describe(config.get('session.idleTimeoutMs'))}.`
+    return (
+      'For your security, we signed you out because you did not use ' +
+      'this service for ' +
+      `${describe(config.get('session.idleTimeoutMs'))}.`
+    )
   }
 
   if (reason === 'expired') {
-    return `For your security, we sign you out ${describe(config.get('session.maxAgeMs'))} after you signed in, however much you use the service.`
+    return (
+      'For your security, we sign you out ' +
+      `${describe(config.get('session.maxAgeMs'))} after you signed ` +
+      'in, however much you use the service.'
+    )
   }
 
   return undefined
 }
 
-export const signedOutController = {
+const signedOutController = {
   options: {
     validate: { query: signedOutQuerySchema }
   },
-  handler(request, h) {
+  handler (request, h) {
     const { reason, returnTo } = request.query
     const safeReturn = returnTo ? safeReturnTo(returnTo, '') : ''
 
@@ -57,7 +65,8 @@ export const signedOutController = {
         pageTitle: 'You are still signed in',
         heading: 'You are still signed in',
         explanation:
-          'We could not check how much time you have left, but you are still signed in.',
+          'We could not check how much time you have left, but you ' +
+          'are still signed in.',
         continueHref: safeReturn || '/'
       })
     }
@@ -73,4 +82,9 @@ export const signedOutController = {
       signInHref
     })
   }
+}
+
+export {
+  signedOutQuerySchema,
+  signedOutController
 }

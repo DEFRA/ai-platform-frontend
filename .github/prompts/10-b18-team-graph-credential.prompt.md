@@ -58,7 +58,7 @@ that pins it, or the portal will keep telling people their working credential do
 - Enforce the credential rules in the story: secret lifetimes per environment, never fall back to
   a key after an OAuth denial.
 - On Windows run tests with `$env:TZ='UTC'` then `npx vitest run`.
-- Before finishing: `npm run format`, then `format:check`, `lint` and `test` pass in both repos.
+- Before finishing: `npm run lint:js:fix`, then `lint` and `test` pass in both repos.
 
 ## Done when
 

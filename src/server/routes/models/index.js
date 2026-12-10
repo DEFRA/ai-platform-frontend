@@ -7,10 +7,10 @@ const publicRoute = { app: { public: true } }
  * Public: not gated by requireSignInGlobally, since anyone can browse models.
  * These routes are registered in src/server/plugins/router.js.
  */
-export const models = {
+const models = {
   plugin: {
     name: 'models',
-    register(server) {
+    register (server) {
       server.route([
         {
           method: 'GET',
@@ -33,4 +33,8 @@ export const models = {
       ])
     }
   }
+}
+
+export {
+  models
 }

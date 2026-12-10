@@ -4,13 +4,13 @@ import {
   clearPendingAccess,
   getPendingAccess,
   getSessionUser
-} from '#/server/common/helpers/session.js'
+} from '../../common/helpers/session.js'
 
 // "Change" on the check page opens a step with `?change=check`; the step's
 // form posts back to that address, so it returns to the check page.
 const CHANGE_FROM_CHECK = 'check'
 
-export const changeQuerySchema = Joi.object({
+const changeQuerySchema = Joi.object({
   change: Joi.string().valid(CHANGE_FROM_CHECK).optional()
 }).unknown(true)
 
@@ -19,7 +19,7 @@ export const changeQuerySchema = Joi.object({
  * @param {import('@hapi/hapi').Request} request
  * @returns {boolean}
  */
-export function isChange(request) {
+function isChange (request) {
   return request.query.change === CHANGE_FROM_CHECK
 }
 
@@ -30,7 +30,7 @@ export function isChange(request) {
  * @param {boolean} [change]
  * @returns {string}
  */
-export function stepUrl(path, change = false) {
+function stepUrl (path, change = false) {
   return change ? `${path}?change=${CHANGE_FROM_CHECK}` : path
 }
 
@@ -42,7 +42,7 @@ export function stepUrl(path, change = false) {
  * @param {import('@hapi/hapi').Request} request
  * @returns {object | undefined}
  */
-export function teamJourneyOf(request) {
+function teamJourneyOf (request) {
   const pendingAccess = getPendingAccess(request)
 
   if (
@@ -64,7 +64,7 @@ export function teamJourneyOf(request) {
  * @param {object | undefined} pendingAccess
  * @returns {boolean}
  */
-export function hasTeamJourneyState(pendingAccess) {
+function hasTeamJourneyState (pendingAccess) {
   return Boolean(
     pendingAccess?.modelSlugs?.length &&
     pendingAccess.teamSlug &&
@@ -78,7 +78,7 @@ export function hasTeamJourneyState(pendingAccess) {
  * @param {object | undefined} pendingAccess
  * @returns {boolean}
  */
-export function hasCompletedTeamJourney(pendingAccess) {
+function hasCompletedTeamJourney (pendingAccess) {
   return Boolean(
     hasTeamJourneyState(pendingAccess) &&
     pendingAccess.environment &&
@@ -92,10 +92,20 @@ export function hasCompletedTeamJourney(pendingAccess) {
  * @param {object} pendingAccess
  * @returns {string[]}
  */
-export function preselectedModelSlugs(pendingAccess) {
+function preselectedModelSlugs (pendingAccess) {
   if (pendingAccess.modelSlugs?.length) {
     return pendingAccess.modelSlugs
   }
 
   return pendingAccess.modelSlug ? [pendingAccess.modelSlug] : []
+}
+
+export {
+  changeQuerySchema,
+  isChange,
+  stepUrl,
+  teamJourneyOf,
+  hasTeamJourneyState,
+  hasCompletedTeamJourney,
+  preselectedModelSlugs
 }

@@ -1,12 +1,9 @@
 import * as client from 'openid-client'
 
-import { ApiError } from '#/server/common/helpers/api-error.js'
-import { getOidcConfig } from '#/server/common/helpers/oidc-client.js'
-import { appScope, userScope } from '#/server/common/helpers/portal-scopes.js'
-import {
-  getSessionTokens,
-  setSessionTokens
-} from '#/server/common/helpers/session.js'
+import { ApiError } from './api-error.js'
+import { getOidcConfig } from './oidc-client.js'
+import { appScope, userScope } from './portal-scopes.js'
+import { getSessionTokens, setSessionTokens } from './session.js'
 
 // A token is renewed this long before it ends, so a call never starts with
 // one that expires on the way.
@@ -20,10 +17,11 @@ const userTokenRequests = new Map()
 /**
  * What the session keeps of a token response. A refresh may not send a new
  * refresh token; the one already held stays.
- * @param {{ access_token: string, refresh_token?: string, expires_in: number }} response
+ * @param {{ access_token: string, refresh_token?: string, expires_in: number
+ *   }} response
  * @param {{ refreshToken?: string }} [previous]
  */
-export function tokensFromResponse(response, previous) {
+function tokensFromResponse (response, previous) {
   return {
     accessToken: response.access_token,
     refreshToken: response.refresh_token ?? previous?.refreshToken,
@@ -50,14 +48,14 @@ const OAUTH_ERRORS = new Set([
 // What a failed refresh may say in the log: the kind of failure, never its
 // message, description, stack or cause, which can carry what was being sent
 // (tokens, the client secret) or what the session store was asked to keep.
-function loggableFailure(error) {
+function loggableFailure (error) {
   return {
     error: { type: error.name, code: error.code },
     oauth: { error: OAUTH_ERRORS.has(error.error) ? error.error : undefined }
   }
 }
 
-async function refresh(tokens) {
+async function refresh (tokens) {
   if (!tokens.refreshToken) {
     throw new Error('The session holds no refresh token')
   }
@@ -74,7 +72,7 @@ async function refresh(tokens) {
 
 // One refresh for a person's tokens at a time: a page makes several calls at
 // once, and each would otherwise spend the same refresh token.
-function refreshOnce(tokens) {
+function refreshOnce (tokens) {
   const key = tokens.refreshToken
 
   if (!userTokenRequests.has(key)) {
@@ -94,7 +92,7 @@ function refreshOnce(tokens) {
  * @param {object} request the Hapi request, whose session holds the tokens
  * @returns {Promise<string>}
  */
-export async function getUserToken(request) {
+async function getUserToken (request) {
   const tokens = getSessionTokens(request)
 
   if (!tokens) {
@@ -129,7 +127,7 @@ export async function getUserToken(request) {
   }
 }
 
-async function requestAppToken() {
+async function requestAppToken () {
   const oidcConfig = await getOidcConfig({ authenticateClient: true })
   const response = await client.clientCredentialsGrant(oidcConfig, {
     scope: appScope()
@@ -146,7 +144,7 @@ async function requestAppToken() {
  * ends; one request at a time. A failure is a 502 `ApiError`, never cached.
  * @returns {Promise<string>}
  */
-export async function getAppToken() {
+async function getAppToken () {
   if (appToken && isFresh(appToken)) {
     return appToken.accessToken
   }
@@ -169,8 +167,15 @@ export async function getAppToken() {
 /**
  * Test-only: forgets the cached app token and any request in flight.
  */
-export function resetAppToken() {
+function resetAppToken () {
   appToken = null
   appTokenRequest = null
   userTokenRequests.clear()
+}
+
+export {
+  tokensFromResponse,
+  getUserToken,
+  getAppToken,
+  resetAppToken
 }

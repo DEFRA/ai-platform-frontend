@@ -1,9 +1,9 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ApiError, apiClient } from '#/server/common/helpers/api-client.js'
-import { environmentName } from '#/server/common/helpers/environment-names.js'
-import { useLimits } from '#/server/common/helpers/limits-validation.js'
-import { buildPagination } from '#/server/common/helpers/pagination.js'
-import { formatUkDateTime } from '#/server/common/helpers/uk-time.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { ApiError, apiClient } from '../../common/helpers/api-client.js'
+import { environmentName } from '../../common/helpers/environment-names.js'
+import { useLimits } from '../../common/helpers/limits-validation.js'
+import { buildPagination } from '../../common/helpers/pagination.js'
+import { formatUkDateTime } from '../../common/helpers/uk-time.js'
 import {
   ADMIN_AUDIT_URL,
   ADMIN_TEAMS_URL,
@@ -40,7 +40,7 @@ const BACKEND_REFUSED = {
   dateErrors: {}
 }
 
-function filterItems(filters, options) {
+function filterItems (filters, options) {
   return {
     teamItems: selectItems({
       all: 'All teams',
@@ -76,13 +76,15 @@ function filterItems(filters, options) {
 }
 
 // The three boxes of a date, the ones the error is about marked.
-function dateItems(values, markedParts = []) {
+function dateItems (values, markedParts = []) {
   const widths = { day: '2', month: '2', year: '4' }
 
   return ['day', 'month', 'year'].map((name) => ({
     name,
     value: values[name],
-    classes: `govuk-input--width-${widths[name]}${markedParts.includes(name) ? ' govuk-input--error' : ''}`
+    classes:
+      `govuk-input--width-${widths[name]}` +
+      `${markedParts.includes(name) ? ' govuk-input--error' : ''}`
   }))
 }
 
@@ -95,7 +97,7 @@ const ORDER_WORDS = { rollback: 'rollback', 'out-of-order': 'out of order' }
  * @param {string | null | undefined} value
  * @returns {string}
  */
-function previously(value) {
+function previously (value) {
   return value === undefined ? '' : `, previously ${value ?? 'none'}`
 }
 
@@ -107,10 +109,12 @@ function previously(value) {
  * (null), and the order where it is not in order. Only the parts the event
  * carries: an event from before settings were pinned names a release alone,
  * and a previous value the event does not give is left out, never "none".
- * @param {{release?: string, previousRelease?: string | null, settings?: string | null, previousSettings?: string | null, order?: string} | null | undefined} platform
+ * @param {{release?: string, previousRelease?: string | null, settings?:
+ *   string | null, previousSettings?: string | null, order?: string} | null |
+ *   undefined} platform
  * @returns {string | null}
  */
-export function platformText(platform) {
+function platformText (platform) {
   if (!platform) {
     return null
   }
@@ -125,7 +129,8 @@ export function platformText(platform) {
   const settings =
     platform.settings || platform.previousSettings
       ? [
-          `Settings ${settingsName(platform.settings) ?? 'none'}${previously(previousSettings)}.`
+          `Settings ${settingsName(platform.settings) ?? 'none'}` +
+            `${previously(previousSettings)}.`
         ]
       : []
   const order = ORDER_WORDS[platform.order]
@@ -142,7 +147,7 @@ export function platformText(platform) {
  * @param {object} event
  * @returns {object}
  */
-export function buildAuditRow(event) {
+function buildAuditRow (event) {
   const { actor, subject, team } = event
   const isSystem = actor.type === 'system'
 
@@ -165,7 +170,7 @@ export function buildAuditRow(event) {
   }
 }
 
-function auditView(h, { filters, options, result, errors }) {
+function auditView (h, { filters, options, result, errors }) {
   const { events = [], page = 1, pageSize = 0, total = 0 } = result ?? {}
   const first = events.length > 0 ? (page - 1) * pageSize + 1 : 0
   const fieldErrors = errors?.fieldErrors ?? {}
@@ -189,13 +194,13 @@ function auditView(h, { filters, options, result, errors }) {
     searched: result !== undefined,
     pastEnd: result
       ? pastEnd({
-          shown: events.length,
-          page,
-          pageSize,
-          total,
-          nouns: ['event', 'events'],
-          href: (number) => auditUrl(filters, number)
-        })
+        shown: events.length,
+        page,
+        pageSize,
+        total,
+        nouns: ['event', 'events'],
+        href: (number) => auditUrl(filters, number)
+      })
       : null,
     rows: events.map(buildAuditRow),
     total,
@@ -213,13 +218,13 @@ function auditView(h, { filters, options, result, errors }) {
 // The lists the Team and Environment filters need come with the events, so a
 // page that has no events to show (a filter that is wrong) asks for the
 // unfiltered first page to get them. The events are not used.
-async function loadOptions(request) {
+async function loadOptions (request) {
   const { options } = await apiClient(request).get(AUDIT_API)
 
   return options
 }
 
-async function invalidView(request, h, filters, errors) {
+async function invalidView (request, h, filters, errors) {
   return auditView(h, {
     filters,
     options: await loadOptions(request),
@@ -227,7 +232,7 @@ async function invalidView(request, h, filters, errors) {
   }).code(statusCodes.badRequest)
 }
 
-async function showAuditLog(request, h) {
+async function showAuditLog (request, h) {
   const { filters, apiQuery, errors } = readAuditQuery(
     request.query,
     await useLimits(request)
@@ -257,12 +262,18 @@ async function showAuditLog(request, h) {
  * backend on every request; the backend decides who may read it and records a
  * refusal (plan D2).
  */
-export const adminAuditController = {
-  async handler(request, h) {
+const adminAuditController = {
+  async handler (request, h) {
     try {
       return await showAuditLog(request, h)
     } catch (error) {
       return adminRefusalView(request, h, error)
     }
   }
+}
+
+export {
+  platformText,
+  buildAuditRow,
+  adminAuditController
 }

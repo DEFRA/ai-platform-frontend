@@ -4,7 +4,7 @@
 
 // The page numbers to show: the first, the last, and the pages next to the
 // current one, with a gap between where pages are left out.
-function pageNumbers(page, pages) {
+function pageNumbers (page, pages) {
   const shown = [
     ...new Set([1, page - 1, page, page + 1, pages].filter(inRange(pages)))
   ].sort((a, b) => a - b)
@@ -14,7 +14,7 @@ function pageNumbers(page, pages) {
   )
 }
 
-function inRange(pages) {
+function inRange (pages) {
   return (number) => number >= 1 && number <= pages
 }
 
@@ -24,7 +24,7 @@ function inRange(pages) {
  * @param {(page: number) => string} href - The address of a page of the list.
  * @returns {object | null}
  */
-export function buildPagination({ page, pageSize, total }, href) {
+function buildPagination ({ page, pageSize, total }, href) {
   const pages = Math.ceil(total / pageSize)
 
   if (pages <= 1) {
@@ -48,7 +48,7 @@ export function buildPagination({ page, pageSize, total }, href) {
  * @param {string | undefined} page
  * @returns {boolean}
  */
-export function isBadPage(page) {
+function isBadPage (page) {
   if (page === undefined) {
     return false
   }
@@ -59,7 +59,7 @@ export function isBadPage(page) {
 }
 
 /** How many rows every table of the portal shows on one page. */
-export const TABLE_PAGE_SIZE = 10
+const TABLE_PAGE_SIZE = 10
 
 /**
  * One page of rows held in memory, for a table the portal builds itself (the
@@ -67,10 +67,12 @@ export const TABLE_PAGE_SIZE = 10
  * that is not a whole number of 1 or more is the first, and one past the last
  * is the last, so a table never shows an empty page.
  * @param {unknown[]} rows - Every row of the table.
- * @param {{page?: string, href: (page: number) => string, pageSize?: number}} options - `href` is the address of a page of the table.
- * @returns {{rows: unknown[], page: number, pageSize: number, total: number, first: number, last: number, pagination: object | null}}
+ * @param {{page?: string, href: (page: number) => string, pageSize?: number}}
+ *   options - `href` is the address of a page of the table.
+ * @returns {{rows: unknown[], page: number, pageSize: number, total: number,
+ *   first: number, last: number, pagination: object | null}}
  */
-export function pageOfRows(
+function pageOfRows (
   rows,
   { page: requested, href, pageSize = TABLE_PAGE_SIZE }
 ) {
@@ -91,4 +93,11 @@ export function pageOfRows(
     last: start + shown.length,
     pagination: buildPagination({ page, pageSize, total }, href)
   }
+}
+
+export {
+  buildPagination,
+  isBadPage,
+  TABLE_PAGE_SIZE,
+  pageOfRows
 }

@@ -1,7 +1,7 @@
-import path from 'node:path'
-import nunjucks from 'nunjucks'
 import hapiVision from '@hapi/vision'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import nunjucks from 'nunjucks'
 
 import { config } from '../config.js'
 import { context } from './context/context.js'
@@ -14,7 +14,8 @@ const nunjucksEnvironment = nunjucks.configure(
     'node_modules/govuk-frontend/dist/',
     path.resolve(dirname, '../../server/common/templates'),
     path.resolve(dirname, '../../server/common/components'),
-    // So a page and its status fragment can share a partial in a route's folder.
+    // So a page and its status fragment can share a partial in a route's
+    // folder.
     path.resolve(dirname, '../../server/routes')
   ],
   {
@@ -27,12 +28,12 @@ const nunjucksEnvironment = nunjucks.configure(
   }
 )
 
-export const nunjucksConfig = {
+const nunjucksConfig = {
   plugin: hapiVision,
   options: {
     engines: {
       njk: {
-        compile(src, options) {
+        compile (src, options) {
           const template = nunjucks.compile(src, options.environment)
           return (ctx) => template.render(ctx)
         }
@@ -55,3 +56,7 @@ Object.entries(globals).forEach(([name, global]) => {
 Object.entries(filters).forEach(([name, filter]) => {
   nunjucksEnvironment.addFilter(name, filter)
 })
+
+export {
+  nunjucksConfig
+}

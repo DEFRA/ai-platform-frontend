@@ -1,4 +1,4 @@
-import { config } from '#/config/config.js'
+import { config } from '../../../config/config.js'
 import { getSessionClock, setSessionClock } from './session.js'
 
 const MS_PER_SECOND = 1000
@@ -8,7 +8,7 @@ const MS_PER_SECOND = 1000
  * @param {object} request
  * @param {number} [now] epoch milliseconds
  */
-export function startSessionClock(request, now = Date.now()) {
+function startSessionClock (request, now = Date.now()) {
   setSessionClock(request, { startedAt: now, lastSeenAt: now })
 }
 
@@ -18,7 +18,7 @@ export function startSessionClock(request, now = Date.now()) {
  * @param {object} request
  * @param {number} [now] epoch milliseconds
  */
-export function touchSession(request, now = Date.now()) {
+function touchSession (request, now = Date.now()) {
   const clock = getSessionClock(request)
 
   if (clock) {
@@ -34,7 +34,7 @@ export function touchSession(request, now = Date.now()) {
  * @param {number} [now] epoch milliseconds
  * @returns {'idle' | 'expired' | undefined}
  */
-export function sessionEndReason(request, now = Date.now()) {
+function sessionEndReason (request, now = Date.now()) {
   const remaining = sessionRemaining(request, now)
 
   if (!remaining || remaining.maxAgeMs === 0) {
@@ -49,9 +49,10 @@ export function sessionEndReason(request, now = Date.now()) {
  * limit, and how long before the end the warning shows.
  * @param {object} request
  * @param {number} [now] epoch milliseconds
- * @returns {{ idleSeconds: number, maxAgeSeconds: number, warningSeconds: number } | undefined}
+ * @returns {{ idleSeconds: number, maxAgeSeconds: number, warningSeconds:
+ *   number } | undefined}
  */
-export function sessionTimes(request, now = Date.now()) {
+function sessionTimes (request, now = Date.now()) {
   const remaining = sessionRemaining(request, now)
 
   if (!remaining) {
@@ -71,7 +72,7 @@ export function sessionTimes(request, now = Date.now()) {
  * @param {number} [now] epoch milliseconds
  * @returns {{ idleMs: number, maxAgeMs: number } | undefined}
  */
-export function sessionRemaining(request, now = Date.now()) {
+function sessionRemaining (request, now = Date.now()) {
   const clock = getSessionClock(request)
 
   if (!clock) {
@@ -88,4 +89,12 @@ export function sessionRemaining(request, now = Date.now()) {
       clock.startedAt + config.get('session.maxAgeMs') - now
     )
   }
+}
+
+export {
+  startSessionClock,
+  touchSession,
+  sessionEndReason,
+  sessionTimes,
+  sessionRemaining
 }

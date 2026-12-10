@@ -1,52 +1,52 @@
 import { differenceInCalendarDays } from 'date-fns'
 
-import { formatDate } from '#/config/nunjucks/filters/format-date.js'
-import { apiClient } from '#/server/common/helpers/api-client.js'
+import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
+import { apiClient } from '../../common/helpers/api-client.js'
 import {
   DEPLOYMENT_FAILURE_STATUSES,
   DEPLOYMENT_REMOVING_STATUS,
   isDeploymentInProgress
-} from '#/server/common/helpers/deployment-status.js'
+} from '../../common/helpers/deployment-status.js'
 import {
   environmentName,
   teamEnvironmentList
-} from '#/server/common/helpers/environment-names.js'
-import { pageOfRows } from '#/server/common/helpers/pagination.js'
-import { buildKeyRows } from '#/server/routes/manage/access-view.js'
-import { joinNames } from '#/server/routes/connect/team-model-choices.js'
-import { requestUrl } from '#/server/routes/environments/environment-view.js'
-import { teamUrl } from '#/server/routes/teams/team-view.js'
-import { readUsageSummary } from '#/server/routes/usage/usage-api.js'
-import { homeUsageOf } from '#/server/routes/usage/home-usage.js'
+} from '../../common/helpers/environment-names.js'
+import { pageOfRows } from '../../common/helpers/pagination.js'
+import { joinNames } from '../connect/team-model-choices.js'
+import { requestUrl } from '../environments/environment-view.js'
+import { buildKeyRows } from '../manage/access-view.js'
+import { teamUrl } from '../teams/team-view.js'
+import { homeUsageOf } from '../usage/home-usage.js'
+import { readUsageSummary } from '../usage/usage-api.js'
 
 const ACTIVE_STATUS = 'active'
 // A personal key this close to running out is called out on the page.
 const RENEWAL_WARNING_DAYS = 3
 
 // A page of "Your teams", which keeps its place on the home page.
-function homeTeamsPageUrl(page) {
+function homeTeamsPageUrl (page) {
   return `/?page=${page}#your-teams`
 }
 
-function isFailed({ status }) {
+function isFailed ({ status }) {
   return DEPLOYMENT_FAILURE_STATUSES.includes(status)
 }
 
 // Being set up: on its way, whether or not it has started. A removal is the
 // team page's to show.
-function isSettingUp({ status }) {
+function isSettingUp ({ status }) {
   return isDeploymentInProgress(status) && status !== DEPLOYMENT_REMOVING_STATUS
 }
 
-function modelNameOf(modelNames, { modelSlug }) {
+function modelNameOf (modelNames, { modelSlug }) {
   return modelNames[modelSlug] ?? modelSlug
 }
 
-function unique(names) {
+function unique (names) {
   return [...new Set(names)].sort((a, b) => a.localeCompare(b))
 }
 
-function teamAttention({ team, deployments }, modelNames) {
+function teamAttention ({ team, deployments }, modelNames) {
   const line = (deployment, sentence, linkText) => ({
     text: `${modelNameOf(modelNames, deployment)} ${sentence} ${team.name}.`,
     linkText,
@@ -67,7 +67,7 @@ function teamAttention({ team, deployments }, modelNames) {
   }
 }
 
-function keyAttention(keyRows) {
+function keyAttention (keyRows) {
   return keyRows
     .filter(
       ({ expired, expiresAt }) =>
@@ -77,7 +77,9 @@ function keyAttention(keyRows) {
           RENEWAL_WARNING_DAYS
     )
     .map((key) => ({
-      text: `Your key for ${key.modelDisplayName} runs out on ${formatDate(key.expiresAt)}.`,
+      text:
+        `Your key for ${key.modelDisplayName} runs out on ` +
+        `${formatDate(key.expiresAt)}.`,
       linkText: 'Renew it',
       href: `/manage/credentials/${encodeURIComponent(key._id)}`
     }))
@@ -87,12 +89,13 @@ function keyAttention(keyRows) {
  * What needs the person's attention, worst first: a model that could not be
  * set up, a model being set up, then a personal key close to running out. Each
  * is a sentence and the link that follows it. Empty when nothing does.
- * @param {Array<{team: object, deployments: object[]}>} teamReads - Each of the person's teams with its deployments.
+ * @param {Array<{team: object, deployments: object[]}>} teamReads - Each of
+ *   the person's teams with its deployments.
  * @param {object[]} keyRows - The person's own keys, as on Personal access.
  * @param {Record<string, string>} modelNames - Display names by slug.
  * @returns {Array<{text: string, linkText: string, href: string}>}
  */
-export function buildAttention(teamReads, keyRows, modelNames) {
+function buildAttention (teamReads, keyRows, modelNames) {
   const teams = teamReads.map((read) => teamAttention(read, modelNames))
 
   return [
@@ -104,7 +107,7 @@ export function buildAttention(teamReads, keyRows, modelNames) {
 
 // "GPT-4o in Development." for each environment holding ready models, in the
 // order a team meets them, then "GPT-4o setting up." for those on their way.
-function modelSentences(deployments, modelNames) {
+function modelSentences (deployments, modelNames) {
   const order = teamEnvironmentList().map(({ environment }) => environment)
   const readyByEnvironment = new Map()
 
@@ -145,7 +148,7 @@ function modelSentences(deployments, modelNames) {
  * @param {Record<string, string>} modelNames - Display names by slug.
  * @returns {{name: string, href: string, summary: string}}
  */
-export function buildTeamRow({ team, deployments }, modelNames) {
+function buildTeamRow ({ team, deployments }, modelNames) {
   const role = team.role === 'admin' ? 'Admin' : 'Member'
   const sentences = deployments ? modelSentences(deployments, modelNames) : null
   let rest = 'We could not check its models just now.'
@@ -164,7 +167,7 @@ export function buildTeamRow({ team, deployments }, modelNames) {
  * @param {object[]} keyRows - The person's own keys, as on Personal access.
  * @returns {{text: string, hasKeys: boolean}}
  */
-export function buildKeysSummary(keyRows) {
+function buildKeysSummary (keyRows) {
   const keys = keyRows.filter(({ expired }) => !expired)
 
   if (keys.length === 0) {
@@ -182,13 +185,13 @@ export function buildKeysSummary(keyRows) {
   return { text: `You have ${count}, for ${models}.${expiry}`, hasKeys: true }
 }
 
-function modelNamesFrom(catalogue) {
+function modelNamesFrom (catalogue) {
   return Object.fromEntries(
     (catalogue?.items ?? []).map((model) => [model.slug, model.displayName])
   )
 }
 
-function logFailed(request, read, message) {
+function logFailed (request, read, message) {
   if (read.status === 'rejected') {
     request.logger.warn({ err: read.reason }, message)
   }
@@ -196,7 +199,7 @@ function logFailed(request, read, message) {
 
 // The four first reads, together; each one that fails is logged and left
 // as a rejected read for the caller to leave out.
-async function readHomeBasics(request, client) {
+async function readHomeBasics (request, client) {
   const [teamsRead, credentialsRead, catalogueRead, usageRead] =
     await Promise.allSettled([
       client.get('/v1/teams'),
@@ -223,15 +226,15 @@ async function readHomeBasics(request, client) {
 
 // Every team is read (what needs attention looks across all of them); the
 // table shows 10 to a page.
-function teamsPageOf(request, teams, teamReads, modelNames) {
+function teamsPageOf (request, teams, teamReads, modelNames) {
   return teams
     ? pageOfRows(
-        teamReads.map((teamRead) => buildTeamRow(teamRead, modelNames)),
-        {
-          page: request.query?.page,
-          href: homeTeamsPageUrl
-        }
-      )
+      teamReads.map((teamRead) => buildTeamRow(teamRead, modelNames)),
+      {
+        page: request.query?.page,
+        href: homeTeamsPageUrl
+      }
+    )
     : null
 }
 
@@ -241,9 +244,10 @@ function teamsPageOf(request, teams, teamReads, modelNames) {
  * names. Each part is best-effort: one that cannot be read says so, and the
  * rest still shows, so a backend hiccup never takes the front door down.
  * @param {import('@hapi/hapi').Request} request
- * @returns {Promise<{attention: object[], teams: object[] | null, keys: {text: string, hasKeys: boolean} | null}>}
+ * @returns {Promise<{attention: object[], teams: object[] | null, keys:
+ *   {text: string, hasKeys: boolean} | null}>}
  */
-export async function loadHomeView(request) {
+async function loadHomeView (request) {
   const client = apiClient(request)
   const { teamsRead, credentialsRead, catalogueRead, usageRead } =
     await readHomeBasics(request, client)
@@ -283,4 +287,11 @@ export async function loadHomeView(request) {
     teamsPage,
     keys: keyRows ? buildKeysSummary(keyRows) : null
   }
+}
+
+export {
+  buildAttention,
+  buildTeamRow,
+  buildKeysSummary,
+  loadHomeView
 }

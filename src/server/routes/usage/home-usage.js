@@ -2,7 +2,7 @@ import {
   formatCarbon,
   formatMonthLong,
   formatTokens
-} from '#/server/common/helpers/usage-format.js'
+} from '../../common/helpers/usage-format.js'
 import {
   attentionOf,
   COST_LABEL,
@@ -15,7 +15,7 @@ const HOME_TEAMS = 4
 
 // A team's box on Home: the tokens it used this month, its name linked to its
 // usage, and what that cost so far and is forecast to cost.
-function homeTeamCardOf(item) {
+function homeTeamCardOf (item) {
   const currency = item.costBasis.currency
   const forecast =
     item.forecast.cost === null
@@ -32,7 +32,7 @@ function homeTeamCardOf(item) {
 
 // The figures of the one team a person has: tokens, cost and, once agreed,
 // carbon.
-function homeSingleTeamCardsOf(item, monthName) {
+function homeSingleTeamCardsOf (item, monthName) {
   const currency = item.costBasis.currency
   const month = monthName.split(' ')[0]
 
@@ -58,19 +58,26 @@ function homeSingleTeamCardsOf(item, monthName) {
             note:
               item.forecast.carbonKg === null
                 ? null
-                : `Forecast ${formatCarbon(item.forecast.carbonKg)} ${FORECAST_NOTE}`
+                : `Forecast ${formatCarbon(item.forecast.carbonKg)} ` +
+                  `${FORECAST_NOTE}`
           }
         ]
       : [])
   ]
 }
 
-function homeIntroOf(ready, monthName) {
+function homeIntroOf (ready, monthName) {
   if (ready.length === 1) {
-    return `A short overview of what ${ready[0].name} has used so far in ${monthName}.`
+    return (
+      `A short overview of what ${ready[0].name} has used so far in ` +
+      `${monthName}.`
+    )
   }
 
-  return `A short overview of your top four teams by tokens used so far in ${monthName ?? 'this month'}.`
+  return (
+    'A short overview of your top four teams by tokens used so far in ' +
+    `${monthName ?? 'this month'}.`
+  )
 }
 
 /**
@@ -79,7 +86,7 @@ function homeIntroOf(ready, monthName) {
  * Usage pages for more, and each team's attention items.
  * @param {{items: object[]}} summary
  */
-export function homeUsageOf(summary) {
+function homeUsageOf (summary) {
   const ready = summary.items.filter((item) => item.available)
 
   if (summary.items.length === 0) {
@@ -105,7 +112,9 @@ export function homeUsageOf(summary) {
         }
       : {
           href: '/usage',
-          text: 'See the rest of your teams and all the detail on the Usage page'
+          text:
+            'See the rest of your teams and all the detail on the ' +
+            'Usage page'
         },
     intro: homeIntroOf(ready, monthName),
     isMock: ready.some((item) => item.source === 'mock'),
@@ -123,4 +132,8 @@ export function homeUsageOf(summary) {
       })
     )
   }
+}
+
+export {
+  homeUsageOf
 }

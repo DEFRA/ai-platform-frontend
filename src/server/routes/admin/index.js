@@ -1,10 +1,11 @@
 import { adminAuditController } from './audit.js'
 import { adminController } from './controller.js'
-import { adminDeploymentController } from './deployment.js'
 import { adminCredentialsController } from './deployment-credentials.js'
-import { adminFederationRemoveController } from './deployment-federation-remove.js'
+import { adminFederationRemoveController } from
+  './deployment-federation-remove.js'
 import { adminOperationController } from './deployment-operations.js'
 import { adminSecretRevokeController } from './deployment-secret-revoke.js'
+import { adminDeploymentController } from './deployment.js'
 import { adminDeploymentsController } from './deployments.js'
 import {
   adminAddMemberController,
@@ -22,7 +23,7 @@ const deployment = '/admin/deployments/{teamId}/{environment}'
 
 // The pages of the credential actions: which environments, a reason (Disable)
 // and the confirmation after.
-function credentialRoutes() {
+function credentialRoutes () {
   const { disable, disableReason, disabled, enable } =
     adminCredentialsController
   const pages = [
@@ -54,7 +55,7 @@ function credentialRoutes() {
 
 // The pages that disable a team (a reason) and the button that enables it.
 // Neither asks about environments: a team is environment-agnostic.
-function lifecycleRoutes() {
+function lifecycleRoutes () {
   const { disable, disablePost, enable } = adminTeamLifecycleController
 
   return [
@@ -65,7 +66,7 @@ function lifecycleRoutes() {
 }
 
 // Deploying a release to an environment: which release, then the check.
-function platformDeployRoutes() {
+function platformDeployRoutes () {
   const { select, check } = adminPlatformDeployController
   const pages = [
     { path: '/admin/platform/{environment}/deploy', page: select },
@@ -206,18 +207,23 @@ const routes = [
 
 /**
  * Sets up the Platform Admin area (B31): the Teams tab (every team, a team's
- * page, adding and removing its members, disabling and enabling it), the Deployments tab (each team's
+ * page, adding and removing its members, disabling and enabling it), the
+ * Deployments tab (each team's
  * deployment in an environment, its health and its credentials) and the Audit
  * log tab. Protected by the global
  * sign-in gate (src/server/plugins/require-sign-in-globally.js); who may use
  * a page is the backend's decision, asked on every request.
  * These routes are registered in src/server/plugins/router.js.
  */
-export const admin = {
+const admin = {
   plugin: {
     name: 'admin',
-    register(server) {
+    register (server) {
       server.route(routes)
     }
   }
+}
+
+export {
+  admin
 }

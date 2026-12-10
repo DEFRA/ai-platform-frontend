@@ -3,10 +3,11 @@
 // the time each was reached, and, when a step failed, why, with the run to
 // follow and the reference to quote. The backend decides the steps and their
 // states; nothing here restates its state names.
-import { formatDate } from '#/config/nunjucks/filters/format-date.js'
-import { environmentRegistryName } from '#/server/common/helpers/environment-names.js'
-import { joinNames } from '#/server/routes/connect/team-model-choices.js'
-import { maskIfAddress } from '#/server/routes/teams/team-view.js'
+import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
+import { environmentRegistryName } from
+  '../../common/helpers/environment-names.js'
+import { joinNames } from '../connect/team-model-choices.js'
+import { maskIfAddress } from '../teams/team-view.js'
 
 const numberFormat = new Intl.NumberFormat('en-GB')
 
@@ -41,11 +42,11 @@ const FEDERATION_VERBS = {
   remove: { plain: 'Remove', progressive: 'Removing' }
 }
 
-export function timeOf(at) {
+function timeOf (at) {
   return at ? formatDate(at, 'HH:mm') : null
 }
 
-function stepHint(step) {
+function stepHint (step) {
   const time = timeOf(step.at)
 
   if (!time) {
@@ -62,10 +63,11 @@ function stepHint(step) {
 /**
  * The backend's steps as step list items: each with its time as the hint,
  * "Started at" for the one in progress and "Failed at" for the one that failed.
- * @param {Array<{label: string, status: string, at: string | null}> | undefined} steps
+ * @param {Array<{label: string, status: string, at: string | null}> |
+ *   undefined} steps
  * @returns {Array<{text: string, state: string, hint: string | undefined}>}
  */
-export function buildOperationSteps(steps) {
+function buildOperationSteps (steps) {
   return (steps ?? []).map((step) => ({
     text: step.label,
     state: STEP_STATE[step.status] ?? 'waiting',
@@ -73,13 +75,17 @@ export function buildOperationSteps(steps) {
   }))
 }
 
-function limitsPhrase({ limits }, verb) {
-  return `${verb} limits to ${numberFormat.format(limits.tokensPerMinute)} tokens and ${numberFormat.format(limits.requestsPerMinute)} requests a minute`
+function limitsPhrase ({ limits }, verb) {
+  return (
+    `${verb} limits to ${numberFormat.format(limits.tokensPerMinute)} ` +
+    `tokens and ${numberFormat.format(limits.requestsPerMinute)} ` +
+    'requests a minute'
+  )
 }
 
 // The model changes grouped under their verb, in the order first seen:
 // "Deploy A and B", "Remove C".
-function modelPhrases(changes, modelNames, form) {
+function modelPhrases (changes, modelNames, form) {
   const byVerb = new Map()
 
   for (const { change, modelSlug } of changes) {
@@ -95,7 +101,7 @@ function modelPhrases(changes, modelNames, form) {
 
 // An application change names the application and what is done to it; one the
 // backend did not name is "applications".
-function federationPhrase({ change, application }, form) {
+function federationPhrase ({ change, application }, form) {
   const verb = FEDERATION_VERBS[change]?.[form]
 
   return verb && application?.name
@@ -103,7 +109,7 @@ function federationPhrase({ change, application }, form) {
     : `${form === 'plain' ? 'Change' : 'Changing'} applications`
 }
 
-function phrasesOf(operation, modelNames, form) {
+function phrasesOf (operation, modelNames, form) {
   const phrases = []
   const changes = operation.changes ?? []
   const verb = form === 'plain' ? 'Change' : 'Changing'
@@ -132,7 +138,7 @@ function phrasesOf(operation, modelNames, form) {
 
 // "Deploy A and change limits to ...": the first phrase keeps its capital, the
 // rest start in lower case.
-function joinPhrases(phrases) {
+function joinPhrases (phrases) {
   return joinNames(
     phrases.map((phrase, index) =>
       index === 0 ? phrase : phrase.charAt(0).toLowerCase() + phrase.slice(1)
@@ -147,14 +153,14 @@ function joinPhrases(phrases) {
  * @param {Record<string, string>} modelNames - Display names by slug.
  * @returns {{plain: string, progressive: string}}
  */
-export function describeChange(operation, modelNames) {
+function describeChange (operation, modelNames) {
   return {
     plain: joinPhrases(phrasesOf(operation, modelNames, 'plain')),
     progressive: joinPhrases(phrasesOf(operation, modelNames, 'progressive'))
   }
 }
 
-function resultOf(operation, { failed, finished }) {
+function resultOf (operation, { failed, finished }) {
   if (failed) {
     return RESULT_FAILED
   }
@@ -166,7 +172,7 @@ function resultOf(operation, { failed, finished }) {
   return finished ? RESULT_DONE : RESULT_NOT_APPLIED
 }
 
-function httpsOnly(url) {
+function httpsOnly (url) {
   return typeof url === 'string' && url.startsWith('https://') ? url : null
 }
 
@@ -178,7 +184,7 @@ function httpsOnly(url) {
  * @param {string | null | undefined} createdAt
  * @returns {string}
  */
-export function askedByText(name, createdAt) {
+function askedByText (name, createdAt) {
   const who = maskIfAddress(name)
   const time = timeOf(createdAt)
 
@@ -193,23 +199,24 @@ export function askedByText(name, createdAt) {
  * @param {Array<{status: string}> | undefined} steps
  * @returns {string | null}
  */
-export function stepPosition(steps = []) {
+function stepPosition (steps = []) {
   const current = steps.findIndex(({ status }) => status === 'current')
 
   return current >= 0 ? `Step ${current + 1} of ${steps.length}` : null
 }
 
-function stepText(operation) {
+function stepText (operation) {
   return operation.open ? stepPosition(operation.steps) : null
 }
 
 /**
  * One change as a page shows it.
- * @param {object} operation - An operation as the backend's team routes give it.
+ * @param {object} operation - An operation as the backend's team routes give
+ *   it.
  * @param {{modelNames: Record<string, string>}} context
  * @returns {object}
  */
-export function buildOperationItem(operation, { modelNames }) {
+function buildOperationItem (operation, { modelNames }) {
   const steps = operation.steps ?? []
   const failed = steps.some(({ status }) => status === 'failed')
   const finished = steps.length > 0 && steps.at(-1).status === 'done'
@@ -237,4 +244,13 @@ export function buildOperationItem(operation, { modelNames }) {
         }
       : null
   }
+}
+
+export {
+  timeOf,
+  buildOperationSteps,
+  describeChange,
+  askedByText,
+  stepPosition,
+  buildOperationItem
 }

@@ -1,22 +1,25 @@
 import Joi from 'joi'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ApiError } from '#/server/common/helpers/api-client.js'
-import { getSessionUser } from '#/server/common/helpers/session.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { ApiError } from '../../common/helpers/api-client.js'
 import {
   useLimits,
   validateWithLimits
-} from '#/server/common/helpers/limits-validation.js'
+} from '../../common/helpers/limits-validation.js'
+import { getSessionUser } from '../../common/helpers/session.js'
 import { searchTeamPeople } from './team-people.js'
 
-function searchSchema({ search }) {
+function searchSchema ({ search }) {
   return Joi.object({
     search: Joi.string().trim().min(search.min).max(search.max).required()
   })
 }
 
-function invalidMessage({ search }) {
-  return `Enter ${search.min} to ${search.max} characters of a name or email address`
+function invalidMessage ({ search }) {
+  return (
+    `Enter ${search.min} to ${search.max} characters of a name or ` +
+    'email address'
+  )
 }
 
 const MESSAGES = {
@@ -27,11 +30,11 @@ const MESSAGES = {
 }
 
 // Names and addresses: never cached by the browser or anything between.
-function json(h, statusCode, body) {
+function json (h, statusCode, body) {
   return h.response(body).code(statusCode).header('cache-control', 'no-store')
 }
 
-function refusal(h, error, messages) {
+function refusal (h, error, messages) {
   if (!(error instanceof ApiError)) {
     throw error
   }
@@ -52,10 +55,11 @@ function refusal(h, error, messages) {
 }
 
 // Signed out is answered before the limits are read: the backend refuses the
-// app-only token on them, and the page needs the 401 to send the person to sign in.
+// app-only token on them, and the page needs the 401 to send the person to sign
+// in.
 const signedOutOrLimits = {
   onPostAuth: {
-    async method(request, h) {
+    async method (request, h) {
       if (!getSessionUser(request)) {
         return json(h, statusCodes.unauthorized, {
           message: MESSAGES.signedOut
@@ -77,10 +81,12 @@ const signedOutOrLimits = {
  * act on, rather than the redirect to sign in that other pages get.
  * @param {object} scope
  * @param {(request: object) => string} scope.ref - The team, from the address.
- * @param {(teamRef: string) => string} [scope.pathOf] - The team's address on the backend.
- * @param {{forbidden: string, notFound: string}} scope.messages - What the box says when refused.
+ * @param {(teamRef: string) => string} [scope.pathOf] - The team's address on
+ *   the backend.
+ * @param {{forbidden: string, notFound: string}} scope.messages - What the
+ *   box says when refused.
  */
-export function createPeopleSearchController({ ref, pathOf, messages }) {
+function createPeopleSearchController ({ ref, pathOf, messages }) {
   return {
     options: {
       app: { public: true },
@@ -94,7 +100,7 @@ export function createPeopleSearchController({ ref, pathOf, messages }) {
           }).takeover()
       }
     },
-    async handler(request, h) {
+    async handler (request, h) {
       try {
         const people = await searchTeamPeople(
           request,
@@ -118,10 +124,15 @@ export function createPeopleSearchController({ ref, pathOf, messages }) {
 }
 
 /** The search for the admins of a team, on the team's own pages. */
-export const peopleSearchController = createPeopleSearchController({
+const peopleSearchController = createPeopleSearchController({
   ref: (request) => request.params.slug,
   messages: {
     forbidden: MESSAGES.forbidden,
     notFound: MESSAGES.notFound
   }
 })
+
+export {
+  createPeopleSearchController,
+  peopleSearchController
+}

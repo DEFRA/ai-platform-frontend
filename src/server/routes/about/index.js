@@ -4,10 +4,10 @@ import { aboutController } from './controller.js'
  * Sets up the routes used in the /about page.
  * These routes are registered in src/server/router.js.
  */
-export const about = {
+const about = {
   plugin: {
     name: 'about',
-    register(server) {
+    register (server) {
       server.route([
         {
           method: 'GET',
@@ -18,4 +18,8 @@ export const about = {
       ])
     }
   }
+}
+
+export {
+  about
 }

@@ -1,17 +1,17 @@
 import { isSameDay, parseISO } from 'date-fns'
 
-import { apiClient } from '#/server/common/helpers/api-client.js'
+import { apiClient } from '../../common/helpers/api-client.js'
 import {
   DEPLOYMENT_FAILURE_STATUSES,
   DEPLOYMENT_REMOVED_STATUS,
   DEPLOYMENT_REMOVING_STATUS
-} from '#/server/common/helpers/deployment-status.js'
-import { environmentName } from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/deployment-status.js'
+import { environmentName } from '../../common/helpers/environment-names.js'
 import { joinNames } from './team-model-choices.js'
 
 // The radio that sends a person to create a team instead of choosing one. A
 // team slug can never hold a "+".
-export const CREATE_TEAM_VALUE = '+create'
+const CREATE_TEAM_VALUE = '+create'
 
 const GONE_STATUSES = new Set([
   DEPLOYMENT_REMOVED_STATUS,
@@ -19,17 +19,17 @@ const GONE_STATUSES = new Set([
   ...DEPLOYMENT_FAILURE_STATUSES
 ])
 
-function roleText(team) {
+function roleText (team) {
   return team.role === 'admin' ? 'You are an admin.' : 'You are a member.'
 }
 
-function isCreatedToday(team) {
+function isCreatedToday (team) {
   return (
     Boolean(team.createdAt) && isSameDay(parseISO(team.createdAt), new Date())
   )
 }
 
-function modelsText(team, deployments, environment, modelNames) {
+function modelsText (team, deployments, environment, modelNames) {
   const slugs = [
     ...new Set(
       deployments
@@ -52,7 +52,7 @@ function modelsText(team, deployments, environment, modelNames) {
     : 'No models yet.'
 }
 
-async function loadModelNames(client) {
+async function loadModelNames (client) {
   const { items } = await client.get('/v1/models?includeIneligible=true')
 
   return Object.fromEntries(
@@ -68,7 +68,7 @@ async function loadModelNames(client) {
  * @param {string | undefined} environment
  * @returns {Promise<Array<{slug: string, name: string, hint: string}>>}
  */
-export async function loadTeamChoices(request, environment) {
+async function loadTeamChoices (request, environment) {
   const client = apiClient(request)
   const { items: teams } = await client.get('/v1/teams')
   const deploymentLists = await Promise.all(
@@ -79,11 +79,20 @@ export async function loadTeamChoices(request, environment) {
   const hasModels = deploymentLists.some(({ items }) => items.length > 0)
   const modelNames = hasModels ? await loadModelNames(client) : {}
 
-  return teams.map((team, index) => ({
-    slug: team.slug,
-    name: team.name,
-    hint: `${roleText(team)} ${modelsText(team, deploymentLists[index].items, environment, modelNames)}`
-  }))
+  return teams.map((team, index) => {
+    const models = modelsText(
+      team,
+      deploymentLists[index].items,
+      environment,
+      modelNames
+    )
+
+    return {
+      slug: team.slug,
+      name: team.name,
+      hint: `${roleText(team)} ${models}`
+    }
+  })
 }
 
 /**
@@ -93,7 +102,7 @@ export async function loadTeamChoices(request, environment) {
  * @param {string | undefined} selectedSlug
  * @returns {object[]}
  */
-export function buildTeamItems(teams, selectedSlug) {
+function buildTeamItems (teams, selectedSlug) {
   return [
     ...teams.map((team) => ({
       value: team.slug,
@@ -104,4 +113,10 @@ export function buildTeamItems(teams, selectedSlug) {
     { divider: 'or' },
     { value: CREATE_TEAM_VALUE, text: 'Create a team' }
   ]
+}
+
+export {
+  CREATE_TEAM_VALUE,
+  loadTeamChoices,
+  buildTeamItems
 }

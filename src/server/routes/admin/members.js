@@ -1,6 +1,6 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ApiError, apiClient } from '#/server/common/helpers/api-client.js'
-import { setAccountNotification } from '#/server/common/helpers/session.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { ApiError, apiClient } from '../../common/helpers/api-client.js'
+import { setAccountNotification } from '../../common/helpers/session.js'
 import { createAddMemberController } from '../teams/add-member-controller.js'
 import {
   errorOn,
@@ -9,7 +9,8 @@ import {
   REMOVE_CHANGE,
   removeMemberView
 } from '../teams/member-pages.js'
-import { createPeopleSearchController } from '../teams/people-search-controller.js'
+import { createPeopleSearchController } from
+  '../teams/people-search-controller.js'
 import { adminTeamPath } from '../teams/team-people.js'
 import {
   adminDeploymentUrl,
@@ -26,15 +27,20 @@ import {
 // Says what is true now (plan D13): the credentials stay as they are, and a
 // Platform Admin cannot rotate a team's secrets, so revoking the secret the
 // person had is the way to stop it making new tokens. A token already issued
-// works until it expires, up to 2 hours; Disable credentials stops calls at once (design
+// works until it expires, up to 2 hours; Disable credentials stops calls at
+// once (design
 // F, "When it bites"). The deployments are where to do either.
 const REMOVE_WARNING =
-  'Removing someone does not change the team’s credentials. If this person had a copy of a client secret, revoke that secret on the team’s deployment. That stops new tokens only: one already issued works until it expires, up to 2 hours, and Disable credentials stops calls now. A Platform Admin cannot rotate a secret.'
+  'Removing someone does not change the team’s credentials. If this ' +
+  'person had a copy of a client secret, revoke that secret on the ' +
+  'team’s deployment. That stops new tokens only: one already issued ' +
+  'works until it expires, up to 2 hours, and Disable credentials ' +
+  'stops calls now. A Platform Admin cannot rotate a secret.'
 
 // A link to where the team's credentials are managed: its deployment in the
 // first environment it is still in. A team in none has no credentials, so
 // there is no link.
-function deploymentsLink(team) {
+function deploymentsLink (team) {
   const environment = team.environments?.find(
     ({ fileStatus }) => fileStatus !== 'removed'
   )?.environment
@@ -48,7 +54,7 @@ function deploymentsLink(team) {
 }
 
 // The team for a page, or the page to show instead.
-async function loadTeam(request, h) {
+async function loadTeam (request, h) {
   try {
     return { loaded: await loadAdminTeam(request, request.params.id) }
   } catch (error) {
@@ -67,11 +73,10 @@ const adminMemberScope = {
 }
 
 /** A Platform Admin adds a person to any team (screen 4 of figure F5). */
-export const adminAddMemberController =
-  createAddMemberController(adminMemberScope)
+const adminAddMemberController = createAddMemberController(adminMemberScope)
 
 /** The search behind that page's combobox. */
-export const adminPeopleSearchController = createPeopleSearchController({
+const adminPeopleSearchController = createPeopleSearchController({
   ref: (request) => request.params.id,
   pathOf: adminTeamPath,
   messages: {
@@ -80,12 +85,12 @@ export const adminPeopleSearchController = createPeopleSearchController({
   }
 })
 
-function memberApiPath(team, member) {
+function memberApiPath (team, member) {
   return `${adminTeamPath(team.id)}/members/${encodeURIComponent(member._id)}`
 }
 
 // The team and the member the page is about, or the page to show instead.
-async function loadMember(request, h) {
+async function loadMember (request, h) {
   const { loaded, page } = await loadTeam(request, h)
 
   if (page) {
@@ -101,7 +106,7 @@ async function loadMember(request, h) {
     : { page: memberNotFoundView(h, loaded.team, adminTeamUrl(loaded.team)) }
 }
 
-function removeView(h, { team, member, errors }) {
+function removeView (h, { team, member, errors }) {
   return removeMemberView(h, {
     team,
     member,
@@ -118,16 +123,16 @@ function removeView(h, { team, member, errors }) {
  * confirm page, then the removal. A team always keeps an admin: the backend
  * refuses the removal that would leave it with none.
  */
-export const adminRemoveMemberController = {
+const adminRemoveMemberController = {
   get: {
-    async handler(request, h) {
+    async handler (request, h) {
       const { team, member, page } = await loadMember(request, h)
 
       return page ?? removeView(h, { team, member })
     }
   },
   post: {
-    async handler(request, h) {
+    async handler (request, h) {
       const { team, member, page } = await loadMember(request, h)
 
       if (page) {
@@ -155,7 +160,7 @@ export const adminRemoveMemberController = {
 // What a removal the backend refused says: the last admin stays (the person
 // is told what to do), a member already gone is not found, and anything else
 // is for the shared refusals.
-function removalRefusal(request, h, { team, member, error }) {
+function removalRefusal (request, h, { team, member, error }) {
   if (error instanceof ApiError && error.code === 'last-admin') {
     return removeView(h, {
       team,
@@ -169,4 +174,10 @@ function removalRefusal(request, h, { team, member, error }) {
   }
 
   return adminRefusalView(request, h, error)
+}
+
+export {
+  adminAddMemberController,
+  adminPeopleSearchController,
+  adminRemoveMemberController
 }

@@ -2,14 +2,14 @@ import {
   environmentName,
   environmentPlaces,
   environmentRegistryName
-} from '#/server/common/helpers/environment-names.js'
-import { formatWhen } from '#/server/routes/environments/environment-view.js'
+} from '../../common/helpers/environment-names.js'
+import { formatWhen } from '../environments/environment-view.js'
 import {
   askedByText,
   buildOperationSteps,
   stepPosition,
   timeOf
-} from '#/server/routes/environments/operation-view.js'
+} from '../environments/operation-view.js'
 import { platformDeployUrl, platformOperationUrl } from './platform-page.js'
 import {
   onlySettingsChanged,
@@ -64,11 +64,11 @@ const SETTINGS_MERGE_NOTE = 'pinned by a settings change'
  * @param {{source?: string}} change
  * @returns {boolean}
  */
-export function startedInPortal(change) {
+function startedInPortal (change) {
   return !SOURCE_NOTES[change.source]
 }
 
-function sourceNoteOf(change) {
+function sourceNoteOf (change) {
   const note = SOURCE_NOTES[change.source]
 
   return change.source === 'release' && onlySettingsChanged(change)
@@ -76,7 +76,7 @@ function sourceNoteOf(change) {
     : note
 }
 
-function cardBase(code) {
+function cardBase (code) {
   return {
     code,
     name: environmentRegistryName(code),
@@ -84,28 +84,31 @@ function cardBase(code) {
   }
 }
 
-function unavailableCard(base) {
+function unavailableCard (base) {
   return {
     ...base,
     available: false,
     tag: TAG_NOT_AVAILABLE,
-    message: `You cannot deploy to ${base.name} yet. It is added here when the environment is ready.`
+    message:
+      `You cannot deploy to ${base.name} yet. It is added here when ` +
+      'the environment is ready.'
   }
 }
 
-// "19 November", or "today at 10:30", for a time: the value of the Deployed row,
+// "19 November", or "today at 10:30", for a time: the value of the Deployed
+// row,
 // whose key already says "Deployed".
-function deployedWhen(at, now) {
+function deployedWhen (at, now) {
   return formatWhen(at, now).replace(/^Today/, 'today')
 }
 
-function releaseRow(runs) {
+function releaseRow (runs) {
   return { key: 'Release', value: runs?.release ?? 'Not known yet' }
 }
 
 // The tag of the settings release the environment last applied. `runs.settings`
 // is `{tag, sha}`.
-function settingsRow(runs) {
+function settingsRow (runs) {
   const tag = settingsName(runs?.settings?.tag)
 
   return { key: 'Settings', value: tag ?? 'Not known yet' }
@@ -115,7 +118,7 @@ function settingsRow(runs) {
 // the settings together, so one Deployed row after both says it once (design F,
 // Each pin's version and date). No row when the backend gives no time.
 // `testId` keeps the hook the journey tests read.
-function deployedRows(runs, now) {
+function deployedRows (runs, now) {
   return runs?.deployedAt
     ? [
         {
@@ -129,9 +132,10 @@ function deployedRows(runs, now) {
 
 // What the card says is deploying: "{release} is deploying" as P7a, and
 // "Deploying {what}" where the settings change too, which is no plural clause.
-// The open operation carries what its pin changes (`release`, `previousRelease`,
+// The open operation carries what its pin changes (`release`,
+// `previousRelease`,
 // `settings`, `previousSettings`), so the note reads that one object.
-function deployingNote(open) {
+function deployingNote (open) {
   const what = whatChanged(open)
   const deploying =
     what === open.release ? `${what} is deploying.` : `Deploying ${what}.`
@@ -139,7 +143,7 @@ function deployingNote(open) {
   return `${deploying} You can deploy again when it finishes.`
 }
 
-function availableCard(base, entry, { now }) {
+function availableCard (base, entry, { now }) {
   const open = entry.openOperation
 
   // While a deployment is open the card keeps its Release, Settings and
@@ -166,23 +170,24 @@ function availableCard(base, entry, { now }) {
  * use for its place (`dev` and `infradev` are one place: a backend that lists
  * both has a card for each); a place it lists nothing for keeps its card and
  * says it is not available yet.
- * @param {Array<{name: string, runs: object | null, openOperation: object | null}>} environments
+ * @param {Array<{name: string, runs: object | null, openOperation: object |
+ *   null}>} environments
  * @param {{now?: Date}} [context]
  * @returns {object[]}
  */
-export function buildCards(environments, { now = new Date() } = {}) {
+function buildCards (environments, { now = new Date() } = {}) {
   return environmentPlaces().flatMap((place) => {
     const listed = environments.filter(({ name }) => place.codes.includes(name))
 
     return listed.length > 0
       ? listed.map((entry) =>
-          availableCard(cardBase(entry.name), entry, { now })
-        )
+        availableCard(cardBase(entry.name), entry, { now })
+      )
       : [unavailableCard(cardBase(place.environment))]
   })
 }
 
-function sourceText(change) {
+function sourceText (change) {
   const note = sourceNoteOf(change)
   const label = `${note[0].toUpperCase()}${note.slice(1)}`
   const time = timeOf(change.createdAt)
@@ -197,14 +202,16 @@ function sourceText(change) {
  * @param {Map<string, object[]>} stepsById - The backend's steps by operation.
  * @returns {object[]}
  */
-export function buildChangesInProgress(changes, stepsById) {
+function buildChangesInProgress (changes, stepsById) {
   return changes.map((change) => {
     const steps = stepsById.get(change.id) ?? []
     const own = startedInPortal(change)
 
     return {
       id: change.id,
-      heading: `Deploying ${whatChanged(change)} in ${environmentRegistryName(change.environment)}`,
+      heading:
+        `Deploying ${whatChanged(change)} in ` +
+        `${environmentRegistryName(change.environment)}`,
       askedBy: own
         ? askedByText(change.requestedByName, change.createdAt)
         : sourceText(change),
@@ -218,7 +225,7 @@ export function buildChangesInProgress(changes, stepsById) {
 // A break-glass change is recorded once, at the commit, and never moves: the
 // portal does not follow its apply, so it is shown as committed, not as in
 // progress for ever (P2-F10, design F Words).
-function resultOf({ source, state }) {
+function resultOf ({ source, state }) {
   if (source === 'break-glass') {
     return RESULT_COMMITTED
   }
@@ -230,7 +237,7 @@ function resultOf({ source, state }) {
   return FAILED_STATES.has(state) ? RESULT_FAILED : RESULT_IN_PROGRESS
 }
 
-function changeText(change) {
+function changeText (change) {
   const notes = [
     ORDER_NOTES[change.order],
     change.settingsOrder === 'rollback' ? 'settings rollback' : null,
@@ -247,7 +254,7 @@ function changeText(change) {
  * @param {{now?: Date}} [context]
  * @returns {object[]}
  */
-export function buildRecentRows(changes, { now = new Date() } = {}) {
+function buildRecentRows (changes, { now = new Date() } = {}) {
   return changes.map((change) => ({
     id: change.id,
     createdAt: change.createdAt,
@@ -257,4 +264,11 @@ export function buildRecentRows(changes, { now = new Date() } = {}) {
     result: resultOf(change),
     failure: null
   }))
+}
+
+export {
+  startedInPortal,
+  buildCards,
+  buildChangesInProgress,
+  buildRecentRows
 }

@@ -1,31 +1,32 @@
 import inert from '@hapi/inert'
 
-import { home } from '../routes/home/index.js'
+import { config } from '../../config/config.js'
 import { about } from '../routes/about/index.js'
+import { admin } from '../routes/admin/index.js'
+import { auth } from '../routes/auth/index.js'
+import { connect } from '../routes/connect/index.js'
+import { environments } from '../routes/environments/index.js'
 import { health } from '../routes/health/index.js'
+import { home } from '../routes/home/index.js'
+import { manage } from '../routes/manage/index.js'
+import { models } from '../routes/models/index.js'
+import { session } from '../routes/session/index.js'
 import { signIn } from '../routes/sign-in/index.js'
 import { signOut } from '../routes/sign-out/index.js'
 import { signedOut } from '../routes/signed-out/index.js'
-import { session } from '../routes/session/index.js'
-import { auth } from '../routes/auth/index.js'
-import { models } from '../routes/models/index.js'
-import { connect } from '../routes/connect/index.js'
-import { manage } from '../routes/manage/index.js'
 import { teams } from '../routes/teams/index.js'
-import { environments } from '../routes/environments/index.js'
-import { admin } from '../routes/admin/index.js'
 import { usage } from '../routes/usage/index.js'
 import { serveStaticFiles } from './serve-static-files.js'
 import { registerViteAssets } from './vite-assets.js'
-import { config } from '#/config/config.js'
 
-export const router = {
+const router = {
   plugin: {
     name: 'router',
-    async register(server) {
+    async register (server) {
       await server.register([inert])
 
-      // Health-check route. Used by platform to check if service is running, do not remove!
+      // Health-check route. Used by platform to check if service is running, do
+      // not remove!
       await server.register([health])
 
       // Application specific routes, add your own routes here
@@ -54,4 +55,8 @@ export const router = {
       }
     }
   }
+}
+
+export {
+  router
 }

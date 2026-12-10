@@ -6,10 +6,10 @@ const publicRoute = { app: { public: true } }
  * Sets up the Entra ID (Azure AD) OIDC sign-in routes (phase 1b of J1).
  * These routes are registered in src/server/plugins/router.js.
  */
-export const auth = {
+const auth = {
   plugin: {
     name: 'auth',
-    register(server) {
+    register (server) {
       server.route([
         {
           method: 'GET',
@@ -29,4 +29,8 @@ export const auth = {
       ])
     }
   }
+}
+
+export {
+  auth
 }

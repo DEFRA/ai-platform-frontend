@@ -1,20 +1,20 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ApiError, apiClient } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { ApiError, apiClient } from '../../common/helpers/api-client.js'
 import {
   clearSessionPlatformAdmin,
   getSessionUser
-} from '#/server/common/helpers/session.js'
+} from '../../common/helpers/session.js'
 
 // What every Platform Admin page shares: where the pages are, the sub
 // navigation, loading a team, and the pages for what the backend refuses.
 // The frontend decides nothing about who may use them: each page asks the
 // backend, and the backend answers (plan D2).
 
-export const ADMIN_TEAMS_URL = '/admin/teams'
-export const ADMIN_DEPLOYMENTS_URL = '/admin/deployments'
-export const ADMIN_PLATFORM_URL = '/admin/platform'
-export const ADMIN_USAGE_URL = '/admin/usage'
-export const ADMIN_AUDIT_URL = '/admin/audit'
+const ADMIN_TEAMS_URL = '/admin/teams'
+const ADMIN_DEPLOYMENTS_URL = '/admin/deployments'
+const ADMIN_PLATFORM_URL = '/admin/platform'
+const ADMIN_USAGE_URL = '/admin/usage'
+const ADMIN_AUDIT_URL = '/admin/audit'
 
 const ERROR_VIEW = 'error/index'
 
@@ -26,7 +26,7 @@ const ERROR_VIEW = 'error/index'
  * @param {unknown} error
  * @returns {boolean}
  */
-export function isCallFailure(error) {
+function isCallFailure (error) {
   return (
     error instanceof ApiError &&
     (error.statusCode >= statusCodes.internalServerError ||
@@ -39,7 +39,7 @@ export function isCallFailure(error) {
  * @param {{id: string}} team
  * @returns {string}
  */
-export function adminTeamUrl(team) {
+function adminTeamUrl (team) {
   return `${ADMIN_TEAMS_URL}/${encodeURIComponent(team.id)}`
 }
 
@@ -49,8 +49,11 @@ export function adminTeamUrl(team) {
  * @param {string} environment - The environment code.
  * @returns {string}
  */
-export function adminDeploymentUrl(teamId, environment) {
-  return `${ADMIN_DEPLOYMENTS_URL}/${encodeURIComponent(teamId)}/${encodeURIComponent(environment)}`
+function adminDeploymentUrl (teamId, environment) {
+  return (
+    `${ADMIN_DEPLOYMENTS_URL}/${encodeURIComponent(teamId)}/` +
+    `${encodeURIComponent(environment)}`
+  )
 }
 
 /**
@@ -62,8 +65,11 @@ export function adminDeploymentUrl(teamId, environment) {
  * @param {'retry'|'reconcile'} action
  * @returns {string}
  */
-export function adminOperationUrl(teamId, environment, operationId, action) {
-  return `${adminDeploymentUrl(teamId, environment)}/operations/${encodeURIComponent(operationId)}/${action}`
+function adminOperationUrl (teamId, environment, operationId, action) {
+  return (
+    `${adminDeploymentUrl(teamId, environment)}/operations/` +
+    `${encodeURIComponent(operationId)}/${action}`
+  )
 }
 
 /**
@@ -72,7 +78,7 @@ export function adminOperationUrl(teamId, environment, operationId, action) {
  * @param {'teams'|'deployments'|'platform'|'usage'|'audit'} current
  * @returns {Array<{text: string, href: string, current: boolean}>}
  */
-export function adminTabs(current) {
+function adminTabs (current) {
   return [
     { key: 'teams', text: 'Teams', href: ADMIN_TEAMS_URL },
     {
@@ -91,13 +97,14 @@ export function adminTabs(current) {
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function platformAdminRequiredView(h) {
+function platformAdminRequiredView (h) {
   return h
     .view(ERROR_VIEW, {
       pageTitle: 'Only a Platform Admin can use this page',
       heading: 'Only a Platform Admin can use this page',
       message:
-        'You do not have the Platform Admin role. If you need it, ask the AI Platform team.',
+        'You do not have the Platform Admin role. If you need it, ' +
+        'ask the AI Platform team.',
       actionHref: '/',
       actionText: 'Go to the home page'
     })
@@ -109,7 +116,7 @@ export function platformAdminRequiredView(h) {
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function adminTeamNotFoundView(h) {
+function adminTeamNotFoundView (h) {
   return h
     .view(ERROR_VIEW, {
       pageTitle: 'Team not found',
@@ -127,7 +134,7 @@ export function adminTeamNotFoundView(h) {
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function adminUnavailableView(request, h) {
+function adminUnavailableView (request, h) {
   return h
     .view(ERROR_VIEW, {
       pageTitle: 'Service unavailable',
@@ -145,7 +152,7 @@ export function adminUnavailableView(request, h) {
  * @param {unknown} error
  * @returns {boolean}
  */
-export function isPlatformAdminRefusal(error) {
+function isPlatformAdminRefusal (error) {
   return error instanceof ApiError && error.statusCode === statusCodes.forbidden
 }
 
@@ -154,7 +161,7 @@ export function isPlatformAdminRefusal(error) {
  * @param {unknown} error
  * @returns {boolean}
  */
-export function isTeamNotFound(error) {
+function isTeamNotFound (error) {
   return (
     error instanceof ApiError &&
     error.statusCode === statusCodes.notFound &&
@@ -172,7 +179,7 @@ export function isTeamNotFound(error) {
  * @param {unknown} error
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function adminRefusalView(request, h, error) {
+function adminRefusalView (request, h, error) {
   if (isPlatformAdminRefusal(error)) {
     clearSessionPlatformAdmin(request)
 
@@ -201,7 +208,7 @@ export function adminRefusalView(request, h, error) {
  * @param {object[]} members
  * @returns {object[]}
  */
-function viewMembers(request, members) {
+function viewMembers (request, members) {
   const sessionUser = getSessionUser(request)
 
   return members
@@ -217,10 +224,30 @@ function viewMembers(request, members) {
  * @param {string} teamId
  * @returns {Promise<{team: object, members: object[]}>}
  */
-export async function loadAdminTeam(request, teamId) {
+async function loadAdminTeam (request, teamId) {
   const { team, members } = await apiClient(request).get(
     `/v1/admin/teams/${encodeURIComponent(teamId)}`
   )
 
   return { team, members: viewMembers(request, members) }
+}
+
+export {
+  ADMIN_TEAMS_URL,
+  ADMIN_DEPLOYMENTS_URL,
+  ADMIN_PLATFORM_URL,
+  ADMIN_USAGE_URL,
+  ADMIN_AUDIT_URL,
+  isCallFailure,
+  adminTeamUrl,
+  adminDeploymentUrl,
+  adminOperationUrl,
+  adminTabs,
+  platformAdminRequiredView,
+  adminTeamNotFoundView,
+  adminUnavailableView,
+  isPlatformAdminRefusal,
+  isTeamNotFound,
+  adminRefusalView,
+  loadAdminTeam
 }

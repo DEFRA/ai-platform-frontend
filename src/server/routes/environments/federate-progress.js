@@ -1,24 +1,24 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   environmentPageUrl,
   environmentRegistryName,
   teamEnvironmentsUrl
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
 import {
   getRequestedFederation,
   getSessionUser
-} from '#/server/common/helpers/session.js'
+} from '../../common/helpers/session.js'
 import {
   statusFragmentResponse,
   statusFragmentUnavailable,
   statusFragmentUrl,
   wantsStatusFragment
-} from '#/server/common/helpers/status-fragment.js'
-import { isNotFound } from '#/server/routes/teams/team-view.js'
+} from '../../common/helpers/status-fragment.js'
+import { isNotFound } from '../teams/team-view.js'
+import { isUnavailable, readTeamOperation } from './environments-api.js'
+import { teamNotFound } from './error-views.js'
 import { loadTeamContext, unavailablePage } from './federation-context.js'
 import { federateProgressUrl } from './federation-urls.js'
-import { teamNotFound } from './error-views.js'
-import { isUnavailable, readTeamOperation } from './environments-api.js'
 import { buildOperationItem } from './operation-view.js'
 
 const STATUS_PARTIAL = 'environments/partials/federate-status'
@@ -26,7 +26,7 @@ const STATUS_PARTIAL = 'environments/partials/federate-status'
 // What this person asked for just now for this team, by the id of its page, or
 // undefined: the session remembers it for the page that follows, and another
 // person's, or another team's, is not theirs to follow.
-function requestedFor(request, teamSlug, id) {
+function requestedFor (request, teamSlug, id) {
   const requested = getRequestedFederation(request, id)
 
   return requested?.userId === getSessionUser(request)?.id &&
@@ -35,7 +35,7 @@ function requestedFor(request, teamSlug, id) {
     : undefined
 }
 
-function environmentView(item, operation) {
+function environmentView (item, operation) {
   const view = buildOperationItem(operation, { modelNames: {} })
 
   return {
@@ -51,7 +51,7 @@ function environmentView(item, operation) {
   }
 }
 
-function headingOf({ name, inProgress, allReady }) {
+function headingOf ({ name, inProgress, allReady }) {
   if (allReady) {
     return `${name} has a passwordless credential`
   }
@@ -61,18 +61,22 @@ function headingOf({ name, inProgress, allReady }) {
     : `We could not create a passwordless credential for ${name} everywhere`
 }
 
-function readyList(team, environments) {
+function readyList (team, environments) {
   return environments
     .filter(({ ready }) => ready)
-    .map(({ environment, name }) => ({
-      name,
-      connectionUrl: `${environmentPageUrl(team.slug, environment)}#connection-details`,
-      tokenUrl: `${environmentPageUrl(team.slug, environment)}#how-to-get-a-token`
-    }))
+    .map(({ environment, name }) => {
+      const pageUrl = environmentPageUrl(team.slug, environment)
+
+      return {
+        name,
+        connectionUrl: `${pageUrl}#connection-details`,
+        tokenUrl: `${pageUrl}#how-to-get-a-token`
+      }
+    })
 }
 
 // Each environment's operation, in the order they were asked for.
-function readOperations(request, team, requested) {
+function readOperations (request, team, requested) {
   return Promise.all(
     requested.items.map((item) =>
       readTeamOperation(request, team.slug, item.operationId)
@@ -80,7 +84,7 @@ function readOperations(request, team, requested) {
   )
 }
 
-function refusal(error, request, h, team) {
+function refusal (error, request, h, team) {
   if (isNotFound(error)) {
     return wantsStatusFragment(request)
       ? h.response().code(statusCodes.notFound)
@@ -93,12 +97,12 @@ function refusal(error, request, h, team) {
     return wantsStatusFragment(request)
       ? statusFragmentUnavailable(h)
       : unavailablePage(h, {
-          what: 'read how this is going',
-          back: {
-            href: federateProgressUrl(team.slug, request.params.id),
-            text: 'Try again'
-          }
-        })
+        what: 'read how this is going',
+        back: {
+          href: federateProgressUrl(team.slug, request.params.id),
+          text: 'Try again'
+        }
+      })
   }
 
   throw error
@@ -111,9 +115,9 @@ function refusal(error, request, h, team) {
  * connection details, or, where one failed, why. Any member of the team can
  * see it.
  */
-export const federateProgress = {
+const federateProgress = {
   get: {
-    async handler(request, h) {
+    async handler (request, h) {
       const context = await loadTeamContext(request, h)
 
       if (context.page) {
@@ -165,4 +169,8 @@ export const federateProgress = {
       })
     }
   }
+}
+
+export {
+  federateProgress
 }

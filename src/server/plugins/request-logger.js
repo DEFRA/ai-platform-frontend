@@ -15,4 +15,6 @@ const requestLogger = {
   }
 }
 
-export { requestLogger }
+export {
+  requestLogger
+}

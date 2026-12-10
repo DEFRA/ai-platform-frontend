@@ -1,26 +1,26 @@
-import path from 'node:path'
+import { metrics } from '@defra/cdp-metrics'
+import { secureContext } from '@defra/hapi-secure-context'
+import crumb from '@hapi/crumb'
 import hapi from '@hapi/hapi'
 import Scooter from '@hapi/scooter'
-import crumb from '@hapi/crumb'
+import path from 'node:path'
 
-import { router } from './plugins/router.js'
-import { config } from '#/config/config.js'
-import { pulse } from './plugins/pulse.js'
+import { config } from '../config/config.js'
+import { nunjucksConfig } from '../config/nunjucks/nunjucks.js'
 import { catchAll } from './common/helpers/errors.js'
-import { nunjucksConfig } from '#/config/nunjucks/nunjucks.js'
-import { requestTracing } from './plugins/request-tracing.js'
-import { requestLogger } from './plugins/request-logger.js'
-import { sessionCache } from './plugins/session-cache.js'
 import { getCacheEngine } from './common/helpers/session-cache/cache-engine.js'
-import { secureContext } from '@defra/hapi-secure-context'
 import { contentSecurityPolicy } from './plugins/content-security-policy.js'
+import { pulse } from './plugins/pulse.js'
+import { requestLogger } from './plugins/request-logger.js'
+import { requestTracing } from './plugins/request-tracing.js'
 import {
   requireSignInGlobally,
   noStoreWhenSignedIn
 } from './plugins/require-sign-in-globally.js'
-import { metrics } from '@defra/cdp-metrics'
+import { router } from './plugins/router.js'
+import { sessionCache } from './plugins/session-cache.js'
 
-export async function createServer() {
+async function createServer () {
   const server = hapi.server({
     host: config.get('host'),
     port: config.get('port'),
@@ -69,11 +69,16 @@ export async function createServer() {
     contentSecurityPolicy,
     { plugin: crumb, options: { restful: false } },
     requireSignInGlobally,
-    router // Register all the controllers/routes defined in src/server/router.js
+    // Register all the controllers/routes defined in src/server/router.js
+    router
   ])
 
   server.ext('onPreResponse', catchAll)
   server.ext('onPreResponse', noStoreWhenSignedIn)
 
   return server
+}
+
+export {
+  createServer
 }

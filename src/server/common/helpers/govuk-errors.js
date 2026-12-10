@@ -1,14 +1,15 @@
 /**
- * Converts a Joi ValidationError into the GOV.UK error summary + per-field error shapes.
+ * Converts a Joi ValidationError into the GOV.UK error summary + per-field
+ * error shapes.
  */
-export function buildErrorSummary(error) {
+function buildErrorSummary (error) {
   return error.details.map((detail) => ({
     text: detail.message,
     href: `#${detail.path.join('-')}`
   }))
 }
 
-export function buildFieldErrors(error) {
+function buildFieldErrors (error) {
   const fieldErrors = {}
 
   for (const detail of error.details) {
@@ -19,4 +20,9 @@ export function buildFieldErrors(error) {
   }
 
   return fieldErrors
+}
+
+export {
+  buildErrorSummary,
+  buildFieldErrors
 }

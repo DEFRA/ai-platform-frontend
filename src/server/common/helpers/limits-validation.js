@@ -7,7 +7,7 @@ import { getLimits } from './limits.js'
  * @param {import('@hapi/hapi').Request} request
  * @returns {Promise<object>}
  */
-export async function useLimits(request) {
+async function useLimits (request) {
   request.app.limits = await getLimits(request)
 
   return request.app.limits
@@ -18,9 +18,9 @@ export async function useLimits(request) {
  * reads them before validation runs, where an error is the usual ApiError.
  * Use it with {@link validateWithLimits}.
  */
-export const limitsExt = {
+const limitsExt = {
   onPostAuth: {
-    async method(request, h) {
+    async method (request, h) {
       await useLimits(request)
 
       return h.continue
@@ -33,10 +33,16 @@ export const limitsExt = {
  * `limitsExt` read, so the form is checked as the backend will check it.
  * @param {(limits: object) => import('joi').Schema} buildSchema
  */
-export function validateWithLimits(buildSchema) {
+function validateWithLimits (buildSchema) {
   return (value, options) =>
     buildSchema(options.context.app.request.limits).validateAsync(
       value,
       options
     )
+}
+
+export {
+  useLimits,
+  limitsExt,
+  validateWithLimits
 }

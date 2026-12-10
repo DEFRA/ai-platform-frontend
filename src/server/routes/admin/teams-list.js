@@ -1,15 +1,15 @@
-import { apiClient } from '#/server/common/helpers/api-client.js'
-import { environmentName } from '#/server/common/helpers/environment-names.js'
+import { apiClient } from '../../common/helpers/api-client.js'
+import { environmentName } from '../../common/helpers/environment-names.js'
 import {
   buildPagination as buildPages,
   isBadPage
-} from '#/server/common/helpers/pagination.js'
-import { teamStatusTag } from '#/server/common/helpers/team-status.js'
+} from '../../common/helpers/pagination.js'
+import { teamStatusTag } from '../../common/helpers/team-status.js'
 import { ADMIN_TEAMS_URL, adminTeamUrl } from './admin-page.js'
 
 // What the backend accepts in the list's query, so the page can say which
 // part it refused.
-export const STATUS_FILTERS = [
+const STATUS_FILTERS = [
   { value: '', text: 'All statuses' },
   { value: 'active', text: 'Active' },
   { value: 'disabled', text: 'Disabled' },
@@ -25,7 +25,7 @@ const FIELDS = ['search', 'status', 'page']
  * @param {Record<string, unknown>} query - The request's query.
  * @returns {{search?: string, status?: string, page?: string}}
  */
-export function listQuery(query) {
+function listQuery (query) {
   return Object.fromEntries(
     FIELDS.flatMap((field) => {
       const value = typeof query[field] === 'string' ? query[field].trim() : ''
@@ -41,7 +41,7 @@ export function listQuery(query) {
  * @param {number} [page]
  * @returns {string}
  */
-export function listUrl({ search, status }, page = 1) {
+function listUrl ({ search, status }, page = 1) {
   const params = new URLSearchParams()
 
   if (search) {
@@ -67,16 +67,17 @@ export function listUrl({ search, status }, page = 1) {
  * @param {{search?: string, status?: string}} filters
  * @returns {object | null}
  */
-export function buildPagination(result, filters) {
+function buildPagination (result, filters) {
   return buildPages(result, (number) => listUrl(filters, number))
 }
 
 /**
  * One row of the list.
- * @param {{id: string, name: string, status?: string, environments: string[], memberCount: number}} team
+ * @param {{id: string, name: string, status?: string, environments: string[],
+ *   memberCount: number}} team
  * @returns {object}
  */
-export function buildTeamRow(team) {
+function buildTeamRow (team) {
   return {
     name: team.name,
     href: adminTeamUrl(team),
@@ -93,9 +94,10 @@ export function buildTeamRow(team) {
  * Reads a page of the teams for a Platform Admin.
  * @param {import('@hapi/hapi').Request} request
  * @param {{search?: string, status?: string, page?: string}} query
- * @returns {Promise<{rows: object[], page: number, pageSize: number, total: number}>}
+ * @returns {Promise<{rows: object[], page: number, pageSize: number, total:
+ *   number}>}
  */
-export async function loadAdminTeamList(request, query) {
+async function loadAdminTeamList (request, query) {
   const params = new URLSearchParams(query).toString()
   const apiUrl = params ? `/v1/admin/teams?${params}` : '/v1/admin/teams'
   const { teams, page, pageSize, total } = await apiClient(request).get(apiUrl)
@@ -110,7 +112,7 @@ export async function loadAdminTeamList(request, query) {
  * @param {{search: {min: number, max: number}}} limits - The backend's limits.
  * @returns {{errorSummary: object[], fieldErrors: object}}
  */
-export function queryErrors({ search, status, page }, limits) {
+function queryErrors ({ search, status, page }, limits) {
   const { min, max } = limits.search
   const searchWrongLength =
     search && (search.length < min || search.length > max)
@@ -144,4 +146,15 @@ export function queryErrors({ search, status, page }, limits) {
 }
 
 const BAD_PAGE_MESSAGE =
-  'The page number must be a whole number, 1 or more. Search again to start from the first page'
+  'The page number must be a whole number, 1 or more. Search again ' +
+  'to start from the first page'
+
+export {
+  STATUS_FILTERS,
+  listQuery,
+  listUrl,
+  buildPagination,
+  buildTeamRow,
+  loadAdminTeamList,
+  queryErrors
+}

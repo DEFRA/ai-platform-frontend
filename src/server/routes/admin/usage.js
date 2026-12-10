@@ -1,15 +1,13 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ApiError, apiClient } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { ApiError, apiClient } from '../../common/helpers/api-client.js'
 import {
   defaultTeamEnvironment,
   environmentFromAddress,
   teamEnvironmentList
-} from '#/server/common/helpers/environment-names.js'
-import {
-  filterBarOf,
-  periodSelectOf
-} from '#/server/common/helpers/filter-bar.js'
-import { pageOfRows } from '#/server/common/helpers/pagination.js'
+} from '../../common/helpers/environment-names.js'
+import { filterBarOf, periodSelectOf } from '../../common/helpers/filter-bar.js'
+import { pageOfRows } from '../../common/helpers/pagination.js'
+import { donut } from '../../common/helpers/usage-charts.js'
 import {
   formatCost,
   formatCount,
@@ -17,8 +15,7 @@ import {
   formatTokens,
   periodText,
   usageDaysOf
-} from '#/server/common/helpers/usage-format.js'
-import { donut } from '#/server/common/helpers/usage-charts.js'
+} from '../../common/helpers/usage-format.js'
 import {
   ADMIN_TEAMS_URL,
   ADMIN_USAGE_URL,
@@ -30,13 +27,16 @@ import {
 const USAGE_NOT_AVAILABLE = 'usage-not-available'
 const ENVIRONMENT_NOT_AVAILABLE = 'environment-not-available'
 
-function usageUrl(environment, days, page) {
+function usageUrl (environment, days, page) {
   const paged = page > 1 ? `&page=${page}` : ''
 
-  return `${ADMIN_USAGE_URL}?environment=${encodeURIComponent(environment)}&days=${days}${paged}`
+  return (
+    `${ADMIN_USAGE_URL}?environment=${encodeURIComponent(environment)}&` +
+    `days=${days}${paged}`
+  )
 }
 
-function rowOf(item, currency) {
+function rowOf (item, currency) {
   return {
     requests: formatCount(item.requests),
     tokens: formatCount(item.totalTokens),
@@ -47,13 +47,13 @@ function rowOf(item, currency) {
 const RING_SERIES = 6
 const PERSONAL_ACCESS_API = 'research'
 
-function sumOf(items, field) {
+function sumOf (items, field) {
   return items.reduce((sum, item) => sum + item[field], 0)
 }
 
 // The teams' cost, or null when any one has no price: a total that leaves a
 // team out would say less than was spent.
-function teamCostOf(teams) {
+function teamCostOf (teams) {
   return teams.every((team) => typeof team.estimatedCost === 'number')
     ? sumOf(teams, 'estimatedCost')
     : null
@@ -61,7 +61,7 @@ function teamCostOf(teams) {
 
 // The ring and its legend: the busiest teams each get a colour and the rest
 // share the last one, so a long list never runs out of colours.
-function teamShareOf(teams) {
+function teamShareOf (teams) {
   const used = teams.filter((team) => team.totalTokens > 0)
   const total = sumOf(used, 'totalTokens')
   const shown =
@@ -96,7 +96,9 @@ function teamShareOf(teams) {
           legend: entries.map((entry) => ({
             series: entry.series,
             name: entry.name,
-            value: `${formatTokens(entry.tokens)}, ${formatPercent(entry.share)}`
+            value:
+              `${formatTokens(entry.tokens)}, ` +
+              `${formatPercent(entry.share)}`
           }))
         }
       : null
@@ -108,10 +110,12 @@ function teamShareOf(teams) {
  * every team, a row for each team (busiest first, with its share of the
  * tokens, 10 to a page), Personal access on its own, and the gateway APIs no
  * team owns.
- * @param {{source: string, period: {from: string, to: string}, costBasis: {currency: string}, teams: object[], otherApis: object[]}} usage
- * @param {{page?: string, href?: (page: number) => string}} [paging] - The page of the teams table asked for, and the address of a page.
+ * @param {{source: string, period: {from: string, to: string}, costBasis:
+ *   {currency: string}, teams: object[], otherApis: object[]}} usage
+ * @param {{page?: string, href?: (page: number) => string}} [paging] - The
+ *   page of the teams table asked for, and the address of a page.
  */
-export function adminUsageViewOf(
+function adminUsageViewOf (
   usage,
   { page, href = (number) => `?page=${number}` } = {}
 ) {
@@ -149,7 +153,9 @@ export function adminUsageViewOf(
         label: 'Requests by teams'
       },
       {
-        value: `${usage.teams.filter((team) => team.requests > 0).length} of ${usage.teams.length}`,
+        value:
+          `${usage.teams.filter((team) => team.requests > 0).length} ` +
+          `of ${usage.teams.length}`,
         label: 'Teams with use'
       },
       ...(personal
@@ -157,7 +163,9 @@ export function adminUsageViewOf(
             {
               value: formatTokens(personal.totalTokens),
               label: 'Personal access tokens',
-              note: `${formatCount(personal.requests)} requests, met by the Research cost centre`
+              note:
+                `${formatCount(personal.requests)} requests, met by ` +
+                'the Research cost centre'
             }
           ]
         : [])
@@ -172,7 +180,7 @@ export function adminUsageViewOf(
   }
 }
 
-function notFoundView(h) {
+function notFoundView (h) {
   return h
     .view('error/index', {
       pageTitle: 'Environment not found',
@@ -184,7 +192,7 @@ function notFoundView(h) {
     .code(statusCodes.notFound)
 }
 
-function usageView(h, { environment, days, usage, page }) {
+function usageView (h, { environment, days, usage, page }) {
   return h.view('admin/usage', {
     pageTitle: 'Usage - Admin',
     heading: 'Usage',
@@ -206,7 +214,9 @@ function usageView(h, { environment, days, usage, page }) {
       action: ADMIN_USAGE_URL,
       hidden: [{ name: 'environment', value: environment.environment }],
       selects: [periodSelectOf(days)],
-      hint: 'Choosing a period updates the page. With a keyboard, press Enter after choosing.'
+      hint:
+        'Choosing a period updates the page. With a keyboard, press ' +
+        'Enter after choosing.'
     }),
     notAvailable: usage === undefined,
     ...(usage &&
@@ -217,7 +227,7 @@ function usageView(h, { environment, days, usage, page }) {
   })
 }
 
-async function showUsage(request, h) {
+async function showUsage (request, h) {
   const environment = environmentFromAddress(
     request.query.environment ?? defaultTeamEnvironment()
   )
@@ -230,7 +240,9 @@ async function showUsage(request, h) {
 
   try {
     const usage = await apiClient(request).get(
-      `/v1/admin/environments/${encodeURIComponent(environment.environment)}/usage?days=${days}`
+      '/v1/admin/environments/' +
+        `${encodeURIComponent(environment.environment)}/usage?days=` +
+        `${days}`
     )
 
     return usageView(h, { environment, days, usage, page: request.query.page })
@@ -255,6 +267,11 @@ async function showUsage(request, h) {
  * APIs no team owns. The page asks the backend on every request; the backend
  * decides who may read it and records a refusal (plan D2).
  */
-export const adminUsageController = {
+const adminUsageController = {
   handler: showUsage
+}
+
+export {
+  adminUsageViewOf,
+  adminUsageController
 }

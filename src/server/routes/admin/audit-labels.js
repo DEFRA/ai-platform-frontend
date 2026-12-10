@@ -53,7 +53,7 @@ const REFUSAL_LABELS = {
  * The kinds of person or step that acted, in the order the filter lists them
  * (plan D5).
  */
-export const ACTOR_TYPES = [
+const ACTOR_TYPES = [
   { value: 'platform-admin', text: 'Platform Admin' },
   { value: 'team-admin', text: 'Team Admin' },
   { value: 'team-member', text: 'Team member' },
@@ -64,7 +64,7 @@ export const ACTOR_TYPES = [
 /**
  * The actions the filter offers, by plain label.
  */
-export const ACTION_OPTIONS = Object.entries(ACTION_LABELS)
+const ACTION_OPTIONS = Object.entries(ACTION_LABELS)
   .map(([value, text]) => ({ value, text }))
   .sort((a, b) => a.text.localeCompare(b.text))
 
@@ -73,7 +73,7 @@ export const ACTION_OPTIONS = Object.entries(ACTION_LABELS)
  * @param {{action: string, code?: string | null}} event
  * @returns {string}
  */
-export function actionLabel({ action, code }) {
+function actionLabel ({ action, code }) {
   if (action === ACCESS_DENIED) {
     if (!code) {
       return ACTION_LABELS[ACCESS_DENIED]
@@ -90,7 +90,7 @@ export function actionLabel({ action, code }) {
  * @param {string} type
  * @returns {string}
  */
-export function actorTypeLabel(type) {
+function actorTypeLabel (type) {
   return ACTOR_TYPES.find(({ value }) => value === type)?.text ?? type
 }
 
@@ -100,7 +100,7 @@ export function actorTypeLabel(type) {
  * @param {{outcome: string, action: string}} event
  * @returns {{text: string, classes: string}}
  */
-export function outcomeTag({ outcome, action }) {
+function outcomeTag ({ outcome, action }) {
   if (outcome === 'success') {
     return { text: 'Done', classes: 'govuk-tag--green' }
   }
@@ -108,4 +108,12 @@ export function outcomeTag({ outcome, action }) {
   return action === ACCESS_DENIED
     ? { text: 'Refused', classes: 'govuk-tag--orange' }
     : { text: 'Failed', classes: 'govuk-tag--red' }
+}
+
+export {
+  ACTOR_TYPES,
+  ACTION_OPTIONS,
+  actionLabel,
+  actorTypeLabel,
+  outcomeTag
 }

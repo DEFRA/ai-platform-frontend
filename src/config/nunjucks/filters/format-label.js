@@ -11,10 +11,14 @@ const LABELS = {
   westeurope: 'West Europe'
 }
 
-export function formatLabel(value) {
+function formatLabel (value) {
   if (value == null) {
     return value
   }
 
   return LABELS[value] ?? value
+}
+
+export {
+  formatLabel
 }

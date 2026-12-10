@@ -1,8 +1,9 @@
 import { differenceInCalendarDays } from 'date-fns'
 
-import { formatDate } from '#/config/nunjucks/filters/format-date.js'
+import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
 
-// How the Personal access page shapes what a person holds: the keys they can use
+// How the Personal access page shapes what a person holds: the keys they can
+// use
 // on their own. A team's models and client secret are on the team's page.
 
 const TEAM_TIER = 'team'
@@ -13,7 +14,7 @@ const TEAM_TIER = 'team'
 // show a permanent dead-end row.
 const HIDDEN_CREDENTIAL_STATUSES = new Set(['pending', 'failed', 'revoked'])
 
-function renewedHint(renewalCount, { atCap }) {
+function renewedHint (renewalCount, { atCap }) {
   if (!renewalCount) {
     return null
   }
@@ -25,11 +26,11 @@ function renewedHint(renewalCount, { atCap }) {
     : `Renewed ${times}`
 }
 
-function daysFromNow(expiresAt) {
+function daysFromNow (expiresAt) {
   return Math.max(differenceInCalendarDays(new Date(expiresAt), new Date()), 0)
 }
 
-function isExpired(credential) {
+function isExpired (credential) {
   return (
     credential.status === 'expired' ||
     (Boolean(credential.expiresAt) &&
@@ -37,7 +38,7 @@ function isExpired(credential) {
   )
 }
 
-function expiryText(credential, expired) {
+function expiryText (credential, expired) {
   if (!credential.expiresAt) {
     return null
   }
@@ -57,7 +58,7 @@ function expiryText(credential, expired) {
   return `${date}, in ${days} ${days === 1 ? 'day' : 'days'}`
 }
 
-function keyRow(credential, modelNames) {
+function keyRow (credential, modelNames) {
   const expired = isExpired(credential)
   const canRenew = credential.renewalsRemaining > 0
   const modelSlug = credential.modelSlug
@@ -86,7 +87,7 @@ function keyRow(credential, modelNames) {
  * @param {Record<string, string>} modelNames
  * @returns {object[]}
  */
-export function buildKeyRows(credentials, modelNames) {
+function buildKeyRows (credentials, modelNames) {
   return credentials
     .filter(
       (credential) =>
@@ -102,7 +103,7 @@ export function buildKeyRows(credentials, modelNames) {
  * @param {{type?: string, message: string} | undefined} notification
  * @returns {object | null}
  */
-export function notificationBannerParams(notification) {
+function notificationBannerParams (notification) {
   if (!notification) {
     return null
   }
@@ -111,4 +112,9 @@ export function notificationBannerParams(notification) {
     text: notification.message,
     ...(notification.type === 'success' ? { type: 'success' } : {})
   }
+}
+
+export {
+  buildKeyRows,
+  notificationBannerParams
 }

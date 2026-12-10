@@ -1,27 +1,32 @@
 import { randomUUID } from 'node:crypto'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
+import {
+  defaultTeamEnvironment,
+  teamEnvironmentsUrl
+} from '../../common/helpers/environment-names.js'
+import {
+  buildErrorSummary,
+  buildFieldErrors
+} from '../../common/helpers/govuk-errors.js'
+import {
+  limitsExt,
+  validateWithLimits
+} from '../../common/helpers/limits-validation.js'
 import {
   clearPendingAccess,
   getSessionUser,
   setPendingAccess,
   setRequestedDeployments
-} from '#/server/common/helpers/session.js'
-import { federateAfterRequest } from '#/server/routes/environments/federation-follow-up.js'
-import {
-  buildErrorSummary,
-  buildFieldErrors
-} from '#/server/common/helpers/govuk-errors.js'
-import {
-  defaultTeamEnvironment,
-  teamEnvironmentsUrl
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/session.js'
 import {
   isTeamDisabledError,
   lockedPage,
   teamLockOf
-} from '#/server/common/helpers/team-lock.js'
+} from '../../common/helpers/team-lock.js'
+import { federateAfterRequest } from '../environments/federation-follow-up.js'
+import { CREATE_TEAM_VALUE, loadTeamChoices } from './team-choices.js'
 import {
   changeQuerySchema,
   hasCompletedTeamJourney,
@@ -31,17 +36,17 @@ import {
   stepUrl,
   teamJourneyOf
 } from './team-journey.js'
-import { CREATE_TEAM_VALUE, loadTeamChoices } from './team-choices.js'
+import {
+  findChosenTeam,
+  isSingleModelFromItsPage,
+  loadChoicesFor
+} from './team-loaders.js'
 import { pickableSlugs, unavailableSlugs } from './team-model-choices.js'
 import {
   detailsSchema,
   selectModelsSchema,
   selectTeamSchema
 } from './team-schemas.js'
-import {
-  limitsExt,
-  validateWithLimits
-} from '#/server/common/helpers/limits-validation.js'
 import {
   CHECK_URL,
   DETAILS_URL,
@@ -56,15 +61,10 @@ import {
   selectView,
   servicesUnanswered
 } from './team-views.js'
-import {
-  findChosenTeam,
-  isSingleModelFromItsPage,
-  loadChoicesFor
-} from './team-loaders.js'
 
 const querySchema = { query: changeQuerySchema }
 
-function errorMessageForCode(error) {
+function errorMessageForCode (error) {
   if (error.code === 'deployment-exists') {
     return 'Your team already has one of these models.'
   }
@@ -84,11 +84,11 @@ function errorMessageForCode(error) {
   return error.message
 }
 
-export const teamConnectController = {
+const teamConnectController = {
   selectTeam: {
     get: {
       options: { validate: querySchema },
-      async handler(request, h) {
+      async handler (request, h) {
         const pendingAccess = teamJourneyOf(request)
 
         if (pendingAccess?.accessType !== 'team') {
@@ -139,7 +139,7 @@ export const teamConnectController = {
           }
         }
       },
-      async handler(request, h) {
+      async handler (request, h) {
         const pendingAccess = teamJourneyOf(request)
 
         if (pendingAccess?.accessType !== 'team') {
@@ -214,7 +214,7 @@ export const teamConnectController = {
   selectModels: {
     get: {
       options: { validate: querySchema },
-      async handler(request, h) {
+      async handler (request, h) {
         const pendingAccess = teamJourneyOf(request)
 
         if (!pendingAccess?.teamSlug) {
@@ -272,7 +272,7 @@ export const teamConnectController = {
           }
         }
       },
-      async handler(request, h) {
+      async handler (request, h) {
         const pendingAccess = teamJourneyOf(request)
 
         if (!pendingAccess?.teamSlug) {
@@ -323,7 +323,7 @@ export const teamConnectController = {
   details: {
     get: {
       options: { ext: limitsExt, validate: querySchema },
-      handler(request, h) {
+      handler (request, h) {
         const pendingAccess = teamJourneyOf(request)
 
         if (!hasTeamJourneyState(pendingAccess)) {
@@ -357,20 +357,20 @@ export const teamConnectController = {
             return (
               defaultTeamEnvironment()
                 ? detailsView(h, {
-                    pendingAccess,
-                    change: isChange(request),
-                    values: request.payload,
-                    problem: {
-                      errorSummary: buildErrorSummary(error),
-                      fieldErrors: buildFieldErrors(error)
-                    }
-                  }).code(statusCodes.badRequest)
+                  pendingAccess,
+                  change: isChange(request),
+                  values: request.payload,
+                  problem: {
+                    errorSummary: buildErrorSummary(error),
+                    fieldErrors: buildFieldErrors(error)
+                  }
+                }).code(statusCodes.badRequest)
                 : environmentUnavailableView(h)
             ).takeover()
           }
         }
       },
-      handler(request, h) {
+      handler (request, h) {
         const pendingAccess = teamJourneyOf(request)
 
         if (!hasTeamJourneyState(pendingAccess)) {
@@ -400,7 +400,7 @@ export const teamConnectController = {
 
   check: {
     get: {
-      async handler(request, h) {
+      async handler (request, h) {
         const pendingAccess = teamJourneyOf(request)
 
         if (!hasCompletedTeamJourney(pendingAccess)) {
@@ -415,7 +415,7 @@ export const teamConnectController = {
       }
     },
     post: {
-      async handler(request, h) {
+      async handler (request, h) {
         const pendingAccess = teamJourneyOf(request)
         const sessionUser = getSessionUser(request)
 
@@ -476,7 +476,8 @@ export const teamConnectController = {
 
           return h
             .redirect(
-              `/connect/team/request/${encodeURIComponent(teamSlug)}/${deployments[0]._id}`
+              `/connect/team/request/${encodeURIComponent(teamSlug)}/` +
+                `${deployments[0]._id}`
             )
             .code(statusCodes.seeOther)
         } catch (error) {
@@ -484,7 +485,8 @@ export const teamConnectController = {
           if (error instanceof ApiError && !isTeamDisabledError(error)) {
             const existingRequestUrl =
               error.code === 'deployment-exists' && error.existingId
-                ? `/connect/team/request/${encodeURIComponent(teamSlug)}/${error.existingId}`
+                ? '/connect/team/request/' +
+                  `${encodeURIComponent(teamSlug)}/${error.existingId}`
                 : null
 
             return (
@@ -500,4 +502,8 @@ export const teamConnectController = {
       }
     }
   }
+}
+
+export {
+  teamConnectController
 }

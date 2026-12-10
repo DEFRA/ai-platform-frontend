@@ -1,10 +1,10 @@
-import { config } from '#/config/config.js'
+import { config } from '../../config/config.js'
 import { statusCodes } from '../common/constants/status-codes.js'
 
-export const serveStaticFiles = {
+const serveStaticFiles = {
   plugin: {
     name: 'staticFiles',
-    register(server) {
+    register (server) {
       server.route([
         {
           options: {
@@ -16,7 +16,7 @@ export const serveStaticFiles = {
           },
           method: 'GET',
           path: '/favicon.ico',
-          handler(_request, h) {
+          handler (_request, h) {
             return h.response().code(statusCodes.noContent).type('image/x-icon')
           }
         },
@@ -40,4 +40,8 @@ export const serveStaticFiles = {
       ])
     }
   }
+}
+
+export {
+  serveStaticFiles
 }

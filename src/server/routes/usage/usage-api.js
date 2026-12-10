@@ -1,4 +1,4 @@
-import { apiClient } from '#/server/common/helpers/api-client.js'
+import { apiClient } from '../../common/helpers/api-client.js'
 
 /**
  * A team's usage across every environment, six months and this month: what
@@ -8,7 +8,7 @@ import { apiClient } from '#/server/common/helpers/api-client.js'
  * @param {string} teamRef - The team's slug or id.
  * @returns {Promise<object>}
  */
-export function readUsageOverview(request, teamRef) {
+function readUsageOverview (request, teamRef) {
   return apiClient(request).get(
     `/v1/teams/${encodeURIComponent(teamRef)}/usage`
   )
@@ -19,7 +19,7 @@ export function readUsageOverview(request, teamRef) {
  * @param {import('@hapi/hapi').Request} request
  * @returns {Promise<{items: Array<{slug: string, name: string}>}>}
  */
-export function readTeams(request) {
+function readTeams (request) {
   return apiClient(request).get('/v1/teams')
 }
 
@@ -28,7 +28,7 @@ export function readTeams(request) {
  * @param {import('@hapi/hapi').Request} request
  * @returns {Promise<{items: object[]}>}
  */
-export function readUsageSummary(request) {
+function readUsageSummary (request) {
   return apiClient(request).get('/v1/users/me/usage')
 }
 
@@ -39,8 +39,15 @@ export function readUsageSummary(request) {
  * @param {number} days - 7, 30 or 90.
  * @returns {Promise<object>}
  */
-export function readKeyUsage(request, credentialId, days) {
+function readKeyUsage (request, credentialId, days) {
   return apiClient(request).get(
     `/v1/credentials/${encodeURIComponent(credentialId)}/usage?days=${days}`
   )
+}
+
+export {
+  readUsageOverview,
+  readTeams,
+  readUsageSummary,
+  readKeyUsage
 }

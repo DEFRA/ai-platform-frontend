@@ -1,9 +1,9 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ApiError } from '#/server/common/helpers/api-client.js'
-import { environmentName } from '#/server/common/helpers/environment-names.js'
-import { useLimits } from '#/server/common/helpers/limits-validation.js'
-import { takeAccountNotification } from '#/server/common/helpers/session.js'
-import { teamStatusTag } from '#/server/common/helpers/team-status.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { ApiError } from '../../common/helpers/api-client.js'
+import { environmentName } from '../../common/helpers/environment-names.js'
+import { useLimits } from '../../common/helpers/limits-validation.js'
+import { takeAccountNotification } from '../../common/helpers/session.js'
+import { teamStatusTag } from '../../common/helpers/team-status.js'
 import {
   ADMIN_AUDIT_URL,
   ADMIN_TEAMS_URL,
@@ -27,7 +27,8 @@ import {
 
 const ADMIN_BREADCRUMB = { text: 'Admin', href: ADMIN_TEAMS_URL }
 
-// What the page shows of the list before anything has been asked of the backend.
+// What the page shows of the list before anything has been asked of the
+// backend.
 const NOT_SEARCHED = {
   searched: false,
   pastEnd: null,
@@ -40,7 +41,7 @@ const NOT_SEARCHED = {
 
 // The rows, the count over them and the way to the other pages, or a page that
 // is past the last, from what the backend answered.
-function listingView(result, query) {
+function listingView (result, query) {
   if (result === undefined) {
     return NOT_SEARCHED
   }
@@ -67,7 +68,7 @@ function listingView(result, query) {
 }
 
 // The search and status as the form shows them, and whether either is set.
-function filterView({ search = '', status = '' }) {
+function filterView ({ search = '', status = '' }) {
   return {
     values: { search, status },
     statusItems: STATUS_FILTERS.map((item) => ({
@@ -78,7 +79,7 @@ function filterView({ search = '', status = '' }) {
   }
 }
 
-function teamsView(h, { query, result, errors }) {
+function teamsView (h, { query, result, errors }) {
   return h.view('admin/teams', {
     pageTitle: `${errors ? 'Error: ' : ''}Teams - Admin`,
     heading: 'Teams',
@@ -101,7 +102,7 @@ function teamsView(h, { query, result, errors }) {
 // from. A disabled environment whose file is active shows Disabled alone, so
 // it never reads as both Active and Disabled; any other file status keeps its
 // own tag beside Disabled.
-function environmentRows(team) {
+function environmentRows (team) {
   return team.environments.map(
     ({ environment, fileStatus, removeAfter, disabled }) => {
       const locked = Boolean(disabled) && fileStatus !== 'removed'
@@ -126,13 +127,15 @@ function environmentRows(team) {
 // disabled. They are separate: a disabled team's people can view it but not
 // change its details or members, and its environments carry on; a disabled
 // environment (its credentials are disabled) is view-only for the team there.
-function disabledWarning(team) {
+function disabledWarning (team) {
   const disabled = disabledEnvironmentsOf(team)
   const sentences = []
 
   if (team.status === 'disabled') {
     sentences.push(
-      'This team is disabled. Its people can view it but not change its details or members. Its environments, models and credentials are not affected.'
+      'This team is disabled. Its people can view it but not change ' +
+        'its details or members. Its environments, models and ' +
+        'credentials are not affected.'
     )
   }
 
@@ -140,7 +143,10 @@ function disabledWarning(team) {
     const one = disabled.length === 1
 
     sentences.push(
-      `${environmentList(disabled)} ${one ? 'is' : 'are'} disabled: the team’s credentials are disabled there and its people can view ${one ? 'it' : 'them'} but not deploy models, add or rotate secrets or change anything else.`
+      `${environmentList(disabled)} ${one ? 'is' : 'are'} disabled: ` +
+        'the team’s credentials are disabled there and its people can ' +
+        `view ${one ? 'it' : 'them'} but not deploy models, add or ` +
+        'rotate secrets or change anything else.'
     )
   }
 
@@ -150,7 +156,7 @@ function disabledWarning(team) {
 // The one lifecycle action the team's page offers: Disable for an active team,
 // Enable for a disabled one, and none for a team waiting to be removed. The
 // page shows at most this one button, never both.
-function lifecycleActionOf(team) {
+function lifecycleActionOf (team) {
   const status = team.status ?? 'active'
 
   if (status === 'active') {
@@ -162,7 +168,7 @@ function lifecycleActionOf(team) {
     : null
 }
 
-function memberRows(team, members) {
+function memberRows (team, members) {
   return members.map((member) => {
     const name = member.isYou
       ? `${member.displayName} (you)`
@@ -172,7 +178,9 @@ function memberRows(team, members) {
       name,
       email: member.email,
       role: member.role === 'admin' ? 'Admin' : 'Member',
-      actionUrl: `${adminTeamUrl(team)}/members/${encodeURIComponent(member._id)}/remove`,
+      actionUrl:
+        `${adminTeamUrl(team)}/members/` +
+        `${encodeURIComponent(member._id)}/remove`,
       actionText: 'Remove',
       actionHidden: `${name} from ${team.name}`
     }
@@ -184,14 +192,14 @@ function memberRows(team, members) {
  * team's page with its status, environments and members. Each page asks the
  * backend, which decides who may see it and records a refusal.
  */
-export const adminController = {
+const adminController = {
   index: {
-    handler(_request, h) {
+    handler (_request, h) {
       return h.redirect(ADMIN_TEAMS_URL)
     }
   },
   teams: {
-    async handler(request, h) {
+    async handler (request, h) {
       const query = listQuery(request.query)
       const limits = await useLimits(request)
 
@@ -213,7 +221,7 @@ export const adminController = {
     }
   },
   team: {
-    async handler(request, h) {
+    async handler (request, h) {
       let loaded
 
       try {
@@ -246,4 +254,8 @@ export const adminController = {
       })
     }
   }
+}
+
+export {
+  adminController
 }

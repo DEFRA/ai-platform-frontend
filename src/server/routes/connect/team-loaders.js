@@ -1,11 +1,12 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
-import { defaultTeamEnvironment } from '#/server/common/helpers/environment-names.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
+import { defaultTeamEnvironment } from
+  '../../common/helpers/environment-names.js'
 import { loadModelChoices, pickableSlugs } from './team-model-choices.js'
 
 // The team a person chose, as the backend knows it. A team the person does
 // not belong to is the same answer as one that does not exist.
-export async function findChosenTeam(request, slug) {
+async function findChosenTeam (request, slug) {
   try {
     const { team } = await apiClient(request).get(
       `/v1/teams/${encodeURIComponent(slug)}`
@@ -24,11 +25,11 @@ export async function findChosenTeam(request, slug) {
   }
 }
 
-function modelEnvironment(pendingAccess) {
+function modelEnvironment (pendingAccess) {
   return pendingAccess.environment ?? defaultTeamEnvironment()
 }
 
-export function loadChoicesFor(request, pendingAccess) {
+function loadChoicesFor (request, pendingAccess) {
   const environment = modelEnvironment(pendingAccess)
   // Only setting up another environment copies what the team has ready in the
   // first one. A deploy started from the Environments section picks any model
@@ -45,7 +46,7 @@ export function loadChoicesFor(request, pendingAccess) {
 
 // A model a person came to from its page is the whole choice when it is the
 // only one on offer, so the step is skipped.
-export function isSingleModelFromItsPage(pendingAccess, choices) {
+function isSingleModelFromItsPage (pendingAccess, choices) {
   const pickable = pickableSlugs(choices)
 
   return (
@@ -53,4 +54,10 @@ export function isSingleModelFromItsPage(pendingAccess, choices) {
     pickable.length === 1 &&
     pendingAccess.modelSlug === pickable[0]
   )
+}
+
+export {
+  findChosenTeam,
+  loadChoicesFor,
+  isSingleModelFromItsPage
 }

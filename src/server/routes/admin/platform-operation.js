@@ -1,14 +1,14 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ApiError } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { ApiError } from '../../common/helpers/api-client.js'
 import {
   setAccountNotification,
   takeAccountNotification
-} from '#/server/common/helpers/session.js'
+} from '../../common/helpers/session.js'
 import {
   statusFragmentResponse,
   statusFragmentUrl,
   wantsStatusFragment
-} from '#/server/common/helpers/status-fragment.js'
+} from '../../common/helpers/status-fragment.js'
 import {
   buildOperationPage,
   needsEnvironment
@@ -30,15 +30,17 @@ const NOT_FOUND = 'operation-not-found'
 
 const RETRY_REQUESTED = 'Try again requested. The steps show where it is.'
 const RETRY_NOT_STARTED =
-  'We could not ask for another try just now. Check where the deployment is now, then try again.'
+  'We could not ask for another try just now. Check where the ' +
+  'deployment is now, then try again.'
 const RETRY_NOT_ALLOWED =
-  'This deployment cannot be tried again in its current state. Check where it is now, or choose another release.'
+  'This deployment cannot be tried again in its current state. Check ' +
+  'where it is now, or choose another release.'
 
 // The environment as the platform holds it (the environment before it, and
 // what it runs now), for the words of an out of order deployment and of a
 // refused check or failed apply. Asked for only where the words need it; where
 // it cannot be read the page says what it can without naming them.
-async function environmentOf(request, operation) {
+async function environmentOf (request, operation) {
   if (!needsEnvironment(operation)) {
     return null
   }
@@ -65,7 +67,7 @@ async function environmentOf(request, operation) {
 // id, a team's change included). The status on its own (`full` false) is
 // asked for every few seconds while it deploys and shows nothing that needs
 // the environment, so it asks the backend for the operation alone.
-async function load(request, { full }) {
+async function load (request, { full }) {
   const { operation } = await readOperation(request, request.params.operationId)
 
   if (!operation.platform) {
@@ -82,7 +84,7 @@ async function load(request, { full }) {
 
 // The status is the deployment's own, whichever of its addresses the page is
 // answering (a refused retry renders it at /retry, which has no status).
-function viewOf(h, page, request, extra = {}) {
+function viewOf (h, page, request, extra = {}) {
   const pageUrl = platformOperationUrl(request.params.operationId)
 
   return h.view('admin/platform-operation', {
@@ -94,7 +96,7 @@ function viewOf(h, page, request, extra = {}) {
 }
 
 const get = {
-  async handler(request, h) {
+  async handler (request, h) {
     const fragment = wantsStatusFragment(request)
     let page
 
@@ -128,18 +130,19 @@ const get = {
 
 // What a refused or failed Try again says. The backend decided and gave a
 // code; the words are the page's.
-function retryProblem(error, page) {
+function retryProblem (error, page) {
   if (isBackendFailure(error)) {
     return RETRY_NOT_STARTED
   }
 
   return error.code === 'platform-deploy-in-progress'
-    ? `Another deployment to ${page.env.name} is in progress. Try again when it finishes.`
+    ? `Another deployment to ${page.env.name} is in progress. Try ` +
+        'again when it finishes.'
     : RETRY_NOT_ALLOWED
 }
 
 // The page as it is now, with what went wrong said above it.
-async function problemView(request, h, error) {
+async function problemView (request, h, error) {
   const page = await load(request, { full: true })
 
   if (!page) {
@@ -156,7 +159,7 @@ async function problemView(request, h, error) {
   }).code(error.statusCode)
 }
 
-function isRetryRefusal(error) {
+function isRetryRefusal (error) {
   return (
     error instanceof ApiError &&
     (error.statusCode === statusCodes.conflict || isBackendFailure(error))
@@ -165,14 +168,14 @@ function isRetryRefusal(error) {
 
 // Whether the operation holds a platform pin. The retry endpoint is shared
 // with a team's operations, and Try again is a platform deployment's.
-async function isPlatformDeployment(request) {
+async function isPlatformDeployment (request) {
   const { operation } = await readOperation(request, request.params.operationId)
 
   return Boolean(operation.platform)
 }
 
 const retry = {
-  async handler(request, h) {
+  async handler (request, h) {
     try {
       if (!(await isPlatformDeployment(request))) {
         return platformNotFoundView(h, NOT_FOUND)
@@ -210,4 +213,8 @@ const retry = {
  * from `?fragment=status`. The backend decides who may see it and whether it
  * may be run again (plan D2, D9).
  */
-export const adminPlatformOperationController = { get, retry }
+const adminPlatformOperationController = { get, retry }
+
+export {
+  adminPlatformOperationController
+}

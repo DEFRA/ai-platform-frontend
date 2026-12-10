@@ -1,12 +1,12 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ApiError, apiClient } from '#/server/common/helpers/api-client.js'
-import { environmentName } from '#/server/common/helpers/environment-names.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { ApiError, apiClient } from '../../common/helpers/api-client.js'
+import { environmentName } from '../../common/helpers/environment-names.js'
 import {
   setAccountNotification,
   takeAccountNotification
-} from '#/server/common/helpers/session.js'
-import { teamStatusTag } from '#/server/common/helpers/team-status.js'
-import { formatUkDateTime } from '#/server/common/helpers/uk-time.js'
+} from '../../common/helpers/session.js'
+import { teamStatusTag } from '../../common/helpers/team-status.js'
+import { formatUkDateTime } from '../../common/helpers/uk-time.js'
 import {
   ADMIN_AUDIT_URL,
   adminDeploymentUrl,
@@ -34,7 +34,7 @@ import {
   loadDeployment
 } from './deployment-page.js'
 
-export const ACTION_NAMES = { reconcile: 'Reconcile', retry: 'Retry' }
+const ACTION_NAMES = { reconcile: 'Reconcile', retry: 'Retry' }
 const CHECKS_FAILED = 'checks-failed'
 const HEALTH_ANCHOR = '#health'
 
@@ -43,7 +43,7 @@ const BUTTONS = {
   enable: { text: 'Enable credentials', classes: '' }
 }
 
-function modelRows(deployment) {
+function modelRows (deployment) {
   const base = adminDeploymentUrl(deployment.team.id, deployment.environment)
 
   return deployment.deployments.map((model) => ({
@@ -63,7 +63,7 @@ function modelRows(deployment) {
 
 // The latest change that holds only limits, while it needs attention: a row of
 // the health table, since it has no model.
-function limitsRow({ team, environment, limitsOperation }) {
+function limitsRow ({ team, environment, limitsOperation }) {
   if (!limitsOperation) {
     return null
   }
@@ -82,7 +82,7 @@ function limitsRow({ team, environment, limitsOperation }) {
   }
 }
 
-function credentialButtons(deployment) {
+function credentialButtons (deployment) {
   const base = adminDeploymentUrl(deployment.team.id, deployment.environment)
 
   return OFFERED.filter((action) =>
@@ -97,7 +97,7 @@ function credentialButtons(deployment) {
 // What is under a block, as a tag, so the page still says Revoked when a
 // disabled environment's credential has been revoked (P1-AC10). Nothing for a
 // credential that is not blocked or a block the backend did not say it for.
-function underBlock(credential) {
+function underBlock (credential) {
   const held = credentialHeld(credential)
 
   return credentialStatus(credential) === 'disabled' && held !== 'unknown'
@@ -116,7 +116,7 @@ function underBlock(credential) {
  * @param {object[] | null} [page.errorSummary]
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function deploymentView(
+function deploymentView (
   h,
   deployment,
   { notification = null, errorSummary = null } = {}
@@ -125,7 +125,9 @@ export function deploymentView(
   const environmentLabel = environmentName(environment)
 
   return h.view('admin/deployment', {
-    pageTitle: `${errorSummary ? 'Error: ' : ''}${team.name} in ${environmentLabel} - Admin`,
+    pageTitle:
+      `${errorSummary ? 'Error: ' : ''}${team.name} in ` +
+      `${environmentLabel} - Admin`,
     heading: team.name,
     caption: environmentLabel,
     breadcrumbs: deploymentBreadcrumbs(deployment),
@@ -141,9 +143,13 @@ export function deploymentView(
     underBlock: underBlock(deployment.credential),
     team: { ...team, statusTag: teamStatusTag(team.status) },
     environmentDisabled: Boolean(deployment.environmentDisabled),
-    memberText: `${team.memberCount} ${team.memberCount === 1 ? 'member' : 'members'}`,
+    memberText:
+      `${team.memberCount} ` +
+      `${team.memberCount === 1 ? 'member' : 'members'}`,
     teamUrl: adminTeamUrl(team),
-    activityUrl: `${ADMIN_AUDIT_URL}?team=${encodeURIComponent(team.id)}&environment=${encodeURIComponent(environment)}`,
+    activityUrl:
+      `${ADMIN_AUDIT_URL}?team=${encodeURIComponent(team.id)}&` +
+      `environment=${encodeURIComponent(environment)}`,
     models: modelRows(deployment),
     limits: limitsRow(deployment),
     buttons: credentialButtons(deployment),
@@ -152,7 +158,7 @@ export function deploymentView(
   })
 }
 
-async function showDeployment(request, h) {
+async function showDeployment (request, h) {
   const { teamId, environment } = request.params
   const deployment = await loadDeployment(request, teamId, environment)
 
@@ -163,15 +169,21 @@ async function showDeployment(request, h) {
 
 // What a refused Retry or Reconcile says. The backend decided and gave a code;
 // the words are the page's.
-function refusalText(action, model, error) {
+function refusalText (action, model, error) {
   if (error.code === 'deployment-not-retryable') {
-    return `${model.modelName} cannot be retried in its current state. A model whose checks failed needs a new request from the team`
+    return (
+      `${model.modelName} cannot be retried in its current state. A ` +
+      'model whose checks failed needs a new request from the team'
+    )
   }
 
-  return `${ACTION_NAMES[action]} could not be done for ${model.modelName} in its current state. Check the table and try again`
+  return (
+    `${ACTION_NAMES[action]} could not be done for ${model.modelName} ` +
+    'in its current state. Check the table and try again'
+  )
 }
 
-function refusedView(h, { deployment, action, model, error }) {
+function refusedView (h, { deployment, action, model, error }) {
   return deploymentView(h, deployment, {
     errorSummary: [
       { text: refusalText(action, model, error), href: HEALTH_ANCHOR }
@@ -182,7 +194,7 @@ function refusedView(h, { deployment, action, model, error }) {
 // Runs the built route for one of the page's models. The model must be one of
 // the page's, so an address made up does not reach the backend; whether it may
 // be run is the backend's decision.
-async function runAction(request, h, action) {
+async function runAction (request, h, action) {
   const { teamId, environment, entryId } = request.params
   const deployment = await loadDeployment(request, teamId, environment)
   const model = deployment.deployments.find(({ id }) => id === entryId)
@@ -208,7 +220,9 @@ async function runAction(request, h, action) {
 
   setAccountNotification(request, {
     type: 'success',
-    message: `${ACTION_NAMES[action]} requested for ${model.modelName}. The table shows where it is.`
+    message:
+      `${ACTION_NAMES[action]} requested for ${model.modelName}. The ` +
+      'table shows where it is.'
   })
 
   return h
@@ -216,9 +230,9 @@ async function runAction(request, h, action) {
     .code(statusCodes.seeOther)
 }
 
-function actionController(action) {
+function actionController (action) {
   return {
-    async handler(request, h) {
+    async handler (request, h) {
       try {
         return await runAction(request, h, action)
       } catch (error) {
@@ -233,9 +247,9 @@ function actionController(action) {
  * its Reconcile and Retry buttons. Each page asks the backend, which decides
  * who may see it and records a refusal (plan D2).
  */
-export const adminDeploymentController = {
+const adminDeploymentController = {
   get: {
-    async handler(request, h) {
+    async handler (request, h) {
       try {
         return await showDeployment(request, h)
       } catch (error) {
@@ -245,4 +259,10 @@ export const adminDeploymentController = {
   },
   reconcile: actionController('reconcile'),
   retry: actionController('retry')
+}
+
+export {
+  ACTION_NAMES,
+  deploymentView,
+  adminDeploymentController
 }

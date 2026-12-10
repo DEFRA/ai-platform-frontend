@@ -1,7 +1,7 @@
 import {
   deploymentStatusText,
   deploymentTagClass
-} from '#/server/common/helpers/deployment-status.js'
+} from '../../common/helpers/deployment-status.js'
 
 // The words for a team's deployment in one environment (plan D17, F6). The
 // backend gives the worst state of the team's models there as a word and a
@@ -27,7 +27,7 @@ const CREDENTIAL_TAGS = {
   none: { text: 'None', classes: GREY_TAG }
 }
 
-function filterChoices(all, tags) {
+function filterChoices (all, tags) {
   return [
     { value: '', text: all },
     ...Object.entries(tags).map(([value, { text }]) => ({ value, text }))
@@ -35,20 +35,17 @@ function filterChoices(all, tags) {
 }
 
 /** What the Status filter offers, the first meaning "no filter". */
-export const STATUS_FILTERS = filterChoices('All statuses', STATUS_TAGS)
+const STATUS_FILTERS = filterChoices('All statuses', STATUS_TAGS)
 
 /** What the Credential filter offers, the first meaning "no filter". */
-export const CREDENTIAL_FILTERS = filterChoices(
-  'All credentials',
-  CREDENTIAL_TAGS
-)
+const CREDENTIAL_FILTERS = filterChoices('All credentials', CREDENTIAL_TAGS)
 
 /**
  * The tag for the worst state of a team's models in an environment.
  * @param {string} status
  * @returns {{text: string, classes: string}}
  */
-export function statusTag(status) {
+function statusTag (status) {
   return STATUS_TAGS[status] ?? { text: UNKNOWN_TEXT, classes: GREY_TAG }
 }
 
@@ -57,7 +54,7 @@ export function statusTag(status) {
  * @param {string} status
  * @returns {{text: string, classes: string}}
  */
-export function credentialTag(status) {
+function credentialTag (status) {
   return CREDENTIAL_TAGS[status] ?? { text: status, classes: GREY_TAG }
 }
 
@@ -67,7 +64,7 @@ export function credentialTag(status) {
  * @param {string | {status: string} | null | undefined} credential
  * @returns {string}
  */
-export function credentialStatus(credential) {
+function credentialStatus (credential) {
   if (typeof credential === 'string') {
     return credential
   }
@@ -80,10 +77,11 @@ export function credentialStatus(credential) {
  * the credential under it; the backend says it as `held`: `active`, `revoked`
  * or `none`. A block it did not say it for is `unknown`; any other state is
  * its own.
- * @param {string | {status: string, held?: string} | null | undefined} credential
+ * @param {string | {status: string, held?: string} | null | undefined}
+ *   credential
  * @returns {string}
  */
-export function credentialHeld(credential) {
+function credentialHeld (credential) {
   const status = credentialStatus(credential)
 
   if (status !== 'disabled') {
@@ -99,9 +97,19 @@ export function credentialHeld(credential) {
  * @param {string} status - The deployment's own status.
  * @returns {{text: string, classes: string}}
  */
-export function modelStatusTag(status) {
+function modelStatusTag (status) {
   return {
     text: deploymentStatusText(status),
     classes: deploymentTagClass(status)
   }
+}
+
+export {
+  STATUS_FILTERS,
+  CREDENTIAL_FILTERS,
+  statusTag,
+  credentialTag,
+  credentialStatus,
+  credentialHeld,
+  modelStatusTag
 }

@@ -1,4 +1,4 @@
-function plural(count, [one, many]) {
+function plural (count, [one, many]) {
   return `${count} ${count === 1 ? one : many}`
 }
 
@@ -14,9 +14,10 @@ function plural(count, [one, many]) {
  * @param {number} options.total
  * @param {[string, string]} options.nouns - What a row is called, one and many.
  * @param {(page: number) => string} options.href - The address of a page.
- * @returns {{page: number, summary: string, links: Array<{text: string, href: string}>} | null}
+ * @returns {{page: number, summary: string, links: Array<{text: string, href:
+ *   string}>} | null}
  */
-export function pastEnd({ shown, page, pageSize, total, nouns, href }) {
+function pastEnd ({ shown, page, pageSize, total, nouns, href }) {
   if (shown > 0 || total === 0) {
     return null
   }
@@ -33,7 +34,13 @@ export function pastEnd({ shown, page, pageSize, total, nouns, href }) {
 
   return {
     page,
-    summary: `There ${total === 1 ? 'is' : 'are'} ${plural(total, nouns)} on ${plural(pages, ['page', 'pages'])}.`,
+    summary:
+      `There ${total === 1 ? 'is' : 'are'} ${plural(total, nouns)} on ` +
+      `${plural(pages, ['page', 'pages'])}.`,
     links
   }
+}
+
+export {
+  pastEnd
 }

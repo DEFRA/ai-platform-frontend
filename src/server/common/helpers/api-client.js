@@ -1,12 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
-import { config } from '#/config/config.js'
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ApiError, markUnauthorised } from './api-error.js'
+import { config } from '../../../config/config.js'
+import { statusCodes } from '../constants/status-codes.js'
 import { getAppToken, getUserToken } from './access-token.js'
+import { ApiError, markUnauthorised } from './api-error.js'
 import { getSessionTokens, getSessionUser } from './session.js'
-
-export { ApiError }
 
 const apiBaseUrl = config.get('apiBaseUrl')
 const tracingHeader = config.get('tracing.header')
@@ -17,7 +15,7 @@ const defaultTimeoutMs = 30_000
 // never a header: the backend takes nothing else on trust. A signed-in person
 // never falls back to the app identity: with no tokens (a session from before
 // tokens were kept) `getUserToken` refuses, and the session ends.
-function accessTokenFor(hapiRequest) {
+function accessTokenFor (hapiRequest) {
   return getSessionTokens(hapiRequest) || getSessionUser(hapiRequest)
     ? getUserToken(hapiRequest)
     : getAppToken()
@@ -25,7 +23,7 @@ function accessTokenFor(hapiRequest) {
 
 // Where a token cannot be had for the person, or the backend refuses it, the
 // request is marked so the session ends even if the page swallows the error.
-async function bearerFor(hapiRequest) {
+async function bearerFor (hapiRequest) {
   try {
     return `Bearer ${await accessTokenFor(hapiRequest)}`
   } catch (error) {
@@ -37,7 +35,7 @@ async function bearerFor(hapiRequest) {
   }
 }
 
-function diagnosticRouteOf(path) {
+function diagnosticRouteOf (path) {
   const pathname = path.split('?')[0]
   if (
     pathname === '/v1/admin/platform' ||
@@ -55,7 +53,7 @@ function diagnosticRouteOf(path) {
     : null
 }
 
-function backendCallDiagnostics(hapiRequest, path, method) {
+function backendCallDiagnostics (hapiRequest, path, method) {
   const backendRoute = diagnosticRouteOf(path)
   const logger = backendRoute ? hapiRequest?.server?.logger : undefined
   const fields = logger
@@ -64,7 +62,7 @@ function backendCallDiagnostics(hapiRequest, path, method) {
   const startedAt = Date.now()
   logger?.info(fields, 'Backend API call started')
 
-  function completed(statusCode) {
+  function completed (statusCode) {
     logger?.info(
       {
         ...fields,
@@ -76,7 +74,7 @@ function backendCallDiagnostics(hapiRequest, path, method) {
     )
   }
 
-  function failed(error, failureKind, statusCode) {
+  function failed (error, failureKind, statusCode) {
     const failureStatus = statusCode ?? error.statusCode
     logger?.warn(
       {
@@ -93,7 +91,7 @@ function backendCallDiagnostics(hapiRequest, path, method) {
   return { completed, failed }
 }
 
-async function callApi(
+async function callApi (
   hapiRequest,
   path,
   { method = 'GET', payload, idempotencyKey } = {}
@@ -173,7 +171,7 @@ async function callApi(
  * frontend's own before sign-in) and forwards the CDP tracing header; maps
  * non-2xx responses to ApiError.
  */
-export function apiClient(hapiRequest) {
+function apiClient (hapiRequest) {
   return {
     get: (path, options) =>
       callApi(hapiRequest, path, { ...options, method: 'GET' }),
@@ -186,4 +184,9 @@ export function apiClient(hapiRequest) {
     del: (path, options) =>
       callApi(hapiRequest, path, { ...options, method: 'DELETE' })
   }
+}
+
+export {
+  ApiError,
+  apiClient
 }

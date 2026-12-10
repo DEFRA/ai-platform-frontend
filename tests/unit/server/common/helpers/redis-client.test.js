@@ -1,0 +1,57 @@
+import { Cluster, Redis } from 'ioredis'
+import { vi } from 'vitest'
+
+import { config } from '../../../../../src/config/config.js'
+import { buildRedisClient } from
+  '../../../../../src/server/common/helpers/redis-client.js'
+
+vi.mock('ioredis', () => ({
+  ...vi.importActual('ioredis'),
+  Cluster: vi.fn(function () {
+    return { on: () => ({}) }
+  }),
+  Redis: vi.fn(function () {
+    return { on: () => ({}) }
+  })
+}))
+
+describe('building a Redis client', () => {
+  describe('When Redis Single InstanceCache is requested', () => {
+    beforeEach(() => {
+      buildRedisClient(config.get('redis'))
+    })
+
+    test('instantiates a single Redis client', () => {
+      expect(Redis).toHaveBeenCalledWith({
+        db: 0,
+        host: '127.0.0.1',
+        keyPrefix: 'ai-platform-frontend:',
+        port: 6379
+      })
+    })
+  })
+
+  describe('When a Redis Cluster is requested', () => {
+    beforeEach(() => {
+      buildRedisClient({
+        ...config.get('redis'),
+        useSingleInstanceCache: false,
+        useTLS: true,
+        username: 'user',
+        password: 'pass'
+      })
+    })
+
+    test('instantiates a Redis Cluster client', () => {
+      expect(Cluster).toHaveBeenCalledWith(
+        [{ host: '127.0.0.1', port: 6379 }],
+        {
+          dnsLookup: expect.any(Function),
+          keyPrefix: 'ai-platform-frontend:',
+          redisOptions: { db: 0, password: 'pass', tls: {}, username: 'user' },
+          slotsRefreshTimeout: 10000
+        }
+      )
+    })
+  })
+})

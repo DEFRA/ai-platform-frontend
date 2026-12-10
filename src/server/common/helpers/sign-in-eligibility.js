@@ -1,16 +1,20 @@
-import { config } from '#/config/config.js'
+import { config } from '../../../config/config.js'
 import { isEligible } from './eligibility-rule.js'
 
 // The issuer of an account's tenant as the `idp` claim gives it: the v1.0
 // STS address, or the v2.0 login address, with the tenant ID in it.
-const TENANT_ISSUER =
-  /^https:\/\/(?:sts\.windows\.net|login\.microsoftonline\.com)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i
+const GUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+const ISSUER_HOSTS = String.raw`sts\.windows\.net|login\.microsoftonline\.com`
+const TENANT_ISSUER = new RegExp(
+  `^https://(?:${ISSUER_HOSTS})/(${GUID})(?:/|$)`,
+  'i'
+)
 
 /**
  * @returns {string[]} The email domains that may sign in, in lower case, from
  * the comma-separated `allowedEmailDomains` setting.
  */
-export function allowedEmailDomains() {
+function allowedEmailDomains () {
   return config
     .get('allowedEmailDomains')
     .split(',')
@@ -18,7 +22,7 @@ export function allowedEmailDomains() {
     .filter(Boolean)
 }
 
-function absent(value) {
+function absent (value) {
   return value === undefined || value === null
 }
 
@@ -33,7 +37,7 @@ function absent(value) {
  * @param {Record<string, unknown>} claims
  * @returns {boolean}
  */
-function signedInByThisTenant({ idp, iss, tid }) {
+function signedInByThisTenant ({ idp, iss, tid }) {
   if (absent(idp) || idp === iss) {
     return true
   }
@@ -56,7 +60,7 @@ function signedInByThisTenant({ idp, iss, tid }) {
  * @param {Record<string, unknown>} claims
  * @returns {boolean}
  */
-function isGuest(claims) {
+function isGuest (claims) {
   const { acct } = claims
   const isMemberAccount =
     (typeof acct === 'string' || typeof acct === 'number') &&
@@ -80,7 +84,7 @@ function isGuest(claims) {
  * @param {Record<string, unknown>} claims - The ID token claims.
  * @returns {boolean}
  */
-export function isEligibleAccount(claims) {
+function isEligibleAccount (claims) {
   if (isGuest(claims)) {
     return false
   }
@@ -101,8 +105,14 @@ export function isEligibleAccount(claims) {
  * @param {Record<string, unknown>} claims - The ID token claims.
  * @returns {string|undefined}
  */
-export function signInAddress(claims) {
+function signInAddress (claims) {
   const email = typeof claims.email === 'string' ? claims.email.trim() : ''
 
   return email || (claims.preferred_username ?? claims.upn)
+}
+
+export {
+  allowedEmailDomains,
+  isEligibleAccount,
+  signInAddress
 }

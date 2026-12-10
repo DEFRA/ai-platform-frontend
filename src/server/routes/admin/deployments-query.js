@@ -1,4 +1,4 @@
-import { isBadPage } from '#/server/common/helpers/pagination.js'
+import { isBadPage } from '../../common/helpers/pagination.js'
 import { ADMIN_DEPLOYMENTS_URL } from './admin-page.js'
 import { CREDENTIAL_FILTERS, STATUS_FILTERS } from './deployment-labels.js'
 
@@ -13,23 +13,24 @@ const FIELDS = ['environment', 'search', 'model', 'status', 'credential']
 // Where an error summary link goes when no single field is at fault (the
 // environment, which is a tab, not a field): the form, whose heading takes
 // focus.
-export const FORM_ANCHOR = '#filter-heading'
+const FORM_ANCHOR = '#filter-heading'
 
 const PAGE_MESSAGE =
-  'The page number must be a whole number, 1 or more. Filter again to start from the first page'
+  'The page number must be a whole number, 1 or more. Filter again ' +
+  'to start from the first page'
 
 // One value, trimmed; nothing when it is missing, blank or given twice.
-function single(query, name) {
+function single (query, name) {
   const value = query[name]
 
   return typeof value === 'string' ? value.trim() : ''
 }
 
-function isChoice(choices, value) {
+function isChoice (choices, value) {
   return choices.some((choice) => choice.value === value)
 }
 
-function rulesFor({ min, max }) {
+function rulesFor ({ min, max }) {
   return [
     {
       field: 'search',
@@ -65,7 +66,7 @@ function rulesFor({ min, max }) {
   ]
 }
 
-function collectErrors(filters, page, search) {
+function collectErrors (filters, page, search) {
   const errors = [
     ...rulesFor(search).filter(
       ({ field, valid }) => filters[field] && !valid(filters[field])
@@ -103,7 +104,7 @@ function collectErrors(filters, page, search) {
  *   errors: {errorSummary: object[], fieldErrors: object} | null
  * }}
  */
-export function readDeploymentsQuery(query, limits) {
+function readDeploymentsQuery (query, limits) {
   const filters = Object.fromEntries(
     FIELDS.map((name) => [name, single(query, name)])
   )
@@ -131,7 +132,7 @@ export function readDeploymentsQuery(query, limits) {
  * @param {number} [page]
  * @returns {string}
  */
-export function deploymentsUrl(filters, page = 1) {
+function deploymentsUrl (filters, page = 1) {
   const params = new URLSearchParams(
     FIELDS.filter((name) => filters[name]).map((name) => [name, filters[name]])
   )
@@ -143,4 +144,10 @@ export function deploymentsUrl(filters, page = 1) {
   const text = params.toString()
 
   return text ? `${ADMIN_DEPLOYMENTS_URL}?${text}` : ADMIN_DEPLOYMENTS_URL
+}
+
+export {
+  FORM_ANCHOR,
+  readDeploymentsQuery,
+  deploymentsUrl
 }

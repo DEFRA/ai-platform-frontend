@@ -1,18 +1,12 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import {
-  filterBarOf,
-  teamSelectOf
-} from '#/server/common/helpers/filter-bar.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { filterBarOf, teamSelectOf } from '../../common/helpers/filter-bar.js'
 import {
   getEnvironmentsTeam,
   setEnvironmentsTeam
-} from '#/server/common/helpers/session.js'
-import { isNotFound, loadTeamForView } from '#/server/routes/teams/team-view.js'
-import {
-  errorPage,
-  teamNotFound
-} from '#/server/routes/environments/error-views.js'
-import { isUnavailable } from '#/server/routes/environments/environments-api.js'
+} from '../../common/helpers/session.js'
+import { isUnavailable } from '../environments/environments-api.js'
+import { errorPage, teamNotFound } from '../environments/error-views.js'
+import { isNotFound, loadTeamForView } from '../teams/team-view.js'
 import { readTeams, readUsageOverview } from './usage-api.js'
 import {
   carbonViewOf,
@@ -28,20 +22,20 @@ const TAB_PATHS = { overview: '', costs: '/costs', carbon: '/carbon' }
 // The page for a read the backend refused or could not do, or `undefined` for
 // a fault, which is thrown. A team that is not the person's is the same 404 as
 // one that does not exist.
-function refusalPage(request, h, error, address) {
+function refusalPage (request, h, error, address) {
   if (isNotFound(error)) {
     return error.code === USAGE_NOT_AVAILABLE
       ? errorPage(h, {
-          status: statusCodes.notFound,
-          heading: 'Usage is not available yet',
-          message: 'We cannot show usage for this team yet.',
-          // Not /usage: it opens this same team's page, so the button would
-          // only reload the page it is on.
-          back: {
-            href: `/teams/${encodeURIComponent(request.params.slug)}`,
-            text: 'Go to the team page'
-          }
-        })
+        status: statusCodes.notFound,
+        heading: 'Usage is not available yet',
+        message: 'We cannot show usage for this team yet.',
+        // Not /usage: it opens this same team's page, so the button would
+        // only reload the page it is on.
+        back: {
+          href: `/teams/${encodeURIComponent(request.params.slug)}`,
+          text: 'Go to the team page'
+        }
+      })
       : teamNotFound(h)
   }
 
@@ -62,17 +56,19 @@ function refusalPage(request, h, error, address) {
 // The team drop-down, for a person with more than one team. It asks `/usage`
 // again with the team chosen and the tab they are on, and `/usage` opens that
 // team's page. Best effort: without the list the page is as it was, without it.
-async function teamFilterBar(request, slug, tab) {
+async function teamFilterBar (request, slug, tab) {
   try {
     const { items } = await readTeams(request)
 
     return items.length > 1
       ? filterBarOf({
-          action: '/usage',
-          hidden: [{ name: 'tab', value: tab }],
-          selects: [teamSelectOf(items, slug)],
-          hint: 'Choosing a team shows its usage. With a keyboard, press Enter after choosing.'
-        })
+        action: '/usage',
+        hidden: [{ name: 'tab', value: tab }],
+        selects: [teamSelectOf(items, slug)],
+        hint:
+            'Choosing a team shows its usage. With a keyboard, press ' +
+            'Enter after choosing.'
+      })
       : null
   } catch (error) {
     request.logger.warn({ err: error }, 'Could not read the teams for Usage')
@@ -81,7 +77,7 @@ async function teamFilterBar(request, slug, tab) {
   }
 }
 
-async function withOverview(request, h, tab, view) {
+async function withOverview (request, h, tab, view) {
   const { slug } = request.params
 
   try {
@@ -103,7 +99,7 @@ async function withOverview(request, h, tab, view) {
   }
 }
 
-function tabPage(h, template, view, titleSuffix, filterBar) {
+function tabPage (h, template, view, titleSuffix, filterBar) {
   return h.view(template, {
     pageTitle: `${view.heading} - ${titleSuffix}`,
     filterBar,
@@ -117,11 +113,11 @@ function tabPage(h, template, view, titleSuffix, filterBar) {
  * backend answers for the person's own team only, so another team's address is
  * the same 404 as one that does not exist.
  */
-export const usageController = {
+const usageController = {
   // The Usage menu and the team drop-down both come here: the team chosen
   // (`?team=`), else the one last looked at, else the person's first; and the
   // tab asked for (`?tab=`), else Overview.
-  async chooser(request, h) {
+  async chooser (request, h) {
     try {
       const { items } = await readTeams(request)
 
@@ -173,25 +169,26 @@ export const usageController = {
     withOverview(request, h, 'carbon', (overview, filterBar) =>
       overview.carbonBasis.enabled
         ? tabPage(
-            h,
-            'usage/carbon',
-            carbonViewOf(overview),
-            overview.teamName,
-            filterBar
-          )
+          h,
+          'usage/carbon',
+          carbonViewOf(overview),
+          overview.teamName,
+          filterBar
+        )
         : errorPage(h, {
-            status: statusCodes.notFound,
-            heading: 'Carbon is not shown yet',
-            message:
-              'We are still agreeing how to estimate carbon, so it is not shown yet.',
-            back: {
-              href: `/usage/${encodeURIComponent(overview.teamSlug)}`,
-              text: 'Back to usage'
-            }
-          })
+          status: statusCodes.notFound,
+          heading: 'Carbon is not shown yet',
+          message:
+              'We are still agreeing how to estimate carbon, so it ' +
+              'is not shown yet.',
+          back: {
+            href: `/usage/${encodeURIComponent(overview.teamSlug)}`,
+            text: 'Back to usage'
+          }
+        })
     ),
 
-  async costsCsv(request, h) {
+  async costsCsv (request, h) {
     const { slug } = request.params
 
     try {
@@ -229,4 +226,8 @@ export const usageController = {
       throw error
     }
   }
+}
+
+export {
+  usageController
 }

@@ -1,8 +1,8 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { teamEnvironmentsUrl } from '#/server/common/helpers/environment-names.js'
-import { isNotFound, loadTeamForView } from '#/server/routes/teams/team-view.js'
-import { errorPage, teamNotFound } from './error-views.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { teamEnvironmentsUrl } from '../../common/helpers/environment-names.js'
+import { isNotFound, loadTeamForView } from '../teams/team-view.js'
 import { isUnavailable } from './environments-api.js'
+import { errorPage, teamNotFound } from './error-views.js'
 
 /**
  * The page that says the backend could not be reached or failed, with a way
@@ -11,7 +11,7 @@ import { isUnavailable } from './environments-api.js'
  * @param {{what: string, back: {href: string, text: string}}} options
  * @returns {import('@hapi/hapi').ResponseObject}
  */
-export function unavailablePage(h, { what, back }) {
+function unavailablePage (h, { what, back }) {
   return errorPage(h, {
     status: statusCodes.serviceUnavailable,
     heading: 'Applications are not available just now',
@@ -27,9 +27,10 @@ export function unavailablePage(h, { what, back }) {
  * backend failed.
  * @param {import('@hapi/hapi').Request} request
  * @param {import('@hapi/hapi').ResponseToolkit} h
- * @returns {Promise<{team: object, isAdmin: boolean, lock: object} | {page: import('@hapi/hapi').ResponseObject}>}
+ * @returns {Promise<{team: object, isAdmin: boolean, lock: object} | {page:
+ *   import('@hapi/hapi').ResponseObject}>}
  */
-export async function loadTeamContext(request, h) {
+async function loadTeamContext (request, h) {
   const { slug } = request.params
 
   try {
@@ -54,4 +55,9 @@ export async function loadTeamContext(request, h) {
 
     throw error
   }
+}
+
+export {
+  unavailablePage,
+  loadTeamContext
 }

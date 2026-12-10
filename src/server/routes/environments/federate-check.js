@@ -1,22 +1,33 @@
 import { randomUUID } from 'node:crypto'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { cdpTrustText } from '../../common/helpers/cdp-environments.js'
 import {
   environmentPageUrl,
   environmentRegistryName
-} from '#/server/common/helpers/environment-names.js'
-import { cdpTrustText } from '#/server/common/helpers/cdp-environments.js'
-import {
-  isCredentialsDisabledError,
-  credentialsDisabledPage
-} from '#/server/common/helpers/team-lock.js'
+} from '../../common/helpers/environment-names.js'
 import {
   addRequestedFederation,
   clearPendingFederation,
   getSessionUser,
   setAccountNotification
-} from '#/server/common/helpers/session.js'
-import { isNotFound } from '#/server/routes/teams/team-view.js'
+} from '../../common/helpers/session.js'
+import {
+  isCredentialsDisabledError,
+  credentialsDisabledPage
+} from '../../common/helpers/team-lock.js'
+import { isNotFound } from '../teams/team-view.js'
+import {
+  isUnavailable,
+  patchTeamFederation,
+  postTeamFederations
+} from './environments-api.js'
+import { environmentNotFound, errorPage, teamNotFound } from './error-views.js'
+import {
+  applicationNameOf,
+  refusalsBeforeConfirming,
+  refusedEnvironmentsView
+} from './federate-environments.js'
 import {
   HOSTS,
   applicationBody,
@@ -24,11 +35,6 @@ import {
   refusalText
 } from './federation-answers.js'
 import { loadTeamContext } from './federation-context.js'
-import {
-  applicationNameOf,
-  refusalsBeforeConfirming,
-  refusedEnvironmentsView
-} from './federate-environments.js'
 import {
   KIND,
   STEP,
@@ -38,25 +44,19 @@ import {
   savePending
 } from './federation-journey.js'
 import { federateUrl, federateProgressUrl } from './federation-urls.js'
-import { environmentNotFound, errorPage, teamNotFound } from './error-views.js'
-import {
-  isUnavailable,
-  patchTeamFederation,
-  postTeamFederations
-} from './environments-api.js'
 
 const CHECK_HEADING = 'Check your answers'
 const ENVIRONMENT_NOT_AVAILABLE = 'environment-not-available'
 
-function redirectTo(h, url) {
+function redirectTo (h, url) {
   return h.redirect(url).code(statusCodes.seeOther)
 }
 
-function change(team, step) {
+function change (team, step) {
   return federateUrl(team.slug, step, { change: true })
 }
 
-function environmentLine(pending, environment) {
+function environmentLine (pending, environment) {
   const name = environmentRegistryName(environment)
   const trust = cdpTrustText(environment)
 
@@ -69,7 +69,7 @@ function environmentLine(pending, environment) {
 // addition lists where it runs, the environments (except that Change is left
 // out when only one was offered) and the application, each with Change; a
 // change lists its environment and the new values.
-function answerRows(team, pending) {
+function answerRows (team, pending) {
   const isAdd = pending.kind === KIND.add
   const rows = []
 
@@ -129,13 +129,13 @@ function answerRows(team, pending) {
   return rows
 }
 
-function environmentNames(pending) {
+function environmentNames (pending) {
   return pending.environments
     .map((environment) => environmentRegistryName(environment))
     .join(' and ')
 }
 
-function checkView(h, { team, pending, errorMessage }) {
+function checkView (h, { team, pending, errorMessage }) {
   const isAdd = pending.kind === KIND.add
   const name = applicationNameOf(pending)
   const target = pending.target ?? {}
@@ -159,8 +159,11 @@ function checkView(h, { team, pending, errorMessage }) {
       ? `Now create a passwordless credential for ${name}`
       : `Now change ${target.name}`,
     nowText: isAdd
-      ? `${name} will get ${team.name}’s access to every model in ${environments}.`
-      : `This replaces ${target.name}’s passwordless credential in ${environments}. Its client ID and your team’s access stay the same.`,
+      ? `${name} will get ${team.name}’s access to every model in ` +
+        `${environments}.`
+      : `This replaces ${target.name}’s passwordless credential in ` +
+        `${environments}. Its client ID and your team’s access stay ` +
+        'the same.',
     buttonText: isAdd
       ? 'Create Passwordless Credential'
       : `Change ${target.name}`
@@ -169,13 +172,13 @@ function checkView(h, { team, pending, errorMessage }) {
 
 // The request's answers as the backend wants them for a change: a CDP
 // application's service, or an Azure one's principal ID and name.
-function changeBody(pending) {
+function changeBody (pending) {
   return pending.host === HOSTS.cdp
     ? { service: pending.service }
     : { principalId: pending.principalId, name: pending.name }
 }
 
-async function makeRequest(request, { team, pending }) {
+async function makeRequest (request, { team, pending }) {
   if (pending.kind === KIND.change) {
     return patchTeamFederation(
       request,
@@ -194,20 +197,21 @@ async function makeRequest(request, { team, pending }) {
   )
 }
 
-function changeNotification(pending) {
+function changeNotification (pending) {
   const environment = environmentRegistryName(pending.target.environment)
 
   return {
     type: 'success',
     heading: `${pending.target.name} is being changed in ${environment}`,
     message:
-      'This usually takes a few minutes. You can follow it under Changes in progress.'
+      'This usually takes a few minutes. You can follow it under ' +
+      'Changes in progress.'
   }
 }
 
 // What a request that went through leads to: an addition to the page that
 // follows its operations, a change to the environment's page.
-function succeeded(request, h, { team, pending, answer }) {
+function succeeded (request, h, { team, pending, answer }) {
   clearPendingFederation(request)
 
   if (pending.kind === KIND.change) {
@@ -234,7 +238,7 @@ function succeeded(request, h, { team, pending, answer }) {
   return redirectTo(h, federateProgressUrl(team.slug, id))
 }
 
-function environmentBack(team, pending) {
+function environmentBack (team, pending) {
   const environment = pending.target?.environment
 
   return environment
@@ -246,11 +250,13 @@ function environmentBack(team, pending) {
 }
 
 // Refusals that leave the answers to be corrected, said on the check page.
-function refusedChange(h, error, { team, pending }) {
+function refusedChange (h, error, { team, pending }) {
   const environmentName = environmentRegistryName(pending.target.environment)
   const name = applicationNameOf(pending)
   const messages = {
-    'federation-unchanged': `These are the same as ${pending.target.name} has now. Change them, or go back.`,
+    'federation-unchanged':
+      `These are the same as ${pending.target.name} has now. Change ` +
+      'them, or go back.',
     'federation-exists': refusalText(error.code, { name, environmentName }),
     'federation-trusted-elsewhere': refusalText(error.code, {
       name,
@@ -274,7 +280,7 @@ const CHANGE_REFUSALS = new Set([
 // A request the backend would not make, in words, or an error page for one the
 // person cannot act on. A key the backend has refused as reused is spent, so
 // the answers go with it.
-async function failed(request, h, error, { team, pending }) {
+async function failed (request, h, error, { team, pending }) {
   if (isNotFound(error)) {
     return error.code === ENVIRONMENT_NOT_AVAILABLE
       ? environmentNotFound(h, team.slug)
@@ -288,7 +294,8 @@ async function failed(request, h, error, { team, pending }) {
       team,
       pending,
       errorMessage:
-        'We could not make this change just now. Check your answers and try again.'
+        'We could not make this change just now. Check your answers ' +
+        'and try again.'
     }).code(statusCodes.serviceUnavailable)
   }
 
@@ -307,7 +314,7 @@ async function failed(request, h, error, { team, pending }) {
   return otherRefusal(request, h, error, { team, pending })
 }
 
-function otherRefusal(request, h, error, { team, pending }) {
+function otherRefusal (request, h, error, { team, pending }) {
   const back = environmentBack(team, pending)
 
   if (isCredentialsDisabledError(error)) {
@@ -321,7 +328,8 @@ function otherRefusal(request, h, error, { team, pending }) {
       status: statusCodes.conflict,
       heading: 'Check your answers again',
       message:
-        'Something changed since you checked these answers. Check your answers again.',
+        'Something changed since you checked these answers. Check ' +
+        'your answers again.',
       back: { href: federateUrl(team.slug), text: 'Start again' }
     })
   }
@@ -336,13 +344,15 @@ function otherRefusal(request, h, error, { team, pending }) {
       status: statusCodes.conflict,
       heading: 'This application is still changing',
       message:
-        'It is being set up or removed. Wait for that to finish, then try again.'
+        'It is being set up or removed. Wait for that to finish, ' +
+        'then try again.'
     },
     'environment-not-set-up': {
       status: statusCodes.conflict,
       heading: 'This environment is not set up yet',
       message:
-        'Deploy a model in the environment first, so it has a registration to add the application to.'
+        'Deploy a model in the environment first, so it has a ' +
+        'registration to add the application to.'
     }
   }
 
@@ -359,9 +369,9 @@ function otherRefusal(request, h, error, { team, pending }) {
  * chosen; a change (an admin's) makes one. The key shown with the answers is
  * posted back, so a second window cannot confirm what this one did not show.
  */
-export const federateCheck = {
+const federateCheck = {
   get: {
-    async handler(request, h) {
+    async handler (request, h) {
       const context = await loadTeamContext(request, h)
 
       if (context.page) {
@@ -395,7 +405,7 @@ export const federateCheck = {
         payload: confirmSchema,
         // A key that is not text (a forged or repeated field) gets the check
         // page again, with the answers now held and their key, and no request.
-        async failAction(request, h) {
+        async failAction (request, h) {
           const context = await loadTeamContext(request, h)
 
           if (context.page) {
@@ -407,17 +417,18 @@ export const federateCheck = {
           return (
             isAnswered(pending)
               ? checkView(h, {
-                  team: context.team,
-                  pending,
-                  errorMessage:
-                    'We could not read your answers. Check the answers shown, then try again.'
-                }).code(statusCodes.badRequest)
+                team: context.team,
+                pending,
+                errorMessage:
+                    'We could not read your answers. Check the ' +
+                    'answers shown, then try again.'
+              }).code(statusCodes.badRequest)
               : redirectTo(h, federateUrl(context.team.slug))
           ).takeover()
         }
       }
     },
-    async handler(request, h) {
+    async handler (request, h) {
       const context = await loadTeamContext(request, h)
 
       if (context.page) {
@@ -438,7 +449,8 @@ export const federateCheck = {
           team,
           pending,
           errorMessage:
-            'Your answers changed in another window. Check the answers shown now, then try again.'
+            'Your answers changed in another window. Check the ' +
+            'answers shown now, then try again.'
         }).code(statusCodes.conflict)
       }
 
@@ -460,4 +472,8 @@ export const federateCheck = {
       }
     }
   }
+}
+
+export {
+  federateCheck
 }

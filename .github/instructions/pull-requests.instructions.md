@@ -8,7 +8,7 @@ applyTo: '**'
 ## Before opening
 
 - Branch `<type>/<description>` from current `main`; conventional commits.
-- Run `npm run format`, then `npm run format:check`, `npm run lint` and `npm test`; all pass. Never `--no-verify`.
+- Run `npm run lint:js:fix`, then `npm run lint` and `npm test`; all pass. Never `--no-verify`.
 - Behaviour change means a test change; a bug fix means a regression test that fails without the fix.
 - Move the built item from `docs/plans/remaining.md` into `docs/plans/implemented/` and update `docs/plans/implemented/implemented-features.md` when a feature lands (see `route-plans.instructions.md`).
 - Build to the current design only: no legacy paths or backwards-compatible fallbacks.
@@ -18,8 +18,8 @@ applyTo: '**'
 - **Security.** No secret, PII or full credential in code, logs or tests. CSP is not relaxed (extend the Blankie allow-lists). CSRF (`@hapi/crumb`) stays on state-changing routes; session cookie settings are not loosened. Input validated with Joi.
 - **Backend calls** go through `api-client.js` and map errors by the API's `code`, never by message.
 - **Accessibility and design.** GOV.UK components used as-is, `.defra-*` for shared brand, `.app-*` for features; WCAG 2.2 AA; labels, alt text, keyboard access; plain English, "people" not "users", "Defra" not "DEFRA".
-- **Style.** ES modules with named exports, function declarations, `#/*` imports across top-level `src/` folders, JSDoc on exports, exact-pinned dependencies, no discouraged libraries (lodash, moment, axios, frontend frameworks).
-- **Tests** colocated as `<name>.test.js`; `vi.mock()` only for this repo's modules; coverage does not fall.
+- **Style and tests.** Follow the AICE style, testing and review skills in ai-platform-agents; lint and the tests enforce them.
+- **Tests**: coverage does not fall.
 
 ## Requesting review
 

@@ -3,7 +3,7 @@ import {
   formatCount,
   formatDay,
   periodText
-} from '#/server/common/helpers/usage-format.js'
+} from '../../common/helpers/usage-format.js'
 
 const METER_MIN = 0
 
@@ -12,9 +12,11 @@ const METER_MIN = 0
  * period in words, the totals, a row for each day with how it compares to
  * the busiest, a row for each model, and the notices the figures need (an
  * estimate, a source that is not the gateway, a model with no price).
- * @param {{source: string, period: {from: string, to: string, days: number}, costBasis: {currency: string}, totals: object, byDay: object[], byModel: object[], unpricedModels: string[]}} usage
+ * @param {{source: string, period: {from: string, to: string, days: number},
+ *   costBasis: {currency: string}, totals: object, byDay: object[], byModel:
+ *   object[], unpricedModels: string[]}} usage
  */
-export function usageViewOf(usage) {
+function usageViewOf (usage) {
   const { currency } = usage.costBasis
   const busiest = Math.max(
     METER_MIN,
@@ -59,4 +61,8 @@ export function usageViewOf(usage) {
       cost: formatCost(model.estimatedCost, currency)
     }))
   }
+}
+
+export {
+  usageViewOf
 }

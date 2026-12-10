@@ -2,13 +2,14 @@ import { manageController } from './controller.js'
 
 /**
  * Sets up the routes used in the manage-credentials journey (B07).
- * Protected by the global sign-in gate (src/server/plugins/require-sign-in-globally.js).
+ * Protected by the global sign-in gate
+ * (src/server/plugins/require-sign-in-globally.js).
  * These routes are registered in src/server/plugins/router.js.
  */
-export const manage = {
+const manage = {
   plugin: {
     name: 'manage',
-    register(server) {
+    register (server) {
       server.route([
         {
           method: 'GET',
@@ -57,4 +58,8 @@ export const manage = {
       ])
     }
   }
+}
+
+export {
+  manage
 }

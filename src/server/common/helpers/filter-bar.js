@@ -1,4 +1,4 @@
-import { USAGE_DAYS } from '#/server/common/helpers/usage-format.js'
+import { USAGE_DAYS } from './usage-format.js'
 
 /**
  * The selector of a period, "Period: [ Last 30 days ]", for a page that shows
@@ -6,7 +6,7 @@ import { USAGE_DAYS } from '#/server/common/helpers/usage-format.js'
  * @param {number} days - The period shown now.
  * @returns {{id: string, name: string, label: string, items: object[]}}
  */
-export function periodSelectOf(days) {
+function periodSelectOf (days) {
   return {
     id: 'days',
     name: 'days',
@@ -25,7 +25,7 @@ export function periodSelectOf(days) {
  * @param {string} currentSlug
  * @returns {{id: string, name: string, label: string, items: object[]}}
  */
-export function teamSelectOf(teams, currentSlug) {
+function teamSelectOf (teams, currentSlug) {
   return {
     id: 'team',
     name: 'team',
@@ -42,15 +42,23 @@ export function teamSelectOf(teams, currentSlug) {
  * What the filter bar partial shows: the selectors of a page in one form that
  * asks `action` again with the new choice. `hidden` keeps the page's other
  * choices (a tab, an environment) when a selector changes.
- * @param {{action: string, selects: object[], hidden?: Array<{name: string, value: string}>, hint?: string}} options
+ * @param {{action: string, selects: object[], hidden?: Array<{name: string,
+ *   value: string}>, hint?: string}} options
  */
-export function filterBarOf({ action, selects, hidden = [], hint }) {
+function filterBarOf ({ action, selects, hidden = [], hint }) {
   return {
     action,
     hidden,
     selects,
     hint:
       hint ??
-      'Choosing an option updates the page. With a keyboard, press Enter after choosing.'
+      'Choosing an option updates the page. With a keyboard, press ' +
+        'Enter after choosing.'
   }
+}
+
+export {
+  periodSelectOf,
+  teamSelectOf,
+  filterBarOf
 }

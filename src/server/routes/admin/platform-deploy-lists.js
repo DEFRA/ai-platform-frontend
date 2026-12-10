@@ -2,7 +2,7 @@ import {
   getPendingPlatformDeploy,
   getSessionUser,
   setPendingPlatformDeploy
-} from '#/server/common/helpers/session.js'
+} from '../../common/helpers/session.js'
 import { environmentOf, MAX_RELEASES } from './platform-deploy-view.js'
 import { readPlatform, readReleases, readSettings } from './platform-page.js'
 import { TAG_PATTERN } from './platform-settings-view.js'
@@ -12,13 +12,14 @@ import { TAG_PATTERN } from './platform-settings-view.js'
 // held in the session. The pages are in platform-deploy.js.
 
 // The settings release to have the backend list with the page: the one chosen,
-// when it can be a release tag. Anything else would be refused by the backend as
+// when it can be a release tag. Anything else would be refused by the backend
+// as
 // a malformed `include` (D15) and is not a tag, so it is not sent.
-function includeOf(settings) {
+function includeOf (settings) {
   return TAG_PATTERN.test(settings ?? '') ? settings : undefined
 }
 
-function loadSettings(request, env, { limit, settings } = {}) {
+function loadSettings (request, env, { limit, settings } = {}) {
   return readSettings(request, env.code, {
     limit,
     include: includeOf(settings)
@@ -27,10 +28,7 @@ function loadSettings(request, env, { limit, settings } = {}) {
 
 // Both lists as long as the answers posted say, with the settings chosen
 // listed whatever its age (D14).
-export async function loadLists(
-  request,
-  { limit, settingsLimit, settings } = {}
-) {
+async function loadLists (request, { limit, settingsLimit, settings } = {}) {
   const env = environmentOf(request.params.environment)
   const [releases, settingsList] = await Promise.all([
     readReleases(request, env.code, limit),
@@ -40,7 +38,7 @@ export async function loadLists(
   return { env, releases, settingsList }
 }
 
-export async function promotedRelease(request, releases) {
+async function promotedRelease (request, releases) {
   if (!releases.promotesFrom) {
     return null
   }
@@ -55,7 +53,7 @@ export async function promotedRelease(request, releases) {
 
 // The choice this person has made for this environment and not yet confirmed;
 // one left by anyone else, or for another environment, is not theirs.
-export function pendingFor(request, env) {
+function pendingFor (request, env) {
   const pending = getPendingPlatformDeploy(request)
 
   return pending &&
@@ -71,7 +69,7 @@ export function pendingFor(request, env) {
 // each time (a multiple of 6, never more than the backend lists), until the
 // choice is in it, and the choice keeps its key and takes the new length. A
 // choice the backend lists nowhere is left as it was for the caller to drop.
-async function readReleasesHolding(request, env, pending) {
+async function readReleasesHolding (request, env, pending) {
   const first = await readReleases(request, env.code, pending.limit)
   const listed = (list) =>
     list.releases.some(({ tag }) => tag === pending.release)
@@ -80,7 +78,8 @@ async function readReleasesHolding(request, env, pending) {
 
   while (!listed(releases) && releases.hasMore && limit < MAX_RELEASES) {
     limit = Math.min(limit * 2, MAX_RELEASES)
-    // One read after another: whether to widen again depends on the last answer.
+    // One read after another: whether to widen again depends on the last
+    // answer.
     releases = await readReleases(request, env.code, limit) // NOSONAR
   }
 
@@ -100,7 +99,7 @@ async function readReleasesHolding(request, env, pending) {
 // The lists for the choice held in the session, if any. The settings are held
 // the other way: the choice is sent as `include`, so the backend lists it
 // whatever its age, and it is dropped only when the list leaves it out (D14).
-export async function loadPending(request) {
+async function loadPending (request) {
   const env = environmentOf(request.params.environment)
   const pending = pendingFor(request, env)
 
@@ -122,4 +121,11 @@ export async function loadPending(request) {
   ])
 
   return { env, settingsList, ...held }
+}
+
+export {
+  loadLists,
+  promotedRelease,
+  pendingFor,
+  loadPending
 }

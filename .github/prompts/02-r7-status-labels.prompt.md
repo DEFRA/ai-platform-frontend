@@ -38,14 +38,14 @@ where each is chosen today.
 
 ## Constraints
 
-- Follow each repo's `.github/copilot-instructions.md`. Tests colocated as `<file>.test.js`.
+- Follow each repo's `.github/copilot-instructions.md`. Tests under `tests/` (unit or integration, mirroring `src/`) as `<file>.test.js`.
 - Content follows the Defra style guide: plain English, "people" not "users", sentence case.
 - Pin every string with a test - one per label map, plus the component and template tests. These
   are exactly the strings that drift silently.
 - Never show raw GitOps status names to a person.
 - On Windows run tests with `$env:TZ='UTC'` and `$env:AWS_EMF_ENVIRONMENT='Local'` then
   `npx vitest run` - `npm test` uses Unix env syntax.
-- Before finishing: `npm run format`, then `format:check`, `lint` and `test` pass in both repos.
+- Before finishing: `npm run lint:js:fix`, then `lint` and `test` pass in both repos.
 
 ## Done when
 

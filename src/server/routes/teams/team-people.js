@@ -1,5 +1,5 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
 
 // What the backend can refuse a person for, by its `code`, with the status
 // the page answers with and what the admin is told.
@@ -10,7 +10,9 @@ const PROBLEMS = {
   },
   'person-not-eligible': {
     statusCode: statusCodes.unprocessableEntity,
-    text: 'This person cannot be added to a team. Search again and choose someone else'
+    text:
+      'This person cannot be added to a team. Search again and choose ' +
+      'someone else'
   },
   'directory-unavailable': {
     statusCode: statusCodes.serviceUnavailable,
@@ -20,13 +22,17 @@ const PROBLEMS = {
   // exists already, so not "already a member".
   'idempotency-key-reused': {
     statusCode: statusCodes.conflict,
-    text: 'We could not add this person. Check the person and role, then select Add again'
+    text:
+      'We could not add this person. Check the person and role, then ' +
+      'select Add again'
   },
   // A Platform Admin adding themselves: the backend refuses, and the admin
   // is told, since there is nothing else on the page they can do about it.
   'self-add-refused': {
     statusCode: statusCodes.forbidden,
-    text: 'You cannot add yourself to a team. Ask another Platform Admin to add you'
+    text:
+      'You cannot add yourself to a team. Ask another Platform Admin ' +
+      'to add you'
   }
 }
 
@@ -35,7 +41,7 @@ const PROBLEMS = {
  * @param {string} teamSlug
  * @returns {string}
  */
-export function teamPath(teamSlug) {
+function teamPath (teamSlug) {
   return `/v1/teams/${encodeURIComponent(teamSlug)}`
 }
 
@@ -45,7 +51,7 @@ export function teamPath(teamSlug) {
  * @param {string} teamId
  * @returns {string}
  */
-export function adminTeamPath(teamId) {
+function adminTeamPath (teamId) {
   return `/v1/admin/teams/${encodeURIComponent(teamId)}`
 }
 
@@ -53,17 +59,14 @@ export function adminTeamPath(teamId) {
  * Searches the directory for people an admin of the team could add: eligible
  * people who are not already members.
  * @param {import('@hapi/hapi').Request} request
- * @param {string} teamRef - The team's slug, or its id with `pathOf` for admins.
+ * @param {string} teamRef - The team's slug, or its id with `pathOf` for
+ *   admins.
  * @param {string} search - A name or email address, within the search limits.
- * @param {(teamRef: string) => string} [pathOf] - The team's address on the backend.
+ * @param {(teamRef: string) => string} [pathOf] - The team's address on the
+ *   backend.
  * @returns {Promise<Array<{oid: string, displayName: string, email: string}>>}
  */
-export async function searchTeamPeople(
-  request,
-  teamRef,
-  search,
-  pathOf = teamPath
-) {
+async function searchTeamPeople (request, teamRef, search, pathOf = teamPath) {
   const { items } = await apiClient(request).post(
     `${pathOf(teamRef)}/people/search`,
     { search }
@@ -75,13 +78,16 @@ export async function searchTeamPeople(
 /**
  * Adds a person from the directory to the team, by their `oid`.
  * @param {import('@hapi/hapi').Request} request
- * @param {string} teamRef - The team's slug, or its id with `pathOf` for admins.
+ * @param {string} teamRef - The team's slug, or its id with `pathOf` for
+ *   admins.
  * @param {{oid: string, role: 'admin' | 'user'}} person
- * @param {string} idempotencyKey - The same key for the same add, so a retry adds once.
- * @param {(teamRef: string) => string} [pathOf] - The team's address on the backend.
+ * @param {string} idempotencyKey - The same key for the same add, so a retry
+ *   adds once.
+ * @param {(teamRef: string) => string} [pathOf] - The team's address on the
+ *   backend.
  * @returns {Promise<{displayName: string}>}
  */
-export async function addTeamMember(
+async function addTeamMember (
   request,
   teamRef,
   { oid, role },
@@ -103,8 +109,16 @@ export async function addTeamMember(
  * @param {unknown} error
  * @returns {{statusCode: number, text: string} | undefined}
  */
-export function personProblem(error) {
+function personProblem (error) {
   return error instanceof ApiError && Object.hasOwn(PROBLEMS, error.code)
     ? PROBLEMS[error.code]
     : undefined
+}
+
+export {
+  teamPath,
+  adminTeamPath,
+  searchTeamPeople,
+  addTeamMember,
+  personProblem
 }

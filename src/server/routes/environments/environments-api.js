@@ -1,12 +1,12 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
 
 // The backend's team routes for the Environments and deployments section. Each
 // call carries the team (its slug or id) in its path, and the backend answers
 // for that team's members only: a person who is not a member gets 404, with
 // nothing about the team.
 
-function teamPath(teamRef) {
+function teamPath (teamRef) {
   return `/v1/teams/${encodeURIComponent(teamRef)}`
 }
 
@@ -15,9 +15,10 @@ function teamPath(teamRef) {
  * limits, applications and latest change.
  * @param {import('@hapi/hapi').Request} request
  * @param {string} teamRef - The team's slug or id.
- * @returns {Promise<{team: {id: string, slug: string, name: string}, environments: object[]}>}
+ * @returns {Promise<{team: {id: string, slug: string, name: string},
+ *   environments: object[]}>}
  */
-export function readTeamEnvironments(request, teamRef) {
+function readTeamEnvironments (request, teamRef) {
   return apiClient(request).get(`${teamPath(teamRef)}/environments`)
 }
 
@@ -29,7 +30,7 @@ export function readTeamEnvironments(request, teamRef) {
  * @param {string} environment - The environment's registry code.
  * @returns {Promise<object>}
  */
-export function readTeamEnvironment(request, teamRef, environment) {
+function readTeamEnvironment (request, teamRef, environment) {
   return apiClient(request).get(
     `${teamPath(teamRef)}/environments/${encodeURIComponent(environment)}`
   )
@@ -39,10 +40,11 @@ export function readTeamEnvironment(request, teamRef, environment) {
  * A team's changes to its files, newest first.
  * @param {import('@hapi/hapi').Request} request
  * @param {string} teamRef
- * @param {{environment?: string, status?: 'open' | 'recent', limit?: number}} filters
+ * @param {{environment?: string, status?: 'open' | 'recent', limit?: number}}
+ *   filters
  * @returns {Promise<{items: object[]}>}
  */
-export function readTeamOperations(request, teamRef, filters) {
+function readTeamOperations (request, teamRef, filters) {
   const query = new URLSearchParams(filters).toString()
 
   return apiClient(request).get(`${teamPath(teamRef)}/operations?${query}`)
@@ -59,15 +61,10 @@ export function readTeamOperations(request, teamRef, filters) {
  * @param {string} idempotencyKey
  * @returns {Promise<{operation: object}>}
  */
-export function putTeamLimits(
-  request,
-  teamRef,
-  environment,
-  limits,
-  idempotencyKey
-) {
+function putTeamLimits (request, teamRef, environment, limits, idempotencyKey) {
   return apiClient(request).put(
-    `${teamPath(teamRef)}/environments/${encodeURIComponent(environment)}/limits`,
+    `${teamPath(teamRef)}/environments/` +
+      `${encodeURIComponent(environment)}/limits`,
     limits,
     { idempotencyKey }
   )
@@ -81,11 +78,16 @@ export function putTeamLimits(
  * @param {string} teamRef
  * @param {string} environment - The environment's registry code.
  * @param {number} days - 7, 30 or 90.
- * @returns {Promise<{teamId: string, environment: string, source: 'log-analytics'|'mock', period: {from: string, to: string, days: number}, costBasis: {estimate: boolean, currency: string, priceVersion: string}, totals: object, byDay: object[], byModel: object[], unpricedModels: string[]}>}
+ * @returns {Promise<{teamId: string, environment: string, source:
+ *   'log-analytics'|'mock', period: {from: string, to: string, days: number},
+ *   costBasis: {estimate: boolean, currency: string, priceVersion: string},
+ *   totals: object, byDay: object[], byModel: object[], unpricedModels:
+ *   string[]}>}
  */
-export function readTeamUsage(request, teamRef, environment, days) {
+function readTeamUsage (request, teamRef, environment, days) {
   return apiClient(request).get(
-    `${teamPath(teamRef)}/environments/${encodeURIComponent(environment)}/usage?days=${days}`
+    `${teamPath(teamRef)}/environments/` +
+      `${encodeURIComponent(environment)}/usage?days=${days}`
   )
 }
 
@@ -95,9 +97,10 @@ export function readTeamUsage(request, teamRef, environment, days) {
  * @param {import('@hapi/hapi').Request} request
  * @param {string} teamRef
  * @param {{environment?: string, limit?: number}} filters
- * @returns {Promise<{items: Array<{change: 'disabled' | 'enabled', environments: string[], at: string}>}>}
+ * @returns {Promise<{items: Array<{change: 'disabled' | 'enabled',
+ *   environments: string[], at: string}>}>}
  */
-export function readTeamStatusChanges(request, teamRef, filters) {
+function readTeamStatusChanges (request, teamRef, filters) {
   const query = new URLSearchParams(filters).toString()
 
   return apiClient(request).get(`${teamPath(teamRef)}/status-changes?${query}`)
@@ -114,9 +117,11 @@ export function readTeamStatusChanges(request, teamRef, filters) {
  * @param {string} environment
  * @param {string} idempotencyKey
  * @param {string} [name] - A short name to tell the secret apart.
- * @returns {Promise<{credential: {id: string, keyHint: string, expiresAt: string | null, environment: string, name: string | null}, secret?: string}>}
+ * @returns {Promise<{credential: {id: string, keyHint: string, expiresAt:
+ *   string | null, environment: string, name: string | null}, secret?:
+ *   string}>}
  */
-export function postTeamClientSecret(
+function postTeamClientSecret (
   request,
   teamRef,
   environment,
@@ -124,7 +129,8 @@ export function postTeamClientSecret(
   name
 ) {
   return apiClient(request).post(
-    `${teamPath(teamRef)}/environments/${encodeURIComponent(environment)}/client-secrets`,
+    `${teamPath(teamRef)}/environments/` +
+      `${encodeURIComponent(environment)}/client-secrets`,
     name ? { name } : undefined,
     { idempotencyKey }
   )
@@ -137,7 +143,7 @@ export function postTeamClientSecret(
  * @param {string} operationId
  * @returns {Promise<object>}
  */
-export function readTeamOperation(request, teamRef, operationId) {
+function readTeamOperation (request, teamRef, operationId) {
   return apiClient(request).get(
     `${teamPath(teamRef)}/operations/${encodeURIComponent(operationId)}`
   )
@@ -148,10 +154,12 @@ export function readTeamOperation(request, teamRef, operationId) {
  * or the code it would be refused with. Changes nothing.
  * @param {import('@hapi/hapi').Request} request
  * @param {string} teamRef
- * @param {object} application - `{host, service | principalId, name, environments}`.
- * @returns {Promise<{environments: Array<{environment: string, code: string | null}>}>}
+ * @param {object} application - `{host, service | principalId, name,
+ *   environments}`.
+ * @returns {Promise<{environments: Array<{environment: string, code: string |
+ *   null}>}>}
  */
-export function checkTeamFederation(request, teamRef, application) {
+function checkTeamFederation (request, teamRef, application) {
   return apiClient(request).post(
     `${teamPath(teamRef)}/federations/check`,
     application
@@ -166,14 +174,10 @@ export function checkTeamFederation(request, teamRef, application) {
  * @param {string} teamRef
  * @param {object} application
  * @param {string} idempotencyKey
- * @returns {Promise<{federations: Array<{environment: string, id: string, status: string, operationId: string}>}>}
+ * @returns {Promise<{federations: Array<{environment: string, id: string,
+ *   status: string, operationId: string}>}>}
  */
-export function postTeamFederations(
-  request,
-  teamRef,
-  application,
-  idempotencyKey
-) {
+function postTeamFederations (request, teamRef, application, idempotencyKey) {
   return apiClient(request).post(
     `${teamPath(teamRef)}/federations`,
     application,
@@ -181,8 +185,12 @@ export function postTeamFederations(
   )
 }
 
-function applicationPath(teamRef, environment, federationId) {
-  return `${teamPath(teamRef)}/environments/${encodeURIComponent(environment)}/federations/${encodeURIComponent(federationId)}`
+function applicationPath (teamRef, environment, federationId) {
+  return (
+    `${teamPath(teamRef)}/environments/` +
+    `${encodeURIComponent(environment)}/federations/` +
+    `${encodeURIComponent(federationId)}`
+  )
 }
 
 /**
@@ -195,7 +203,7 @@ function applicationPath(teamRef, environment, federationId) {
  * @param {string} idempotencyKey
  * @returns {Promise<{federation: object, operationId: string}>}
  */
-export function patchTeamFederation(
+function patchTeamFederation (
   request,
   teamRef,
   { environment, federationId },
@@ -216,7 +224,7 @@ export function patchTeamFederation(
  * @param {{environment: string, federationId: string}} target
  * @returns {Promise<{federation: object}>}
  */
-export function deleteTeamFederation(
+function deleteTeamFederation (
   request,
   teamRef,
   { environment, federationId }
@@ -232,9 +240,25 @@ export function deleteTeamFederation(
  * @param {unknown} error
  * @returns {boolean}
  */
-export function isUnavailable(error) {
+function isUnavailable (error) {
   return (
     error instanceof ApiError &&
     error.statusCode >= statusCodes.internalServerError
   )
+}
+
+export {
+  readTeamEnvironments,
+  readTeamEnvironment,
+  readTeamOperations,
+  putTeamLimits,
+  readTeamUsage,
+  readTeamStatusChanges,
+  postTeamClientSecret,
+  readTeamOperation,
+  checkTeamFederation,
+  postTeamFederations,
+  patchTeamFederation,
+  deleteTeamFederation,
+  isUnavailable
 }

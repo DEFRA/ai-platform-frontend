@@ -2,11 +2,11 @@
 // action by its credential's state (P1-AC11). The backend decides again on
 // every call.
 
-import { environmentName } from '#/server/common/helpers/environment-names.js'
+import { environmentName } from '../../common/helpers/environment-names.js'
 import {
   formatUkDate,
   formatUkTimeWithZone
-} from '#/server/common/helpers/uk-time.js'
+} from '../../common/helpers/uk-time.js'
 import { credentialStatus } from './deployment-labels.js'
 
 const RULES = {
@@ -18,17 +18,18 @@ const RULES = {
 }
 
 /** The actions, in the order their buttons show. */
-export const OFFERED = ['disable', 'enable']
+const OFFERED = ['disable', 'enable']
 
 /**
  * Whether an action is offered for an environment whose credential is as
  * given.
  * @param {string} action - disable or enable.
- * @param {string | {status: string, held?: string} | null | undefined} credential
+ * @param {string | {status: string, held?: string} | null | undefined}
+ *   credential
  *   - What the backend gave: a status word or an object with a status.
  * @returns {boolean}
  */
-export function isOffered(action, credential) {
+function isOffered (action, credential) {
   return RULES[action]?.(credential) ?? false
 }
 
@@ -42,10 +43,11 @@ const DONE = {
  * disabled (Disable). A confirmation page says an action happened only when
  * this is so.
  * @param {string} action - disable.
- * @param {string | {status: string, held?: string} | null | undefined} credential
+ * @param {string | {status: string, held?: string} | null | undefined}
+ *   credential
  * @returns {boolean}
  */
-export function isDone(action, credential) {
+function isDone (action, credential) {
   return DONE[action]?.(credential) ?? false
 }
 
@@ -53,13 +55,17 @@ export function isDone(action, credential) {
  * What each action says and looks like. `effect` is what is true after it in
  * phase 1 (plan D9): the credentials of a team, not its gateway access.
  */
-export const CREDENTIAL_ACTIONS = {
+const CREDENTIAL_ACTIONS = {
   disable: {
     title: 'Disable credentials',
     needsReason: true,
     buttonClasses: 'govuk-button--secondary',
     effect:
-      'Calls using the team’s credentials in these environments stop within 60 seconds. The team cannot create new credentials, view or rotate its secrets, deploy models or change anything else there, and can only view the environment. The team is not told why.',
+      'Calls using the team’s credentials in these environments stop ' +
+      'within 60 seconds. The team cannot create new credentials, ' +
+      'view or rotate its secrets, deploy models or change anything ' +
+      'else there, and can only view the environment. The team is ' +
+      'not told why.',
     done: 'Credentials disabled',
     past: 'disabled',
     verbing: 'disabling',
@@ -85,7 +91,7 @@ const MOST_ENVIRONMENTS = 10
  * @param {string} environment
  * @returns {string | object | null}
  */
-export function credentialIn(deployment, environment) {
+function credentialIn (deployment, environment) {
   const entry = deployment.environments?.find(
     (candidate) => candidate.environment === environment
   )
@@ -113,7 +119,7 @@ const TOKEN_LIMIT_MS =
  * @param {string} environment
  * @returns {string | null}
  */
-export function enableNote(deployment, environment) {
+function enableNote (deployment, environment) {
   if (!isOffered('enable', credentialIn(deployment, environment))) {
     return null
   }
@@ -125,7 +131,12 @@ export function enableNote(deployment, environment) {
   const where = environmentName(environment)
 
   if (!servicePrincipalDisabledAt) {
-    return `There is no record of when the service principal for ${where} was disabled, so no time can be shown. A token issued before the credentials were disabled can work again once you enable them.`
+    return (
+      `There is no record of when the service principal for ${where} ` +
+      'was disabled, so no time can be shown. A token issued before ' +
+      'the credentials were disabled can work again once you enable ' +
+      'them.'
+    )
   }
 
   const moment = new Date(
@@ -134,7 +145,14 @@ export function enableNote(deployment, environment) {
     ) * MS_PER_MINUTE
   ).toISOString()
 
-  return `Enabling does not undo what happened before the Disable. A token issued before the credentials were disabled in ${where} can work again if you enable them before ${formatUkTimeWithZone(moment)} on ${formatUkDate(moment)}. From then on, none can. After a leaked secret, revoke the secret and enable after that time. After a mistaken Disable, you can enable at once.`
+  return (
+    'Enabling does not undo what happened before the Disable. A token ' +
+    `issued before the credentials were disabled in ${where} can work ` +
+    `again if you enable them before ${formatUkTimeWithZone(moment)} ` +
+    `on ${formatUkDate(moment)}. From then on, none can. After a ` +
+    'leaked secret, revoke the secret and enable after that time. ' +
+    'After a mistaken Disable, you can enable at once.'
+  )
 }
 
 // Why Disable is still offered where there is nothing to disable.
@@ -151,9 +169,10 @@ const DISABLE_HINTS = {
  * @param {string} action - disable or enable.
  * @param {object} deployment - What the backend gave for the page.
  * @param {string[]} ticked - The environment codes to tick.
- * @returns {Array<{value: string, text: string, checked: boolean, hint?: {text: string}}>}
+ * @returns {Array<{value: string, text: string, checked: boolean, hint?:
+ *   {text: string}}>}
  */
-export function environmentChoices(action, deployment, ticked) {
+function environmentChoices (action, deployment, ticked) {
   const codes = new Set([
     ...(deployment.environments ?? []).map(({ environment }) => environment),
     deployment.environment
@@ -182,7 +201,7 @@ export function environmentChoices(action, deployment, ticked) {
  * @param {unknown} value
  * @returns {string[]}
  */
-export function readEnvironments(value) {
+function readEnvironments (value) {
   const values = Array.isArray(value) ? value : [value]
   const codes = values
     .filter((item) => typeof item === 'string')
@@ -200,9 +219,10 @@ export function readEnvironments(value) {
  * @param {string} action
  * @param {object} deployment
  * @param {string[]} requested
- * @returns {{environments: string[]} | {problem: 'none' | 'unknown' | 'not-offered'}}
+ * @returns {{environments: string[]} | {problem: 'none' | 'unknown' |
+ *   'not-offered'}}
  */
-export function resolveEnvironments(action, deployment, requested) {
+function resolveEnvironments (action, deployment, requested) {
   const known = new Set([
     ...(deployment.environments ?? []).map(({ environment }) => environment),
     deployment.environment
@@ -221,4 +241,16 @@ export function resolveEnvironments(action, deployment, requested) {
   )
     ? { environments: requested }
     : { problem: 'not-offered' }
+}
+
+export {
+  OFFERED,
+  isOffered,
+  isDone,
+  CREDENTIAL_ACTIONS,
+  credentialIn,
+  enableNote,
+  environmentChoices,
+  readEnvironments,
+  resolveEnvironments
 }

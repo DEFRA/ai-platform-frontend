@@ -2,12 +2,13 @@ import { signedOutController } from './controller.js'
 
 /**
  * Sets up the /signed-out page: where a session that ended on its own sends
- * the person, with no script needed. Registered in src/server/plugins/router.js.
+ * the person, with no script needed. Registered in
+ * src/server/plugins/router.js.
  */
-export const signedOut = {
+const signedOut = {
   plugin: {
     name: 'signed-out',
-    register(server) {
+    register (server) {
       server.route([
         {
           method: 'GET',
@@ -23,4 +24,8 @@ export const signedOut = {
       ])
     }
   }
+}
+
+export {
+  signedOut
 }

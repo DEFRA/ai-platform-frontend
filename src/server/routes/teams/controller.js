@@ -1,28 +1,28 @@
-import { randomUUID } from 'node:crypto'
 import Joi from 'joi'
+import { randomUUID } from 'node:crypto'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
-import { safeReturnTo } from '#/server/common/helpers/safe-redirect.js'
-import { lockContext } from '#/server/common/helpers/team-lock.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
+import {
+  buildErrorSummary,
+  buildFieldErrors
+} from '../../common/helpers/govuk-errors.js'
+import {
+  limitsExt,
+  validateWithLimits
+} from '../../common/helpers/limits-validation.js'
+import { safeReturnTo } from '../../common/helpers/safe-redirect.js'
 import {
   getSessionUser,
   getPendingTeam,
   setPendingTeam,
   clearPendingTeam,
   takeAccountNotification
-} from '#/server/common/helpers/session.js'
-import {
-  buildErrorSummary,
-  buildFieldErrors
-} from '#/server/common/helpers/govuk-errors.js'
-import {
-  limitsExt,
-  validateWithLimits
-} from '#/server/common/helpers/limits-validation.js'
+} from '../../common/helpers/session.js'
+import { lockContext } from '../../common/helpers/team-lock.js'
 import { loadOverviewTab } from './overview-tab.js'
-import { loadTeamRows } from './team-list.js'
 import { descriptionField, serviceCodeField } from './team-fields.js'
+import { loadTeamRows } from './team-list.js'
 import { deriveTeamSlug } from './team-slug.js'
 import {
   isNotFound,
@@ -35,7 +35,7 @@ import {
 const CREATE_TEAM_TITLE = 'Create a team'
 const MIN_TEAM_NAME_LENGTH = 3
 
-function newTeamSchema(limits) {
+function newTeamSchema (limits) {
   return Joi.object({
     name: Joi.string()
       .trim()
@@ -43,8 +43,10 @@ function newTeamSchema(limits) {
       .max(limits.team.nameMax)
       .required()
       .messages({
-        'string.min': `Team name must be ${MIN_TEAM_NAME_LENGTH} characters or more`,
-        'string.max': `Team name must be ${limits.team.nameMax} characters or fewer`,
+        'string.min':
+          'Team name must be ' + `${MIN_TEAM_NAME_LENGTH} characters or more`,
+        'string.max':
+          `Team name must be ${limits.team.nameMax} ` + 'characters or fewer',
         'string.empty': 'Enter a team name',
         'any.required': 'Enter a team name'
       }),
@@ -58,7 +60,7 @@ function newTeamSchema(limits) {
   })
 }
 
-function errorMessageForCode(error) {
+function errorMessageForCode (error) {
   if (error.code === 'team-exists') {
     return 'A team with this name already exists.'
   }
@@ -68,11 +70,11 @@ function errorMessageForCode(error) {
 
 // Back from the form goes to where it was opened from: a step of a request
 // journey, or the list of teams.
-function newTeamBackUrl(returnTo) {
+function newTeamBackUrl (returnTo) {
   return safeReturnTo(returnTo, '/teams')
 }
 
-function checkView(h, { pendingTeam, errorMessage = null }) {
+function checkView (h, { pendingTeam, errorMessage = null }) {
   return h.view('teams/check', {
     pageTitle: `${errorMessage ? 'Error: ' : ''}Check your answers`,
     heading: 'Check your answers',
@@ -82,10 +84,10 @@ function checkView(h, { pendingTeam, errorMessage = null }) {
   })
 }
 
-export const teamsController = {
+const teamsController = {
   list: {
     get: {
-      async handler(request, h) {
+      async handler (request, h) {
         const { rows, listing } = await loadTeamRows(request)
 
         return h.view('teams/index', {
@@ -102,7 +104,7 @@ export const teamsController = {
   newTeam: {
     get: {
       options: { ext: limitsExt },
-      handler(request, h) {
+      handler (request, h) {
         const pendingTeam = getPendingTeam(request) ?? {}
 
         return h.view('teams/new', {
@@ -145,7 +147,7 @@ export const teamsController = {
               .takeover()
         }
       },
-      handler(request, h) {
+      handler (request, h) {
         const { name, serviceCode, description, returnTo } = request.payload
 
         setPendingTeam(request, {
@@ -162,7 +164,7 @@ export const teamsController = {
 
   check: {
     get: {
-      handler(request, h) {
+      handler (request, h) {
         const pendingTeam = getPendingTeam(request)
 
         if (!pendingTeam?.name) {
@@ -173,7 +175,7 @@ export const teamsController = {
       }
     },
     post: {
-      async handler(request, h) {
+      async handler (request, h) {
         const pendingTeam = getPendingTeam(request)
         const sessionUser = getSessionUser(request)
 
@@ -224,7 +226,7 @@ export const teamsController = {
 
   team: {
     get: {
-      async handler(request, h) {
+      async handler (request, h) {
         let loaded
         try {
           loaded = await loadTeamForView(request, request.params.slug)
@@ -251,4 +253,8 @@ export const teamsController = {
       }
     }
   }
+}
+
+export {
+  teamsController
 }

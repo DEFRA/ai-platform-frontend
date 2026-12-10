@@ -1,12 +1,15 @@
-import { config } from '#/config/config.js'
+import { config } from '../../../config/config.js'
 
 /**
  * The scopes a person signs in with: the OpenID scopes, `offline_access` so
  * the session can refresh, and the API's `Portal.Access` (design E #portal).
  * @returns {string}
  */
-export function userScope() {
-  return `openid profile email offline_access api://${config.get('azureAd.apiClientId')}/Portal.Access`
+function userScope () {
+  return (
+    'openid profile email offline_access ' +
+    `api://${config.get('azureAd.apiClientId')}/Portal.Access`
+  )
 }
 
 /**
@@ -14,6 +17,11 @@ export function userScope() {
  * API registration grants the application, which is no role in the first build.
  * @returns {string}
  */
-export function appScope() {
+function appScope () {
   return `api://${config.get('azureAd.apiClientId')}/.default`
+}
+
+export {
+  userScope,
+  appScope
 }

@@ -1,22 +1,22 @@
 import Joi from 'joi'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   defaultTeamEnvironment,
   environmentFromAddress,
   environmentPageUrl,
   environmentRegistryName,
   teamEnvironmentsUrl
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
 import {
   getSessionUser,
   setPendingAccess
-} from '#/server/common/helpers/session.js'
-import { lockedPage, teamLockOf } from '#/server/common/helpers/team-lock.js'
+} from '../../common/helpers/session.js'
+import { lockedPage, teamLockOf } from '../../common/helpers/team-lock.js'
 import {
   environmentNotFound,
   teamNotFound
-} from '#/server/routes/environments/error-views.js'
+} from '../environments/error-views.js'
 import { findTryableModel } from './research-models.js'
 import { findChosenTeam } from './team-loaders.js'
 import { MODEL_URL } from './team-views.js'
@@ -45,7 +45,7 @@ const deployQuerySchema = Joi.object({
 const startOptions = { validate: { query: startQuerySchema } }
 const deployOptions = { validate: { query: deployQuerySchema } }
 
-function notTryableView(h) {
+function notTryableView (h) {
   return h
     .view('error/index', {
       pageTitle: 'Model not available',
@@ -64,11 +64,11 @@ function notTryableView(h) {
  * Adding to a team also starts from the Environments section, with the team
  * (and the environment) already chosen, which skips the team step.
  */
-export const startController = {
+const startController = {
   shared: {
     get: {
       options: startOptions,
-      async handler(request, h) {
+      async handler (request, h) {
         const { modelSlug } = request.query
 
         // The backend decides what can be tried on your own, so a model it
@@ -89,7 +89,7 @@ export const startController = {
   team: {
     get: {
       options: deployOptions,
-      async handler(request, h) {
+      async handler (request, h) {
         const {
           modelSlug,
           teamId,
@@ -153,4 +153,8 @@ export const startController = {
       }
     }
   }
+}
+
+export {
+  startController
 }

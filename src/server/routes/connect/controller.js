@@ -1,33 +1,33 @@
-import { randomUUID } from 'node:crypto'
-import Joi from 'joi'
 import { addDays } from 'date-fns'
+import Joi from 'joi'
+import { randomUUID } from 'node:crypto'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
-import { buildGatewayRequest } from '#/server/common/helpers/gateway-request.js'
+import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
 import {
   credentialEnvironment,
   credentialEnvironmentName,
   environmentName,
   researchEnvironment
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
+import { buildGatewayRequest } from '../../common/helpers/gateway-request.js'
+import {
+  buildErrorSummary,
+  buildFieldErrors
+} from '../../common/helpers/govuk-errors.js'
+import {
+  limitsExt,
+  validateWithLimits
+} from '../../common/helpers/limits-validation.js'
+import { getLimits } from '../../common/helpers/limits.js'
 import {
   getSessionUser,
   getPendingAccess,
   setPendingAccess,
   setIssuedCredential,
   takeIssuedCredential
-} from '#/server/common/helpers/session.js'
-import {
-  buildErrorSummary,
-  buildFieldErrors
-} from '#/server/common/helpers/govuk-errors.js'
-import { getLimits } from '#/server/common/helpers/limits.js'
-import {
-  limitsExt,
-  validateWithLimits
-} from '#/server/common/helpers/limits-validation.js'
-import { formatDate } from '#/config/nunjucks/filters/format-date.js'
+} from '../../common/helpers/session.js'
 import { listTryableModels } from './research-models.js'
 
 const selectModelSchema = Joi.object({
@@ -41,7 +41,7 @@ const THIS_MODEL = 'this model'
 const CHOOSE_MODEL_TITLE = 'Choose a model'
 const CHECK_ANSWERS_TITLE = 'Check your answers'
 
-function detailsSchema({ purposeMax }) {
+function detailsSchema ({ purposeMax }) {
   return Joi.object({
     purpose: Joi.string()
       .trim()
@@ -59,26 +59,26 @@ function detailsSchema({ purposeMax }) {
   })
 }
 
-function redirectToStart(h) {
+function redirectToStart (h) {
   return h.redirect('/models').takeover()
 }
 
-function substituteModelPlaceholder(text, modelDisplayName) {
+function substituteModelPlaceholder (text, modelDisplayName) {
   return text.replaceAll(MODEL_PLACEHOLDER, modelDisplayName ?? THIS_MODEL)
 }
 
-function detailsHeading(modelDisplayName) {
+function detailsHeading (modelDisplayName) {
   return `What will you use ${modelDisplayName ?? THIS_MODEL} for?`
 }
 
-function buildDetailsErrorSummary(error, modelDisplayName) {
+function buildDetailsErrorSummary (error, modelDisplayName) {
   return buildErrorSummary(error).map((item) => ({
     ...item,
     text: substituteModelPlaceholder(item.text, modelDisplayName)
   }))
 }
 
-function buildDetailsFieldErrors(error, modelDisplayName) {
+function buildDetailsFieldErrors (error, modelDisplayName) {
   const fieldErrors = buildFieldErrors(error)
 
   return Object.fromEntries(
@@ -89,7 +89,7 @@ function buildDetailsFieldErrors(error, modelDisplayName) {
   )
 }
 
-function buildModelItems(models, selectedModelSlug) {
+function buildModelItems (models, selectedModelSlug) {
   return models.map((model) => ({
     value: model.slug,
     text: model.displayName,
@@ -100,7 +100,7 @@ function buildModelItems(models, selectedModelSlug) {
 
 // Best-effort lookup for the model's name in headings - the page must still
 // render if the model can't be looked up.
-async function getModelDisplayName(request, modelSlug) {
+async function getModelDisplayName (request, modelSlug) {
   if (!modelSlug) {
     return undefined
   }
@@ -113,7 +113,7 @@ async function getModelDisplayName(request, modelSlug) {
   }
 }
 
-function buildCheckAnswersRows(model, purpose, credentialDays) {
+function buildCheckAnswersRows (model, purpose, credentialDays) {
   const rows = [
     {
       key: { text: 'Model' },
@@ -177,10 +177,10 @@ function buildCheckAnswersRows(model, purpose, credentialDays) {
   return rows
 }
 
-export const connectController = {
+const connectController = {
   selectModel: {
     get: {
-      async handler(request, h) {
+      async handler (request, h) {
         const pendingAccess = getPendingAccess(request)
 
         if (!pendingAccess?.accessType) {
@@ -218,7 +218,7 @@ export const connectController = {
           }
         }
       },
-      handler(request, h) {
+      handler (request, h) {
         const pendingAccess = getPendingAccess(request)
 
         if (!pendingAccess?.accessType) {
@@ -238,7 +238,7 @@ export const connectController = {
   details: {
     get: {
       options: { ext: limitsExt },
-      async handler(request, h) {
+      async handler (request, h) {
         const pendingAccess = getPendingAccess(request)
 
         if (!pendingAccess?.modelSlug) {
@@ -286,7 +286,7 @@ export const connectController = {
           }
         }
       },
-      handler(request, h) {
+      handler (request, h) {
         const pendingAccess = getPendingAccess(request)
 
         if (!pendingAccess?.modelSlug) {
@@ -305,7 +305,7 @@ export const connectController = {
 
   check: {
     get: {
-      async handler(request, h) {
+      async handler (request, h) {
         const pendingAccess = getPendingAccess(request)
 
         if (!pendingAccess?.modelSlug) {
@@ -332,7 +332,7 @@ export const connectController = {
       }
     },
     post: {
-      async handler(request, h) {
+      async handler (request, h) {
         const pendingAccess = getPendingAccess(request)
         const sessionUser = getSessionUser(request)
 
@@ -399,7 +399,7 @@ export const connectController = {
 
   credential: {
     get: {
-      handler(request, h) {
+      handler (request, h) {
         const issued = takeIssuedCredential(request)
 
         if (!issued) {
@@ -423,13 +423,16 @@ export const connectController = {
   }
 }
 
-function errorMessageForCode(error, model) {
+function errorMessageForCode (error, model) {
   if (error.code === 'active-credential-exists') {
     return 'You already have an active credential for this model.'
   }
 
   if (error.code === 'credential-expired-use-renew') {
-    return 'Your credential for this model has expired. Renew it instead of requesting a new one.'
+    return (
+      'Your credential for this model has expired. Renew it instead of ' +
+      'requesting a new one.'
+    )
   }
 
   if (error.code === 'model-not-eligible') {
@@ -452,4 +455,8 @@ function errorMessageForCode(error, model) {
   }
 
   return error.message
+}
+
+export {
+  connectController
 }

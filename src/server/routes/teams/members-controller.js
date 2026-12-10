@@ -1,10 +1,10 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ApiError, apiClient } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { ApiError, apiClient } from '../../common/helpers/api-client.js'
 import {
   setAccountNotification,
   takeAccountNotification
-} from '#/server/common/helpers/session.js'
-import { lockContext } from '#/server/common/helpers/team-lock.js'
+} from '../../common/helpers/session.js'
+import { lockContext } from '../../common/helpers/team-lock.js'
 import {
   errorOn,
   joiErrors,
@@ -25,17 +25,18 @@ import {
   teamTabs
 } from './team-view.js'
 
-function roleText(role) {
+function roleText (role) {
   return role === 'admin' ? 'Admin' : 'Member'
 }
 
 const CHANGE_ROLES = 'change roles'
 const REMOVE_PEOPLE = 'remove people'
 const TEAM_REMOVE_WARNING =
-  'Removing someone does not change the client secret. Rotate it if they had a copy.'
+  'Removing someone does not change the client secret. Rotate it if ' +
+  'they had a copy.'
 
 // The member a page is about: `me` is the signed-in person.
-async function loadAdminMember(request, h, action) {
+async function loadAdminMember (request, h, action) {
   const result = await loadAdminTeam(request, h, action)
 
   if (result.page) {
@@ -54,17 +55,20 @@ async function loadAdminMember(request, h, action) {
   return { ...result, member }
 }
 
-function memberUrl(request, suffix) {
+function memberUrl (request, suffix) {
   const { slug, memberId } = request.params
 
   return `${membersUrl({ slug })}/${encodeURIComponent(memberId)}/${suffix}`
 }
 
-function memberApiPath(team, member) {
-  return `/v1/teams/${encodeURIComponent(team.slug)}/members/${encodeURIComponent(member._id)}`
+function memberApiPath (team, member) {
+  return (
+    `/v1/teams/${encodeURIComponent(team.slug)}/members/` +
+    `${encodeURIComponent(member._id)}`
+  )
 }
 
-function roleView(h, request, { team, member, role, errors = noErrors() }) {
+function roleView (h, request, { team, member, role, errors = noErrors() }) {
   const heading = member.isYou
     ? 'Change your role'
     : `Change ${member.displayName}’s role`
@@ -83,7 +87,7 @@ function roleView(h, request, { team, member, role, errors = noErrors() }) {
   })
 }
 
-function removeView(h, request, { team, member, errors }) {
+function removeView (h, request, { team, member, errors }) {
   return removeMemberView(h, {
     team,
     member,
@@ -99,7 +103,7 @@ const ROLE_CHANGE = {
   other: (name) => `change ${name}’s role`
 }
 
-function memberRow(member, { team, isAdmin, locked }) {
+function memberRow (member, { team, isAdmin, locked }) {
   const memberSegment = member.isYou ? 'me' : encodeURIComponent(member._id)
   const name = member.isYou ? `${member.displayName} (you)` : member.displayName
 
@@ -119,9 +123,9 @@ function memberRow(member, { team, isAdmin, locked }) {
  * The team's Members tab: who is in it, and for admins the way to add
  * people and to change a person's role or remove them (screen 13).
  */
-export const membersController = {
+const membersController = {
   list: {
-    async handler(request, h) {
+    async handler (request, h) {
       let loaded
 
       try {
@@ -159,9 +163,9 @@ export const membersController = {
  * A team always keeps an admin: the backend refuses the change that would
  * leave it with none, and the page says what to do instead.
  */
-export const memberRoleController = {
+const memberRoleController = {
   get: {
-    async handler(request, h) {
+    async handler (request, h) {
       const { loaded, member, page } = await loadAdminMember(
         request,
         h,
@@ -182,7 +186,7 @@ export const memberRoleController = {
     options: {
       validate: {
         payload: memberRoleSchema,
-        async failAction(request, h, error) {
+        async failAction (request, h, error) {
           const { loaded, member, page } = await loadAdminMember(
             request,
             h,
@@ -201,7 +205,7 @@ export const memberRoleController = {
         }
       }
     },
-    async handler(request, h) {
+    async handler (request, h) {
       const { loaded, member, page } = await loadAdminMember(
         request,
         h,
@@ -248,9 +252,9 @@ export const memberRoleController = {
  * An admin removes a person from the team, or someone removes themselves:
  * a confirm page that says the client secret is not changed (screen 15).
  */
-export const removeMemberController = {
+const removeMemberController = {
   get: {
-    async handler(request, h) {
+    async handler (request, h) {
       const { loaded, member, page } = await loadAdminMember(
         request,
         h,
@@ -261,7 +265,7 @@ export const removeMemberController = {
     }
   },
   post: {
-    async handler(request, h) {
+    async handler (request, h) {
       const { loaded, member, page } = await loadAdminMember(
         request,
         h,
@@ -304,4 +308,10 @@ export const removeMemberController = {
         .code(statusCodes.seeOther)
     }
   }
+}
+
+export {
+  membersController,
+  memberRoleController,
+  removeMemberController
 }

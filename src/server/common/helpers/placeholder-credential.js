@@ -8,6 +8,10 @@ const MOCK_ISSUER_KEY = 'mock'
  * @param {{tier?: string, issuerKey?: string}|null|undefined} credential
  * @returns {boolean}
  */
-export function isPlaceholderCredential(credential) {
+function isPlaceholderCredential (credential) {
   return credential?.tier === 'team' && credential.issuerKey === MOCK_ISSUER_KEY
+}
+
+export {
+  isPlaceholderCredential
 }

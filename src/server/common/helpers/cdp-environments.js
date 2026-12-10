@@ -16,7 +16,7 @@ const CDP_ENVIRONMENTS = {
  * @param {string} environment - The environment code.
  * @returns {string | undefined}
  */
-export function cdpEnvironmentName(environment) {
+function cdpEnvironmentName (environment) {
   return CDP_ENVIRONMENTS[environment]
 }
 
@@ -25,8 +25,13 @@ export function cdpEnvironmentName(environment) {
  * @param {string} environment - The environment code.
  * @returns {string | null}
  */
-export function cdpTrustText(environment) {
+function cdpTrustText (environment) {
   const name = cdpEnvironmentName(environment)
 
   return name ? `CDP’s ${name} environment` : null
+}
+
+export {
+  cdpEnvironmentName,
+  cdpTrustText
 }

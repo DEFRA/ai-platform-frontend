@@ -1,4 +1,4 @@
-function assign(object, ...sources) {
+function assign (object, ...sources) {
   for (const source of sources) {
     if (source == null) {
       continue
@@ -22,7 +22,7 @@ function assign(object, ...sources) {
   return object
 }
 
-export { formatDate } from './format-date.js'
 export { formatCurrency } from './format-currency.js'
+export { formatDate } from './format-date.js'
 export { formatLabel } from './format-label.js'
 export { assign }

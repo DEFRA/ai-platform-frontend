@@ -1,8 +1,7 @@
 import convict from 'convict'
+import convictFormatWithValidator from 'convict-format-with-validator'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-
-import convictFormatWithValidator from 'convict-format-with-validator'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -20,9 +19,11 @@ const isDevelopment = process.env.NODE_ENV === 'development'
 
 convict.addFormats(convictFormatWithValidator)
 
-export const config = convict({
+const config = convict({
   serviceVersion: {
-    doc: 'The service version, this variable is injected into your docker container in CDP environments',
+    doc:
+      'The service version, this variable is injected into your docker ' +
+      'container in CDP environments',
     format: String,
     nullable: true,
     default: null,
@@ -120,13 +121,17 @@ export const config = convict({
   },
   session: {
     idleTimeoutMs: {
-      doc: 'A signed-in session ends after this long without a request (design E #portal: 30 minutes)',
+      doc:
+        'A signed-in session ends after this long without a request ' +
+        '(design E #portal: 30 minutes)',
       format: 'nat',
       default: thirtyMinutesMs,
       env: 'SESSION_IDLE_TIMEOUT_MS'
     },
     maxAgeMs: {
-      doc: 'A signed-in session ends this long after sign-in, however active (design E #portal: 8 hours)',
+      doc:
+        'A signed-in session ends this long after sign-in, however ' +
+        'active (design E #portal: 8 hours)',
       format: 'nat',
       default: eightHoursMs,
       env: 'SESSION_MAX_AGE_MS'
@@ -200,7 +205,9 @@ export const config = convict({
       env: 'REDIS_PASSWORD'
     },
     keyPrefix: {
-      doc: 'Redis cache key prefix name used to isolate the cached results across multiple clients',
+      doc:
+        'Redis cache key prefix name used to isolate the cached ' +
+        'results across multiple clients',
       format: String,
       default: 'ai-platform-frontend:',
       env: 'REDIS_KEY_PREFIX'
@@ -245,20 +252,30 @@ export const config = convict({
     env: 'API_BASE_URL'
   },
   teamEnvironments: {
-    doc: 'Comma-separated environments a team may deploy a model to from this instance (design C #control-plane, D1); must match the backend\u2019s TEAM_ENVIRONMENTS. Listed in any order; a new request goes to the first available of dev, qa, preprod, prod (infradev fills the dev slot)',
+    doc:
+      'Comma-separated environments a team may deploy a model to from ' +
+      'this instance (design C #control-plane, D1); must match the ' +
+      'backend\u2019s TEAM_ENVIRONMENTS. Listed in any order; a new ' +
+      'request goes to the first available of dev, qa, preprod, prod ' +
+      '(infradev fills the dev slot)',
     format: Array,
     default: ['infradev'],
     env: 'TEAM_ENVIRONMENTS'
   },
   researchEnvironment: {
-    doc: 'The environment research keys are issued in from this instance - must match the backend\u2019s RESEARCH_ENVIRONMENT. Used only for wording and code samples, never to issue anything',
+    doc:
+      'The environment research keys are issued in from this instance ' +
+      '- must match the backend\u2019s RESEARCH_ENVIRONMENT. Used only ' +
+      'for wording and code samples, never to issue anything',
     format: String,
     default: 'infradev',
     env: 'RESEARCH_ENVIRONMENT'
   },
   limits: {
     cacheMs: {
-      doc: 'How long the business limits read from the backend (GET /v1/limits) are kept before they are read again',
+      doc:
+        'How long the business limits read from the backend (GET ' +
+        '/v1/limits) are kept before they are read again',
       format: 'nat',
       default: 60000,
       env: 'LIMITS_CACHE_MS'
@@ -266,7 +283,12 @@ export const config = convict({
   },
   gateway: {
     baseUrls: {
-      doc: 'Public base URL of each environment\u2019s APIM gateway as JSON keyed by environment - not called by this frontend, only used to show the real request in code samples. Keep an environment here for as long as keys issued in it are still valid',
+      doc:
+        'Public base URL of each environment\u2019s APIM gateway as ' +
+        'JSON keyed by environment - not called by this frontend, only ' +
+        'used to show the real request in code samples. Keep an ' +
+        'environment here for as long as keys issued in it are still ' +
+        'valid',
       format: Object,
       default: {
         infradev: 'https://apim-aip-infradev.azure-api.net',
@@ -275,20 +297,30 @@ export const config = convict({
       env: 'GATEWAY_BASE_URLS'
     },
     researchApiId: {
-      doc: 'APIM API id the research tier is scoped under (matches the backend\u2019s apim.researchApiId)',
+      doc:
+        'APIM API id the research tier is scoped under (matches the ' +
+        'backend\u2019s apim.researchApiId)',
       format: String,
       default: 'research',
       env: 'GATEWAY_RESEARCH_API_ID'
     }
   },
   allowedEmailDomains: {
-    doc: 'Comma-separated list of email domains allowed to sign in, each an exact match with no regard to case (no subdomains); the sign-in name (preferred_username, else upn) and any email or upn claim must all be on one, and a guest (idp for another tenant, acct other than 0, or an #EXT# name) is never allowed. Keep it the same as the backend’s',
+    doc:
+      'Comma-separated list of email domains allowed to sign in, each ' +
+      'an exact match with no regard to case (no subdomains); the ' +
+      'sign-in name (preferred_username, else upn) and any email or ' +
+      'upn claim must all be on one, and a guest (idp for another ' +
+      'tenant, acct other than 0, or an #EXT# name) is never allowed. ' +
+      'Keep it the same as the backend’s',
     format: String,
     default: 'defra.gov.uk,defra.onmicrosoft.com',
     env: 'ALLOWED_EMAIL_DOMAINS'
   },
   appBaseUrl: {
-    doc: 'Public base URL of this frontend, used to build the Entra ID redirect and post-logout URIs',
+    doc:
+      'Public base URL of this frontend, used to build the Entra ID ' +
+      'redirect and post-logout URIs',
     format: String,
     default: 'http://localhost:3000',
     env: 'APP_BASE_URL'
@@ -302,33 +334,46 @@ export const config = convict({
       env: 'AZURE_TENANT_ID'
     },
     clientId: {
-      doc: 'Entra ID app registration client id (app-aip-portal-{instance}, this frontend)',
+      doc:
+        'Entra ID app registration client id ' +
+        '(app-aip-portal-{instance}, this frontend)',
       format: String,
       nullable: true,
       default: null,
       env: 'AZURE_CLIENT_ID'
     },
     apiClientId: {
-      doc: 'Client id of the API registration (api-aip-portal-{instance}) whose Portal.Access scope the backend requires; every token this frontend asks for is for it',
+      doc:
+        'Client id of the API registration (api-aip-portal-{instance}) ' +
+        'whose Portal.Access scope the backend requires; every token ' +
+        'this frontend asks for is for it',
       format: String,
       nullable: true,
       default: null,
       env: 'AZURE_API_CLIENT_ID'
     },
     authMethod: {
-      doc: 'How this frontend proves itself to Entra: federated (a client assertion from CDP Web Identity, no secret) in every deployed instance, or client-secret on localhost only (design E #portal)',
+      doc:
+        'How this frontend proves itself to Entra: federated (a client ' +
+        'assertion from CDP Web Identity, no secret) in every deployed ' +
+        'instance, or client-secret on localhost only (design E ' +
+        '#portal)',
       format: [AUTH_METHOD_CLIENT_SECRET, AUTH_METHOD_FEDERATED],
       default: isProduction ? AUTH_METHOD_FEDERATED : AUTH_METHOD_CLIENT_SECRET,
       env: 'AZURE_AUTH_METHOD'
     },
     federatedAudience: {
-      doc: 'Audience of the CDP Web Identity token used as the client assertion, as set on the federated credential in Entra',
+      doc:
+        'Audience of the CDP Web Identity token used as the client ' +
+        'assertion, as set on the federated credential in Entra',
       format: String,
       default: 'api://AzureADTokenExchange',
       env: 'AZURE_FEDERATED_AUDIENCE'
     },
     clientSecret: {
-      doc: 'Entra ID app registration client secret, for localhost only (authMethod client-secret)',
+      doc:
+        'Entra ID app registration client secret, for localhost only ' +
+        '(authMethod client-secret)',
       format: String,
       nullable: true,
       default: null,
@@ -336,7 +381,9 @@ export const config = convict({
       env: 'AZURE_CLIENT_SECRET'
     },
     mockIssuerUrl: {
-      doc: 'Dev-only local OIDC provider URL, used instead of Entra ID when set and not in production',
+      doc:
+        'Dev-only local OIDC provider URL, used instead of Entra ID ' +
+        'when set and not in production',
       format: String,
       nullable: true,
       default: null,
@@ -354,7 +401,8 @@ if (
   (isProduction || new URL(config.get('appBaseUrl')).hostname !== 'localhost')
 ) {
   throw new Error(
-    'AZURE_AUTH_METHOD "client-secret" is only allowed outside production with APP_BASE_URL on localhost; use "federated"'
+    'AZURE_AUTH_METHOD "client-secret" is only allowed outside ' +
+      'production with APP_BASE_URL on localhost; use "federated"'
   )
 }
 
@@ -368,6 +416,11 @@ if (
   !gatewayBaseUrls[researchEnvironment]
 ) {
   throw new Error(
-    `GATEWAY_BASE_URLS has no gateway for RESEARCH_ENVIRONMENT "${researchEnvironment}"`
+    'GATEWAY_BASE_URLS has no gateway for RESEARCH_ENVIRONMENT ' +
+      `"${researchEnvironment}"`
   )
+}
+
+export {
+  config
 }

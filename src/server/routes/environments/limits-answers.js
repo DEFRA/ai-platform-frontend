@@ -13,13 +13,13 @@ const FIELDS = [
 
 // The text without the thousands separators and spaces people type, or null
 // when it is not a whole number.
-function wholeNumberOf(value) {
+function wholeNumberOf (value) {
   const digits = String(value).trim().replaceAll(',', '')
 
   return WHOLE_NUMBER.test(digits) ? Number(digits) : null
 }
 
-function problemWith(field, raw, bounds) {
+function problemWith (field, raw, bounds) {
   const typed = String(raw ?? '').trim()
 
   if (typed === '') {
@@ -35,7 +35,10 @@ function problemWith(field, raw, bounds) {
   const { min, max } = bounds?.[field.name] ?? {}
 
   if (bounds && (number < min || number > max)) {
-    return `${field.label} must be between ${numberFormat.format(min)} and ${numberFormat.format(max)}`
+    return (
+      `${field.label} must be between ${numberFormat.format(min)} and ` +
+      `${numberFormat.format(max)}`
+    )
   }
 
   return null
@@ -44,10 +47,13 @@ function problemWith(field, raw, bounds) {
 /**
  * The limits a person typed, as numbers, or what is wrong with them.
  * @param {{tokensPerMinute?: string, requestsPerMinute?: string}} raw
- * @param {{tokensPerMinute: {min: number, max: number}, requestsPerMinute: {min: number, max: number}} | null} bounds
- * @returns {{limits: {tokensPerMinute: number, requestsPerMinute: number}} | {problems: {errorSummary: Array<{text: string, href: string}>, fieldErrors: Record<string, {text: string}>, values: object}}}
+ * @param {{tokensPerMinute: {min: number, max: number}, requestsPerMinute:
+ *   {min: number, max: number}} | null} bounds
+ * @returns {{limits: {tokensPerMinute: number, requestsPerMinute: number}} |
+ *   {problems: {errorSummary: Array<{text: string, href: string}>, fieldErrors:
+ *   Record<string, {text: string}>, values: object}}}
  */
-export function parseLimits(raw, bounds) {
+function parseLimits (raw, bounds) {
   const found = FIELDS.map((field) => ({
     field,
     text: problemWith(field, raw?.[field.name], bounds)
@@ -75,4 +81,8 @@ export function parseLimits(raw, bounds) {
       )
     }
   }
+}
+
+export {
+  parseLimits
 }

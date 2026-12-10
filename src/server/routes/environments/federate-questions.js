@@ -1,16 +1,13 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   environmentFromAddress,
   environmentRegistryName
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
 import {
   buildErrorSummary,
   buildFieldErrors
-} from '#/server/common/helpers/govuk-errors.js'
-import {
-  changeQuerySchema,
-  isChange
-} from '#/server/routes/connect/team-journey.js'
+} from '../../common/helpers/govuk-errors.js'
+import { changeQuerySchema, isChange } from '../connect/team-journey.js'
 import {
   HOSTS,
   hostSchema,
@@ -41,31 +38,38 @@ const TEXT_STEPS = {
     host: HOSTS.cdp,
     schema: serviceSchema,
     heading: 'What is your CDP service called?',
-    hint: 'Its repository name: lower-case letters, numbers and single hyphens, up to 32 characters.'
+    hint:
+      'Its repository name: lower-case letters, numbers and single ' +
+      'hyphens, up to 32 characters.'
   },
   [STEP.principalId]: {
     field: 'principalId',
     host: HOSTS.azure,
     schema: principalIdSchema,
     heading: 'What is the managed identity’s principal ID?',
-    hint: 'The principal ID of a user-assigned managed identity in the Defra tenant, like 00000000-0000-0000-0000-000000000000. A system-assigned identity cannot be used.'
+    hint:
+      'The principal ID of a user-assigned managed identity in the ' +
+      'Defra tenant, like 00000000-0000-0000-0000-000000000000. A ' +
+      'system-assigned identity cannot be used.'
   },
   [STEP.name]: {
     field: 'name',
     host: HOSTS.azure,
     schema: nameSchema,
     heading: 'What do you want to call this application?',
-    hint: 'Lower-case letters, numbers and hyphens, up to 63 characters. For example, flood-reports.'
+    hint:
+      'Lower-case letters, numbers and hyphens, up to 63 characters. ' +
+      'For example, flood-reports.'
   }
 }
 
-function redirectTo(h, url) {
+function redirectTo (h, url) {
   return h.redirect(url).code(statusCodes.seeOther)
 }
 
 // Where the person goes after answering: back to the check page when they came
 // from it and every answer is there, else on to the next question.
-function nextUrl(request, team, pending, step) {
+function nextUrl (request, team, pending, step) {
   const next =
     isChange(request) && isAnswered(pending)
       ? STEP.check
@@ -75,7 +79,7 @@ function nextUrl(request, team, pending, step) {
 }
 
 // A page's Back link: the check page when the question was opened from it.
-function backLinkOf(request, team, pending, step) {
+function backLinkOf (request, team, pending, step) {
   return isChange(request) && isAnswered(pending)
     ? federateUrl(team.slug, STEP.check)
     : backUrl(team, pending, step)
@@ -83,21 +87,24 @@ function backLinkOf(request, team, pending, step) {
 
 // The environment a journey is started from (an environment page's link),
 // when this instance offers it.
-function startEnvironmentOf(request) {
+function startEnvironmentOf (request) {
   return environmentFromAddress(request.query.environment)?.environment
 }
 
-function captionOf(team, pending) {
+function captionOf (team, pending) {
   if (pending.kind !== KIND.change) {
     return team.name
   }
 
   const { target } = pending
 
-  return `${team.name} · ${target.name} in ${environmentRegistryName(target.environment)}`
+  return (
+    `${team.name} · ${target.name} in ` +
+    `${environmentRegistryName(target.environment)}`
+  )
 }
 
-function whereView(h, { request, team, pending, problem }) {
+function whereView (h, { request, team, pending, problem }) {
   const start = pending?.start ?? startEnvironmentOf(request)
   const journey = pending ?? { kind: KIND.add, start }
 
@@ -112,7 +119,7 @@ function whereView(h, { request, team, pending, problem }) {
   })
 }
 
-function textView(h, { request, team, pending, step, problem }) {
+function textView (h, { request, team, pending, step, problem }) {
   const { field, heading, hint } = TEXT_STEPS[step]
 
   return h.view('environments/federate-text', {
@@ -128,7 +135,7 @@ function textView(h, { request, team, pending, step, problem }) {
   })
 }
 
-function problemOf(request, error) {
+function problemOf (request, error) {
   return {
     values: request.payload,
     errorSummary: buildErrorSummary(error),
@@ -138,20 +145,20 @@ function problemOf(request, error) {
 
 // A question that is for the other host (or has no journey under way) is not
 // this person's to answer yet: they start, or go on, from where it runs.
-function misplaced(h, team, pending, step) {
+function misplaced (h, team, pending, step) {
   const { host } = TEXT_STEPS[step]
   const fits = pending && (!host || pending.host === host)
 
   return fits ? null : redirectTo(h, federateUrl(team.slug))
 }
 
-function textStep(step) {
+function textStep (step) {
   const { field, schema } = TEXT_STEPS[step]
 
   return {
     get: {
       options: { validate: querySchema },
-      async handler(request, h) {
+      async handler (request, h) {
         const context = await loadTeamContext(request, h)
 
         if (context.page) {
@@ -171,7 +178,7 @@ function textStep(step) {
         validate: {
           ...querySchema,
           payload: schema,
-          async failAction(request, h, error) {
+          async failAction (request, h, error) {
             const context = await loadTeamContext(request, h)
 
             if (context.page) {
@@ -194,7 +201,7 @@ function textStep(step) {
           }
         }
       },
-      async handler(request, h) {
+      async handler (request, h) {
         const context = await loadTeamContext(request, h)
 
         if (context.page) {
@@ -218,7 +225,7 @@ function textStep(step) {
   }
 }
 
-function startOf(request, known) {
+function startOf (request, known) {
   return startEnvironmentOf(request) ?? known?.start
 }
 
@@ -227,7 +234,7 @@ function startOf(request, known) {
 const where = {
   get: {
     options: { validate: querySchema },
-    async handler(request, h) {
+    async handler (request, h) {
       const context = await loadTeamContext(request, h)
 
       if (context.page) {
@@ -245,7 +252,7 @@ const where = {
       validate: {
         ...querySchema,
         payload: hostSchema,
-        async failAction(request, h, error) {
+        async failAction (request, h, error) {
           const context = await loadTeamContext(request, h)
 
           if (context.page) {
@@ -263,7 +270,7 @@ const where = {
         }
       }
     },
-    async handler(request, h) {
+    async handler (request, h) {
       const context = await loadTeamContext(request, h)
 
       if (context.page) {
@@ -289,9 +296,13 @@ const where = {
  * where the application runs, then its CDP service, or its Azure managed
  * identity's principal ID and its name. Any member of the team can federate.
  */
-export const federateQuestions = {
+const federateQuestions = {
   where,
   service: textStep(STEP.service),
   principalId: textStep(STEP.principalId),
   name: textStep(STEP.name)
+}
+
+export {
+  federateQuestions
 }

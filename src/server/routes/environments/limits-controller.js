@@ -1,29 +1,29 @@
-import { randomUUID } from 'node:crypto'
 import Joi from 'joi'
+import { randomUUID } from 'node:crypto'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   environmentFromAddress,
   environmentPageUrl
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
 import {
   clearPendingLimits,
   getPendingLimits,
   getSessionUser,
   setAccountNotification,
   setPendingLimits
-} from '#/server/common/helpers/session.js'
-import { isNotFound, loadTeamForView } from '#/server/routes/teams/team-view.js'
+} from '../../common/helpers/session.js'
 import {
   lockedPage,
   withDisabledEnvironment
-} from '#/server/common/helpers/team-lock.js'
-import { environmentNotFound, errorPage, teamNotFound } from './error-views.js'
+} from '../../common/helpers/team-lock.js'
+import { isNotFound, loadTeamForView } from '../teams/team-view.js'
 import {
   isUnavailable,
   putTeamLimits,
   readTeamEnvironment
 } from './environments-api.js'
+import { environmentNotFound, errorPage, teamNotFound } from './error-views.js'
 import { parseLimits } from './limits-answers.js'
 
 const numberFormat = new Intl.NumberFormat('en-GB')
@@ -40,15 +40,17 @@ const confirmSchema = Joi.object({
   key: Joi.string().allow('').default('')
 })
 
-function limitsUrl(slug, environment) {
+function limitsUrl (slug, environment) {
   return `${environmentPageUrl(slug, environment)}/limits`
 }
 
-function adminRequired(h, { slug, environment }) {
+function adminRequired (h, { slug, environment }) {
   return errorPage(h, {
     status: statusCodes.forbidden,
     heading: 'You cannot change the limits',
-    message: `Only a team admin can change the limits in ${environment.registryName}.`,
+    message:
+      'Only a team admin can change the limits in ' +
+      `${environment.registryName}.`,
     back: {
       href: environmentPageUrl(slug, environment.environment),
       text: `Back to ${environment.registryName}`
@@ -56,11 +58,13 @@ function adminRequired(h, { slug, environment }) {
   })
 }
 
-function notSetUp(h, { slug, environment }) {
+function notSetUp (h, { slug, environment }) {
   return errorPage(h, {
     status: statusCodes.conflict,
     heading: `${environment.registryName} is not set up yet`,
-    message: `${environment.registryName} is not set up yet, so it has no limits to change.`,
+    message:
+      `${environment.registryName} is not set up yet, so it has no ` +
+      'limits to change.',
     back: {
       href: environmentPageUrl(slug, environment.environment),
       text: `Back to ${environment.registryName}`
@@ -68,7 +72,7 @@ function notSetUp(h, { slug, environment }) {
   })
 }
 
-function unavailable(h, { slug, environment }) {
+function unavailable (h, { slug, environment }) {
   return errorPage(h, {
     status: statusCodes.serviceUnavailable,
     heading: 'Environments are not available just now',
@@ -88,7 +92,7 @@ function unavailable(h, { slug, environment }) {
  * there or not theirs: the same 404 for a team that is not theirs as for one
  * that does not exist, 403 for a member, 409 for an environment never set up.
  */
-async function load(request, h) {
+async function load (request, h) {
   const { slug } = request.params
   const environment = environmentFromAddress(request.params.environment)
 
@@ -153,7 +157,7 @@ async function load(request, h) {
 // The answers this person has given for this team and environment and not yet
 // confirmed. An answer left by anyone else, or for anything else, is not theirs
 // to confirm.
-function pendingFor(request, { team, environment }) {
+function pendingFor (request, { team, environment }) {
   const pending = getPendingLimits(request)
 
   return pending &&
@@ -164,23 +168,24 @@ function pendingFor(request, { team, environment }) {
     : undefined
 }
 
-function currentLimits(detail) {
+function currentLimits (detail) {
   return detail.pendingLimits ?? detail.limits ?? {}
 }
 
 // A limit a team file does not hold is null: it is said, not shown as 0 or
 // "null".
-function limitText(value) {
+function limitText (value) {
   return typeof value === 'number' ? numberFormat.format(value) : null
 }
 
-function inputValue(value) {
+function inputValue (value) {
   return typeof value === 'number' ? String(value) : ''
 }
 
-function hint(field, { bounds, detail }) {
+function hint (field, { bounds, detail }) {
   const { min, max } = bounds[field]
-  const range = `Between ${numberFormat.format(min)} and ${numberFormat.format(max)}.`
+  const range =
+    `Between ${numberFormat.format(min)} and ` + `${numberFormat.format(max)}.`
   const pending = limitText(detail.pendingLimits?.[field])
   const held = limitText(detail.limits?.[field])
 
@@ -193,7 +198,7 @@ function hint(field, { bounds, detail }) {
     : `${range} Your team has no limit set.`
 }
 
-function questionView(h, { team, environment, detail, pending, problems }) {
+function questionView (h, { team, environment, detail, pending, problems }) {
   const heading = `Change the limits in ${environment.registryName}`
   const current = currentLimits(detail)
   const values = problems?.values ?? {
@@ -224,7 +229,7 @@ function questionView(h, { team, environment, detail, pending, problems }) {
   })
 }
 
-function checkView(h, { team, environment, pending, errorMessage }) {
+function checkView (h, { team, environment, pending, errorMessage }) {
   const url = limitsUrl(team.slug, environment.environment)
 
   return h.view('environments/limits-check', {
@@ -257,19 +262,20 @@ function checkView(h, { team, environment, pending, errorMessage }) {
   })
 }
 
-function limitsChangedNotification(environment) {
+function limitsChangedNotification (environment) {
   return {
     type: 'success',
     heading: `The limits in ${environment.registryName} are being changed`,
     message:
-      'This usually takes a few minutes. You can follow it under Changes in progress.'
+      'This usually takes a few minutes. You can follow it under ' +
+      'Changes in progress.'
   }
 }
 
 // What a refusal of the change says, and where it leaves the person. The
 // backend's own bounds are used when it sends them, so the page states the
 // bounds that were checked.
-function refusal(h, error, context) {
+function refusal (h, error, context) {
   const { team, environment, detail, pending } = context
   const slug = team.slug
 
@@ -303,7 +309,9 @@ function refusal(h, error, context) {
       team,
       environment,
       pending,
-      errorMessage: `Your team already has these limits in ${environment.registryName}. Change them, or go back.`
+      errorMessage:
+        'Your team already has these limits in ' +
+        `${environment.registryName}. Change them, or go back.`
     }).code(statusCodes.conflict)
   }
 
@@ -320,7 +328,8 @@ function refusal(h, error, context) {
       status: statusCodes.conflict,
       heading: 'Check your answers again',
       message:
-        'Something changed since you checked these limits. Check your answers again.',
+        'Something changed since you checked these limits. Check ' +
+        'your answers again.',
       back: {
         href: limitsUrl(slug, environment.environment),
         text: 'Change the limits'
@@ -338,10 +347,10 @@ function refusal(h, error, context) {
  * backend, which is the check that counts. Members are told they cannot; the
  * backend refuses them too.
  */
-export const limitsController = {
+const limitsController = {
   question: {
     get: {
-      async handler(request, h) {
+      async handler (request, h) {
         const result = await load(request, h)
 
         return (
@@ -359,7 +368,7 @@ export const limitsController = {
           payload: answersSchema,
           // Answers that are not two text fields (a forged or repeated field)
           // get the question again, asking for both, not a blank page.
-          async failAction(request, h) {
+          async failAction (request, h) {
             const result = await load(request, h)
 
             if (result.page) {
@@ -375,7 +384,7 @@ export const limitsController = {
           }
         }
       },
-      async handler(request, h) {
+      async handler (request, h) {
         const result = await load(request, h)
 
         if (result.page) {
@@ -411,7 +420,8 @@ export const limitsController = {
 
         return h
           .redirect(
-            `${limitsUrl(result.team.slug, result.environment.environment)}/check`
+            `${limitsUrl(result.team.slug, result.environment.environment)}/` +
+              'check'
           )
           .code(statusCodes.seeOther)
       }
@@ -420,7 +430,7 @@ export const limitsController = {
 
   check: {
     get: {
-      async handler(request, h) {
+      async handler (request, h) {
         const result = await load(request, h)
 
         if (result.page) {
@@ -446,7 +456,7 @@ export const limitsController = {
           payload: confirmSchema,
           // A key that is not text (a forged or repeated field) gets the check
           // page again, with the answers now held and their key, and no change.
-          async failAction(request, h) {
+          async failAction (request, h) {
             const result = await load(request, h)
 
             if (result.page) {
@@ -468,14 +478,15 @@ export const limitsController = {
               ...result,
               pending,
               errorMessage:
-                'We could not read your answers. Check the answers shown, then change the limits.'
+                'We could not read your answers. Check the answers ' +
+                'shown, then change the limits.'
             })
               .code(statusCodes.badRequest)
               .takeover()
           }
         }
       },
-      async handler(request, h) {
+      async handler (request, h) {
         const result = await load(request, h)
 
         if (result.page) {
@@ -498,7 +509,8 @@ export const limitsController = {
             ...result,
             pending,
             errorMessage:
-              'Your answers changed in another window. Check the answers shown now, then change the limits.'
+              'Your answers changed in another window. Check the ' +
+              'answers shown now, then change the limits.'
           }).code(statusCodes.conflict)
         }
 
@@ -531,7 +543,7 @@ export const limitsController = {
 // A change the backend would not make, in words, or an error page for one the
 // person cannot act on. A key the backend has refused as reused is spent, so
 // the answers go with it.
-function failed(request, h, error, context) {
+function failed (request, h, error, context) {
   if (isNotFound(error)) {
     return error.code === ENVIRONMENT_NOT_AVAILABLE
       ? environmentNotFound(h, context.team.slug)
@@ -544,7 +556,8 @@ function failed(request, h, error, context) {
     return checkView(h, {
       ...context,
       errorMessage:
-        'We could not change the limits just now. Check your answers and try again.'
+        'We could not change the limits just now. Check your answers ' +
+        'and try again.'
     }).code(statusCodes.serviceUnavailable)
   }
 
@@ -559,4 +572,8 @@ function failed(request, h, error, context) {
   }
 
   throw error
+}
+
+export {
+  limitsController
 }

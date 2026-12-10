@@ -1,8 +1,9 @@
-import { ApiError } from '#/server/common/helpers/api-client.js'
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { environmentRegistryName } from '#/server/common/helpers/environment-names.js'
-import { HOSTS, refusalText } from './federation-answers.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { ApiError } from '../../common/helpers/api-client.js'
+import { environmentRegistryName } from
+  '../../common/helpers/environment-names.js'
 import { postTeamFederations, readTeamEnvironment } from './environments-api.js'
+import { HOSTS, refusalText } from './federation-answers.js'
 
 // The CDP services a team federated in one environment, offered to the next
 // one it sets up (choice B), and the requests that add the ones it confirms.
@@ -14,7 +15,7 @@ const OFFERED_STATUSES = ['ready', 'setting-up']
 // What an environment holds already, and so cannot be added again.
 const HELD_STATUSES = ['ready', 'setting-up', 'removing']
 
-function servicesIn(detail, statuses) {
+function servicesIn (detail, statuses) {
   return (detail.applications?.items ?? [])
     .filter(({ host, status }) => host === CDP && statuses.includes(status))
     .map(({ service }) => service)
@@ -28,10 +29,7 @@ function servicesIn(detail, statuses) {
  * @param {{teamSlug: string, source: string, target: string}} environments
  * @returns {Promise<string[]>}
  */
-export async function loadFederableServices(
-  request,
-  { teamSlug, source, target }
-) {
+async function loadFederableServices (request, { teamSlug, source, target }) {
   try {
     const [from, to] = await Promise.all([
       readTeamEnvironment(request, teamSlug, source),
@@ -63,7 +61,7 @@ export async function loadFederableServices(
 
 // Why one service could not be added: the backend's per-environment code for a
 // refusal, else the code of the error.
-function reasonOf(error) {
+function reasonOf (error) {
   return error.environments?.[0]?.code ?? error.code
 }
 
@@ -71,11 +69,11 @@ function reasonOf(error) {
 // reports the first two as a 502) says nothing about whether the request was
 // queued: it may have been, with only the answer lost. Only a 4xx is the
 // backend's own word that it was refused.
-function outcomeUnknown(error) {
+function outcomeUnknown (error) {
   return error.statusCode >= statusCodes.internalServerError
 }
 
-async function federateOne(request, { teamSlug, environment, entry }) {
+async function federateOne (request, { teamSlug, environment, entry }) {
   try {
     await postTeamFederations(
       request,
@@ -103,15 +101,19 @@ async function federateOne(request, { teamSlug, environment, entry }) {
   }
 }
 
-function joinServices(services) {
+function joinServices (services) {
   return services.length > 1
     ? `${services.slice(0, -1).join(', ')} and ${services.at(-1)}`
     : services[0]
 }
 
-function refusalSentence({ service, code }, environmentName) {
+function refusalSentence ({ service, code }, environmentName) {
   if (code === 'environment-not-set-up') {
-    return `${service} cannot be added until ${environmentName} is set up. Federate it from the ${environmentName} page once your models are ready.`
+    return (
+      `${service} cannot be added until ${environmentName} is set up. ` +
+      `Federate it from the ${environmentName} page once your models ` +
+      'are ready.'
+    )
   }
 
   const reason = refusalText(code, { name: service, environmentName })
@@ -119,22 +121,28 @@ function refusalSentence({ service, code }, environmentName) {
   return `${reason}.`
 }
 
-function unknownSentence(unknown, environmentName) {
+function unknownSentence (unknown, environmentName) {
   const services = unknown.map(({ service }) => service)
   const verb = services.length > 1 ? 'were' : 'was'
 
-  return `We could not confirm whether ${joinServices(services)} ${verb} added to ${environmentName}: they may already be queued. Check Changes in progress, or select Request access again on the Check your answers page to ask again: repeating the request is safe.`
+  return (
+    `We could not confirm whether ${joinServices(services)} ${verb} ` +
+    `added to ${environmentName}: they may already be queued. Check ` +
+    'Changes in progress, or select Request access again on the Check ' +
+    'your answers page to ask again: repeating the request is safe.'
+  )
 }
 
 /**
  * The banner for the services a team confirmed with its request: that they
  * will be federated, why one could not be added yet, or that the outcome of
  * one is not known (which is not a refusal).
- * @param {Array<{service: string, queued?: boolean, unknown?: boolean, code?: string}>} outcomes
+ * @param {Array<{service: string, queued?: boolean, unknown?: boolean, code?:
+ *   string}>} outcomes
  * @param {string} environment - The environment code.
  * @returns {{type: string, heading: string, message: string} | null}
  */
-export function followUpNotification(outcomes, environment) {
+function followUpNotification (outcomes, environment) {
   const name = environmentRegistryName(environment)
   const queued = outcomes.filter(({ queued: done }) => done)
   const unknown = outcomes.filter(({ unknown: lost }) => lost)
@@ -149,9 +157,12 @@ export function followUpNotification(outcomes, environment) {
   if (refused.length === 0 && unknown.length === 0) {
     return {
       type: 'success',
-      heading: `${joinServices(queued.map(({ service }) => service))} will be federated in ${name}`,
+      heading:
+        `${joinServices(queued.map(({ service }) => service))} will be ` +
+        `federated in ${name}`,
       message:
-        'This follows your models being set up. You can follow it under Changes in progress.'
+        'This follows your models being set up. You can follow it ' +
+        'under Changes in progress.'
     }
   }
 
@@ -173,10 +184,12 @@ export function followUpNotification(outcomes, environment) {
  * answers and the keys of the requests: asking again with the same keys is
  * replayed by the backend, never made twice.
  * @param {import('@hapi/hapi').Request} request
- * @param {{teamSlug: string, environment: string, services: Array<{service: string, key: string}>}} params
- * @returns {Promise<{notification: ReturnType<typeof followUpNotification>, unresolved: boolean}>}
+ * @param {{teamSlug: string, environment: string, services: Array<{service:
+ *   string, key: string}>}} params
+ * @returns {Promise<{notification: ReturnType<typeof followUpNotification>,
+ *   unresolved: boolean}>}
  */
-export async function federateAfterRequest(
+async function federateAfterRequest (
   request,
   { teamSlug, environment, services }
 ) {
@@ -193,4 +206,10 @@ export async function federateAfterRequest(
     notification: followUpNotification(outcomes, environment),
     unresolved: outcomes.some(({ unknown }) => unknown)
   }
+}
+
+export {
+  loadFederableServices,
+  followUpNotification,
+  federateAfterRequest
 }

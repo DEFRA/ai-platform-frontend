@@ -1,20 +1,20 @@
 import Joi from 'joi'
 
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
 import {
   buildErrorSummary,
   buildFieldErrors
-} from '#/server/common/helpers/govuk-errors.js'
-import {
-  setAccountNotification,
-  takeAccountNotification
-} from '#/server/common/helpers/session.js'
+} from '../../common/helpers/govuk-errors.js'
 import {
   limitsExt,
   validateWithLimits
-} from '#/server/common/helpers/limits-validation.js'
-import { lockContext } from '#/server/common/helpers/team-lock.js'
+} from '../../common/helpers/limits-validation.js'
+import {
+  setAccountNotification,
+  takeAccountNotification
+} from '../../common/helpers/session.js'
+import { lockContext } from '../../common/helpers/team-lock.js'
 import { adminRequiredView, loadAdminTeam } from './admin-team.js'
 import { descriptionField, serviceCodeField } from './team-fields.js'
 import {
@@ -44,15 +44,15 @@ const CHANGES = {
   }
 }
 
-function detailsUrl(team) {
+function detailsUrl (team) {
   return `${teamUrl(team)}/details`
 }
 
-function noErrors() {
+function noErrors () {
   return { errorSummary: null, fieldErrors: {} }
 }
 
-function changeView(h, { team, field, value, errors = noErrors() }) {
+function changeView (h, { team, field, value, errors = noErrors() }) {
   const { heading } = CHANGES[field]
 
   return h.view('teams/change-detail', {
@@ -66,7 +66,7 @@ function changeView(h, { team, field, value, errors = noErrors() }) {
   })
 }
 
-async function showChangeFailure(request, h, error, { field, action }) {
+async function showChangeFailure (request, h, error, { field, action }) {
   const { loaded, page } = await loadAdminTeam(request, h, action, 'details')
 
   return (
@@ -83,7 +83,7 @@ async function showChangeFailure(request, h, error, { field, action }) {
   ).takeover()
 }
 
-async function applyChange(request, h, { field, action, success }) {
+async function applyChange (request, h, { field, action, success }) {
   const { loaded, page } = await loadAdminTeam(request, h, action, 'details')
 
   if (page) {
@@ -118,13 +118,13 @@ async function applyChange(request, h, { field, action, success }) {
   return h.redirect(detailsUrl(team)).code(statusCodes.seeOther)
 }
 
-function changeController(field) {
+function changeController (field) {
   const { action, success, schema } = CHANGES[field]
 
   return {
     get: {
       options: { ext: limitsExt },
-      async handler(request, h) {
+      async handler (request, h) {
         const { loaded, page } = await loadAdminTeam(
           request,
           h,
@@ -161,9 +161,9 @@ function changeController(field) {
  * The team's Details tab (screen 18): its name, team ID, service code and
  * what it does, with the way for admins to change the last two.
  */
-export const detailsController = {
+const detailsController = {
   show: {
-    async handler(request, h) {
+    async handler (request, h) {
       let loaded
 
       try {
@@ -194,4 +194,8 @@ export const detailsController = {
   },
   serviceCode: changeController('serviceCode'),
   description: changeController('description')
+}
+
+export {
+  detailsController
 }

@@ -1,4 +1,4 @@
-import { config } from '#/config/config.js'
+import { config } from '../../../config/config.js'
 
 const researchApiId = config.get('gateway.researchApiId')
 
@@ -17,11 +17,12 @@ const UNKNOWN_GATEWAY_HOST = 'https://<gateway-host>'
  * `responses` takes the model as a body field with no deployment segment in
  * the URL; every other profile (including `chat-completions`) uses the
  * deployment-scoped chat completions shape.
- * @param {{apiProfile?: string, deploymentName: string, apiVersion: string}} model
+ * @param {{apiProfile?: string, deploymentName: string, apiVersion: string}}
+ *   model
  * @param {string} environment - the environment code the key works in
  * @returns {{endpoint: string, requestBody: object}}
  */
-export function buildGatewayRequest(model, environment) {
+function buildGatewayRequest (model, environment) {
   const baseUrls = config.get('gateway.baseUrls')
   const gatewayBaseUrl = Object.hasOwn(baseUrls, environment)
     ? baseUrls[environment]
@@ -29,13 +30,22 @@ export function buildGatewayRequest(model, environment) {
 
   if (model.apiProfile === 'responses') {
     return {
-      endpoint: `${gatewayBaseUrl}/${researchApiId}/openai/responses?api-version=${model.apiVersion}`,
+      endpoint:
+        `${gatewayBaseUrl}/${researchApiId}/openai/responses?` +
+        `api-version=${model.apiVersion}`,
       requestBody: { model: model.deploymentName, input: SAMPLE_PROMPT }
     }
   }
 
   return {
-    endpoint: `${gatewayBaseUrl}/${researchApiId}/openai/deployments/${model.deploymentName}/chat/completions?api-version=${model.apiVersion}`,
+    endpoint:
+      `${gatewayBaseUrl}/${researchApiId}/openai/deployments/` +
+      `${model.deploymentName}/chat/completions?api-version=` +
+      `${model.apiVersion}`,
     requestBody: { messages: [{ role: 'user', content: SAMPLE_PROMPT }] }
   }
+}
+
+export {
+  buildGatewayRequest
 }

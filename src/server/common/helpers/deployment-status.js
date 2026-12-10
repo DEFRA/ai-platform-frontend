@@ -55,7 +55,7 @@ const IN_PROGRESS_STATUSES = new Set([QUEUED, REMOVING, ...SETTING_UP_STATUSES])
  * @param {string} status - The backend's deployment status.
  * @returns {string}
  */
-function deploymentStatusText(status) {
+function deploymentStatusText (status) {
   return TEXT_BY_STATUS[status] ?? UNKNOWN_TEXT
 }
 
@@ -64,7 +64,7 @@ function deploymentStatusText(status) {
  * @param {string} status - The backend's deployment status.
  * @returns {string}
  */
-function deploymentTagClass(status) {
+function deploymentTagClass (status) {
   return TAG_CLASS_BY_STATUS[status] ?? GREY_TAG
 }
 
@@ -73,7 +73,7 @@ function deploymentTagClass(status) {
  * @param {string} status - The backend's deployment status.
  * @returns {boolean}
  */
-function isDeploymentInProgress(status) {
+function isDeploymentInProgress (status) {
   return IN_PROGRESS_STATUSES.has(status)
 }
 

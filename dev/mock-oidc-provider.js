@@ -30,7 +30,8 @@ const DEFAULTS = {
   postLogoutRedirectUri: 'http://localhost:3000/'
 }
 
-// Entra's azpacr: how the client authenticated (0 public, 1 secret, 2 certificate or federated).
+// Entra's azpacr: how the client authenticated (0 public, 1 secret, 2
+// certificate or federated).
 const AZPACR_CLIENT_SECRET = '1'
 const MS_PER_SECOND = 1000
 
@@ -39,7 +40,7 @@ const MS_PER_SECOND = 1000
  * with the frontend (AZURE_*, MOCK_OIDC_*) and the defaults above.
  * @param {NodeJS.ProcessEnv} [env]
  */
-export function settingsFromEnv(env = process.env) {
+function settingsFromEnv (env = process.env) {
   const port = Number(env.MOCK_OIDC_PORT ?? DEFAULTS.port)
 
   return {
@@ -66,7 +67,7 @@ export function settingsFromEnv(env = process.env) {
  * Builds the mock provider; the caller listens on it.
  * @param {ReturnType<typeof settingsFromEnv>} settings
  */
-export function createMockProvider(settings) {
+function createMockProvider (settings) {
   const resource = `api://${settings.apiClientId}`
   const portalAccess = `${resource}/Portal.Access`
   const defaultScope = `${resource}/.default`
@@ -89,7 +90,8 @@ export function createMockProvider(settings) {
         client_id: settings.clientId,
         client_secret: settings.clientSecret,
         redirect_uris: [settings.redirectUri],
-        // Must be registered or the frontend's sign-out (RP-initiated logout) is rejected.
+        // Must be registered or the frontend's sign-out (RP-initiated logout)
+        // is rejected.
         post_logout_redirect_uris: [settings.postLogoutRedirectUri],
         response_types: ['code'],
         grant_types: [
@@ -107,14 +109,14 @@ export function createMockProvider(settings) {
       profile: ['name', 'preferred_username'],
       email: ['email']
     },
-    findAccount(_ctx, sub) {
+    findAccount (_ctx, sub) {
       if (sub !== mockAccount.accountId) {
         return undefined
       }
 
       return {
         accountId: sub,
-        async claims() {
+        async claims () {
           return {
             sub,
             email: mockAccount.email,
@@ -137,7 +139,8 @@ export function createMockProvider(settings) {
     },
     features: {
       devInteractions: { enabled: false },
-      // Explicit: required to expose the end-session endpoint the frontend's sign-out redirects to.
+      // Explicit: required to expose the end-session endpoint the frontend's
+      // sign-out redirects to.
       rpInitiatedLogout: { enabled: true },
       clientCredentials: { enabled: true },
       // The API registration: every token the frontend asks for is for it, as a
@@ -156,8 +159,9 @@ export function createMockProvider(settings) {
       }
     },
     // Entra's v2 claims on the access token. A person's token has `scp`, `acct`
-    // and the person's claims; the frontend's own has `idtyp` `app` and none of those.
-    extraTokenClaims(_ctx, token) {
+    // and the person's claims; the frontend's own has `idtyp` `app` and none of
+    // those.
+    extraTokenClaims (_ctx, token) {
       if (token.kind !== 'AccessToken' && token.kind !== 'ClientCredentials') {
         return undefined
       }
@@ -234,9 +238,9 @@ export function createMockProvider(settings) {
         const grant = details.grantId
           ? await provider.Grant.find(details.grantId)
           : new provider.Grant({
-              accountId: session.accountId,
-              clientId: params.client_id
-            })
+            accountId: session.accountId,
+            clientId: params.client_id
+          })
 
         // The API's scope is granted for the API; the rest are OpenID scopes.
         const requested = (params.scope ?? 'openid').split(' ')
@@ -284,4 +288,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`Tenant id (AZURE_TENANT_ID): ${settings.tenantId}`)
     console.log(`Redirect URI: ${settings.redirectUri}`)
   })
+}
+
+export {
+  settingsFromEnv,
+  createMockProvider
 }

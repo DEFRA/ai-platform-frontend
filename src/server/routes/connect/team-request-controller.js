@@ -1,20 +1,9 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
-import {
-  getRequestedDeployments,
-  getSessionUser,
-  setRequestedDeployments,
-  takeAccountNotification
-} from '#/server/common/helpers/session.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
 import {
   DEPLOYMENT_REMOVED_STATUS,
   DEPLOYMENT_REMOVING_STATUS
-} from '#/server/common/helpers/deployment-status.js'
-import {
-  statusFragmentResponse,
-  statusFragmentUrl,
-  wantsStatusFragment
-} from '#/server/common/helpers/status-fragment.js'
+} from '../../common/helpers/deployment-status.js'
 import {
   defaultTeamEnvironment,
   environmentName,
@@ -22,17 +11,25 @@ import {
   environmentRegistryName,
   environmentSetUpUrl,
   teamEnvironmentList
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
+import {
+  getRequestedDeployments,
+  getSessionUser,
+  setRequestedDeployments,
+  takeAccountNotification
+} from '../../common/helpers/session.js'
+import {
+  statusFragmentResponse,
+  statusFragmentUrl,
+  wantsStatusFragment
+} from '../../common/helpers/status-fragment.js'
+import { federateUrl } from '../environments/federation-urls.js'
 import {
   TEAM_AVAILABILITY,
   teamAvailability
-} from '#/server/routes/models/model-availability.js'
-import {
-  TEAM_SECRET_STATE,
-  teamSecretFor
-} from '#/server/routes/teams/team-secret.js'
-import { loadTeamForView, teamUrl } from '#/server/routes/teams/team-view.js'
-import { federateUrl } from '#/server/routes/environments/federation-urls.js'
+} from '../models/model-availability.js'
+import { TEAM_SECRET_STATE, teamSecretFor } from '../teams/team-secret.js'
+import { loadTeamForView, teamUrl } from '../teams/team-view.js'
 import { joinNames } from './team-model-choices.js'
 import {
   FAILURE_STATUSES,
@@ -46,11 +43,11 @@ const ACTIVE_STATUS = 'active'
 const TEST_ENVIRONMENT = 'qa'
 const STATUS_PARTIAL = 'connect/team/partials/status'
 
-function redirectToStart(h) {
+function redirectToStart (h) {
   return h.redirect('/models').takeover()
 }
 
-function notFoundView(h) {
+function notFoundView (h) {
   return h
     .view('error/index', {
       pageTitle: 'Request not found',
@@ -65,7 +62,7 @@ function notFoundView(h) {
 
 // The page follows every deployment its request made, which the session
 // remembers; without that it follows just the one in its address.
-function requestedIds(request, team, id) {
+function requestedIds (request, team, id) {
   const requested = getRequestedDeployments(request)
 
   return requested?.teamSlug === team && requested.ids.includes(id)
@@ -75,7 +72,7 @@ function requestedIds(request, team, id) {
 
 // What the request's own follow-up said (the CDP services asked for with it),
 // shown once, and only on the page of the request it belongs to.
-function takeFollowUp(request, team, id) {
+function takeFollowUp (request, team, id) {
   const requested = getRequestedDeployments(request)
 
   if (
@@ -96,7 +93,7 @@ function takeFollowUp(request, team, id) {
 // The team and its deployments, or null when the team is not the person's to
 // see (a team they do not belong to is the same answer as one that does not
 // exist).
-async function loadTeamAndDeployments(request, team) {
+async function loadTeamAndDeployments (request, team) {
   try {
     const result = await loadTeamForView(request, team)
     const { items } = await apiClient(request).get(
@@ -118,7 +115,7 @@ async function loadTeamAndDeployments(request, team) {
 
 // The catalogue by slug: names for the headings, and what a failed model was
 // offered as.
-async function loadCatalogue(request) {
+async function loadCatalogue (request) {
   const { items } = await apiClient(request).get(
     '/v1/models?includeIneligible=true'
   )
@@ -126,14 +123,14 @@ async function loadCatalogue(request) {
   return Object.fromEntries(items.map((model) => [model.slug, model]))
 }
 
-function modelName(catalogue, deployment) {
+function modelName (catalogue, deployment) {
   return catalogue[deployment.modelSlug]?.displayName ?? deployment.modelSlug
 }
 
 // What the status part shows, for the page and for `?fragment=status`: each
 // model's steps and the way to check again. Once the request has finished,
 // the same link takes the person to the page that says how it went.
-function statusView(request, { live, catalogue, finished }) {
+function statusView (request, { live, catalogue, finished }) {
   const multiple = live.length > 1
 
   return {
@@ -147,7 +144,7 @@ function statusView(request, { live, catalogue, finished }) {
   }
 }
 
-function waitView(request, h, { team, live, catalogue, followUp }) {
+function waitView (request, h, { team, live, catalogue, followUp }) {
   const queued = live.every(({ status }) => status === QUEUED_STATUS)
   const names = live.map((deployment) => modelName(catalogue, deployment))
   const { environment } = live[0]
@@ -160,7 +157,9 @@ function waitView(request, h, { team, live, catalogue, followUp }) {
   const heading = queued
     ? `Waiting for another change to ${team.name} to finish`
     : `Setting up ${joinNames(names)} ${where}`
-  const duration = `This usually takes about 2 minutes${live.length > 1 ? ' for each model' : ''}.`
+  const duration =
+    'This usually takes about 2 minutes' +
+    `${live.length > 1 ? ' for each model' : ''}.`
 
   return h.view('connect/team/request', {
     pageTitle: heading,
@@ -170,7 +169,8 @@ function waitView(request, h, { team, live, catalogue, followUp }) {
     environmentUrl: environmentPageUrl(team.slug, environment),
     environmentLabel: environmentRegistryName(environment),
     lead: queued
-      ? 'Your request starts when the one before it finishes. You can leave this page and come back.'
+      ? 'Your request starts when the one before it finishes. You can ' +
+        'leave this page and come back.'
       : `${duration} You can leave this page and come back.`,
     statusUrl: statusFragmentUrl(request.path),
     ...statusView(request, { live, catalogue, finished: false })
@@ -180,7 +180,7 @@ function waitView(request, h, { team, live, catalogue, followUp }) {
 // The team's client secret for the environment the models were set up in: the
 // backend grants the models to it when they turn active, so it exists by now.
 // It can be shown once it is in the vault.
-async function findTeamCredential(request, deployment, deployments) {
+async function findTeamCredential (request, deployment, deployments) {
   const { items } = await apiClient(request).get('/v1/credentials')
   const { state, credential } = teamSecretFor(items, deployments, {
     teamId: deployment.teamId,
@@ -194,7 +194,7 @@ async function findTeamCredential(request, deployment, deployments) {
 }
 
 // "set it up in Test": only once Test can be set up, and not from Test itself.
-function testSetUp(team, environment) {
+function testSetUp (team, environment) {
   const test = teamEnvironmentList().find(
     (item) => item.environment === TEST_ENVIRONMENT
   )
@@ -204,7 +204,7 @@ function testSetUp(team, environment) {
     : null
 }
 
-async function readyView(
+async function readyView (
   request,
   h,
   { team, isAdmin, ready, allDeployments, catalogue, followUp }
@@ -228,7 +228,8 @@ async function readyView(
     modelNames: joinNames(names),
     isAdmin,
     revealUrl: credential.id
-      ? `${teamUrl(team)}/client-secrets/${encodeURIComponent(credential.id)}/view`
+      ? `${teamUrl(team)}/client-secrets/` +
+        `${encodeURIComponent(credential.id)}/view`
       : null,
     secretRevoked: credential.revoked,
     testSetUp: testSetUp(team, environment)
@@ -238,15 +239,21 @@ async function readyView(
 // Why a model could not be set up, in plain words. The one reason people can
 // act on is a model that should not have been offered; anything else is the
 // platform team's to look at, in the technical details.
-function failureSentence(model, deployment, team) {
+function failureSentence (model, deployment, team) {
   const name = model?.displayName ?? deployment.modelSlug
 
   if (deployment.verificationFailure) {
-    return `${name} was created for ${team.name}, but we could not confirm it is working.`
+    return (
+      `${name} was created for ${team.name}, but we could not confirm ` +
+      'it is working.'
+    )
   }
 
   if (model && teamAvailability(model) !== TEAM_AVAILABILITY.inRegions) {
-    return `${name} is not available to teams in the UK or EU yet, so it could not be set up. It should not have been offered to you.`
+    return (
+      `${name} is not available to teams in the UK or EU yet, so it ` +
+      'could not be set up. It should not have been offered to you.'
+    )
   }
 
   return `${name} could not be set up for ${team.name}.`
@@ -254,7 +261,7 @@ function failureSentence(model, deployment, team) {
 
 // The models the team has that this failure did not touch: those of the
 // request that are ready, and any it had already.
-function unaffectedNames(allDeployments, failed, catalogue) {
+function unaffectedNames (allDeployments, failed, catalogue) {
   const failedSlugs = new Set(failed.map(({ modelSlug }) => modelSlug))
   const environments = new Set(failed.map(({ environment }) => environment))
   const slugs = [
@@ -273,7 +280,7 @@ function unaffectedNames(allDeployments, failed, catalogue) {
   return slugs.map((slug) => catalogue[slug]?.displayName ?? slug)
 }
 
-function failedView(
+function failedView (
   request,
   h,
   { team, failed, allDeployments, catalogue, followUp }
@@ -329,10 +336,10 @@ function failedView(
  * backend gives the team its client secret when a model turns active, so
  * nobody receives one from here.
  */
-export const teamRequestController = {
+const teamRequestController = {
   request: {
     get: {
-      async handler(request, h) {
+      async handler (request, h) {
         if (!getSessionUser(request)) {
           return redirectToStart(h)
         }
@@ -416,4 +423,8 @@ export const teamRequestController = {
       }
     }
   }
+}
+
+export {
+  teamRequestController
 }

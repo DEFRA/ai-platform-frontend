@@ -1,26 +1,23 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   environmentFromAddress,
   environmentPageUrl
-} from '#/server/common/helpers/environment-names.js'
-import {
-  filterBarOf,
-  periodSelectOf
-} from '#/server/common/helpers/filter-bar.js'
-import { usageDaysOf } from '#/server/common/helpers/usage-format.js'
-import { isNotFound, loadTeamForView } from '#/server/routes/teams/team-view.js'
-import { environmentNotFound, errorPage, teamNotFound } from './error-views.js'
+} from '../../common/helpers/environment-names.js'
+import { filterBarOf, periodSelectOf } from '../../common/helpers/filter-bar.js'
+import { usageDaysOf } from '../../common/helpers/usage-format.js'
+import { isNotFound, loadTeamForView } from '../teams/team-view.js'
 import { isUnavailable, readTeamUsage } from './environments-api.js'
+import { environmentNotFound, errorPage, teamNotFound } from './error-views.js'
 import { usageViewOf } from './usage-view.js'
 
 const ENVIRONMENT_NOT_AVAILABLE = 'environment-not-available'
 const USAGE_NOT_AVAILABLE = 'usage-not-available'
 
-function usageUrl(slug, environment, days) {
+function usageUrl (slug, environment, days) {
   return `${environmentPageUrl(slug, environment)}/usage?days=${days}`
 }
 
-function back(slug, environment) {
+function back (slug, environment) {
   return {
     href: environmentPageUrl(slug, environment.environment),
     text: `Back to ${environment.registryName}`
@@ -30,7 +27,7 @@ function back(slug, environment) {
 // The page for a read the backend refused or could not do, or `undefined` for
 // a fault, which is thrown. The same 404 for a team that is not the person's
 // as for one that does not exist.
-function refusalPage(request, h, error, { slug, environment, days }) {
+function refusalPage (request, h, error, { slug, environment, days }) {
   if (isNotFound(error)) {
     if (error.code === ENVIRONMENT_NOT_AVAILABLE) {
       return environmentNotFound(h, slug)
@@ -38,11 +35,11 @@ function refusalPage(request, h, error, { slug, environment, days }) {
 
     return error.code === USAGE_NOT_AVAILABLE
       ? errorPage(h, {
-          status: statusCodes.notFound,
-          heading: `Usage is not available in ${environment.registryName} yet`,
-          message: `We cannot show usage for ${environment.registryName} yet.`,
-          back: back(slug, environment)
-        })
+        status: statusCodes.notFound,
+        heading: `Usage is not available in ${environment.registryName} yet`,
+        message: `We cannot show usage for ${environment.registryName} yet.`,
+        back: back(slug, environment)
+      })
       : teamNotFound(h)
   }
 
@@ -63,7 +60,7 @@ function refusalPage(request, h, error, { slug, environment, days }) {
   return undefined
 }
 
-async function showUsage(request, h) {
+async function showUsage (request, h) {
   const { slug } = request.params
   const environment = environmentFromAddress(request.params.environment)
 
@@ -99,7 +96,9 @@ async function showUsage(request, h) {
     filterBar: filterBarOf({
       action: `${environmentPageUrl(slug, environment.environment)}/usage`,
       selects: [periodSelectOf(days)],
-      hint: 'Choosing a period updates the page. With a keyboard, press Enter after choosing.'
+      hint:
+        'Choosing a period updates the page. With a keyboard, press ' +
+        'Enter after choosing.'
     }),
     ...usageViewOf(usage)
   })
@@ -110,6 +109,10 @@ async function showUsage(request, h) {
  * what that came to, over the last 7, 30 or 90 days. Any member of the team;
  * the backend answers for the person's own team only.
  */
-export const usageController = {
+const usageController = {
   handler: showUsage
+}
+
+export {
+  usageController
 }

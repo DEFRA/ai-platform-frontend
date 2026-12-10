@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
 
-import { derivedIdempotencyKey } from '#/server/common/helpers/idempotency-key.js'
+import { derivedIdempotencyKey } from '../../common/helpers/idempotency-key.js'
 import {
   getAddMemberGeneration,
   getAddMemberKeys,
   setAddMemberGeneration,
   setAddMemberKeys
-} from '#/server/common/helpers/session.js'
+} from '../../common/helpers/session.js'
 
 // An add of a person to a team is one operation. A form carries a key the
 // session issued for it when it was shown (`{ key, team, issuedAt }`); that is
@@ -29,26 +29,26 @@ import {
 // refuse the other as a member that exists.
 
 /** The most keys a session holds; the oldest is dropped first. */
-export const MAX_KEYS = 10
+const MAX_KEYS = 10
 
 /** How long a key is kept after it was issued. */
-export const KEY_LIFETIME_MS = 60 * 60 * 1000
+const KEY_LIFETIME_MS = 60 * 60 * 1000
 
-function live(request, now) {
+function live (request, now) {
   return (getAddMemberKeys(request) ?? []).filter(
     ({ issuedAt }) => now - issuedAt < KEY_LIFETIME_MS
   )
 }
 
-function remember(request, entries) {
+function remember (request, entries) {
   setAddMemberKeys(request, entries.slice(-MAX_KEYS))
 }
 
-function issued(entries, team, offered) {
+function issued (entries, team, offered) {
   return entries.find((entry) => entry.key === offered && entry.team === team)
 }
 
-function newEntry(team, now) {
+function newEntry (team, now) {
   return { key: randomUUID(), team, issuedAt: now }
 }
 
@@ -59,7 +59,7 @@ function newEntry(team, now) {
  * form is the same add whatever other tabs have done, and another choice from
  * the same form has a key of its own.
  */
-function keyForFormChoice(request, team, formKey, choice) {
+function keyForFormChoice (request, team, formKey, choice) {
   return derivedIdempotencyKey([
     'add-member-form-key',
     request.yar.id,
@@ -74,7 +74,7 @@ function keyForFormChoice(request, team, formKey, choice) {
  * person, role and the session's key generation. The same operation of the
  * same session has the same key until the generation moves on.
  */
-function keyForKeylessChoice(request, team, choice) {
+function keyForKeylessChoice (request, team, choice) {
   return derivedIdempotencyKey([
     'add-member-key',
     request.yar.id,
@@ -91,7 +91,7 @@ function keyForKeylessChoice(request, team, choice) {
  * to the same value, so they still agree.
  * @param {import('@hapi/hapi').Request} request
  */
-export function nextAddKeyGeneration(request) {
+function nextAddKeyGeneration (request) {
   setAddMemberGeneration(request, getAddMemberGeneration(request) + 1)
 }
 
@@ -102,7 +102,7 @@ export function nextAddKeyGeneration(request) {
  * @param {number} [now]
  * @returns {string}
  */
-export function issueAddKey(request, team, now = Date.now()) {
+function issueAddKey (request, team, now = Date.now()) {
   const entry = newEntry(team, now)
 
   remember(request, [...live(request, now), entry])
@@ -120,7 +120,7 @@ export function issueAddKey(request, team, now = Date.now()) {
  * @param {number} [now]
  * @returns {string}
  */
-export function carryAddKey(request, team, offered, now = Date.now()) {
+function carryAddKey (request, team, offered, now = Date.now()) {
   return issued(live(request, now), team, offered)
     ? offered
     : issueAddKey(request, team, now)
@@ -142,13 +142,7 @@ export function carryAddKey(request, team, offered, now = Date.now()) {
  * @param {number} [now]
  * @returns {string}
  */
-export function keyForAdd(
-  request,
-  team,
-  { oid, role },
-  offered,
-  now = Date.now()
-) {
+function keyForAdd (request, team, { oid, role }, offered, now = Date.now()) {
   const choice = `${oid.toLowerCase()}|${role}`
 
   return issued(live(request, now), team, offered)
@@ -162,9 +156,19 @@ export function keyForAdd(
  * @param {string} key
  * @param {number} [now]
  */
-export function voidAddKey(request, key, now = Date.now()) {
+function voidAddKey (request, key, now = Date.now()) {
   remember(
     request,
     live(request, now).filter((entry) => entry.key !== key)
   )
+}
+
+export {
+  MAX_KEYS,
+  KEY_LIFETIME_MS,
+  nextAddKeyGeneration,
+  issueAddKey,
+  carryAddKey,
+  keyForAdd,
+  voidAddKey
 }

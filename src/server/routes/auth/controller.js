@@ -1,14 +1,14 @@
-import * as client from 'openid-client'
 import Joi from 'joi'
+import * as client from 'openid-client'
 
-import { config } from '#/config/config.js'
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { getOidcConfig } from '#/server/common/helpers/oidc-client.js'
-import { isEligibleAccount } from '#/server/common/helpers/sign-in-eligibility.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
-import { tokensFromResponse } from '#/server/common/helpers/access-token.js'
-import { userScope } from '#/server/common/helpers/portal-scopes.js'
-import { safeReturnTo } from '#/server/common/helpers/safe-redirect.js'
+import { config } from '../../../config/config.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { tokensFromResponse } from '../../common/helpers/access-token.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
+import { getOidcConfig } from '../../common/helpers/oidc-client.js'
+import { userScope } from '../../common/helpers/portal-scopes.js'
+import { safeReturnTo } from '../../common/helpers/safe-redirect.js'
+import { startSessionClock } from '../../common/helpers/session-lifetime.js'
 import {
   setOidcLoginState,
   takeOidcLoginState,
@@ -16,21 +16,21 @@ import {
   setSessionUser,
   setSessionPlatformAdmin,
   resetSession
-} from '#/server/common/helpers/session.js'
-import { startSessionClock } from '#/server/common/helpers/session-lifetime.js'
+} from '../../common/helpers/session.js'
+import { isEligibleAccount } from '../../common/helpers/sign-in-eligibility.js'
 
 const ERROR_VIEW = 'error/index'
 
-export const loginQuerySchema = Joi.object({
+const loginQuerySchema = Joi.object({
   returnTo: Joi.string().optional(),
   prompt: Joi.string().valid('select_account').optional()
 }).unknown(false)
 
-function redirectUri() {
+function redirectUri () {
   return `${config.get('appBaseUrl')}/auth/callback`
 }
 
-function currentUrl(request) {
+function currentUrl (request) {
   return new URL(
     request.url.pathname + request.url.search,
     config.get('appBaseUrl')
@@ -38,8 +38,9 @@ function currentUrl(request) {
 }
 
 // Renders a real page instead of redirecting to /sign-in, which would just
-// bounce straight back to /auth/login and loop forever while Entra ID can't be reached.
-function unavailableView(h) {
+// bounce straight back to /auth/login and loop forever while Entra ID can't be
+// reached.
+function unavailableView (h) {
   return h
     .view(ERROR_VIEW, {
       pageTitle: 'Sign-in unavailable',
@@ -52,7 +53,7 @@ function unavailableView(h) {
     .code(statusCodes.serviceUnavailable)
 }
 
-function failedView(h) {
+function failedView (h) {
   return h
     .view(ERROR_VIEW, {
       pageTitle: 'Sign-in problem',
@@ -69,7 +70,7 @@ function failedView(h) {
 // frontend tells from the ID token claims before anything is kept, or an
 // account the backend refuses the access token for (401). The session has
 // ended, so there is no loop back through sign-in.
-function notEligibleView(h) {
+function notEligibleView (h) {
   return h
     .view(ERROR_VIEW, {
       pageTitle: 'Sign-in not allowed',
@@ -81,12 +82,12 @@ function notEligibleView(h) {
     .code(statusCodes.forbidden)
 }
 
-export const authController = {
+const authController = {
   login: {
     options: {
       validate: { query: loginQuerySchema }
     },
-    async handler(request, h) {
+    async handler (request, h) {
       let oidcConfig
 
       try {
@@ -123,7 +124,7 @@ export const authController = {
     }
   },
   callback: {
-    async handler(request, h) {
+    async handler (request, h) {
       const pending = takeOidcLoginState(request)
 
       if (!pending) {
@@ -210,4 +211,9 @@ export const authController = {
       return h.redirect(returnTo).code(statusCodes.seeOther)
     }
   }
+}
+
+export {
+  loginQuerySchema,
+  authController
 }

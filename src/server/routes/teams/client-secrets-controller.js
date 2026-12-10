@@ -1,35 +1,36 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { apiClient, ApiError } from '#/server/common/helpers/api-client.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient, ApiError } from '../../common/helpers/api-client.js'
+import {
+  revealSchema,
+  revokeConfirmSchema
+} from '../../common/helpers/credential-schemas.js'
 import {
   credentialEnvironmentName,
   environmentPageUrl,
   environmentRegistryName,
   teamEnvironmentsUrl
-} from '#/server/common/helpers/environment-names.js'
+} from '../../common/helpers/environment-names.js'
 import {
   buildErrorSummary,
   buildFieldErrors
-} from '#/server/common/helpers/govuk-errors.js'
-import { isPlaceholderCredential } from '#/server/common/helpers/placeholder-credential.js'
-import {
-  isCredentialsDisabledError,
-  isTeamDisabledError,
-  lockedPage
-} from '#/server/common/helpers/team-lock.js'
-import {
-  revealSchema,
-  revokeConfirmSchema
-} from '#/server/common/helpers/credential-schemas.js'
+} from '../../common/helpers/govuk-errors.js'
 import {
   limitsExt,
   validateWithLimits
-} from '#/server/common/helpers/limits-validation.js'
+} from '../../common/helpers/limits-validation.js'
+import { isPlaceholderCredential } from
+  '../../common/helpers/placeholder-credential.js'
 import {
   setAccountNotification,
   setIssuedCredential,
   takeIssuedCredentialIf
-} from '#/server/common/helpers/session.js'
-import { joinNames } from '#/server/routes/connect/team-model-choices.js'
+} from '../../common/helpers/session.js'
+import {
+  isCredentialsDisabledError,
+  isTeamDisabledError,
+  lockedPage
+} from '../../common/helpers/team-lock.js'
+import { joinNames } from '../connect/team-model-choices.js'
 import { isNotFound, loadTeamForView, teamUrl } from './team-view.js'
 
 const SECRET_NAME = 'client secret'
@@ -38,39 +39,43 @@ const ADMIN_REQUIRED = 'admin-required'
 // Where each page goes back to, and where a result is shown: the page of the
 // environment the client secret is for. A client secret that does not say
 // returns to the team's overview.
-function backUrlFor(slug, credential) {
+function backUrlFor (slug, credential) {
   return credential?.environment
     ? environmentPageUrl(slug, credential.environment)
     : teamEnvironmentsUrl(slug)
 }
 
-function backTextFor(credential) {
+function backTextFor (credential) {
   return credential?.environment
     ? `Back to the ${environmentRegistryName(credential.environment)} page`
     : 'Back to all environments'
 }
 
-function clientSecretNotFound(h, slug) {
+function clientSecretNotFound (h, slug) {
   return h
     .view('error/index', {
       pageTitle: 'Client secret not found',
       heading: 'Client secret not found',
       message:
-        'This client secret is not one of this team’s, or you are not an admin of the team.',
+        'This client secret is not one of this team’s, or you are ' +
+        'not an admin of the team.',
       actionHref: teamEnvironmentsUrl(slug),
       actionText: 'Back to all environments'
     })
     .code(statusCodes.notFound)
 }
 
-function secretUrl(slug, credentialId, step) {
-  return `${teamUrl({ slug })}/client-secrets/${encodeURIComponent(credentialId)}/${step}`
+function secretUrl (slug, credentialId, step) {
+  return (
+    `${teamUrl({ slug })}/client-secrets/` +
+    `${encodeURIComponent(credentialId)}/${step}`
+  )
 }
 
 // The team and its client secret, when the secret is the team's and the
 // person is one of its admins (only an admin can view, rotate or revoke it);
 // otherwise null, which reads as not found.
-async function loadClientSecret(request) {
+async function loadClientSecret (request) {
   const { slug, credentialId } = request.params
   let loaded
   let credential
@@ -103,7 +108,7 @@ async function loadClientSecret(request) {
 
 // The page that says the client secret's environment is disabled, for the
 // pages that show or rotate it (revoking stays open). Null when it is not.
-function lockedSecretPage(h, page) {
+function lockedSecretPage (h, page) {
   return lockedPage(h, page.lock, {
     environment: page.credential.environment,
     back: {
@@ -115,7 +120,7 @@ function lockedSecretPage(h, page) {
 
 // The models the secret covers, named, for the pages that confirm what a
 // change to it affects.
-async function coveredModelNames(request, credential) {
+async function coveredModelNames (request, credential) {
   const slugs = credential.allowedDeployments ?? []
 
   if (slugs.length === 0) {
@@ -135,7 +140,7 @@ async function coveredModelNames(request, credential) {
 // A form that failed validation shows the page again with its errors, and
 // stops the request there; a client secret that is not the person's to
 // change stays the not found page.
-function takeoverFailure(view) {
+function takeoverFailure (view) {
   const response = [statusCodes.notFound, statusCodes.conflict].includes(
     view.statusCode
   )
@@ -148,7 +153,7 @@ function takeoverFailure(view) {
 // A refusal the person can read becomes a banner on the environment page; a
 // backend fault goes to the error page like everywhere else, and so do a
 // disabled team and disabled credentials, which have pages of their own.
-function failAsBanner(request, h, error, message, backUrl) {
+function failAsBanner (request, h, error, message, backUrl) {
   if (
     !(error instanceof ApiError) ||
     isTeamDisabledError(error) ||
@@ -163,7 +168,7 @@ function failAsBanner(request, h, error, message, backUrl) {
   return h.redirect(backUrl).code(statusCodes.seeOther)
 }
 
-function revealErrorMessage(error) {
+function revealErrorMessage (error) {
   if (error.code === ADMIN_REQUIRED) {
     return 'Only a team admin can view this client secret.'
   }
@@ -173,7 +178,7 @@ function revealErrorMessage(error) {
     : 'This client secret could not be found.'
 }
 
-async function revealView(request, h, { error, values } = {}) {
+async function revealView (request, h, { error, values } = {}) {
   const page = await loadClientSecret(request)
 
   if (!page) {
@@ -186,7 +191,9 @@ async function revealView(request, h, { error, values } = {}) {
     return locked
   }
 
-  const heading = `View the ${credentialEnvironmentName(page.credential)} ${SECRET_NAME} for ${page.team.name}`
+  const heading =
+    `View the ${credentialEnvironmentName(page.credential)} ` +
+    `${SECRET_NAME} for ${page.team.name}`
 
   return h.view('manage/reveal', {
     pageTitle: `${error ? 'Error: ' : ''}${heading}`,
@@ -199,7 +206,7 @@ async function revealView(request, h, { error, values } = {}) {
   })
 }
 
-async function revokeView(request, h, error) {
+async function revokeView (request, h, error) {
   const page = await loadClientSecret(request)
 
   if (!page) {
@@ -208,14 +215,19 @@ async function revokeView(request, h, error) {
 
   const models = await coveredModelNames(request, page.credential)
   const environment = credentialEnvironmentName(page.credential)
-  const heading = `Are you sure you want to revoke the ${page.team.name} ${SECRET_NAME}?`
+  const heading =
+    `Are you sure you want to revoke the ${page.team.name} ` + `${SECRET_NAME}?`
 
   return h.view('manage/revoke', {
     pageTitle: `${error ? 'Error: ' : ''}Confirm revoke`,
     heading,
     backHref: backUrlFor(page.team.slug, page.credential),
-    warning: `Revoking the ${environment} ${SECRET_NAME} cannot be undone. Anything using it to reach ${models} stops working straight away.`,
-    legend: `Are you sure you want to revoke the ${environment} ${SECRET_NAME}?`,
+    warning:
+      `Revoking the ${environment} ${SECRET_NAME} cannot be undone. ` +
+      `Anything using it to reach ${models} stops working straight ` +
+      'away.',
+    legend:
+      `Are you sure you want to revoke the ${environment} ` + `${SECRET_NAME}?`,
     yesText: `Yes, revoke the ${SECRET_NAME}`,
     noText: `No, take me back to ${page.team.name}`,
     errorSummary: error ? buildErrorSummary(error) : null,
@@ -230,7 +242,7 @@ async function revokeView(request, h, error) {
  * on the environment page, and reaches none of these. Back and cancel return to
  * the page of the client secret's environment.
  */
-export const clientSecretsController = {
+const clientSecretsController = {
   reveal: {
     get: {
       handler: (request, h) => revealView(request, h)
@@ -249,7 +261,7 @@ export const clientSecretsController = {
             )
         }
       },
-      async handler(request, h) {
+      async handler (request, h) {
         const page = await loadClientSecret(request)
         const { slug, credentialId } = request.params
 
@@ -288,7 +300,7 @@ export const clientSecretsController = {
 
   revealed: {
     get: {
-      async handler(request, h) {
+      async handler (request, h) {
         const { slug, credentialId } = request.params
 
         // Who may see it is decided again here, before the one-time result is
@@ -328,7 +340,7 @@ export const clientSecretsController = {
 
   rotate: {
     get: {
-      async handler(request, h) {
+      async handler (request, h) {
         const page = await loadClientSecret(request)
 
         if (!page) {
@@ -343,7 +355,9 @@ export const clientSecretsController = {
 
         return h.view('teams/rotate', {
           pageTitle: 'Confirm rotate',
-          heading: `Are you sure you want to rotate the ${page.team.name} client secret?`,
+          heading:
+            `Are you sure you want to rotate the ${page.team.name} ` +
+            'client secret?',
           backUrl: backUrlFor(page.team.slug, page.credential),
           teamName: page.team.name,
           credential: page.credential,
@@ -353,7 +367,7 @@ export const clientSecretsController = {
       }
     },
     post: {
-      async handler(request, h) {
+      async handler (request, h) {
         const page = await loadClientSecret(request)
         const { slug, credentialId } = request.params
 
@@ -390,7 +404,7 @@ export const clientSecretsController = {
 
   rotated: {
     get: {
-      async handler(request, h) {
+      async handler (request, h) {
         const { slug, credentialId } = request.params
 
         // As for the revealed secret: decided again before the one-time
@@ -440,7 +454,7 @@ export const clientSecretsController = {
             takeoverFailure(await revokeView(request, h, error))
         }
       },
-      async handler(request, h) {
+      async handler (request, h) {
         const { slug, credentialId } = request.params
         const page = await loadClientSecret(request)
 
@@ -477,4 +491,8 @@ export const clientSecretsController = {
       }
     }
   }
+}
+
+export {
+  clientSecretsController
 }

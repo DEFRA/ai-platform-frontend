@@ -1,11 +1,9 @@
 // What an environment's page shows of the team's applications and of how they
 // connect, built from the backend's environment read: each application with
 // its state and what an admin can do about it, and the connection details with
-// the calls an application makes. Nothing here reads the backend or the request.
-import {
-  applicationUrl,
-  federateUrl
-} from '#/server/routes/environments/federation-urls.js'
+// the calls an application makes. Nothing here reads the backend or the
+// request.
+import { applicationUrl, federateUrl } from './federation-urls.js'
 
 const READY = 'ready'
 const FAILED = 'failed'
@@ -31,7 +29,7 @@ const STATUS_TAGS = {
  * @param {string} host
  * @returns {string}
  */
-export function federationKind(host) {
+function federationKind (host) {
   return HOSTS[host] ?? host
 }
 
@@ -40,7 +38,7 @@ export function federationKind(host) {
  * @param {string} status
  * @returns {{text: string, tagClass: string}}
  */
-export function federationTag(status) {
+function federationTag (status) {
   return STATUS_TAGS[status] ?? { text: status, tagClass: 'govuk-tag--grey' }
 }
 
@@ -49,7 +47,7 @@ export function federationTag(status) {
 // it settles; one that failed can only be cleared away. In a disabled
 // environment the actions are still shown, as plain text; with the team's
 // credentials disabled only Change is, since Remove stays open.
-function actionsFor(
+function actionsFor (
   application,
   { team, environment, isAdmin, locked, credentialsDisabled }
 ) {
@@ -71,7 +69,7 @@ function actionsFor(
   }
 }
 
-function lockedActionsFor({ changeable, removable, changeBlocked, locked }) {
+function lockedActionsFor ({ changeable, removable, changeBlocked, locked }) {
   const actions = []
 
   if (changeable && changeBlocked) {
@@ -85,15 +83,15 @@ function lockedActionsFor({ changeable, removable, changeBlocked, locked }) {
   return actions
 }
 
-function canChange(isAdmin, status) {
+function canChange (isAdmin, status) {
   return isAdmin && status === READY
 }
 
-function canRemove(isAdmin, status) {
+function canRemove (isAdmin, status) {
   return isAdmin && (status === READY || status === FAILED)
 }
 
-function applicationRow(application, context) {
+function applicationRow (application, context) {
   return {
     id: application.id,
     name: application.name,
@@ -110,10 +108,11 @@ function applicationRow(application, context) {
 /**
  * Whether an environment can take another application: it is set up and holds
  * fewer than its limit.
- * @param {{setUp?: boolean, applications?: {used: number, limit: number}} | undefined} summary
+ * @param {{setUp?: boolean, applications?: {used: number, limit: number}} |
+ *   undefined} summary
  * @returns {boolean}
  */
-export function environmentHasRoom(summary) {
+function environmentHasRoom (summary) {
   const applications = summary?.applications
 
   return Boolean(
@@ -130,10 +129,11 @@ export function environmentHasRoom(summary) {
  * @param {string} params.registryName
  * @param {object} params.detail - The backend's environment read.
  * @param {boolean} params.isAdmin
- * @param {boolean} [params.locked] - The environment is disabled: nothing can be created, changed or removed.
+ * @param {boolean} [params.locked] - The environment is disabled: nothing can
+ *   be created, changed or removed.
  * @returns {object | null}
  */
-export function buildApplications({
+function buildApplications ({
   team,
   environment,
   registryName,
@@ -157,7 +157,9 @@ export function buildApplications({
     countText: `${used} of ${limit} used`,
     full,
     fullMessage: full
-      ? `${registryName} holds ${limit} applications, the most one environment can. Remove one to create another passwordless credential here.`
+      ? `${registryName} holds ${limit} applications, the most one ` +
+        'environment can. Remove one to create another passwordless ' +
+        'credential here.'
       : null,
     federateUrl:
       full || federateBlocked
@@ -168,18 +170,18 @@ export function buildApplications({
   }
 }
 
-function pretty(value) {
+function pretty (value) {
   return JSON.stringify(value, null, JSON_INDENT)
 }
 
 // The first model the team can call: ready in this environment.
-function firstReadyModel(detail) {
+function firstReadyModel (detail) {
   return detail.models.find(({ status }) => status === ACTIVE_STATUS)?.modelSlug
 }
 
 // One form of call for each of the model's API profiles; no key and no
 // api-version, because the team's API takes the access token alone.
-function modelCall({ gatewayUrl }, model, apiProfile) {
+function modelCall ({ gatewayUrl }, model, apiProfile) {
   const name = model ?? MODEL_PLACEHOLDER
   const responses = apiProfile === 'responses'
   const body = responses
@@ -195,7 +197,7 @@ function modelCall({ gatewayUrl }, model, apiProfile) {
   ].join('\n')
 }
 
-function tokenRequest(connection) {
+function tokenRequest (connection) {
   return [
     `POST ${connection.tokenEndpoint}`,
     'Content-Type: application/x-www-form-urlencoded',
@@ -203,14 +205,15 @@ function tokenRequest(connection) {
     'grant_type=client_credentials',
     `&client_id=${connection.clientId}`,
     `&scope=${connection.scope}`,
-    '&client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
+    '&client_assertion_type=' +
+      'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
     '&client_assertion=<token from your CDP service>'
   ].join('\n')
 }
 
 // The same token request for a client secret: the secret stands in for the
 // token from the CDP service.
-function secretTokenRequest(connection) {
+function secretTokenRequest (connection) {
   return [
     `POST ${connection.tokenEndpoint}`,
     'Content-Type: application/x-www-form-urlencoded',
@@ -254,10 +257,11 @@ const ROWS = [
  * backend has none for the environment.
  * @param {object} params
  * @param {object} params.detail - The backend's environment read.
- * @param {Record<string, {apiProfile?: string}>} params.catalogue - The catalogue's models by slug.
+ * @param {Record<string, {apiProfile?: string}>} params.catalogue - The
+ *   catalogue's models by slug.
  * @returns {object | null}
  */
-export function buildConnection({ detail, catalogue }) {
+function buildConnection ({ detail, catalogue }) {
   const { connection } = detail
 
   if (!connection) {
@@ -295,4 +299,12 @@ export function buildConnection({ detail, catalogue }) {
       model: modelCall(connection, model, catalogue[model]?.apiProfile)
     }
   }
+}
+
+export {
+  federationKind,
+  federationTag,
+  environmentHasRoom,
+  buildApplications,
+  buildConnection
 }

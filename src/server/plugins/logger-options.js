@@ -1,7 +1,7 @@
-import { ecsFormat } from '@elastic/ecs-pino-format'
 import { getTraceId } from '@defra/hapi-tracing'
+import { ecsFormat } from '@elastic/ecs-pino-format'
 
-import { config } from '#/config/config.js'
+import { config } from '../../config/config.js'
 
 const logConfig = config.get('log')
 const serviceName = config.get('serviceName')
@@ -22,7 +22,7 @@ const formatters = {
 // whatever LOG_REDACT holds (AC18; audit AC10).
 const alwaysRedacted = ['req.query.search', 'req.query.person']
 
-export const loggerOptions = {
+const loggerOptions = {
   enabled: logConfig.enabled,
   ignorePaths: ['/health'],
   redact: {
@@ -32,7 +32,7 @@ export const loggerOptions = {
   level: logConfig.level,
   ...formatters[logConfig.format],
   nesting: true,
-  mixin() {
+  mixin () {
     const mixinValues = {}
     const traceId = getTraceId()
     if (traceId) {
@@ -40,4 +40,8 @@ export const loggerOptions = {
     }
     return mixinValues
   }
+}
+
+export {
+  loggerOptions
 }

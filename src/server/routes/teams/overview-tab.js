@@ -1,17 +1,17 @@
-import { apiClient } from '#/server/common/helpers/api-client.js'
+import { apiClient } from '../../common/helpers/api-client.js'
 import {
   environmentRegistryName,
   teamEnvironmentList,
   teamEnvironmentsUrl
-} from '#/server/common/helpers/environment-names.js'
-import { readTeamEnvironments } from '#/server/routes/environments/environments-api.js'
+} from '../../common/helpers/environment-names.js'
+import { readTeamEnvironments } from '../environments/environments-api.js'
 import { summariseModels } from './team-list.js'
 
-function plural(count, noun) {
+function plural (count, noun) {
   return `${count} ${noun}${count === 1 ? '' : 's'}`
 }
 
-function environmentLine(slot, summary) {
+function environmentLine (slot, summary) {
   if (!slot.available) {
     return 'Not available yet'
   }
@@ -24,19 +24,24 @@ function environmentLine(slot, summary) {
     return 'Not set up yet'
   }
 
-  return `${plural(summary.models.count, 'model')}, ${plural(summary.applications.used, 'application')}`
+  return (
+    `${plural(summary.models.count, 'model')}, ` +
+    `${plural(summary.applications.used, 'application')}`
+  )
 }
 
 /**
  * What the Overview tab says of a team's environments, from the backend's read
- * of them: for each environment slot the team's models and applications, or that
+ * of them: for each environment slot the team's models and applications, or
+ * that
  * it is not available yet, and the models the team uses by name.
  * @param {{slug: string}} team
  * @param {object[]} summaries - The backend's environments.
  * @param {Record<string, string>} modelNames - Display names by slug.
- * @returns {{environments: object[], models: object[], environmentsUrl: string}}
+ * @returns {{environments: object[], models: object[], environmentsUrl:
+ *   string}}
  */
-export function buildOverviewTab(team, summaries, modelNames) {
+function buildOverviewTab (team, summaries, modelNames) {
   return {
     environments: teamEnvironmentList().map((slot) => {
       const summary = summaries.find(
@@ -65,9 +70,10 @@ export function buildOverviewTab(team, summaries, modelNames) {
  * add to it, so a failure to read them leaves the slugs.
  * @param {import('@hapi/hapi').Request} request
  * @param {{slug: string}} team
- * @returns {Promise<{unavailable: boolean, environmentsUrl: string, environments?: object[], models?: object[]}>}
+ * @returns {Promise<{unavailable: boolean, environmentsUrl: string,
+ *   environments?: object[], models?: object[]}>}
  */
-export async function loadOverviewTab(request, team) {
+async function loadOverviewTab (request, team) {
   const [environments, catalogue] = await Promise.allSettled([
     readTeamEnvironments(request, team.slug),
     apiClient(request).get('/v1/models?includeIneligible=true')
@@ -102,4 +108,9 @@ export async function loadOverviewTab(request, team) {
       )
     )
   }
+}
+
+export {
+  buildOverviewTab,
+  loadOverviewTab
 }
