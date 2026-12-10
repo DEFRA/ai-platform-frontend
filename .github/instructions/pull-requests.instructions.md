@@ -18,7 +18,7 @@ applyTo: '**'
 - **Security.** No secret, PII or full credential in code, logs or tests. CSP is not relaxed (extend the Blankie allow-lists). CSRF (`@hapi/crumb`) stays on state-changing routes; session cookie settings are not loosened. Input validated with Joi.
 - **Backend calls** go through `api-client.js` and map errors by the API's `code`, never by message.
 - **Accessibility and design.** GOV.UK components used as-is, `.defra-*` for shared brand, `.app-*` for features; WCAG 2.2 AA; labels, alt text, keyboard access; plain English, "people" not "users", "Defra" not "DEFRA".
-- **Style.** ES modules with named exports in one `export { ... }` list at the bottom of the file, function declarations, relative imports (no `#/` alias), lines within 80 characters (`@stylistic/max-len`), JSDoc on exports, exact-pinned dependencies, no discouraged libraries (lodash, moment, axios, frontend frameworks).
+- **Style and tests.** Follow the AICE style, testing and review skills in ai-platform-agents; lint and the tests enforce them.
 - **Tests** under `tests/` (`tests/unit/` or `tests/integration/`, mirroring `src/`) as `<name>.test.js`; `vi.mock()` only for this repo's modules; coverage does not fall.
 
 ## Requesting review
