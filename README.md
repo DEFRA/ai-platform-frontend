@@ -78,14 +78,7 @@ matches the service name. e.g. `my-service` will have access to everything in Re
 
 Backend API calls through `api-client.js` temporarily have a 30-second timeout for
 slow platform-page testing. A network failure or timeout remains `502 upstream-unavailable`.
-This is per backend call, not per page; see the backend README's GitHub diagnostics notes
-for matching reads by `trace.id`.
-For platform overview, releases, settings and deployment submission calls, the API client logs
-`Backend API call started`, `Backend API call completed` or `Backend API call failed`.
-Pair `backendCallId` within the trace to see `backendRoute` (a template), `method`, `durationMs`
-and `statusCode` when available. Failures distinguish `timeout`, `network`, `access-token`
-and `backend-response` in `failureKind`. Queries, environment names, payloads, tokens,
-idempotency keys and response/error bodies are not logged.
+This is per backend call, not per page.
 
 ## Proxy
 
