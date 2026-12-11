@@ -312,6 +312,12 @@ A local environment with:
 docker compose up --build -d
 ```
 
+To debug on `localhost:9229` (the inspector is published on loopback only):
+
+```bash
+docker compose -f compose.yml -f compose.debug.yaml up --build
+```
+
 ### Dependabot
 
 We have added an example dependabot configuration file to the repository. You can enable it by renaming
