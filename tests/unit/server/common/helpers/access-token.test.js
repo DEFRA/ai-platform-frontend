@@ -8,6 +8,11 @@ import {
   resetAppToken,
   tokensFromResponse
 } from '../../../../../src/server/common/helpers/access-token.js'
+import {
+  createCollector,
+  runInScope
+} from
+  '../../../../../src/server/common/helpers/observability/call-collector.js'
 import { resetOidcConfig } from
   '../../../../../src/server/common/helpers/oidc-client.js'
 import { getSessionTokens } from
@@ -58,6 +63,15 @@ function capturingLogger () {
   )
 
   return { logger, output: () => lines.join('') }
+}
+
+// The line the refresh failure itself logs, among any call lines.
+function refreshFailureLine (emitted) {
+  return emitted
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line))
+    .find((line) => line.message === 'Refreshing the access token failed')
 }
 
 function sessionTokens (overrides = {}) {
@@ -331,7 +345,7 @@ describe('access tokens', () => {
 
         const emitted = output()
 
-        expect(JSON.parse(emitted)).toMatchObject({
+        expect(refreshFailureLine(emitted)).toMatchObject({
           message: 'Refreshing the access token failed',
           'log.level': 'warn',
           error: {
@@ -374,7 +388,7 @@ describe('access tokens', () => {
 
         const emitted = output()
 
-        expect(JSON.parse(emitted)).toMatchObject({
+        expect(refreshFailureLine(emitted)).toMatchObject({
           message: 'Refreshing the access token failed',
           'log.level': 'warn',
           error: { type: 'Error' }
@@ -503,6 +517,142 @@ describe('access tokens', () => {
       )
 
       await expect(getAppToken()).rejects.toMatchObject({ statusCode: 502 })
+    })
+  })
+
+  describe('timing the calls to Entra', () => {
+    const linesOf = (output) =>
+      output()
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => JSON.parse(line))
+        .filter((line) => line.event)
+
+    test('writes a debug line for the app token request', async () => {
+      interceptDiscovery()
+      interceptTokenEndpoint(tokenResponse({ access_token: 'app-1' }))
+      const { logger, output } = capturingLogger()
+      logger.level = 'debug'
+      const collector = createCollector({ logger })
+
+      await runInScope(collector, () => getAppToken())
+
+      const [only, ...others] = linesOf(output)
+      expect(others).toEqual([])
+      expect(only).toMatchObject({
+        'log.level': 'debug',
+        message: expect.stringMatching(
+          /^entra\.client_credentials success in /
+        ),
+        event: { action: 'entra.client_credentials', outcome: 'success' }
+      })
+      expect(collector.summary().message).toMatch(
+        /^Request summary: entra 1 call \d+ ms$/
+      )
+    })
+
+    test('warns when Entra refuses the app token, no secrets', async () => {
+      interceptDiscovery()
+      interceptTokenEndpoint([
+        401,
+        {
+          error: 'invalid_client',
+          error_description: `AADSTS7000215: bad secret ${CLIENT_SECRET}`
+        }
+      ])
+      const { logger, output } = capturingLogger()
+
+      await runInScope(createCollector({ logger }), () =>
+        getAppToken().catch(() => {})
+      )
+
+      const [only] = linesOf(output)
+      expect(only).toMatchObject({
+        'log.level': 'warn',
+        event: {
+          action: 'entra.client_credentials',
+          outcome: 'failure',
+          reason: 'http_error'
+        },
+        http: { response: { status_code: 401 } },
+        error: { type: 'ResponseBodyError' }
+      })
+      const emitted = output()
+      expect(emitted).not.toContain(CLIENT_SECRET)
+      expect(emitted).not.toContain('AADSTS7000215')
+      expect(emitted).not.toContain(CLIENT_ID)
+    })
+
+    test('writes a line for a refresh, via the request logger', async () => {
+      interceptDiscovery()
+      interceptTokenEndpoint(tokenResponse())
+      const { logger, output } = capturingLogger()
+      logger.level = 'debug'
+      const request = mockRequest(
+        sessionTokens({ expiresAt: START + MINUTE }),
+        logger
+      )
+
+      await getUserToken(request)
+
+      const [only, ...others] = linesOf(output)
+      expect(others).toEqual([])
+      expect(only.event).toMatchObject({
+        action: 'entra.refresh_token',
+        outcome: 'success'
+      })
+      expect(output()).not.toContain('refresh-1')
+      expect(output()).not.toContain('access-2')
+    })
+
+    test('warns for a refused refresh and still gives a 401', async () => {
+      interceptDiscovery()
+      interceptTokenEndpoint([400, { error: 'invalid_grant' }])
+      const { logger, output } = capturingLogger()
+      const request = mockRequest(
+        sessionTokens({ expiresAt: START + MINUTE }),
+        logger
+      )
+
+      await expect(getUserToken(request)).rejects.toMatchObject({
+        statusCode: 401,
+        code: 'token-refresh-failed'
+      })
+
+      const callLine = linesOf(output).find(
+        (line) => line.event.action === 'entra.refresh_token'
+      )
+      expect(callLine).toMatchObject({
+        'log.level': 'warn',
+        event: { outcome: 'failure', reason: 'http_error' },
+        http: { response: { status_code: 400 } }
+      })
+    })
+
+    test('writes no line for a token that is still good', async () => {
+      const { logger, output } = capturingLogger()
+      logger.level = 'debug'
+
+      await getUserToken(mockRequest(sessionTokens(), logger))
+
+      expect(linesOf(output)).toEqual([])
+    })
+
+    test('writes no call line when there is no refresh token', async () => {
+      const { logger, output } = capturingLogger()
+      logger.level = 'debug'
+      const request = mockRequest(
+        sessionTokens({ refreshToken: undefined, expiresAt: START + MINUTE }),
+        logger
+      )
+
+      await getUserToken(request).catch(() => {})
+
+      expect(
+        linesOf(output).filter(
+          (line) => line.event.action === 'entra.refresh_token'
+        )
+      ).toEqual([])
     })
   })
 })

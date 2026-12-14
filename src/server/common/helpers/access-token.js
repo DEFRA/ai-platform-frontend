@@ -1,6 +1,7 @@
 import * as client from 'openid-client'
 
 import { ApiError } from './api-error.js'
+import { observe } from './observability/observe.js'
 import { getOidcConfig } from './oidc-client.js'
 import { appScope, userScope } from './portal-scopes.js'
 import { getSessionTokens, setSessionTokens } from './session.js'
@@ -55,16 +56,22 @@ function loggableFailure (error) {
   }
 }
 
-async function refresh (tokens) {
+async function refresh (tokens, logger) {
   if (!tokens.refreshToken) {
     throw new Error('The session holds no refresh token')
   }
 
-  const oidcConfig = await getOidcConfig({ authenticateClient: true })
-  const response = await client.refreshTokenGrant(
-    oidcConfig,
-    tokens.refreshToken,
-    { scope: userScope() }
+  const response = await observe(
+    'entra',
+    'refresh_token',
+    async () => {
+      const oidcConfig = await getOidcConfig({ authenticateClient: true })
+
+      return client.refreshTokenGrant(oidcConfig, tokens.refreshToken, {
+        scope: userScope()
+      })
+    },
+    { logger }
   )
 
   return tokensFromResponse(response, tokens)
@@ -72,13 +79,13 @@ async function refresh (tokens) {
 
 // One refresh for a person's tokens at a time: a page makes several calls at
 // once, and each would otherwise spend the same refresh token.
-function refreshOnce (tokens) {
+function refreshOnce (tokens, logger) {
   const key = tokens.refreshToken
 
   if (!userTokenRequests.has(key)) {
     userTokenRequests.set(
       key,
-      refresh(tokens).finally(() => userTokenRequests.delete(key))
+      refresh(tokens, logger).finally(() => userTokenRequests.delete(key))
     )
   }
 
@@ -108,7 +115,7 @@ async function getUserToken (request) {
   }
 
   try {
-    const renewed = await refreshOnce(tokens)
+    const renewed = await refreshOnce(tokens, request.logger)
 
     setSessionTokens(request, renewed)
 
@@ -128,9 +135,10 @@ async function getUserToken (request) {
 }
 
 async function requestAppToken () {
-  const oidcConfig = await getOidcConfig({ authenticateClient: true })
-  const response = await client.clientCredentialsGrant(oidcConfig, {
-    scope: appScope()
+  const response = await observe('entra', 'client_credentials', async () => {
+    const oidcConfig = await getOidcConfig({ authenticateClient: true })
+
+    return client.clientCredentialsGrant(oidcConfig, { scope: appScope() })
   })
 
   appToken = tokensFromResponse(response)

@@ -10,6 +10,11 @@ import {
 } from '../../../../../src/server/common/helpers/api-client.js'
 import { wasUnauthorised } from
   '../../../../../src/server/common/helpers/api-error.js'
+import {
+  createCollector,
+  runInScope
+} from
+  '../../../../../src/server/common/helpers/observability/call-collector.js'
 
 vi.mock('../../../../../src/server/common/helpers/access-token.js', () => ({
   getUserToken: vi.fn(async () => 'user-token'),
@@ -341,5 +346,199 @@ describe('calling the backend API', () => {
     await expect(
       apiClient(signedOut()).get('/v1/models')
     ).rejects.toBeInstanceOf(ApiError)
+  })
+
+  describe('timing each call', () => {
+    const withLogger = (request = signedIn()) => ({
+      ...request,
+      logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn() }
+    })
+    const lines = (logger) =>
+      ['debug', 'info', 'warn'].flatMap((level) =>
+        logger[level].mock.calls.map(([line, message]) => ({
+          level,
+          line,
+          message
+        }))
+      )
+
+    test.each([
+      ['get', 'GET'],
+      ['patch', 'PATCH'],
+      ['put', 'PUT'],
+      ['del', 'DELETE']
+    ])('writes one debug line named for %s()', async (call, method) => {
+      fetchMock.mockResponseOnce(JSON.stringify({}))
+      const request = withLogger()
+
+      await apiClient(request)[call]('/v1/credentials')
+
+      const [only, ...others] = lines(request.logger)
+      expect(others).toEqual([])
+      expect(only.level).toBe('debug')
+      expect(only.line.event).toMatchObject({
+        action: `backend.${method.toLowerCase()}`,
+        outcome: 'success'
+      })
+      expect(only.line.http.response.status_code).toBe(200)
+      expect(Number.isInteger(only.line.event.duration)).toBe(true)
+    })
+
+    test('names a post() backend.post', async () => {
+      fetchMock.mockResponseOnce(JSON.stringify({}))
+      const request = withLogger()
+
+      await apiClient(request).post('/v1/credentials', {})
+
+      expect(lines(request.logger)[0].line.event.action).toBe('backend.post')
+    })
+
+    test.each([400, 403, 404, 409, 422])(
+      'counts a %i answer as the backend\'s answer, not a failure',
+      async (status) => {
+        fetchMock.mockResponseOnce(JSON.stringify({ code: 'x' }), { status })
+        const request = withLogger()
+
+        await apiClient(request).get('/v1/credentials').catch(() => {})
+
+        const [only] = lines(request.logger)
+        expect(only.level).toBe('debug')
+        expect(only.line.event.outcome).toBe('success')
+        expect(only.line.http.response.status_code).toBe(status)
+      }
+    )
+
+    test.each([401, 500, 503])(
+      'writes a warn line for a %i answer and still throws the ApiError',
+      async (status) => {
+        fetchMock.mockResponseOnce(JSON.stringify({ code: 'x' }), { status })
+        const request = withLogger()
+
+        await expect(
+          apiClient(request).get('/v1/credentials')
+        ).rejects.toMatchObject({ name: 'ApiError', statusCode: status })
+
+        const [only] = lines(request.logger)
+        expect(only.level).toBe('warn')
+        expect(only.line.event).toMatchObject({
+          action: 'backend.get',
+          outcome: 'failure',
+          reason: 'http_error'
+        })
+        expect(only.line.http.response.status_code).toBe(status)
+      }
+    )
+
+    test('warns on a network failure and still gives a 502', async () => {
+      // As undici fails: a TypeError whose cause carries the system's code.
+      fetchMock.mockRejectOnce(
+        new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } })
+      )
+      const request = withLogger()
+
+      await expect(
+        apiClient(request).get('/v1/credentials')
+      ).rejects.toMatchObject({ statusCode: 502, code: 'upstream-unavailable' })
+
+      const [only] = lines(request.logger)
+      expect(only.level).toBe('warn')
+      expect(only.line.event).toMatchObject({
+        outcome: 'failure',
+        reason: 'network'
+      })
+      expect(only.line.http).toBeUndefined()
+    })
+
+    test('ends a call that outlasts the timeout as a timeout', async () => {
+      vi.useFakeTimers()
+      try {
+        fetchMock.mockResponseOnce(async (request) => {
+          await new Promise((resolve, reject) => {
+            request.signal.addEventListener('abort', () =>
+              reject(request.signal.reason)
+            )
+          })
+        })
+        const request = withLogger()
+        const rejected = expect(
+          apiClient(request).get('/v1/credentials')
+        ).rejects.toMatchObject({ statusCode: 502 })
+
+        await vi.advanceTimersByTimeAsync(30000)
+        await rejected
+
+        expect(lines(request.logger)[0].line.event).toMatchObject({
+          outcome: 'failure',
+          reason: 'timeout'
+        })
+        // The DOMException's legacy numeric code (23) is not logged.
+        expect(lines(request.logger)[0].line.error).toEqual({
+          type: 'TimeoutError'
+        })
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    test('writes no line when no token can be had', async () => {
+      getUserToken.mockRejectedValueOnce(
+        new ApiError({ statusCode: 401, code: 'token-refresh-failed' })
+      )
+      const request = withLogger()
+
+      await apiClient(request).get('/v1/credentials').catch(() => {})
+
+      expect(lines(request.logger)).toEqual([])
+    })
+
+    test('never logs a path, query, body, token or message', async () => {
+      fetchMock.mockResponseOnce(
+        JSON.stringify({ code: 'x', message: 'Jo Bloggs is not allowed' }),
+        { status: 500 }
+      )
+      const request = withLogger()
+
+      await apiClient(request)
+        .post('/v1/teams/flood-team/members?search=jo', {
+          person: 'jo@example.com'
+        })
+        .catch(() => {})
+
+      const logged = JSON.stringify(lines(request.logger))
+      for (const secret of [
+        'flood-team',
+        'search=jo',
+        'jo@example.com',
+        'user-token',
+        'Bearer',
+        'Jo Bloggs',
+        '/v1'
+      ]) {
+        expect(logged).not.toContain(secret)
+      }
+    })
+
+    test('works for a request that has no logger', async () => {
+      fetchMock.mockResponseOnce(JSON.stringify({ ok: true }))
+
+      await expect(
+        apiClient(signedIn()).get('/v1/credentials')
+      ).resolves.toEqual({ ok: true })
+    })
+
+    test('reports each call to the request scope for the summary', async () => {
+      fetchMock.mockResponseOnce(JSON.stringify({}))
+      fetchMock.mockResponseOnce(JSON.stringify({}))
+      const collector = createCollector()
+
+      await runInScope(collector, async () => {
+        await apiClient(signedIn()).get('/v1/credentials')
+        await apiClient(signedIn()).get('/v1/models')
+      })
+
+      expect(collector.summary().message).toMatch(
+        /^Request summary: backend 2 calls \d+ ms$/
+      )
+    })
   })
 })

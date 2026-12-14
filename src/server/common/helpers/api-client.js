@@ -2,11 +2,23 @@ import { config } from '../../../config/config.js'
 import { statusCodes } from '../constants/status-codes.js'
 import { getAppToken, getUserToken } from './access-token.js'
 import { ApiError, markUnauthorised } from './api-error.js'
+import { observe } from './observability/observe.js'
 import { getSessionTokens, getSessionUser } from './session.js'
 
 const apiBaseUrl = config.get('apiBaseUrl')
 const tracingHeader = config.get('tracing.header')
 const defaultTimeoutMs = 30_000
+const HTTP_OK_MIN = 200
+const HTTP_OK_MAX = 299
+const HTTP_SERVER_ERROR_MIN = 500
+
+// What the backend answers is not a failed call unless it is a server error or
+// a refused token (401 ends the person's session): a 404, 409 or 422 is an
+// answer the page deals with.
+const isExpectedStatus = (status) =>
+  status < HTTP_SERVER_ERROR_MIN && status !== statusCodes.unauthorized
+
+const isOk = (status) => status >= HTTP_OK_MIN && status <= HTTP_OK_MAX
 
 // The person's access token once they have signed in, the frontend's own
 // app-only token before (the catalogue's reads). Who is calling is the token,
@@ -53,15 +65,35 @@ async function callApi (
   }
 
   const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), defaultTimeoutMs)
+  const timeout = setTimeout(
+    () =>
+      controller.abort(new DOMException('The call timed out', 'TimeoutError')),
+    defaultTimeoutMs
+  )
 
-  let response
-  try {
-    response = await fetch(`${apiBaseUrl}${path}`, {
+  const sendRequest = async () => {
+    const response = await fetch(`${apiBaseUrl}${path}`, {
       method,
       headers,
       body: payload ? JSON.stringify(payload) : undefined,
       signal: controller.signal
+    })
+    clearTimeout(timeout)
+
+    return {
+      status: response.status,
+      body:
+        response.status === statusCodes.noContent
+          ? null
+          : await response.json().catch(() => null)
+    }
+  }
+
+  let answer
+  try {
+    answer = await observe('backend', method.toLowerCase(), sendRequest, {
+      logger: hapiRequest?.logger,
+      isExpectedStatus
     })
   } catch (error) {
     throw new ApiError({
@@ -73,19 +105,16 @@ async function callApi (
     clearTimeout(timeout)
   }
 
-  const body =
-    response.status === statusCodes.noContent
-      ? null
-      : await response.json().catch(() => null)
+  const { status, body } = answer
 
-  if (!response.ok) {
-    if (response.status === statusCodes.unauthorized) {
+  if (!isOk(status)) {
+    if (status === statusCodes.unauthorized) {
       markUnauthorised(hapiRequest)
     }
 
     throw new ApiError({
       ...body,
-      statusCode: response.status,
+      statusCode: status,
       code: body?.code ?? 'error',
       message: body?.message ?? 'Something went wrong'
     })
