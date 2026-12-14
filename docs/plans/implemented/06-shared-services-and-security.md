@@ -29,6 +29,18 @@ Behaviour every route depends on. All built and merged.
 ## Security
 
 - Structured JSON logs with no personal data (`hapi-pino` and ECS format); no secret in any log line or audit event.
+- Common call observability (built 14 Dec 2026 on `chore/remove-platform-read-diagnostics` in the frontend and backend and
+  `feat/common-observability` in the worker; not pushed, not merged, not deployed). One `observe(system, operation, fn)`
+  helper logs a line per call to another system and records `callDuration` and `callCount` (dimensions `operation` and
+  `outcome` only); a request or command that made calls writes one `request.summary` line; `LOG_SLOW_CALL_MS` (default 1000)
+  sets the `info` boundary. Contract: discovery-docs design G `#portal-telemetry` and `#request-summary`. Frontend:
+  `src/server/common/helpers/observability/`, `src/server/plugins/request-summary.js`; adopted for `backend`, `entra` and
+  `redis` calls. Backend: `src/common/helpers/logging/`, `src/plugins/call-summary.js`; `github`, `arm`, `graph`, `sqs`, `sns`.
+  Worker: GitHub dispatch and reads, SQS, SNS; `dispatchDuration` is replaced by `callDuration`. The 30 s call timeouts are
+  kept and revisited after the new logs show real read times on Infradev. READMEs: frontend "Logs, metrics and the request
+  summary", backend "Logs and metrics", worker "Observability". Not built: the backend catalogue source's direct Octokit
+  reads, Key Vault, Log Analytics, the worker's SQS receive, the OpenSearch saved searches and the Grafana panel (a person
+  creates them in CDP), and the Infradev check of the new lines (after deploy).
 - A credential secret is returned only at creation and rotation, and re-shown only by the audited reveal; `keyHint`
   (last four characters) everywhere else.
 - CSP through Blankie with no `unsafe-inline` or `unsafe-eval`; CSRF through `@hapi/crumb`; session cookies through

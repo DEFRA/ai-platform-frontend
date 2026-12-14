@@ -143,7 +143,11 @@ B20 and B22 must both pass in Infradev **before DEV is created** (design G `#sta
 - Verify: one trace follows a team's creation from the portal through `submit` and apply; a forced burst of gateway 5xx and a
   failed apply each raise an alert; stopping the gateway logs raises the missing-telemetry alert.
 - Already in place: Application Insights, W3C APIM diagnostics, token metrics, and `trace_parent` plus a `Traceparent`
-  trailer in the contract.
+  trailer in the contract. Also, built 14 Dec 2026 on branches, not pushed: the common call-log, metric and request-summary
+  helper in the frontend, backend and worker, the seam B20 builds on (see
+  [06](implemented/06-shared-services-and-security.md)). Still open here: the backend catalogue's Octokit reads, Key Vault,
+  Log Analytics and the worker's SQS receive are not observed; the saved searches and Grafana panel are made by a person in
+  CDP; the Infradev check follows deploy.
 
 ## 4. Research tier follow-ups
 
