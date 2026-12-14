@@ -44,9 +44,9 @@ function metricsClient () {
 }
 
 // Telemetry never breaks the call it measures.
-function safely (report) {
+function safely (emit) {
   try {
-    report()
+    emit()
   } catch {
     // Nothing to do: there is no better place to say a report failed.
   }
@@ -190,18 +190,18 @@ function loggableError (error, reason) {
 // needs it to say) or, for a returned one, when it is below 400.
 function judge ({ failed, error, result, call, isExpectedStatus }) {
   if (failed) {
-    const status = statusOf(error)
+    const thrownStatus = statusOf(error)
 
-    if (status !== undefined && isExpectedStatus?.(status)) {
-      return { outcome: 'success', status }
+    if (thrownStatus !== undefined && isExpectedStatus?.(thrownStatus)) {
+      return { outcome: 'success', status: thrownStatus }
     }
 
-    const reason = failureReason(error, status)
+    const reason = failureReason(error, thrownStatus)
 
     return {
       outcome: 'failure',
       reason,
-      status: reason === 'http_error' ? status : undefined,
+      status: reason === 'http_error' ? thrownStatus : undefined,
       error: loggableError(error, reason)
     }
   }
