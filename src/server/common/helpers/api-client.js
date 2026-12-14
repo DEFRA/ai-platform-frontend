@@ -3,6 +3,7 @@ import { statusCodes } from '../constants/status-codes.js'
 import { getAppToken, getUserToken } from './access-token.js'
 import { ApiError, markUnauthorised } from './api-error.js'
 import { observe } from './observability/observe.js'
+import { telemetryLogger } from './observability/telemetry.js'
 import { getSessionTokens, getSessionUser } from './session.js'
 
 const apiBaseUrl = config.get('apiBaseUrl')
@@ -92,7 +93,7 @@ async function callApi (
   let answer
   try {
     answer = await observe('backend', method.toLowerCase(), sendRequest, {
-      logger: hapiRequest?.logger,
+      logger: telemetryLogger(hapiRequest),
       isExpectedStatus
     })
   } catch (error) {

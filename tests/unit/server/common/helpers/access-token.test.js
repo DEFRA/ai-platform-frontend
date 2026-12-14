@@ -38,7 +38,11 @@ vi.unmock('../../../../../src/server/common/helpers/access-token.js')
 const MINUTE = 60 * 1000
 const START = Date.parse('2026-11-04T09:00:00Z')
 
-function mockRequest (tokens, logger = pino({ level: 'silent' })) {
+function mockRequest (
+  tokens,
+  logger = pino({ level: 'silent' }),
+  serverLogger
+) {
   const store = tokens ? { tokens } : {}
 
   return {
@@ -48,7 +52,11 @@ function mockRequest (tokens, logger = pino({ level: 'silent' })) {
         store[key] = value
       }
     },
-    logger
+    logger,
+    info: { id: 'a-request-id' },
+    // What the call lines go through: the server's logger, never the request's
+    // own, which carries the request's URL and query.
+    server: { logger: serverLogger ?? logger }
   }
 }
 
@@ -583,7 +591,35 @@ describe('access tokens', () => {
       expect(emitted).not.toContain(CLIENT_ID)
     })
 
-    test('writes a line for a refresh, via the request logger', async () => {
+    test('keeps the request URL and query out of a refresh line', async () => {
+      interceptDiscovery()
+      interceptTokenEndpoint(tokenResponse())
+      const server = capturingLogger()
+      server.logger.level = 'debug'
+      const own = capturingLogger()
+      own.logger.level = 'debug'
+      // What hapi-pino binds to the request's own logger.
+      const requestLogger = own.logger.child({
+        req: { url: '/auth/callback', query: { code: 'the-oauth-code' } }
+      })
+      const request = mockRequest(
+        sessionTokens({ expiresAt: START + MINUTE }),
+        requestLogger,
+        server.logger
+      )
+
+      await getUserToken(request)
+
+      const [only, ...others] = linesOf(server.output)
+      expect(others).toEqual([])
+      expect(only.event.action).toBe('entra.refresh_token')
+      expect(only.req).toEqual({ id: 'a-request-id' })
+      expect(server.output()).not.toContain('the-oauth-code')
+      expect(server.output()).not.toContain('/auth/callback')
+      expect(own.output()).toBe('')
+    })
+
+    test('writes a line for a refresh, via the server logger', async () => {
       interceptDiscovery()
       interceptTokenEndpoint(tokenResponse())
       const { logger, output } = capturingLogger()

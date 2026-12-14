@@ -307,8 +307,10 @@ function report ({
  *   the call; a cache read says where it was answered from by setting
  *   `call.cache`
  * @param {object} [options]
- * @param {object} [options.logger] the request's logger, when the caller has
- *   one; otherwise the scope's, then the service's
+ * @param {object} [options.logger] the logger for the call's line, when the
+ *   caller has one (the telemetry logger for a request: never the request's own
+ *   logger, which carries its URL and query); otherwise the scope's, then the
+ *   service's
  * @param {{ millis: Function, counter: Function }} [options.metrics] the
  *   metrics client; the CDP one by default (always on in the frontend)
  * @param {(status: number) => boolean} [options.isExpectedStatus] which

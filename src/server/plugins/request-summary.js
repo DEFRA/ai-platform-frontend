@@ -3,6 +3,8 @@ import {
   runInScope,
   writeSummary
 } from '../common/helpers/observability/call-collector.js'
+import { telemetryLogger } from
+  '../common/helpers/observability/telemetry.js'
 
 const PLUGIN_STATE = 'requestSummary'
 
@@ -31,7 +33,7 @@ const requestSummary = {
     name: 'request-summary',
     register (server) {
       server.ext('onRequest', (request, h) => {
-        const collector = createCollector({ logger: request.logger })
+        const collector = createCollector({ logger: telemetryLogger(request) })
 
         request.plugins[PLUGIN_STATE] = {
           collector,

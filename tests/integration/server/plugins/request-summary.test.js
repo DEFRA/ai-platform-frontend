@@ -116,7 +116,7 @@ describe('the request summary plugin', () => {
     expect(event.duration).toBeGreaterThanOrEqual(4 * NS_PER_MS)
   })
 
-  test('writes the page\'s call lines through the request logger', async () => {
+  test('writes the page\'s call lines with only the request id', async () => {
     await page.server.inject('/page')
 
     const calls = page.callLines()

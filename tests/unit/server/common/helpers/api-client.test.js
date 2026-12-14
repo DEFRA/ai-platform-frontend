@@ -349,10 +349,20 @@ describe('calling the backend API', () => {
   })
 
   describe('timing each call', () => {
-    const withLogger = (request = signedIn()) => ({
-      ...request,
-      logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn() }
-    })
+    // The call lines go through the server's logger (with `child` as pino has
+    // it), never the request's own; `logger` is the same mock so the tests can
+    // read the lines from `request.logger`.
+    const withLogger = (request = signedIn()) => {
+      const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn() }
+      logger.child = vi.fn(() => logger)
+
+      return {
+        ...request,
+        logger,
+        info: { id: 'a-request-id' },
+        server: { logger }
+      }
+    }
     const lines = (logger) =>
       ['debug', 'info', 'warn'].flatMap((level) =>
         logger[level].mock.calls.map(([line, message]) => ({
@@ -516,6 +526,21 @@ describe('calling the backend API', () => {
       ]) {
         expect(logged).not.toContain(secret)
       }
+    })
+
+    test('logs through a logger of the request id only', async () => {
+      fetchMock.mockResponseOnce(JSON.stringify({}))
+      const request = withLogger()
+      // What hapi-pino gives the request: its URL and query are bound to it.
+      const own = { debug: vi.fn(), info: vi.fn(), warn: vi.fn() }
+
+      await apiClient({ ...request, logger: own }).get('/v1/credentials')
+
+      expect(request.server.logger.child).toHaveBeenCalledWith({
+        req: { id: 'a-request-id' }
+      })
+      expect(lines(request.server.logger)).toHaveLength(1)
+      expect(lines(own)).toEqual([])
     })
 
     test('works for a request that has no logger', async () => {

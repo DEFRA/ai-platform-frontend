@@ -6,6 +6,10 @@ import {
 } from
   '../../../../../../src/server/common/helpers/observability/call-collector.js'
 
+const traceId = vi.hoisted(() => ({ current: undefined }))
+
+vi.mock('@defra/hapi-tracing', () => ({ getTraceId: () => traceId.current }))
+
 const call = (action, durationMs, extra = {}) => ({
   action,
   durationMs,
@@ -124,6 +128,29 @@ describe('the call collector', () => {
       expect(Number.isInteger(line.event.duration)).toBe(true)
       expect(message).toBe('Request summary: backend 2 calls 200 ms')
       expect(JSON.stringify(line)).not.toMatch(/null|undefined/)
+    })
+
+    test('keeps the trace id seen in a call for a later summary', () => {
+      const logger = { info: vi.fn() }
+      const collector = createCollector({ logger })
+
+      traceId.current = 'trace-1'
+      collector.record(call('backend.get', 5))
+      traceId.current = undefined
+      writeSummary(collector, { durationMs: 5 })
+
+      expect(logger.info.mock.calls[0][0].trace).toEqual({ id: 'trace-1' })
+    })
+
+    test('writes no trace field when there was no trace id', () => {
+      const logger = { info: vi.fn() }
+      const collector = createCollector({ logger })
+
+      traceId.current = undefined
+      collector.record(call('backend.get', 5))
+      writeSummary(collector, { durationMs: 5 })
+
+      expect(logger.info.mock.calls[0][0]).not.toHaveProperty('trace')
     })
 
     test('writes nothing for a scope with no calls', () => {

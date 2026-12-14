@@ -2,6 +2,7 @@ import * as client from 'openid-client'
 
 import { ApiError } from './api-error.js'
 import { observe } from './observability/observe.js'
+import { telemetryLogger } from './observability/telemetry.js'
 import { getOidcConfig } from './oidc-client.js'
 import { appScope, userScope } from './portal-scopes.js'
 import { getSessionTokens, setSessionTokens } from './session.js'
@@ -115,7 +116,7 @@ async function getUserToken (request) {
   }
 
   try {
-    const renewed = await refreshOnce(tokens, request.logger)
+    const renewed = await refreshOnce(tokens, telemetryLogger(request))
 
     setSessionTokens(request, renewed)
 
