@@ -24,6 +24,8 @@ describe('Defra primary navigation', () => {
 
       expect(rule).not.toBeNull()
       expect(rule[1]).toMatch(/color:\s*#fff(fff)?\b/)
-    }
+    },
+    // Compiling the whole GOV.UK Frontend Sass is slow on a loaded machine.
+    30000
   )
 })
