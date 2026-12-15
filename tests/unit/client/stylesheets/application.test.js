@@ -231,6 +231,16 @@ describe('Application stylesheet', () => {
       )
     })
 
+    test('lets a footer link break, so the mailbox fits at 320px', () => {
+      const link = declarationsOf(
+        css,
+        '.defra-footer__link,\n.defra-footer__link:link,\n' +
+          '.defra-footer__link:visited'
+      )
+
+      expect(link).toMatch(/overflow-wrap:\s*anywhere/)
+    })
+
     test('starts buttons and actions at the left, never the right', () => {
       for (const selector of [
         '.app-section-card__actions',

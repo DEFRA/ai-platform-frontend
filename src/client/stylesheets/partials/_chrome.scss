@@ -151,6 +151,8 @@
   color: $defra-black;
   font-size: 16px;
   text-decoration: underline;
+  // The team mailbox is one long word: let it break at 320px (WCAG 1.4.10).
+  overflow-wrap: anywhere;
 }
 
 .defra-footer__list {
