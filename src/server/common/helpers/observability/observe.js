@@ -127,16 +127,16 @@ function statusOf (value) {
 // Why a call failed, from the error and what it wraps.
 function failureReason (error, status) {
   const chain = causes(error)
-  const names = chain.map(({ name }) => name)
+  const names = new Set(chain.map(({ name }) => name))
   const codes = chain.map(({ code }) => code)
   const timedOut =
-    names.includes('TimeoutError') || codes.some((c) => TIMEOUT_CODES.has(c))
+    names.has('TimeoutError') || codes.some((c) => TIMEOUT_CODES.has(c))
 
   if (timedOut) {
     return 'timeout'
   }
 
-  if (names.includes('AbortError')) {
+  if (names.has('AbortError')) {
     return 'aborted'
   }
 
@@ -329,9 +329,9 @@ async function observe (system, operation, fn, options = {}) {
 
   try {
     result = await fn(call)
-  } catch (caught) {
+  } catch (cause) {
     failed = true
-    error = caught
+    error = cause
   }
 
   // Only a known answer reaches the line, the metrics and the summary; a value
