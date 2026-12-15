@@ -414,6 +414,24 @@ describe('the usage page', () => {
   )
 
   test(
+    'shows the service problem page, not a refusal, for a fault the page ' +
+      'cannot explain',
+    async () => {
+      backend({
+        [`GET ${USAGE_PATH}?days=30`]: reply(400, { code: 'bad-request' })
+      })
+
+      const response = await get()
+      const $ = load(response.result)
+
+      expect(response.statusCode).toBe(statusCodes.internalServerError)
+      expect($('h1').text()).toContain(
+        'Sorry, there is a problem with the service'
+      )
+    }
+  )
+
+  test(
     'is not found for an environment ' + 'this instance does not know',
     async () => {
       backend()
