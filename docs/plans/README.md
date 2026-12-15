@@ -11,7 +11,7 @@ What is built, and what is left, in two places only.
 
 | File                                                                                 | Category                     | What it covers                                                                                                                                                                                      |
 | ------------------------------------------------------------------------------------ | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [01-portal-journeys.md](implemented/01-portal-journeys.md)                           | Portal journeys              | Routes 0 to 3, sign-in, pages, flat Defra design                                                                                                                                                    |
+| [01-portal-journeys.md](implemented/01-portal-journeys.md)                           | Portal journeys              | Routes 0 to 3, sign-in, pages, flat Defra design, the to-be layout and shared components (C0)                                                                                                       |
 | [02-research-tier.md](implemented/02-research-tier.md)                               | Research tier                | Personal API keys, real Azure, Key Vault, environments, Infradev IaC                                                                                                                                |
 | [03-team-tier.md](implemented/03-team-tier.md)                                       | Team tier                    | Teams and roles, dedicated models, GitOps provisioning, status, client secrets, add a member from the directory                                                                                     |
 | [04-catalogue-and-gateway.md](implemented/04-catalogue-and-gateway.md)               | Catalogue and gateway        | Catalogue from `ai-platform-infra`, hosting and gateway shape, gateway authorisation layers (B23)                                                                                                   |
@@ -23,7 +23,7 @@ What is built, and what is left, in two places only.
 ## Remaining
 
 [remaining.md](remaining.md): identity and credentials (B18, B15, the Graph switch-on), limits and reporting (B17, B19), observability (B20 to B22),
-research tier follow-ups, quality and delivery, platform operations, and the discovery-docs
+research tier follow-ups, quality and delivery, platform operations, the portal to-be design (chunks after C0), and the discovery-docs
 record.
 
 ## Keeping this current
@@ -33,5 +33,5 @@ record.
 - When a feature is left out on purpose, say so in `remaining.md` ("deferred, not removed") rather than deleting it.
 - Link, do not copy: design direction is in `ai-platform-discovery-docs`, acceptance criteria are its `build-stories.md`.
 
-The source UI flow is [../flat-design-updates/v3/build-plan.md](../flat-design-updates/v3/build-plan.md); the one-page index for new joiners is
+The source UI flow is [../flat-design-updates/v3/build-plan.md](../flat-design-updates/v3/build-plan.md), and the to-be design is [../flat-design-updates/v4/portal-to-be-build-spec.md](../flat-design-updates/v4/portal-to-be-build-spec.md); the one-page index for new joiners is
 [implemented/implemented-features.md](implemented/implemented-features.md).

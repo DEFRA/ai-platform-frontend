@@ -11,6 +11,7 @@ What a person can do in the portal today. Every item is built and merged. The fl
 | 2     | Team tier: create or pick a team, request dedicated models for it             | 23 Sept 2026 (refactored 25) |
 | 3     | Team tier: join a team that already has access, role rules, rotate and revoke | 25 Sept 2026                 |
 | -     | Flat Defra design (header, navigation, footer, tables, label formatting)      | 29 Sept 2026                 |
+| -     | Portal to-be design, chunk C0 (layout, chrome, words, shared components)      | 15 Dec 2026 (on a branch)    |
 
 ## Sign in
 
@@ -44,6 +45,18 @@ What a person can do in the portal today. Every item is built and merged. The fl
 - A journey belongs to the person who started it and is dropped for anyone else; sign-out ends the whole session.
 - Every posted form greys out its buttons while it waits for the server, and the pressed one shows a spinner
   (`src/client/javascripts/submit-lock.js`), so a slow renew or issue cannot be repeated by clicking again.
+
+## Portal to-be design, chunk C0
+
+Built on branch `feat/ui-c0-foundation` (15 Dec 2026), from [the v4 spec](../../flat-design-updates/v4/portal-to-be-build-spec.md). Every page gets:
+
+- The 1,280px layout, a centred service name, a sticky footer, no phase banner and no breadcrumbs, and a Back link slot (`{% block beforeContent %}`).
+- The top menu Teams, Environments, Usage, Model catalogue, Your keys, Help (and Admin), and a footer with Give feedback and the team mailbox (`supportEmail`).
+- Error pages in words: Page not found with its three lines, and "Sorry, there is a problem with the service" for 400 and 500.
+- Plain words: Development (never Infradev) on team pages, Connected applications, Add a model, Secret ending, Expires (left out when there is none), Change team. A test fails if a banned word returns to a team-facing template (`tests/unit/server/banned-words.test.js`).
+- Shared components, built once: `team-bar`, `dated-list`, `confirm-action`, `show-secret`, and a blue `app-panel--blue` confirmation panel.
+
+Not yet: team routes, the team menu, redesigned pages, Usage as one page and the Your keys page (see [remaining.md](../remaining.md), "Portal to-be design"). Admin pages lose only their breadcrumbs.
 
 ## Where the code is
 
