@@ -78,7 +78,7 @@ function keyAttention (keyRows) {
     )
     .map((key) => ({
       text:
-        `Your key for ${key.modelDisplayName} runs out on ` +
+        `Your key for ${key.modelDisplayName} expires on ` +
         `${formatDate(key.expiresAt)}.`,
       linkText: 'Renew it',
       href: `/manage/credentials/${encodeURIComponent(key._id)}`

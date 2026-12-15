@@ -312,7 +312,7 @@ describe('the home page', () => {
     )
 
     test(
-      'calls out a key that runs out within 3 days, with a way to ' +
+      'calls out a key that expires within 3 days, with a way to ' +
         'renew it',
       async () => {
         const key = ownKey(2)
@@ -322,7 +322,7 @@ describe('the home page', () => {
 
         expect($('h2').text()).toContain('Needs your attention')
         expect(lines($, 'home-attention')).toEqual([
-          'Your key for GPT-4o runs out on ' +
+          'Your key for GPT-4o expires on ' +
             `${formatDate(key.expiresAt)}. Renew it`
         ])
         expect($('[data-testid="home-attention"] a').attr('href')).toBe(
@@ -587,7 +587,7 @@ describe('the home page', () => {
           'GPT-4.1 nano could not be set up for Flood Risk Team. See ' +
             'what happened',
           'GPT-4o is being set up for Plant Health Data. Check progress',
-          'Your key for GPT-4o runs out on ' +
+          'Your key for GPT-4o expires on ' +
             `${formatDate(key.expiresAt)}. Renew it`
         ])
         expect($('[data-testid="home-team"]')).toHaveLength(2)
