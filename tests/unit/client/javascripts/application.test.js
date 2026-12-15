@@ -157,6 +157,39 @@ describe('application.js', () => {
     })
 
     test(
+      'announces "Copied" in the live region a button names, only when ' +
+        'the copy worked',
+      async () => {
+        const live =
+          '<span id="status" aria-live="polite"></span>' +
+          '<pre id="secret">mock_secret_0001</pre>' +
+          '<button id="copy" hidden data-copy-target="secret" ' +
+          'data-copy-status="status">Copy secret</button>'
+        const worked = await loadPage(live, {
+          clipboard: { writeText: vi.fn(async () => undefined) }
+        })
+
+        worked.document.getElementById('copy').click()
+        await new Promise((resolve) => setTimeout(resolve))
+
+        expect(worked.document.getElementById('status').textContent).toBe(
+          'Copied'
+        )
+
+        const refused = await loadPage(live, {
+          clipboard: {
+            writeText: vi.fn(async () => Promise.reject(new Error('no')))
+          }
+        })
+
+        refused.document.getElementById('copy').click()
+        await new Promise((resolve) => setTimeout(resolve))
+
+        expect(refused.document.getElementById('status').textContent).toBe('')
+      }
+    )
+
+    test(
       'leaves the text selectable when the browser refuses the copy, ' +
         'or has no clipboard',
       async () => {

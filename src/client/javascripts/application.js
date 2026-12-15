@@ -35,8 +35,18 @@ initProgressRefresh()
 initSessionTimeout()
 
 // Progressive enhancement: choosing a team in the Environments team selector
-// switches to it (without script its "Switch team" button does).
+// switches to it (without script its "Change team" button does).
 initTeamSwitcher()
+// A copy button that names a live region (`data-copy-status`) says "Copied"
+// there, for a screen reader (WCAG 4.1.3).
+function announceCopied (button) {
+  const status = document.getElementById(button.dataset.copyStatus ?? '')
+
+  if (status) {
+    status.textContent = 'Copied'
+  }
+}
+
 // Progressive enhancement: reveal and wire up "Copy key" and "Copy code"
 // buttons (hidden by default so the readonly key field and the code still
 // work with no JavaScript). A field is copied by its value, code by its text.
@@ -49,7 +59,12 @@ document.querySelectorAll('[data-copy-target]').forEach((button) => {
     }
 
     try {
-      await navigator.clipboard?.writeText(source.value ?? source.textContent)
+      if (!navigator.clipboard) {
+        return
+      }
+
+      await navigator.clipboard.writeText(source.value ?? source.textContent)
+      announceCopied(button)
     } catch {
       // The browser refused the copy: the field and the code stay selectable.
     }

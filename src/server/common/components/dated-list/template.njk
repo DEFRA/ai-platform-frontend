@@ -1,0 +1,30 @@
+{#
+  A plain dated list, as the "What's changed" list in the Defra AI toolkit
+  (spec 6.7): used for "Needs your attention" and "Recent changes". No tags, no
+  icons. It sits in the two-thirds column, and the whole section, heading
+  included, is left out when there are no items.
+  params.heading: the h2 text (optional)
+  params.id: the id of the list, to name it for a test or a link (optional)
+  params.items: [{ date, text, href, context? }]; `date` is already in words
+    ("Today", "This week", "10 Dec")
+#}
+{% if params.items and params.items.length %}
+  <div class="govuk-grid-row app-dated-list-section" data-testid="dated-list">
+    <div class="govuk-grid-column-two-thirds">
+      {% if params.heading %}
+        <h2 class="govuk-heading-m">{{ params.heading }}</h2>
+      {% endif %}
+      <ul class="app-dated-list"{% if params.id %} id="{{ params.id }}"{% endif %}>
+        {% for item in params.items %}
+          <li class="app-dated-list__item">
+            <span class="app-dated-list__date">{{ item.date }}</span>
+            <a class="govuk-link app-dated-list__link" href="{{ item.href }}">{{ item.text }}</a>
+            {% if item.context %}
+              <span class="app-dated-list__context">{{ item.context }}</span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endif %}

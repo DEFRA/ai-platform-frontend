@@ -1,0 +1,46 @@
+{#
+  The one page for a new, rotated or viewed client secret (spec 6.12, sheet
+  16). In the one-half column, in order: the h1, a warning, the secret in a
+  monospace block, a "Copy secret" control, the expiry line, and one green
+  button. The secret is never in a URL, a log or the page title; the response
+  that renders this carries `Cache-Control: no-store`.
+  params.secret: the secret
+  params.buttonText: the green button, "Go to Development"
+  params.buttonHref: where the button goes
+  params.heading: default "Your client secret"
+  params.warningText: default "Copy it now. To see it again, you’ll need to
+    give a reason."
+  params.copyText: the copy control, default "Copy secret"
+  params.expiresOn: the date in words, "9 March 2027". Leave it out when there
+    is no expiry, and the line goes
+#}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+
+<div class="govuk-grid-row" data-testid="show-secret">
+  <div class="govuk-grid-column-one-half">
+    <h1 class="govuk-heading-l" data-testid="show-secret-heading">{{ params.heading or "Your client secret" }}</h1>
+
+    {{ govukWarningText({
+      text: params.warningText or "Copy it now. To see it again, you’ll need to give a reason.",
+      iconFallbackText: "Warning"
+    }) }}
+
+    <pre class="app-show-secret__value" id="show-secret-value" tabindex="0" data-testid="show-secret-value">{{ params.secret }}</pre>
+
+    <p class="govuk-body">
+      <button type="button" class="govuk-button govuk-button--secondary app-show-secret__copy" data-copy-target="show-secret-value" data-copy-status="show-secret-status" data-testid="show-secret-copy" hidden>{{ params.copyText or "Copy secret" }}</button>
+      <span class="govuk-visually-hidden" id="show-secret-status" role="status" aria-live="polite" data-testid="show-secret-status"></span>
+    </p>
+
+    {% if params.expiresOn %}
+      <p class="govuk-body" data-testid="show-secret-expiry">It expires on {{ params.expiresOn }}.</p>
+    {% endif %}
+
+    {{ govukButton({
+      text: params.buttonText,
+      href: params.buttonHref,
+      attributes: { "data-testid": "show-secret-continue" }
+    }) }}
+  </div>
+</div>
