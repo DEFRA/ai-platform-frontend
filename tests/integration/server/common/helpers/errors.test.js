@@ -113,6 +113,44 @@ describe('error pages', () => {
       )
     }
   )
+
+  test.each([
+    ['a 401', statusCodes.unauthorized, 'Unauthorized'],
+    ['a 403', statusCodes.forbidden, 'Forbidden'],
+    ['a 409', statusCodes.conflict, 'Something went wrong'],
+    ['a 418', statusCodes.imATeapot, 'Something went wrong']
+  ])(
+    'keeps a next step and the contact link on the page for %s',
+    async (_, status, heading) => {
+      const failing = await createServer()
+      failing.route({
+        method: 'GET',
+        path: '/test-refusal',
+        options: { app: { public: true } },
+        handler () {
+          throw Boom.boomify(new Error('mock refusal'), { statusCode: status })
+        }
+      })
+      await failing.initialize()
+
+      const { result, statusCode } = await failing.inject({
+        method: 'GET',
+        url: '/test-refusal'
+      })
+      await failing.stop({ timeout: 0 })
+      const $ = load(result)
+
+      expect(statusCode).toBe(status)
+      expect($('h1').text().trim()).toBe(heading)
+      expect($('main .govuk-grid-column-two-thirds p').first().text()).toBe(
+        'Try again later.'
+      )
+      expect($('main a').attr('href')).toBe(
+        'mailto:AICapabilityAndEnablement@defra.gov.uk'
+      )
+      expect($('main a').text()).toBe('Contact the AI Platform team')
+    }
+  )
 })
 
 describe('catching an API call the backend refused as unauthorised', () => {
@@ -432,7 +470,8 @@ describe('catching other errors', () => {
     expect(mockErrorLogger).not.toHaveBeenCalledWith(mockStack)
     expect(mockToolkitView).toHaveBeenCalledWith(errorPage, {
       pageTitle: 'Forbidden',
-      heading: 'Forbidden'
+      heading: 'Forbidden',
+      errorKind: 'service-problem'
     })
     expect(mockToolkitCode).toHaveBeenCalledWith(statusCodes.forbidden)
   })
@@ -443,7 +482,8 @@ describe('catching other errors', () => {
     expect(mockErrorLogger).not.toHaveBeenCalledWith(mockStack)
     expect(mockToolkitView).toHaveBeenCalledWith(errorPage, {
       pageTitle: 'Unauthorized',
-      heading: 'Unauthorized'
+      heading: 'Unauthorized',
+      errorKind: 'service-problem'
     })
     expect(mockToolkitCode).toHaveBeenCalledWith(statusCodes.unauthorized)
   })
@@ -462,7 +502,8 @@ describe('catching other errors', () => {
     expect(mockErrorLogger).not.toHaveBeenCalledWith(mockStack)
     expect(mockToolkitView).toHaveBeenCalledWith(errorPage, {
       pageTitle: 'Something went wrong',
-      heading: 'Something went wrong'
+      heading: 'Something went wrong',
+      errorKind: 'service-problem'
     })
     expect(mockToolkitCode).toHaveBeenCalledWith(statusCodes.imATeapot)
   })

@@ -22,9 +22,16 @@ function statusCodeMessage (statusCode) {
       return 'Something went wrong'
   }
 }
-// The page for a status, in words and never as a code. A page that cannot be
-// found, and a 400 or a failure of the service, have their own wording and
-// body (error/index.njk); the other refusals keep the name of the status.
+
+/**
+ * The page for a status, in words and never as a code. A page that cannot be
+ * found has its own wording and body (error/index.njk). A 400 or a failure of
+ * the service has "Sorry, there is a problem with the service". Any other
+ * refusal keeps the name of its status as the heading, and the same next step
+ * and contact link as the service problem, so no page ends at a heading.
+ * @param {number} statusCode
+ * @returns {{pageTitle: string, heading: string, errorKind: string}}
+ */
 function errorPageFor (statusCode) {
   if (statusCode === statusCodes.notFound) {
     return {
@@ -47,7 +54,7 @@ function errorPageFor (statusCode) {
 
   const name = statusCodeMessage(statusCode)
 
-  return { pageTitle: name, heading: name }
+  return { pageTitle: name, heading: name, errorKind: 'service-problem' }
 }
 
 // The backend refused the person's token, or none could be had for the call
