@@ -8,7 +8,8 @@ export default defineConfig({
     include: ['tests/**/*.test.js'],
     setupFiles: [
       './tests/fixtures/setup-tokens.js',
-      './tests/fixtures/setup-limits.js'
+      './tests/fixtures/setup-limits.js',
+      './tests/fixtures/setup-metrics.js'
     ],
     // First-time module graph / dynamic imports (e.g. vite, server.js) can be
     // slow in CI/sandboxes

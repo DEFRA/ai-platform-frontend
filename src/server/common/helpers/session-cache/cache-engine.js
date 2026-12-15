@@ -4,6 +4,7 @@ import { Engine as CatboxRedis } from '@hapi/catbox-redis'
 import { config } from '../../../../config/config.js'
 import { createLogger } from '../logging/logger.js'
 import { buildRedisClient } from '../redis-client.js'
+import { ObservedEngine } from './observed-engine.js'
 
 function getCacheEngine (engine) {
   const logger = createLogger()
@@ -11,7 +12,7 @@ function getCacheEngine (engine) {
   if (engine === 'redis') {
     logger.info('Using Redis session cache')
     const redisClient = buildRedisClient(config.get('redis'))
-    return new CatboxRedis({ client: redisClient })
+    return new ObservedEngine(new CatboxRedis({ client: redisClient }))
   }
 
   if (config.get('isProduction')) {

@@ -201,3 +201,27 @@ describe('the limits cache config', () => {
     expect(set.get('limits.cacheMs')).toBe(5000)
   })
 })
+
+describe('the slow call threshold config', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  test('defaults to a second and reads LOG_SLOW_CALL_MS', async () => {
+    const { config } = await loadConfig({})
+
+    expect(config.get('log.slowCallMs')).toBe(1000)
+
+    const { config: set } = await loadConfig({ LOG_SLOW_CALL_MS: '250' })
+
+    expect(set.get('log.slowCallMs')).toBe(250)
+  })
+
+  test('accepts 0, which logs every call, and refuses below it', async () => {
+    const { config } = await loadConfig({ LOG_SLOW_CALL_MS: '0' })
+
+    expect(config.get('log.slowCallMs')).toBe(0)
+
+    await expect(loadConfig({ LOG_SLOW_CALL_MS: '-1' })).rejects.toThrow()
+  })
+})

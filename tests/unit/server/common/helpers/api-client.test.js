@@ -1,10 +1,5 @@
-import Hapi from '@hapi/hapi'
-import hapiPino from 'hapi-pino'
-import { pino } from 'pino'
 import createFetchMock from 'vitest-fetch-mock'
 
-import { statusCodes } from
-  '../../../../../src/server/common/constants/status-codes.js'
 import {
   getAppToken,
   getUserToken
@@ -15,10 +10,11 @@ import {
 } from '../../../../../src/server/common/helpers/api-client.js'
 import { wasUnauthorised } from
   '../../../../../src/server/common/helpers/api-error.js'
-import { loggerOptions } from
-  '../../../../../src/server/plugins/logger-options.js'
-import { requestTracing } from
-  '../../../../../src/server/plugins/request-tracing.js'
+import {
+  createCollector,
+  runInScope
+} from
+  '../../../../../src/server/common/helpers/observability/call-collector.js'
 
 vi.mock('../../../../../src/server/common/helpers/access-token.js', () => ({
   getUserToken: vi.fn(async () => 'user-token'),
@@ -34,170 +30,9 @@ const signedIn = () => ({
 })
 const signedOut = () => ({ headers: {}, yar: { get: () => undefined } })
 
-function diagnosticRequest () {
-  const entries = []
-  return {
-    request: {
-      ...signedIn(),
-      server: {
-        logger: pino(
-          { timestamp: false },
-          { write: (line) => entries.push(JSON.parse(line)) }
-        )
-      }
-    },
-    entries
-  }
-}
-
 describe('calling the backend API', () => {
   beforeEach(() => {
     fetchMock.resetMocks()
-  })
-
-  test('keeps request URLs out of diagnostics, keeps the trace', async () => {
-    const entries = []
-    const server = Hapi.server()
-    const traceId = 'c86c9ee9-0f38-47bc-955c-16f3c23ee312'
-    fetchMock.mockResponseOnce('{}')
-
-    try {
-      await server.register([
-        requestTracing,
-        {
-          plugin: hapiPino,
-          options: {
-            level: 'info',
-            mixin: loggerOptions.mixin,
-            stream: { write: (line) => entries.push(JSON.parse(line)) }
-          }
-        }
-      ])
-      server.route({
-        method: 'GET',
-        path: '/admin/platform/{environment}/deploy',
-        handler: (request) =>
-          apiClient(request).get(
-            '/v1/admin/platform/environments/private-env/settings' +
-              '?search=query-secret'
-          )
-      })
-
-      const response = await server.inject({
-        url: '/admin/platform/private-env/deploy?search=query-secret',
-        headers: { 'x-cdp-request-id': traceId }
-      })
-      const diagnostics = entries.filter((entry) =>
-        entry.msg?.startsWith('Backend API call ')
-      )
-
-      expect(response.statusCode).toBe(statusCodes.ok)
-      expect(diagnostics).toHaveLength(2)
-      for (const entry of diagnostics) {
-        expect(entry.trace).toEqual({ id: traceId })
-        expect(entry.backendRoute).toBe(
-          '/v1/admin/platform/environments/{environment}/settings'
-        )
-      }
-      expect(JSON.stringify(diagnostics)).not.toMatch(
-        /private-env|query-secret/
-      )
-    } finally {
-      await server.stop({ timeout: 0 })
-    }
-  })
-
-  test('logs call timings for a sanitised platform endpoint only', async () => {
-    const { request, entries } = diagnosticRequest()
-    fetchMock.mockResponseOnce(JSON.stringify({ private: 'response-secret' }))
-
-    await apiClient(request).post(
-      '/v1/admin/platform/environments/private-env/deployments' +
-        '?search=query-secret',
-      { reason: 'payload-secret' },
-      { idempotencyKey: 'key-secret' }
-    )
-
-    expect(entries).toHaveLength(2)
-    expect(entries[0]).toMatchObject({
-      msg: 'Backend API call started',
-      backendRoute:
-        '/v1/admin/platform/environments/{environment}/deployments',
-      method: 'POST'
-    })
-    expect(entries[1]).toMatchObject({
-      msg: 'Backend API call completed',
-      backendCallId: entries[0].backendCallId,
-      durationMs: expect.any(Number),
-      statusCode: 200,
-      outcome: 'success'
-    })
-    expect(JSON.stringify(entries)).not.toMatch(
-      new RegExp(
-        'private-env|query-secret|payload-secret|response-secret|' +
-          'key-secret|user-token'
-      )
-    )
-  })
-
-  test('tells a backend 502 from a timeout, without its message', async () => {
-    const { request, entries } = diagnosticRequest()
-    fetchMock.mockResponseOnce(
-      JSON.stringify({
-        code: 'upstream-unavailable',
-        message: 'private-backend-error'
-      }),
-      { status: 502 }
-    )
-
-    await expect(
-      apiClient(request).get('/v1/admin/platform')
-    ).rejects.toMatchObject({
-      statusCode: 502,
-      code: 'upstream-unavailable'
-    })
-
-    expect(entries.at(-1)).toMatchObject({
-      msg: 'Backend API call failed',
-      backendRoute: '/v1/admin/platform',
-      statusCode: 502,
-      failureKind: 'backend-response',
-      outcome: 'failure'
-    })
-    expect(JSON.stringify(entries)).not.toContain('private-backend-error')
-  })
-
-  test('tells a network failure from an access-token failure', async () => {
-    const { request, entries } = diagnosticRequest()
-    fetchMock.mockRejectOnce(new Error('private-network-error'))
-
-    await expect(
-      apiClient(request).get('/v1/admin/platform/releases')
-    ).rejects.toMatchObject({ statusCode: 502 })
-    expect(entries.at(-1)).toMatchObject({ failureKind: 'network' })
-
-    getUserToken.mockRejectedValueOnce(
-      new ApiError({
-        statusCode: 401,
-        code: 'token-refresh-failed'
-      })
-    )
-    await expect(
-      apiClient(request).get('/v1/admin/platform/releases')
-    ).rejects.toMatchObject({ statusCode: 401 })
-    expect(entries.at(-1)).toMatchObject({ failureKind: 'access-token' })
-    expect(JSON.stringify(entries)).not.toContain('private-network-error')
-  })
-
-  test('does not log other API paths or the values in them', async () => {
-    const { request, entries } = diagnosticRequest()
-    fetchMock.mockResponseOnce('{}')
-
-    await apiClient(request).get(
-      '/v1/admin/teams/private-team?person=private-person'
-    )
-
-    expect(entries).toEqual([])
   })
 
   test('waits past five seconds, aborts a pending call at thirty', async () => {
@@ -209,8 +44,7 @@ describe('calling the backend API', () => {
         await new Promise((resolve) => setTimeout(resolve, 30000))
         return JSON.stringify({})
       })
-      const { request, entries } = diagnosticRequest()
-      const call = apiClient(request).get('/v1/admin/platform/releases')
+      const call = apiClient(signedIn()).get('/v1/admin/platform/releases')
       const rejected = expect(call).rejects.toMatchObject({
         statusCode: 502,
         code: 'upstream-unavailable'
@@ -221,12 +55,6 @@ describe('calling the backend API', () => {
       await vi.advanceTimersByTimeAsync(1)
       expect(signal.aborted).toBe(true)
       await rejected
-      expect(entries.at(-1)).toMatchObject({
-        failureKind: 'timeout',
-        durationMs: 30000,
-        statusCode: 502,
-        backendRoute: '/v1/admin/platform/releases'
-      })
       expect(vi.getTimerCount()).toBe(0)
     } finally {
       vi.useRealTimers()
@@ -518,5 +346,224 @@ describe('calling the backend API', () => {
     await expect(
       apiClient(signedOut()).get('/v1/models')
     ).rejects.toBeInstanceOf(ApiError)
+  })
+
+  describe('timing each call', () => {
+    // The call lines go through the server's logger (with `child` as pino has
+    // it), never the request's own; `logger` is the same mock so the tests can
+    // read the lines from `request.logger`.
+    const withLogger = (request = signedIn()) => {
+      const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn() }
+      logger.child = vi.fn(() => logger)
+
+      return {
+        ...request,
+        logger,
+        info: { id: 'a-request-id' },
+        server: { logger }
+      }
+    }
+    const lines = (logger) =>
+      ['debug', 'info', 'warn'].flatMap((level) =>
+        logger[level].mock.calls.map(([line, message]) => ({
+          level,
+          line,
+          message
+        }))
+      )
+
+    test.each([
+      ['get', 'GET'],
+      ['patch', 'PATCH'],
+      ['put', 'PUT'],
+      ['del', 'DELETE']
+    ])('writes one debug line named for %s()', async (call, method) => {
+      fetchMock.mockResponseOnce(JSON.stringify({}))
+      const request = withLogger()
+
+      await apiClient(request)[call]('/v1/credentials')
+
+      const [only, ...others] = lines(request.logger)
+      expect(others).toEqual([])
+      expect(only.level).toBe('debug')
+      expect(only.line.event).toMatchObject({
+        action: `backend.${method.toLowerCase()}`,
+        outcome: 'success'
+      })
+      expect(only.line.http.response.status_code).toBe(200)
+      expect(Number.isInteger(only.line.event.duration)).toBe(true)
+    })
+
+    test('names a post() backend.post', async () => {
+      fetchMock.mockResponseOnce(JSON.stringify({}))
+      const request = withLogger()
+
+      await apiClient(request).post('/v1/credentials', {})
+
+      expect(lines(request.logger)[0].line.event.action).toBe('backend.post')
+    })
+
+    test.each([400, 403, 404, 409, 422])(
+      'counts a %i answer as the backend\'s answer, not a failure',
+      async (status) => {
+        fetchMock.mockResponseOnce(JSON.stringify({ code: 'x' }), { status })
+        const request = withLogger()
+
+        await apiClient(request).get('/v1/credentials').catch(() => {})
+
+        const [only] = lines(request.logger)
+        expect(only.level).toBe('debug')
+        expect(only.line.event.outcome).toBe('success')
+        expect(only.line.http.response.status_code).toBe(status)
+      }
+    )
+
+    test.each([401, 500, 503])(
+      'writes a warn line for a %i answer and still throws the ApiError',
+      async (status) => {
+        fetchMock.mockResponseOnce(JSON.stringify({ code: 'x' }), { status })
+        const request = withLogger()
+
+        await expect(
+          apiClient(request).get('/v1/credentials')
+        ).rejects.toMatchObject({ name: 'ApiError', statusCode: status })
+
+        const [only] = lines(request.logger)
+        expect(only.level).toBe('warn')
+        expect(only.line.event).toMatchObject({
+          action: 'backend.get',
+          outcome: 'failure',
+          reason: 'http_error'
+        })
+        expect(only.line.http.response.status_code).toBe(status)
+      }
+    )
+
+    test('warns on a network failure and still gives a 502', async () => {
+      // As undici fails: a TypeError whose cause carries the system's code.
+      fetchMock.mockRejectOnce(
+        new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } })
+      )
+      const request = withLogger()
+
+      await expect(
+        apiClient(request).get('/v1/credentials')
+      ).rejects.toMatchObject({ statusCode: 502, code: 'upstream-unavailable' })
+
+      const [only] = lines(request.logger)
+      expect(only.level).toBe('warn')
+      expect(only.line.event).toMatchObject({
+        outcome: 'failure',
+        reason: 'network'
+      })
+      expect(only.line.http).toBeUndefined()
+    })
+
+    test('ends a call that outlasts the timeout as a timeout', async () => {
+      vi.useFakeTimers()
+      try {
+        fetchMock.mockResponseOnce(async (request) => {
+          await new Promise((resolve, reject) => {
+            request.signal.addEventListener('abort', () =>
+              reject(request.signal.reason)
+            )
+          })
+        })
+        const request = withLogger()
+        const rejected = expect(
+          apiClient(request).get('/v1/credentials')
+        ).rejects.toMatchObject({ statusCode: 502 })
+
+        await vi.advanceTimersByTimeAsync(30000)
+        await rejected
+
+        expect(lines(request.logger)[0].line.event).toMatchObject({
+          outcome: 'failure',
+          reason: 'timeout'
+        })
+        // The DOMException's legacy numeric code (23) is not logged.
+        expect(lines(request.logger)[0].line.error).toEqual({
+          type: 'TimeoutError'
+        })
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    test('writes no line when no token can be had', async () => {
+      getUserToken.mockRejectedValueOnce(
+        new ApiError({ statusCode: 401, code: 'token-refresh-failed' })
+      )
+      const request = withLogger()
+
+      await apiClient(request).get('/v1/credentials').catch(() => {})
+
+      expect(lines(request.logger)).toEqual([])
+    })
+
+    test('never logs a path, query, body, token or message', async () => {
+      fetchMock.mockResponseOnce(
+        JSON.stringify({ code: 'x', message: 'Jo Bloggs is not allowed' }),
+        { status: 500 }
+      )
+      const request = withLogger()
+
+      await apiClient(request)
+        .post('/v1/teams/flood-team/members?search=jo', {
+          person: 'jo@example.com'
+        })
+        .catch(() => {})
+
+      const logged = JSON.stringify(lines(request.logger))
+      for (const secret of [
+        'flood-team',
+        'search=jo',
+        'jo@example.com',
+        'user-token',
+        'Bearer',
+        'Jo Bloggs',
+        '/v1'
+      ]) {
+        expect(logged).not.toContain(secret)
+      }
+    })
+
+    test('logs through a logger of the request id only', async () => {
+      fetchMock.mockResponseOnce(JSON.stringify({}))
+      const request = withLogger()
+      // What hapi-pino gives the request: its URL and query are bound to it.
+      const own = { debug: vi.fn(), info: vi.fn(), warn: vi.fn() }
+
+      await apiClient({ ...request, logger: own }).get('/v1/credentials')
+
+      expect(request.server.logger.child).toHaveBeenCalledWith({
+        req: { id: 'a-request-id' }
+      })
+      expect(lines(request.server.logger)).toHaveLength(1)
+      expect(lines(own)).toEqual([])
+    })
+
+    test('works for a request that has no logger', async () => {
+      fetchMock.mockResponseOnce(JSON.stringify({ ok: true }))
+
+      await expect(
+        apiClient(signedIn()).get('/v1/credentials')
+      ).resolves.toEqual({ ok: true })
+    })
+
+    test('reports each call to the request scope for the summary', async () => {
+      fetchMock.mockResponseOnce(JSON.stringify({}))
+      fetchMock.mockResponseOnce(JSON.stringify({}))
+      const collector = createCollector()
+
+      await runInScope(collector, async () => {
+        await apiClient(signedIn()).get('/v1/credentials')
+        await apiClient(signedIn()).get('/v1/models')
+      })
+
+      expect(collector.summary().message).toMatch(
+        /^Request summary: backend 2 calls \d+ ms$/
+      )
+    })
   })
 })

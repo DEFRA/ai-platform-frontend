@@ -76,16 +76,51 @@ matches the service name. e.g. `my-service` will have access to everything in Re
 
 ## Backend API calls
 
-Backend API calls through `api-client.js` temporarily have a 30-second timeout for
-slow platform-page testing. A network failure or timeout remains `502 upstream-unavailable`.
-This is per backend call, not per page; see the backend README's GitHub diagnostics notes
-for matching reads by `trace.id`.
-For platform overview, releases, settings and deployment submission calls, the API client logs
-`Backend API call started`, `Backend API call completed` or `Backend API call failed`.
-Pair `backendCallId` within the trace to see `backendRoute` (a template), `method`, `durationMs`
-and `statusCode` when available. Failures distinguish `timeout`, `network`, `access-token`
-and `backend-response` in `failureKind`. Queries, environment names, payloads, tokens,
-idempotency keys and response/error bodies are not logged.
+Backend API calls through `api-client.js` have a 30-second timeout for slow platform pages; the value is kept and
+revisited once the call lines (below) show real read times. A network failure or timeout remains
+`502 upstream-unavailable`. This is per backend call, not per page.
+
+## Logs, metrics and the request summary
+
+Every call to another system goes through `observe(system, operation, fn)`
+([`observability/observe.js`](src/server/common/helpers/observability/observe.js)): the backend (`backend.get`,
+`backend.post` and so on, from `api-client.js`), Entra token requests (`entra.client_credentials`,
+`entra.refresh_token`) and the Redis session store (`redis.get`, `redis.set`, `redis.drop`). Each call writes one ECS
+line when it ends: `debug` when faster than `LOG_SLOW_CALL_MS` (default `1000`; `0` logs every call at `info`), `info`
+when slower, `warn` when it failed. The line holds `event.action`, `event.duration` (nanoseconds),
+`event.outcome`, `event.reason` on a failure, `http.response.status_code` and `error.type`/`error.code`; never a path,
+body, token, session id or error message. A 4xx answer from the backend other than 401 is the backend's answer, not a
+failed call.
+
+Each call that reaches the other system also records `callDuration` (whole milliseconds) and `callCount` through
+`@defra/cdp-metrics`, with the dimensions `operation` and `outcome` only. The frontend records them always, through
+its own `Metrics` object, whatever the environment; the backend switches them on
+with `ENABLE_METRICS` and the worker takes a client from its scope, so only this wiring differs between the three
+services. When a page request ends it writes one `info` line,
+`event.action` `request.summary`, with the whole request in `event.duration` and each system's calls and time in the
+message (`Request summary: backend 5 calls 820 ms; redis 4 calls 6 ms`); a request with no calls (a health check, a
+static file) writes none. Static files and the favicon skip the session (`plugins.yar.skip`), so they make no
+`redis.get` call even with a session cookie. The field contract is design G
+[`#portal-telemetry` and `#request-summary`](https://github.com/DEFRA/ai-platform-discovery-docs/blob/main/src/content/design-observability.md).
+Only fields on CDP's ingestion allow-list are used; a new system or field goes into that contract first.
+
+How a call is judged is the same in all three services: the status is read from `status`, then from an AWS
+`$metadata.httpStatusCode`, on the answer (a fetch `Response`) or on the thrown error itself, never from an error's
+`statusCode` (the answer our own code gives) or from a wrapped error; a timeout, abort or refused connection in the
+error or the two errors it wraps (`cause`, three levels) gives the reason `timeout`, `aborted` or
+`network`; a thrown status counts as a success only when the call site's `isExpectedStatus` says so. `error.code` is
+a code such as `ETIMEDOUT`, read from the error itself, else from its direct `cause`; a numeric code is kept as text,
+except a `DOMException`'s legacy number (23 for a timeout) and any code on a call that timed out, which are never
+logged. A system name is one word with no dot and an operation is lowercase words joined by dots; any other name never
+stops a call: it runs and is logged as `{system}.invalid` (`unknown.invalid` when the system is no word, a dotted
+system included), with one warning per process that does not repeat the name.
+
+### Saved searches and the Grafana panel
+
+The saved searches for CDP's OpenSearch (slow calls, failed calls, request summaries) and the Grafana `callDuration`
+p95 panel by `operation` are the same for the frontend and the backend; they are in the backend README's
+[Logs and metrics](https://github.com/DEFRA/ai-platform-backend-api/blob/main/README.md#logs-and-metrics) section.
+Use the same queries here, in the frontend's log group.
 
 ## Proxy
 
@@ -156,6 +191,7 @@ leave them all out:
 | `ASSET_PATH`                | `/public`                                   |                                                                                                                                        |
 | `LOG_ENABLED`               | `true`                                      |                                                                                                                                        |
 | `LOG_LEVEL`                 | `info`                                      |                                                                                                                                        |
+| `LOG_SLOW_CALL_MS`          | `1000`                                      | A call to another system this slow or slower is logged at `info`, a faster one at `debug`; `0` logs every call at `info`               |
 | `LOG_FORMAT`                | `pino-pretty`                               | `ecs` in production                                                                                                                    |
 | `HTTP_PROXY`                | blank                                       | Leave blank locally                                                                                                                    |
 | `ENABLE_SECURE_CONTEXT`     | `false`                                     |                                                                                                                                        |

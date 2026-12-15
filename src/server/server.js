@@ -12,6 +12,7 @@ import { getCacheEngine } from './common/helpers/session-cache/cache-engine.js'
 import { contentSecurityPolicy } from './plugins/content-security-policy.js'
 import { pulse } from './plugins/pulse.js'
 import { requestLogger } from './plugins/request-logger.js'
+import { requestSummary } from './plugins/request-summary.js'
 import { requestTracing } from './plugins/request-tracing.js'
 import {
   requireSignInGlobally,
@@ -60,6 +61,7 @@ async function createServer () {
   await server.register([
     requestLogger,
     requestTracing,
+    requestSummary,
     metrics,
     secureContext,
     pulse,

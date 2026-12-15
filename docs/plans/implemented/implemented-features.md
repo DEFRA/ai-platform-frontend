@@ -4,7 +4,7 @@ A one-page index of what is built in the AI Platform Portal (`ai-platform-fronte
 for new joiners. It holds no detail: each row links to the category file in this folder
 that does. What is not built is in [remaining.md](../remaining.md).
 
-Last updated: 27 Nov 2026.
+Last updated: 14 Dec 2026.
 
 ## What you can do
 
@@ -40,6 +40,7 @@ Last updated: 27 Nov 2026.
 | CDP dev wired to Infradev (config, proxy rules)                                    | Built (20 Oct 2026), one proxy rule open                                                                                  | [05 Platform and GitOps](05-platform-and-gitops-pipeline.md)                               |
 | Asynchronous GitOps operations: queues, worker, direct commits, events (B28)       | Partly built (28 and 29 Oct 2026)                                                                                         | [05 Platform and GitOps](05-platform-and-gitops-pipeline.md)                               |
 | Idempotency, audit, locks, backfills, security baseline, federated auth            | Built                                                                                                                     | [06 Shared services](06-shared-services-and-security.md)                                   |
+| Common call logs, metrics and request summary (frontend, backend, worker)          | Built (14 Dec 2026); on branches in three repos, not pushed or deployed                                                   | [06 Shared services](06-shared-services-and-security.md)                                   |
 | Portal sign-in and API access: Entra tokens on every backend route, sessions (B27) | Built 5 Nov 2026 (HVE #42; frontend 0.67.0, backend 0.57.0); deployed and validated in CDP dev, user-confirmed 5 Nov 2026 | [06 Shared services](06-shared-services-and-security.md#portal-sign-in-and-api-access-b27) |
 | Gateway authorisation layers (B23)                                                 | Built 5 Nov 2026 (HVE #42; infra v0.11.0 to v0.11.2); applied, probed and p95 validated, user-confirmed 5 Nov 2026        | [04 Catalogue and gateway](04-catalogue-and-gateway.md#gateway-authorisation-layers-b23)   |
 
