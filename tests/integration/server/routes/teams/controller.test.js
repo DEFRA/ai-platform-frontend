@@ -801,8 +801,11 @@ describe('the teams page', () => {
           .filter((path) => path.startsWith('/v1/') && path !== '/v1/users/me')
 
         for (const path of paths) {
+          // `/v1/teams` is the person's own list, read to count their teams
+          // for the team bar (team-count.js): no other team's data.
           expect(
             path === '/v1/models' ||
+              path === '/v1/teams' ||
               path === TEAM_PATH ||
               path.startsWith(`${TEAM_PATH}/`)
           ).toBe(true)

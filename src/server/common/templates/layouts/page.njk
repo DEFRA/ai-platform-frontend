@@ -9,8 +9,9 @@
 {% from "team-bar/macro.njk" import appTeamBar %}
 
 {# Bands, top to bottom: header, top menu, team bar (team pages), main, footer.
-   A page with a `team` in its view context gets the team bar; set `teamCount`
-   to 1 when the person has one team, and it leaves out "Change team".
+   A page with a `team` in its view context gets the team bar. `teamCount`
+   (team-count.js) is how many teams the person is in; at 1 the bar leaves out
+   "Change team".
    A question page puts its Back link in `{% block beforeContent %}`. #}
 {% set mainClasses = "app-main-wrapper" %}
 {% set containerClasses = "app-main-container" %}

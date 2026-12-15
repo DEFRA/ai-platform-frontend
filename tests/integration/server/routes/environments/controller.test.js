@@ -800,8 +800,11 @@ describe('the environments page', () => {
         expect(statusCode).toBe(statusCodes.ok)
 
         for (const path of calledPaths()) {
+          // `/v1/teams` is the person's own list, read to count their teams
+          // for the team bar (team-count.js): no other team's data.
           expect(
             path === '/v1/models' ||
+              path === '/v1/teams' ||
               path === TEAM_PATH ||
               path.startsWith(`${TEAM_PATH}/`)
           ).toBe(true)

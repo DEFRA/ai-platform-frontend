@@ -40,6 +40,8 @@ function context (request) {
     // The backend's business limits, where the route read them (limitsExt).
     businessLimits: request?.app?.limits,
     navUser: signedInUser,
+    // How many teams the person is in, for the team bar (team-count.js).
+    teamCount: request?.app?.teamCount,
     // The time left on each session limit, for the timeout warning; only a
     // signed-in session has one.
     sessionTimeout: signedInUser ? sessionTimes(request) : undefined,

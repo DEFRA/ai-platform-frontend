@@ -9,6 +9,7 @@ import { config } from '../config/config.js'
 import { nunjucksConfig } from '../config/nunjucks/nunjucks.js'
 import { catchAll } from './common/helpers/errors.js'
 import { getCacheEngine } from './common/helpers/session-cache/cache-engine.js'
+import { countTeamsForTeamBar } from './common/helpers/team-count.js'
 import { contentSecurityPolicy } from './plugins/content-security-policy.js'
 import { pulse } from './plugins/pulse.js'
 import { requestLogger } from './plugins/request-logger.js'
@@ -77,6 +78,7 @@ async function createServer () {
 
   server.ext('onPreResponse', catchAll)
   server.ext('onPreResponse', noStoreWhenSignedIn)
+  server.ext('onPreResponse', countTeamsForTeamBar)
 
   return server
 }
