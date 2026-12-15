@@ -184,6 +184,105 @@ describe('Application stylesheet', () => {
     ).toMatch(/background-color:\s*#008531/)
   })
 
+  describe('layout and chrome', () => {
+    test('makes the page 1,280px wide, header included', () => {
+      expect(declarationsOf(css, '.govuk-width-container')).toMatch(
+        /max-width:\s*1280px/
+      )
+      expect(declarationsOf(css, '.defra-header__inner')).toMatch(
+        /max-width:\s*1280px/
+      )
+      expect(css).not.toMatch(/max-width:\s*(1024|1054)px/)
+    })
+
+    test('centres the service name in the header from tablet width', () => {
+      const tablet = /@media \(min-width: 40\.0625em\)\s*\{/.source
+
+      expect(
+        css.match(
+          new RegExp(
+            tablet + /[^@]*?\.defra-header__inner\s*\{([^}]*)\}/.source
+          )
+        )[1]
+      ).toMatch(/grid-template-columns:\s*1fr auto 1fr/)
+      expect(
+        css.match(
+          new RegExp(tablet + /\s*\.defra-header__svc[^{]*\{([^}]*)\}/.source)
+        )[1]
+      ).toMatch(/grid-column:\s*2/)
+    })
+
+    test('keeps the footer at the bottom of the window on a short page', () => {
+      const body = declarationsOf(css, '.govuk-template__body')
+
+      expect(body).toMatch(/display:\s*flex/)
+      expect(body).toMatch(/flex-direction:\s*column/)
+      expect(body).toMatch(/min-height:\s*100vh/)
+      expect(declarationsOf(css, '.app-main-container')).toMatch(
+        /flex:\s*1 0 auto/
+      )
+    })
+
+    test('starts buttons and actions at the left, never the right', () => {
+      for (const selector of [
+        '.app-section-card__actions',
+        '.app-summary-list__actions--inline .app-button-group',
+        '.app-credentials-table .app-button-group',
+        '.app-actions--end'
+      ]) {
+        expect(declarationsOf(css, selector)).not.toMatch(
+          /justify-content:\s*flex-end/
+        )
+      }
+
+      expect(css).not.toMatch(/justify-content:\s*flex-end/)
+    })
+
+    test('has no colon after a filter label', () => {
+      expect(css).not.toMatch(/content:\s*":"/)
+      expect(css).not.toMatch(/content:\s*':'/)
+    })
+
+    test(
+      'keeps the key column of a summary list at 30%, except inside an ' +
+        'environment card, which is on its way out',
+      () => {
+        const keyRules = [
+          ...css.matchAll(
+            /(?:^|\n)([^{}\n@]*summary-list__key[^{}]*)\{([^}]*)\}/g
+          )
+        ].filter(([, selector]) => !selector.includes('app-environment-card'))
+
+        for (const [, , body] of keyRules) {
+          const width = body.match(/(?:^|[\s;])width:\s*([^;\s]+)/)
+
+          if (width) {
+            expect(width[1]).toBe('30%')
+          }
+        }
+      }
+    )
+
+    test('draws the confirmation panel in blue, #1D70B8', () => {
+      expect(declarationsOf(css, '.app-panel--blue')).toMatch(
+        /background:\s*#1d70b8/i
+      )
+    })
+
+    test('does not override a govuk-* class directly for the panel', () => {
+      expect(declarationsOf(css, '.govuk-panel--confirmation')).not.toMatch(
+        /#1d70b8/i
+      )
+    })
+
+    test('fills the team bar in light grey with a 1px rule under it', () => {
+      const bar = declarationsOf(css, '.app-team-bar')
+
+      expect(bar).toMatch(/background-color:\s*#f3f3f3/i)
+      expect(bar).toMatch(/border-bottom:\s*1px solid/)
+    })
+  })
+
   test('turns the chevron of a collapsible card as it opens and closes', () => {
     expect(
       declarationsOf(

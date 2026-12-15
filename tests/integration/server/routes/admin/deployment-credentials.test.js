@@ -262,18 +262,7 @@ describe('admin deployment credentials', () => {
         )
         expect($('main form input[name="crumb"]')).toHaveLength(1)
         expect($('.govuk-back-link').attr('href')).toBe(PAGE)
-        expect(
-          $('.govuk-breadcrumbs__list-item')
-            .map((_, item) => text($(item)))
-            .get()
-        ).toEqual([
-          'Home',
-          'Admin',
-          'Team deployments',
-          'Development',
-          'Flood Risk Team',
-          'Disable credentials'
-        ])
+        expect($('.govuk-breadcrumbs')).toHaveLength(0)
       }
     )
 

@@ -61,15 +61,9 @@ describe('context and cache', () => {
       test('provides the expected context', () => {
         expect(contextResult).toEqual({
           assetPath: '/public/assets',
-          breadcrumbs: [],
           currentPath: '/',
           getAssetPath: expect.any(Function),
           navigation: [
-            {
-              current: true,
-              text: 'Home',
-              href: '/'
-            },
             {
               current: false,
               text: 'Model catalogue',
@@ -82,7 +76,8 @@ describe('context and cache', () => {
             }
           ],
           serviceName: 'AI Platform Portal',
-          serviceUrl: '/'
+          serviceUrl: '/',
+          supportEmail: 'AICapabilityAndEnablement@defra.gov.uk'
         })
       })
 
@@ -184,15 +179,9 @@ describe('context and cache', () => {
       test('provides the expected context', () => {
         expect(contextResult).toEqual({
           assetPath: '/public/assets',
-          breadcrumbs: [],
           currentPath: '/',
           getAssetPath: expect.any(Function),
           navigation: [
-            {
-              current: true,
-              text: 'Home',
-              href: '/'
-            },
             {
               current: false,
               text: 'Model catalogue',
@@ -205,7 +194,8 @@ describe('context and cache', () => {
             }
           ],
           serviceName: 'AI Platform Portal',
-          serviceUrl: '/'
+          serviceUrl: '/',
+          supportEmail: 'AICapabilityAndEnablement@defra.gov.uk'
         })
       })
     })

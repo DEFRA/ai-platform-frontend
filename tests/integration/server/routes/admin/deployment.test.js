@@ -192,27 +192,7 @@ describe('the admin deployment detail', () => {
         expect($('[data-testid="deployment-status"]').attr('class')).toContain(
           'govuk-tag--red'
         )
-        expect(
-          $('.govuk-breadcrumbs__list-item')
-            .map((_, item) => $(item).text().trim())
-            .get()
-        ).toEqual([
-          'Home',
-          'Admin',
-          'Team deployments',
-          'Development',
-          'Flood Risk Team'
-        ])
-        expect(
-          $('.govuk-breadcrumbs__link')
-            .map((_, link) => $(link).attr('href'))
-            .get()
-        ).toEqual([
-          '/',
-          '/admin/teams',
-          '/admin/deployments',
-          '/admin/deployments?environment=infradev'
-        ])
+        expect($('.govuk-breadcrumbs')).toHaveLength(0)
         expect($('[aria-label="Admin"] [aria-current="page"]').text()).toBe(
           'Team deployments'
         )

@@ -1,9 +1,10 @@
-import { compile } from 'sass-embedded'
+import { compile, NodePackageImporter } from 'sass-embedded'
 
 const STYLESHEETS = 'src/client/stylesheets'
 
 function compileChrome () {
   return compile(`${STYLESHEETS}/partials/_chrome.scss`, {
+    importers: [new NodePackageImporter()],
     loadPaths: [STYLESHEETS],
     quietDeps: true
   }).css

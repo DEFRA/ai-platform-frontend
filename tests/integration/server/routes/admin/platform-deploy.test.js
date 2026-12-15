@@ -1419,8 +1419,7 @@ describe('the admin Platform deploy journey', () => {
           'Deploy to Infradev'
         )
         expect($('.govuk-back-link').attr('href')).toBe(DEPLOY_URL)
-        expect(text($, '.govuk-breadcrumbs')).toContain('Platform deployments')
-        expect(text($, '.govuk-breadcrumbs')).toContain('Deploy to Infradev')
+        expect($('.govuk-breadcrumbs')).toHaveLength(0)
       }
     )
 
