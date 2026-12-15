@@ -29,7 +29,17 @@
     <pre class="app-show-secret__value" id="show-secret-value" tabindex="0" data-testid="show-secret-value">{{ params.secret }}</pre>
 
     <p class="govuk-body">
-      <button type="button" class="govuk-button govuk-button--secondary app-show-secret__copy" data-copy-target="show-secret-value" data-copy-status="show-secret-status" data-testid="show-secret-copy" hidden>{{ params.copyText or "Copy secret" }}</button>
+      {{ govukButton({
+        text: params.copyText or "Copy secret",
+        type: "button",
+        classes: "govuk-button--secondary app-show-secret__copy",
+        attributes: {
+          "data-copy-target": "show-secret-value",
+          "data-copy-status": "show-secret-status",
+          "data-testid": "show-secret-copy",
+          "hidden": "hidden"
+        }
+      }) }}
       <span class="govuk-visually-hidden" id="show-secret-status" role="status" aria-live="polite" data-testid="show-secret-status"></span>
     </p>
 

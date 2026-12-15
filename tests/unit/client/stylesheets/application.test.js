@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { compile, NodePackageImporter } from 'sass-embedded'
 
 // The styles that the pages' layout relies on, read from the compiled
@@ -280,6 +282,53 @@ describe('Application stylesheet', () => {
 
       expect(bar).toMatch(/background-color:\s*#f3f3f3/i)
       expect(bar).toMatch(/border-bottom:\s*1px solid/)
+    })
+  })
+
+  describe('copy buttons, which show only when script runs', () => {
+    // `.govuk-button` sets `display`, which beats the browser's rule for
+    // `hidden`; an app class must put it back, or the button shows with no
+    // script and does nothing.
+    const hiddenRules = {
+      '.app-show-secret__copy[hidden]': 'the secret\'s Copy secret button',
+      '.app-copy-button[hidden]': 'the Copy key button of a credential page'
+    }
+
+    test.each(Object.entries(hiddenRules))(
+      'hides %s (%s) while it is hidden',
+      (selector) => {
+        expect(declarationsOf(css, selector)).toMatch(/display:\s*none/)
+      }
+    )
+
+    test('hides each hidden govuk-button of a template by an app class', () => {
+      const templates = readdirSync('src/server', {
+        recursive: true,
+        withFileTypes: true
+      })
+        .filter((entry) => entry.isFile() && entry.name.endsWith('.njk'))
+        .map((entry) => join(entry.parentPath, entry.name))
+      const buttons = templates.flatMap((file) =>
+        [...readFileSync(file, 'utf8').matchAll(/<button\b[^>]*>/g)]
+          .map(([tag]) => tag)
+          .filter((tag) => /\sgovuk-button|"govuk-button/.test(tag))
+          .filter((tag) => /\shidden[\s>]/.test(tag))
+      )
+
+      expect(buttons.length).toBeGreaterThan(0)
+
+      for (const tag of buttons) {
+        const appClass = tag
+          .match(/class="([^"]*)"/)[1]
+          .split(/\s+/)
+          .find((name) => name.startsWith('app-'))
+
+        expect(appClass, tag).toBeDefined()
+        expect(
+          declarationsOf(css, `.${appClass}[hidden]`),
+          `.${appClass}[hidden] for ${tag}`
+        ).toMatch(/display:\s*none/)
+      }
     })
   })
 

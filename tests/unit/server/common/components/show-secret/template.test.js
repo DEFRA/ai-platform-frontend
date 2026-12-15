@@ -46,6 +46,8 @@ describe('Show secret component', () => {
 
     expect($copy.attr('hidden')).toBeDefined()
     expect($copy.attr('type')).toBe('button')
+    expect($copy.hasClass('govuk-button--secondary')).toBe(true)
+    expect($copy.hasClass('app-show-secret__copy')).toBe(true)
     expect($copy.attr('data-copy-target')).toBe('show-secret-value')
     expect(text($copy)).toBe('Copy secret')
   })
