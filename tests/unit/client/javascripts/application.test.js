@@ -19,6 +19,10 @@ vi.mock('../../../../src/client/javascripts/submit-lock.js', () => ({
   initSubmitLock
 }))
 
+// The pause before "Copied" is said, and how long it stays (application.js).
+const ANNOUNCE_AFTER_MS = 100
+const ANNOUNCED_FOR_MS = 3000
+
 // What GOV.UK Frontend reads from the browser's global scope.
 const BROWSER_GLOBALS = [
   'HTMLElement',
@@ -67,6 +71,7 @@ async function loadPage (body, { clipboard } = {}) {
 
 describe('application.js', () => {
   afterEach(() => {
+    vi.useRealTimers()
     vi.unstubAllGlobals()
   })
 
@@ -160,6 +165,7 @@ describe('application.js', () => {
       'announces "Copied" in the live region a button names, only when ' +
         'the copy worked',
       async () => {
+        vi.useFakeTimers()
         const live =
           '<span id="status" aria-live="polite"></span>' +
           '<pre id="secret">mock_secret_0001</pre>' +
@@ -170,7 +176,7 @@ describe('application.js', () => {
         })
 
         worked.document.getElementById('copy').click()
-        await new Promise((resolve) => setTimeout(resolve))
+        await vi.advanceTimersByTimeAsync(ANNOUNCE_AFTER_MS)
 
         expect(worked.document.getElementById('status').textContent).toBe(
           'Copied'
@@ -183,9 +189,44 @@ describe('application.js', () => {
         })
 
         refused.document.getElementById('copy').click()
-        await new Promise((resolve) => setTimeout(resolve))
+        await vi.advanceTimersByTimeAsync(ANNOUNCE_AFTER_MS)
 
         expect(refused.document.getElementById('status').textContent).toBe('')
+      }
+    )
+
+    test(
+      'announces a second copy too: the live region is emptied, then says ' +
+        '"Copied" again, and is emptied after a while (WCAG 4.1.3)',
+      async () => {
+        vi.useFakeTimers()
+        const window = await loadPage(
+          '<span id="status" aria-live="polite"></span>' +
+            '<pre id="secret">mock_secret_0001</pre>' +
+            '<button id="copy" hidden data-copy-target="secret" ' +
+            'data-copy-status="status">Copy secret</button>',
+          { clipboard: { writeText: vi.fn(async () => undefined) } }
+        )
+        const status = window.document.getElementById('status')
+        const copy = window.document.getElementById('copy')
+
+        copy.click()
+        await vi.advanceTimersByTimeAsync(ANNOUNCE_AFTER_MS)
+
+        expect(status.textContent).toBe('Copied')
+
+        copy.click()
+        await vi.advanceTimersByTimeAsync(0)
+
+        expect(status.textContent).toBe('')
+
+        await vi.advanceTimersByTimeAsync(ANNOUNCE_AFTER_MS)
+
+        expect(status.textContent).toBe('Copied')
+
+        await vi.advanceTimersByTimeAsync(ANNOUNCED_FOR_MS)
+
+        expect(status.textContent).toBe('')
       }
     )
 

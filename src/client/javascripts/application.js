@@ -37,14 +37,37 @@ initSessionTimeout()
 // Progressive enhancement: choosing a team in the Environments team selector
 // switches to it (without script its "Change team" button does).
 initTeamSwitcher()
+// How long after a copy the live region says "Copied", and how long it keeps
+// saying it. A live region is announced when its text changes, so it is
+// emptied first and filled a moment later, and emptied again after a while: a
+// second copy is then a change a screen reader announces too (WCAG 4.1.3).
+const ANNOUNCE_AFTER_MS = 100
+const ANNOUNCED_FOR_MS = 3000
+const announcedTimers = new WeakMap()
+
 // A copy button that names a live region (`data-copy-status`) says "Copied"
-// there, for a screen reader (WCAG 4.1.3).
+// there, for a screen reader.
 function announceCopied (button) {
   const status = document.getElementById(button.dataset.copyStatus ?? '')
 
-  if (status) {
-    status.textContent = 'Copied'
+  if (!status) {
+    return
   }
+
+  clearTimeout(announcedTimers.get(status))
+  status.textContent = ''
+  announcedTimers.set(
+    status,
+    setTimeout(() => {
+      status.textContent = 'Copied'
+      announcedTimers.set(
+        status,
+        setTimeout(() => {
+          status.textContent = ''
+        }, ANNOUNCED_FOR_MS)
+      )
+    }, ANNOUNCE_AFTER_MS)
+  )
 }
 
 // Progressive enhancement: reveal and wire up "Copy key" and "Copy code"
