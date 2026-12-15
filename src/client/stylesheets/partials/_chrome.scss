@@ -116,8 +116,9 @@
 // main container takes the spare height, so the footer sits at the bottom of
 // the window on a short page. The container keeps GOV.UK's width and gutters
 // as width, max-width and padding (a flex item with auto margins would shrink
-// to its content).
-.govuk-template__body {
+// to its content). `.app-body` is set on the body by the page layout; the
+// `.govuk-template__body` class is left as GOV.UK has it.
+.app-body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;

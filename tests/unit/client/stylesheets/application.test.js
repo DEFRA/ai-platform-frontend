@@ -215,13 +215,19 @@ describe('Application stylesheet', () => {
     })
 
     test('keeps the footer at the bottom of the window on a short page', () => {
-      const body = declarationsOf(css, '.govuk-template__body')
+      const body = declarationsOf(css, '.app-body')
 
       expect(body).toMatch(/display:\s*flex/)
       expect(body).toMatch(/flex-direction:\s*column/)
       expect(body).toMatch(/min-height:\s*100vh/)
       expect(declarationsOf(css, '.app-main-container')).toMatch(
         /flex:\s*1 0 auto/
+      )
+    })
+
+    test('does not override the govuk-template__body class for it', () => {
+      expect(declarationsOf(css, '.govuk-template__body')).not.toMatch(
+        /display:\s*flex|min-height/
       )
     })
 

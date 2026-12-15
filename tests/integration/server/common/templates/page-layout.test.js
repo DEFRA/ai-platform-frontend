@@ -59,6 +59,15 @@ describe('the page layout', () => {
     })
   })
 
+  describe('body', () => {
+    test('has the app class the sticky footer is styled by', () => {
+      const $ = page()
+
+      expect($('body').hasClass('app-body')).toBe(true)
+      expect($('body').hasClass('govuk-template__body')).toBe(true)
+    })
+  })
+
   describe('no phase banner and no breadcrumbs', () => {
     test.each(['/', '/teams/flood-risk-mapping', '/admin/teams'])(
       'has neither on %s',
