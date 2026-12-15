@@ -283,7 +283,7 @@ describe('client secrets', () => {
         expect(page.result).toContain('full_client_secret')
         expect(page.result).toContain('Your client secret')
         expect(page.result).toContain(
-          `href="${ENVIRONMENT_URL}">Back to the Infradev page`
+          `href="${ENVIRONMENT_URL}">Back to the Development page`
         )
 
         const again = await get(
@@ -454,9 +454,10 @@ describe('client secrets', () => {
       expect(page.result).toContain(
         'The old secret for GPT-4o and GPT-4.1 nano no longer works'
       )
-      expect(page.result).toContain('Does not expire')
+      expect(page.result).not.toContain('Does not expire')
+      expect(page.result).not.toContain('Expires')
       expect(page.result).toContain(
-        `href="${ENVIRONMENT_URL}">Back to the Infradev page`
+        `href="${ENVIRONMENT_URL}">Back to the Development page`
       )
 
       const again = await get(`${SECRET_URL}/rotated`, mergeCookies(jar, page))

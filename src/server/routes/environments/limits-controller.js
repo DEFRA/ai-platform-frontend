@@ -50,10 +50,10 @@ function adminRequired (h, { slug, environment }) {
     heading: 'You cannot change the limits',
     message:
       'Only a team admin can change the limits in ' +
-      `${environment.registryName}.`,
+      `${environment.name}.`,
     back: {
       href: environmentPageUrl(slug, environment.environment),
-      text: `Back to ${environment.registryName}`
+      text: `Back to ${environment.name}`
     }
   })
 }
@@ -61,13 +61,13 @@ function adminRequired (h, { slug, environment }) {
 function notSetUp (h, { slug, environment }) {
   return errorPage(h, {
     status: statusCodes.conflict,
-    heading: `${environment.registryName} is not set up yet`,
+    heading: `${environment.name} is not set up yet`,
     message:
-      `${environment.registryName} is not set up yet, so it has no ` +
+      `${environment.name} is not set up yet, so it has no ` +
       'limits to change.',
     back: {
       href: environmentPageUrl(slug, environment.environment),
-      text: `Back to ${environment.registryName}`
+      text: `Back to ${environment.name}`
     }
   })
 }
@@ -138,7 +138,7 @@ async function load (request, h) {
       environment: environment.environment,
       back: {
         href: environmentPageUrl(slug, environment.environment),
-        text: `Back to ${environment.registryName}`
+        text: `Back to ${environment.name}`
       }
     }
   )
@@ -199,7 +199,7 @@ function hint (field, { bounds, detail }) {
 }
 
 function questionView (h, { team, environment, detail, pending, problems }) {
-  const heading = `Change the limits in ${environment.registryName}`
+  const heading = `Change the limits in ${environment.name}`
   const current = currentLimits(detail)
   const values = problems?.values ?? {
     tokensPerMinute: inputValue(
@@ -243,7 +243,7 @@ function checkView (h, { team, environment, pending, errorMessage }) {
       ? [{ text: errorMessage, href: '#change-tokensPerMinute' }]
       : null,
     rows: [
-      { key: 'Environment', value: environment.registryName },
+      { key: 'Environment', value: environment.name },
       {
         key: 'Tokens a minute',
         value: numberFormat.format(pending.tokensPerMinute),
@@ -265,7 +265,7 @@ function checkView (h, { team, environment, pending, errorMessage }) {
 function limitsChangedNotification (environment) {
   return {
     type: 'success',
-    heading: `The limits in ${environment.registryName} are being changed`,
+    heading: `The limits in ${environment.name} are being changed`,
     message:
       'This usually takes a few minutes. You can follow it under ' +
       'Changes in progress.'
@@ -311,7 +311,7 @@ function refusal (h, error, context) {
       pending,
       errorMessage:
         'Your team already has these limits in ' +
-        `${environment.registryName}. Change them, or go back.`
+        `${environment.name}. Change them, or go back.`
     }).code(statusCodes.conflict)
   }
 

@@ -57,13 +57,13 @@
       {% endif %}
       {{ govukSummaryList({ rows: summaryRows }) }}
 
-      <h2 class="govuk-heading-m">Now request access</h2>
+      <h2 class="govuk-heading-m">{{ "Now add the models" if models.length > 1 else "Now add the model" }}</h2>
       <p class="govuk-body">We will set up a deployment of {{ modelNames }} for your team. It usually takes about 2 minutes, and you can leave the page while it happens.</p>
 
       <form method="post" novalidate>
         <input type="hidden" name="crumb" value="{{ crumb }}">
 
-        {{ govukButton({ text: "Request access" }) }}
+        {{ govukButton({ text: "Add models" if models.length > 1 else "Add model" }) }}
 
         {% if existingRequestUrl %}
           <p class="govuk-body">

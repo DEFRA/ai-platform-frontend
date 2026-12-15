@@ -247,11 +247,11 @@ describe('the Federate journey', () => {
         expect(response.statusCode).toBe(statusCodes.badRequest)
         expect($('title').text()).toContain('Error:')
         expect(text($, '.govuk-error-summary')).toContain(
-          'Select where your application runs'
+          'Select where your code will run'
         )
         expect($('.govuk-error-summary a').attr('href')).toBe('#host')
         expect(text($, '#host-error')).toContain(
-          'Select where your application runs'
+          'Select where your code will run'
         )
       }
     )
@@ -378,7 +378,7 @@ describe('the Federate journey', () => {
     )
 
     test.each([
-      ['', 'Enter your CDP service name'],
+      ['', 'Enter the name of your CDP service'],
       [
         'Flood API',
         'The CDP service name must use only lower-case letters, ' +
@@ -775,7 +775,7 @@ describe('the Federate journey', () => {
 
         expect(response.statusCode).toBe(statusCodes.badRequest)
         expect(text($, '.govuk-error-summary')).toContain(
-          'Select environments from the list'
+          'Select environments'
         )
       }
     )
@@ -796,7 +796,7 @@ describe('the Federate journey', () => {
 
         expect(response.statusCode).toBe(statusCodes.ok)
         expect(text($, '.govuk-error-summary')).toContain(
-          'Infradev: another team already uses flood-api there'
+          'Development: another team already uses flood-api there'
         )
         expect($('.govuk-error-summary a').attr('href')).toBe('#environments')
       }
@@ -817,7 +817,7 @@ describe('the Federate journey', () => {
 
         expect(response.statusCode).toBe(statusCodes.conflict)
         expect(text($, 'h1')).toBe(
-          'flood-api cannot get a passwordless credential anywhere just now'
+          'flood-api cannot get a connected application anywhere just now'
         )
       }
     )
@@ -851,7 +851,7 @@ describe('the Federate journey', () => {
         expect(response.statusCode).toBe(statusCodes.badRequest)
         expect($('.govuk-error-summary a').attr('href')).toBe('#environments')
         expect(text($, '#environments-error')).toContain(
-          'Select environments from the list'
+          'Select environments'
         )
       }
     )
@@ -866,19 +866,19 @@ describe('the Federate journey', () => {
 
       expect(response.statusCode).toBe(statusCodes.badRequest)
       expect(text($, '.govuk-error-summary')).toContain(
-        'Select environments from the list'
+        'Select environments'
       )
     })
 
     test.each([
       [
         'federation-exists',
-        'QA: your team already has a passwordless credential for ' +
+        'Test: your team already has a connected application for ' +
           'flood-api there'
       ],
       [
         'federation-trusted-elsewhere',
-        'QA: another team already uses flood-api there'
+        'Test: another team already uses flood-api there'
       ]
     ])(
       'refuses an environment where %s, naming the environment, with ' +
@@ -967,8 +967,8 @@ describe('the Federate journey', () => {
             .map((_, el) => $(el).text())
             .get()
         ).toEqual([
-          'Infradev, which trusts CDP’s dev environment',
-          'QA, which trusts CDP’s test environment'
+          'Development, which trusts CDP’s dev environment',
+          'Test, which trusts CDP’s test environment'
         ])
         expect(text($, rows.eq(2))).toContain('CDP service flood-api')
         expect(
@@ -999,7 +999,7 @@ describe('the Federate journey', () => {
 
         expect(response.statusCode).toBe(statusCodes.conflict)
         expect(text($, '.govuk-error-summary')).toContain(
-          'QA: your team already has a passwordless credential for ' +
+          'Test: your team already has a connected application for ' +
             'flood-api there'
         )
         expect($('input[value="infradev"]').attr('checked')).toBeDefined()
@@ -1050,15 +1050,13 @@ describe('the Federate journey', () => {
         const { $ } = await toCheck()
 
         expect(text($, 'main h2')).toBe(
-          'Now create a passwordless credential for flood-api'
+          'Now create a connected application for flood-api'
         )
         expect(text($, 'main')).toContain(
           'flood-api will get Flood Risk Team’s access to every model ' +
-            'in Infradev and QA.'
+            'in Development and Test.'
         )
-        expect(text($, 'main form button')).toBe(
-          'Create Passwordless Credential'
-        )
+        expect(text($, 'main form button')).toBe('Connect an application')
       }
     )
 
@@ -1075,9 +1073,7 @@ describe('the Federate journey', () => {
           `Principal ID ${PRINCIPAL_ID}`
         )
         expect(text($, '.govuk-summary-list')).toContain('Name flood-reports')
-        expect(text($, 'main form button')).toBe(
-          'Create Passwordless Credential'
-        )
+        expect(text($, 'main form button')).toBe('Connect an application')
       }
     )
 
@@ -1261,7 +1257,7 @@ describe('the Federate journey', () => {
 
         expect(response.statusCode).toBe(statusCodes.conflict)
         expect(text(page, '.govuk-error-summary')).toContain(
-          'QA: your team already has a passwordless credential for ' +
+          'Test: your team already has a connected application for ' +
             'flood-api there'
         )
         expect(page('input[value="infradev"]').attr('checked')).toBeDefined()

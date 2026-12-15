@@ -8,7 +8,6 @@ import {
   defaultTeamEnvironment,
   environmentName,
   environmentPageUrl,
-  environmentRegistryName,
   environmentSetUpUrl,
   teamEnvironmentList
 } from '../../common/helpers/environment-names.js'
@@ -167,7 +166,7 @@ function waitView (request, h, { team, live, catalogue, followUp }) {
     teamName: team.name,
     notification: followUp ?? takeAccountNotification(request),
     environmentUrl: environmentPageUrl(team.slug, environment),
-    environmentLabel: environmentRegistryName(environment),
+    environmentLabel: environmentName(environment),
     lead: queued
       ? 'Your request starts when the one before it finishes. You can ' +
         'leave this page and come back.'
@@ -223,7 +222,7 @@ async function readyView (
     notification: followUp ?? takeAccountNotification(request),
     federateUrl: federateUrl(team.slug, '', { environment }),
     environmentUrl: environmentPageUrl(team.slug, environment),
-    environmentLabel: environmentRegistryName(environment),
+    environmentLabel: environmentName(environment),
     environmentName: environmentName(environment),
     modelNames: joinNames(names),
     isAdmin,

@@ -104,8 +104,8 @@ describe('an environment’s applications and connection details', () => {
 
   describe('Applications (F9)', () => {
     test(
-      'says how many of 20 are used and links to Create Passwordless ' +
-        'Credential while there is room (AC17)',
+      'says how many of 20 are used and links to Connect an application ' +
+        'while there is room (AC17)',
       async () => {
         backend({
           environment: {
@@ -116,7 +116,7 @@ describe('an environment’s applications and connection details', () => {
         const { $ } = await page()
 
         expect(text($, '#applications > details > summary > h2')).toBe(
-          'Passwordless Credentials'
+          'Connected applications'
         )
         expect(text($, '[data-testid="applications-count"]')).toContain(
           '3 of 20 used'
@@ -129,8 +129,8 @@ describe('an environment’s applications and connection details', () => {
     )
 
     test(
-      'puts Applications in a summary card with Create Passwordless ' +
-        'Credential as a button at the right of its title',
+      'puts Applications in a summary card with Connect an application ' +
+        'as a button at the left of its title',
       async () => {
         backend({
           environment: {
@@ -152,7 +152,7 @@ describe('an environment’s applications and connection details', () => {
           $('a[data-testid="deploy-a-model"]').attr('class')
         )
         expect(button.text().replace(/\s+/g, ' ').trim()).toBe(
-          'Create Passwordless Credential in Infradev'
+          'Connect an application in Development'
         )
         expect(card.find('[data-testid="application-row"]')).toHaveLength(1)
         expect($('.govuk-heading-l')).toHaveLength(0)
@@ -161,8 +161,8 @@ describe('an environment’s applications and connection details', () => {
     )
 
     test(
-      'says why a full registration offers no Create Passwordless ' +
-        'Credential link (AC17)',
+      'says why a full registration offers no Connect an application ' +
+        'link (AC17)',
       async () => {
         backend({
           environment: {
@@ -174,8 +174,8 @@ describe('an environment’s applications and connection details', () => {
 
         expect($('a[data-testid="federate-an-application"]')).toHaveLength(0)
         expect(text($, '[data-testid="applications-full"]')).toBe(
-          'Infradev holds 20 applications, the most one environment ' +
-            'can. Remove one to create another passwordless credential ' +
+          'Development holds 20 applications, the most one environment ' +
+            'can. Remove one to create another connected application ' +
             'here.'
         )
       }
@@ -236,13 +236,13 @@ describe('an environment’s applications and connection details', () => {
           `${INFRADEV_URL}/applications/app-1/change`
         )
         expect(change.text().replace(/\s+/g, ' ').trim()).toBe(
-          'Change flood-api in Infradev'
+          'Change flood-api in Development'
         )
         expect(remove.attr('href')).toBe(
           `${INFRADEV_URL}/applications/app-1/remove`
         )
         expect(remove.text().replace(/\s+/g, ' ').trim()).toBe(
-          'Remove flood-api from Infradev'
+          'Remove flood-api from Development'
         )
       }
     )
@@ -296,7 +296,7 @@ describe('an environment’s applications and connection details', () => {
       const { $ } = await page()
 
       expect(text($, '[data-testid="no-applications"]')).toBe(
-        'No applications have a passwordless credential in Infradev yet.'
+        'No connected applications in Development yet.'
       )
     })
 
@@ -476,7 +476,7 @@ describe('an environment’s applications and connection details', () => {
     })
 
     test(
-      'explains how to use the passwordless credential: get a token, ' +
+      'explains how to use the connected application: get a token, ' +
         'the first call and the model call, with the values filled in ' +
         '(AC25, D8)',
       async () => {
@@ -486,7 +486,7 @@ describe('an environment’s applications and connection details', () => {
         const help = $('details#how-to-get-a-token')
 
         expect(help.find('summary').text().trim()).toBe(
-          'Using a passwordless credential'
+          'Using a connected application'
         )
         expect(help.find('#connection-token-request').text()).toContain(
           `client_id=${connectionDetails.clientId}`
@@ -517,7 +517,7 @@ describe('an environment’s applications and connection details', () => {
             'Using a client secret'
           )
           expect(help.text()).toContain('on your own machine')
-          expect(help.text()).toContain('passwordless credential')
+          expect(help.text()).toContain('connected application')
           expect(help.find('#connection-secret-token-request').text()).toBe(
             [
               `POST ${connectionDetails.tokenEndpoint}`,

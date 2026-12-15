@@ -450,7 +450,7 @@ describe('setting up an environment', () => {
       })
 
       expect(statusCode).toBe(statusCodes.badRequest)
-      expect(result).toContain('Select models from the list')
+      expect(result).toContain('Select models')
       expect(result).toMatch(/value="gpt-4o"[^>]*checked/)
     })
 
@@ -593,7 +593,7 @@ describe('setting up an environment', () => {
         })
 
         expect(statusCode).toBe(statusCodes.badRequest)
-        expect(result).toContain('Select models from the list')
+        expect(result).toContain('Select models')
       }
     )
   })

@@ -141,7 +141,7 @@ describe('the usage page', () => {
     const $ = load(response.result)
 
     expect(response.statusCode).toBe(statusCodes.ok)
-    expect($('h1').text().trim()).toBe('Usage in Infradev')
+    expect($('h1').text().trim()).toBe('Usage in Development')
     expect(text($, '[data-testid="usage-period"]')).toBe(
       '28 October 2026 to 26 November 2026.'
     )
@@ -371,7 +371,7 @@ describe('the usage page', () => {
 
       expect(response.statusCode).toBe(statusCodes.notFound)
       expect(load(response.result)('h1').text()).toContain(
-        'Usage is not available in Infradev yet'
+        'Usage is not available in Development yet'
       )
     }
   )

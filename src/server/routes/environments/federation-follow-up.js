@@ -1,6 +1,6 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { ApiError } from '../../common/helpers/api-client.js'
-import { environmentRegistryName } from
+import { environmentName } from
   '../../common/helpers/environment-names.js'
 import { postTeamFederations, readTeamEnvironment } from './environments-api.js'
 import { HOSTS, refusalText } from './federation-answers.js'
@@ -107,28 +107,31 @@ function joinServices (services) {
     : services[0]
 }
 
-function refusalSentence ({ service, code }, environmentName) {
+function refusalSentence ({ service, code }, environmentLabel) {
   if (code === 'environment-not-set-up') {
     return (
-      `${service} cannot be added until ${environmentName} is set up. ` +
-      `Federate it from the ${environmentName} page once your models ` +
+      `${service} cannot be added until ${environmentLabel} is set up. ` +
+      `Federate it from the ${environmentLabel} page once your models ` +
       'are ready.'
     )
   }
 
-  const reason = refusalText(code, { name: service, environmentName })
+  const reason = refusalText(code, {
+    name: service,
+    environmentName: environmentLabel
+  })
 
   return `${reason}.`
 }
 
-function unknownSentence (unknown, environmentName) {
+function unknownSentence (unknown, environmentLabel) {
   const services = unknown.map(({ service }) => service)
   const verb = services.length > 1 ? 'were' : 'was'
 
   return (
     `We could not confirm whether ${joinServices(services)} ${verb} ` +
-    `added to ${environmentName}: they may already be queued. Check ` +
-    'Changes in progress, or select Request access again on the Check ' +
+    `added to ${environmentLabel}: they may already be queued. Check ` +
+    'Changes in progress, or select Add models again on the Check ' +
     'your answers page to ask again: repeating the request is safe.'
   )
 }
@@ -143,7 +146,7 @@ function unknownSentence (unknown, environmentName) {
  * @returns {{type: string, heading: string, message: string} | null}
  */
 function followUpNotification (outcomes, environment) {
-  const name = environmentRegistryName(environment)
+  const name = environmentName(environment)
   const queued = outcomes.filter(({ queued: done }) => done)
   const unknown = outcomes.filter(({ unknown: lost }) => lost)
   const refused = outcomes.filter(

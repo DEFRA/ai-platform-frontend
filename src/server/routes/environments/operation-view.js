@@ -4,7 +4,7 @@
 // follow and the reference to quote. The backend decides the steps and their
 // states; nothing here restates its state names.
 import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
-import { environmentRegistryName } from
+import { environmentName } from
   '../../common/helpers/environment-names.js'
 import { joinNames } from '../connect/team-model-choices.js'
 import { maskIfAddress } from '../teams/team-view.js'
@@ -35,8 +35,8 @@ const GENERIC_MODEL_VERB = { plain: 'Change', progressive: 'Changing' }
 
 const FEDERATION_VERBS = {
   add: {
-    plain: 'Create a passwordless credential for',
-    progressive: 'Creating a passwordless credential for'
+    plain: 'Create a connected application for',
+    progressive: 'Creating a connected application for'
   },
   change: { plain: 'Change', progressive: 'Changing' },
   remove: { plain: 'Remove', progressive: 'Removing' }
@@ -221,14 +221,14 @@ function buildOperationItem (operation, { modelNames }) {
   const failed = steps.some(({ status }) => status === 'failed')
   const finished = steps.length > 0 && steps.at(-1).status === 'done'
   const change = describeChange(operation, modelNames)
-  const environmentName = environmentRegistryName(operation.environment)
+  const environmentLabel = environmentName(operation.environment)
 
   return {
     id: operation.id,
     environment: operation.environment,
-    environmentName,
+    environmentName: environmentLabel,
     change: change.plain,
-    heading: `${change.progressive} in ${environmentName}`,
+    heading: `${change.progressive} in ${environmentLabel}`,
     askedBy: askedByText(operation.requestedBy?.name, operation.createdAt),
     createdAt: operation.createdAt,
     stepText: stepText(operation),

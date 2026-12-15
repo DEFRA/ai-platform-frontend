@@ -168,7 +168,7 @@ function buildCheckAnswersRows (model, purpose, credentialDays) {
   }
 
   rows.push({
-    key: { text: 'Runs out' },
+    key: { text: 'Expires' },
     value: {
       text: formatDate(addDays(new Date(), credentialDays))
     }

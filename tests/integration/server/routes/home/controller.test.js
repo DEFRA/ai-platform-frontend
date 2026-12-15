@@ -209,12 +209,11 @@ describe('the home page', () => {
             .get()
             .filter((linkText) => linkText && linkText !== 'Sign out')
         ).toEqual([
-          'Home',
-          'Model catalogue',
-          'Personal access',
           'Teams',
           'Environments',
           'Usage',
+          'Model catalogue',
+          'Your keys',
           'Help'
         ])
         expect($('a[href="/environments"]').text()).toContain('Environments')
@@ -791,7 +790,7 @@ describe('the home page', () => {
 
         expect($('h2').text()).toContain('Needs your attention')
         expect(text($, 'home-attention')).toContain(
-          'Flood Risk Team: QA had 37 calls refused in the last 7 days'
+          'Flood Risk Team: Test had 37 calls refused in the last 7 days'
         )
         expect($('[data-testid="home-attention"] a').attr('href')).toBe(
           '/environments/flood-risk-team/qa'

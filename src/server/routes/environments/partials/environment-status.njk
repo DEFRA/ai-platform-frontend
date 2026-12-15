@@ -13,7 +13,7 @@
 
   {% set deployHtml %}
     {{ govukButton({
-      text: "Deploy a model",
+      text: "Add a model",
       href: none if deployLocked else deployUrl,
       disabled: deployLocked,
       classes: "govuk-!-margin-bottom-0",
@@ -90,7 +90,7 @@
         attributes: { "data-testid": "add-client-secret" }
       }) }}
     {% endset %}
-    {% call appSectionCard({ title: "Client Secrets", actionsHtml: addSecretHtml if (clientSecrets.addUrl or clientSecrets.addLocked), attributes: { id: "client-secrets", "data-testid": "section-client-secrets" } }) %}
+    {% call appSectionCard({ title: "Client secrets", actionsHtml: addSecretHtml if (clientSecrets.addUrl or clientSecrets.addLocked), attributes: { id: "client-secrets", "data-testid": "section-client-secrets" } }) %}
     {% if clientSecrets.state == "allowed" %}
       <p class="govuk-body" data-testid="client-secrets-intro">{{ clientSecrets.intro }}</p>
       {% if clientSecrets.fullMessage %}
@@ -130,7 +130,7 @@
         <p class="govuk-body" data-testid="no-client-secrets">No client secrets in {{ heading }} yet.</p>
       {% endif %}
     {% else %}
-      <p class="govuk-body" data-testid="client-secrets-unavailable">{{ clientSecrets.message }}{% if clientSecrets.applicationsHref %} Create a passwordless credential under <a class="govuk-link" href="{{ clientSecrets.applicationsHref }}">Applications</a>.{% endif %}</p>
+      <p class="govuk-body" data-testid="client-secrets-unavailable">{{ clientSecrets.message }}{% if clientSecrets.applicationsHref %} Connect an application under <a class="govuk-link" href="{{ clientSecrets.applicationsHref }}">Connected applications</a>.{% endif %}</p>
     {% endif %}
     {% endcall %}
   {% endif %}
@@ -138,14 +138,14 @@
   {% if applications %}
     {% set federateHtml %}
       {{ govukButton({
-        html: 'Create Passwordless Credential<span class="govuk-visually-hidden"> in ' + (heading | escape) + '</span>',
+        html: 'Connect an application<span class="govuk-visually-hidden"> in ' + (heading | escape) + '</span>',
         href: none if applications.federateLocked else applications.federateUrl,
         disabled: applications.federateLocked,
         classes: "govuk-!-margin-bottom-0",
         attributes: { "data-testid": "federate-an-application" }
       }) }}
     {% endset %}
-    {% call appSectionCard({ title: "Passwordless Credentials", actionsHtml: federateHtml if (applications.federateUrl or applications.federateLocked), attributes: { id: "applications", "data-testid": "section-applications" } }) %}
+    {% call appSectionCard({ title: "Connected applications", actionsHtml: federateHtml if (applications.federateUrl or applications.federateLocked), attributes: { id: "applications", "data-testid": "section-applications" } }) %}
     <p class="govuk-body" data-testid="applications-count">{{ applications.countText }}. An application here gets your team’s access to every model in {{ heading }}.</p>
     {% if applications.fullMessage and not applications.federateUrl %}
       <p class="govuk-body" data-testid="applications-full">{{ applications.fullMessage }}</p>
@@ -182,7 +182,7 @@
         {% endfor %}
       </dl>
     {% else %}
-      <p class="govuk-body" data-testid="no-applications">No applications have a passwordless credential in {{ heading }} yet.</p>
+      <p class="govuk-body" data-testid="no-applications">No connected applications in {{ heading }} yet.</p>
     {% endif %}
     {% endcall %}
   {% endif %}

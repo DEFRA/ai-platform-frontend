@@ -6,8 +6,8 @@ import {
 } from '../../common/helpers/credential-schemas.js'
 import {
   credentialEnvironmentName,
+  environmentName,
   environmentPageUrl,
-  environmentRegistryName,
   teamEnvironmentsUrl
 } from '../../common/helpers/environment-names.js'
 import {
@@ -47,7 +47,7 @@ function backUrlFor (slug, credential) {
 
 function backTextFor (credential) {
   return credential?.environment
-    ? `Back to the ${environmentRegistryName(credential.environment)} page`
+    ? `Back to the ${environmentName(credential.environment)} page`
     : 'Back to all environments'
 }
 

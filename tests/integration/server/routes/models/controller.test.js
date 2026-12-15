@@ -610,7 +610,7 @@ describe('the models page', () => {
         })
 
         expect(statusCode).toBe(statusCodes.internalServerError)
-        expect(result).toContain('Something went wrong')
+        expect(result).toContain('Sorry, there is a problem with the service')
       }
     )
 

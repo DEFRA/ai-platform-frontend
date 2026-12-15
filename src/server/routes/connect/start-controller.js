@@ -5,7 +5,7 @@ import {
   defaultTeamEnvironment,
   environmentFromAddress,
   environmentPageUrl,
-  environmentRegistryName,
+  environmentName,
   teamEnvironmentsUrl
 } from '../../common/helpers/environment-names.js'
 import {
@@ -31,7 +31,7 @@ const startQuerySchema = Joi.object({
   modelSlug: modelSlugField
 }).unknown(false)
 
-// "Deploy a model" from the Environments section names the team (its slug or
+// "Add a model" from the Environments section names the team (its slug or
 // id) and, from an environment's own page, the environment: the journey then
 // asks for neither. An environment is only ever named with its team.
 const deployQuerySchema = Joi.object({
@@ -126,7 +126,7 @@ const startController = {
               ? environmentPageUrl(team.slug, environment.environment)
               : teamEnvironmentsUrl(team.slug),
             text: environmentCode
-              ? `Back to ${environmentRegistryName(environment.environment)}`
+              ? `Back to ${environmentName(environment.environment)}`
               : 'Back to all environments'
           }
         })

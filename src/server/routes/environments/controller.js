@@ -43,7 +43,7 @@ import {
   mergeRecent
 } from './recent-changes.js'
 
-const OVERVIEW_TITLE = 'Environments, deployments and credentials'
+const OVERVIEW_TITLE = 'Environments'
 const OVERVIEW_STATUS = 'environments/partials/overview-status'
 const ENVIRONMENT_STATUS = 'environments/partials/environment-status'
 // The most open changes one read returns (the backend's own limit).
@@ -231,7 +231,7 @@ async function loadOverview (request) {
   }
 }
 
-// "Create Passwordless Credential" on the overview: a link while some
+// "Connect an application" on the overview: a link while some
 // environment with room is not disabled, a greyed button when every one with
 // room is, and nothing when none has room.
 function federateOffer (team, summaries, lock) {

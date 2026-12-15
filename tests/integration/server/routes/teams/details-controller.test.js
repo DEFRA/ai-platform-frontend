@@ -204,7 +204,7 @@ describe('team details', () => {
             change: undefined
           }
         ])
-        expect(result).not.toContain('Change')
+        expect($('main').text()).not.toContain('Change')
       }
     )
 

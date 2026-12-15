@@ -67,12 +67,12 @@ const REFUSALS = {
     heading: `You cannot add a client secret in ${name}`,
     message:
       `Client secrets are not available in ${name}. Applications there ` +
-      'use a passwordless credential.'
+      'use a connected application.'
   }),
   'environment-not-set-up': (name) => ({
     heading: `${name} is not set up yet`,
     message:
-      `Deploy a model in ${name} first. You can add a client secret ` +
+      `Add a model in ${name} first. You can add a client secret ` +
       'once it is set up.'
   }),
   'credential-limit-reached': (name) => ({
@@ -102,7 +102,7 @@ const REFUSALS = {
 function backTo (slug, environment) {
   return {
     href: environmentPageUrl(slug, environment.environment),
-    text: `Back to ${environment.registryName}`
+    text: `Back to ${environment.name}`
   }
 }
 
@@ -115,7 +115,7 @@ function unavailable (h, { slug, environment, retryUrl }) {
     status: statusCodes.serviceUnavailable,
     heading: 'Client secrets are not available just now',
     message:
-      `We could not read ${environment.registryName} just now. Try ` +
+      `We could not read ${environment.name} just now. Try ` +
       'again in a moment.',
     back: {
       href: retryUrl ?? backTo(slug, environment).href,
@@ -145,7 +145,7 @@ function readFailed (request, h, error, { slug, environment, retryUrl }) {
 
 function adminRequired (h, { slug, environment }) {
   const { heading, message } = REFUSALS['admin-required'](
-    environment.registryName
+    environment.name
   )
 
   return errorPage(h, {
@@ -158,7 +158,7 @@ function adminRequired (h, { slug, environment }) {
 
 // An add that cannot be made now, as a page (the confirmation is not shown).
 function refusedPage (h, code, { team, environment }) {
-  const { heading, message } = REFUSALS[code](environment.registryName)
+  const { heading, message } = REFUSALS[code](environment.name)
 
   return errorPage(h, {
     status: statusCodes.conflict,
@@ -208,7 +208,7 @@ function addView (
   h,
   { team, environment, detail, key, name, errorMessage, nameError }
 ) {
-  const heading = `Add a client secret in ${environment.registryName}`
+  const heading = `Add a client secret in ${environment.name}`
   const { count } = addableSecret(detail)
   const back = backTo(team.slug, environment)
   const errorSummary = errorMessage
@@ -225,7 +225,7 @@ function addView (
     key,
     name,
     countText: count.countText,
-    environmentName: environment.registryName,
+    environmentName: environment.name,
     errorSummary: nameError
       ? [{ text: nameError, href: `#${NAME_FIELD}` }]
       : errorSummary,
@@ -307,7 +307,7 @@ async function failed (request, h, error, { slug, environment, key, name }) {
   clearPendingClientSecret(request)
   setAccountNotification(request, {
     type: 'error',
-    message: refusal(environment.registryName).message
+    message: refusal(environment.name).message
   })
 
   return redirectTo(h, backTo(slug, environment).href)

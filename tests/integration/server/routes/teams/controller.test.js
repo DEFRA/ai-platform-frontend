@@ -654,10 +654,10 @@ describe('the teams page', () => {
             .map((_, row) => $(row).text().replace(/\s+/g, ' ').trim())
             .get()
         ).toEqual([
-          'Infradev Development 2 models, 0 applications',
-          'QA Test Not available yet',
-          'PREPROD Pre-production Not available yet',
-          'PROD Production Not available yet'
+          'Development 2 models, 0 applications',
+          'Test Not available yet',
+          'Pre-production Not available yet',
+          'Production Not available yet'
         ])
         expect($('a[data-testid="view-environments"]').text().trim()).toBe(
           'View environments and credentials'
@@ -670,7 +670,7 @@ describe('the teams page', () => {
 
     test(
       'has the View environments and credentials button as a green ' +
-        'button in the Environments, deployments and credentials card, ' +
+        'button in the Environments card, ' +
         'ahead of its rows, and nowhere else',
       async () => {
         backend()
@@ -712,7 +712,7 @@ describe('the teams page', () => {
         for (const [title, inside] of [
           ['Models your team uses', '[data-testid="team-models"]'],
           [
-            'Environments, deployments and credentials',
+            'Environments',
             '[data-testid="overview-environment"]'
           ]
         ]) {

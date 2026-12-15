@@ -7,7 +7,7 @@ const selectTeamSchema = Joi.object({
     .messages({
       'any.required': 'Select a team',
       'string.empty': 'Select a team',
-      'string.pattern.base': 'Select a team from the list'
+      'string.pattern.base': 'Select a team'
     })
 })
 
@@ -26,7 +26,7 @@ function selectModelsSchema ({ modelsPerRequest }) {
         'array.min': 'Select at least one model',
         'array.max': `Select no more than ${modelsPerRequest} models`,
         'array.unique': 'Select each model only once',
-        'string.pattern.base': 'Select models from the list'
+        'string.pattern.base': 'Select models'
       })
   })
 }

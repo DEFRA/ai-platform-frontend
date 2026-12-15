@@ -908,8 +908,9 @@ describe('the manage page', () => {
       )
       expect(result).toContain('View full key')
       expect(result).toMatch(
-        /Access\s*<\/dt>\s*<dd[^>]*>\s*On your own \(free trial\)/
+        /Access\s*<\/dt>\s*<dd[^>]*>\s*On your own\s*<\/dd>/
       )
+      expect(result).not.toContain('free trial')
       expect(result).not.toContain('Research (free trial)')
       expect(result).not.toContain('View full client secret')
     }
