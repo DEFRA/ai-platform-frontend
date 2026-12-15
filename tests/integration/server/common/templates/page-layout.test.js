@@ -148,6 +148,17 @@ describe('the page layout', () => {
       expect($('[data-testid="team-bar-change"]')).toHaveLength(1)
     })
 
+    test('leaves out "Change team" on a page with its own selector', () => {
+      const $ = page({
+        team: { name: 'Flood risk mapping' },
+        teamCount: 3,
+        teamSwitcher: { action: '/environments', items: [] }
+      })
+
+      expect($('[data-testid="team-bar"]')).toHaveLength(1)
+      expect($('[data-testid="team-bar-change"]')).toHaveLength(0)
+    })
+
     test('is not shown on an admin page, which only holds a team', () => {
       const $ = page({
         team: { name: 'Flood risk mapping' },

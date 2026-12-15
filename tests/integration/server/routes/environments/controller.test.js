@@ -543,6 +543,24 @@ describe('the environments page', () => {
     )
 
     test(
+      'has one "Change team" control: the team bar leaves its link to the ' +
+        'selector on the page',
+      async () => {
+        backend({ 'GET /v1/teams': { items: [sampleTeam, coastal] } })
+
+        const { result } = await get(OVERVIEW_URL)
+        const $ = pageOf(result)
+
+        expect(result.match(/Change team/g)).toHaveLength(1)
+        expect($('[data-testid="team-bar-name"]').text()).toBe(
+          sampleTeam.name
+        )
+        expect($('[data-testid="team-bar-change"]')).toHaveLength(0)
+        expect($('[data-testid="team-switcher"]')).toHaveLength(1)
+      }
+    )
+
+    test(
       'shows each change in progress with its steps and times, and the ' +
         'recent changes with their dates',
       async () => {

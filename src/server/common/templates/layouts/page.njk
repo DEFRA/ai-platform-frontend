@@ -63,7 +63,8 @@
   }) }}
 
   {% if showTeamBar %}
-    {{ appTeamBar({ name: team.name, changeTeam: teamCount != 1 }) }}
+    {# A page with its own team selector (`teamSwitcher`) keeps that as the one way to change team. #}
+    {{ appTeamBar({ name: team.name, changeTeam: teamCount != 1 and not teamSwitcher }) }}
   {% endif %}
 {% endblock %}
 
