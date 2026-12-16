@@ -1,0 +1,11 @@
+@use 'govuk-frontend' as *;
+
+// The contact box on Help: set apart from the text around it by a bar on its
+// left, the way GOV.UK sets apart a related box. The mailbox is long, so it may
+// break to fit at 320px (WCAG 1.4.10).
+.app-support-box {
+  margin-bottom: govuk-spacing(6);
+  padding-left: govuk-spacing(4);
+  border-left: govuk-spacing(1) solid $govuk-border-colour;
+  overflow-wrap: anywhere;
+}

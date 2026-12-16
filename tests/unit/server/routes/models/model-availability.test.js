@@ -1,8 +1,6 @@
 import {
-  SHOW_OPTIONS,
   TEAM_AVAILABILITY,
   canTry,
-  filterByShow,
   groupModels,
   isCapacityDuplicate,
   isEligible,
@@ -340,36 +338,6 @@ describe('model-availability', () => {
       ['no SKUs', { skus: undefined }]
     ])('is undefined for a model with %s', (_why, fields) => {
       expect(teamRegion(model(fields))).toBeUndefined()
-    })
-  })
-
-  describe('filtering models by what to show', () => {
-    const models = [
-      { slug: 'a', canTry: true, teamAvailability: 'Runs in the UK or EU' },
-      { slug: 'b', canTry: true, teamAvailability: 'Not for teams yet' },
-      { slug: 'c', canTry: false, teamAvailability: 'Runs in the UK or EU' },
-      { slug: 'd', canTry: true, teamAvailability: 'Not in the UK or EU yet' }
-    ]
-    const slugs = (list) => list.map((item) => item.slug)
-
-    test('"all" keeps every model', () => {
-      expect(slugs(filterByShow(models, 'all'))).toEqual(['a', 'b', 'c', 'd'])
-    })
-
-    test('"team" keeps the models that run in the UK or EU', () => {
-      expect(slugs(filterByShow(models, 'team'))).toEqual(['a', 'c'])
-    })
-
-    test('"research" keeps the models that can be tried', () => {
-      expect(slugs(filterByShow(models, 'research'))).toEqual(['a', 'b', 'd'])
-    })
-
-    test('names the three choices', () => {
-      expect(SHOW_OPTIONS).toEqual({
-        all: 'All models',
-        team: 'Models you can add to a team',
-        research: 'Models you can try on your own'
-      })
     })
   })
 

@@ -8,22 +8,22 @@
 
 {% block beforeContent %}
   {{ super() }}
-  {{ govukBackLink({ text: "Back", href: "/connect/shared/model" }) }}
+  {{ govukBackLink({ text: "Back", href: "/keys/new" }) }}
 {% endblock %}
 
 {% block content %}
-  {{ appHeading({
-    text: heading
-  }) }}
-
   <div class="govuk-grid-row">
-    <div class="govuk-grid-column-two-thirds">
+    <div class="govuk-grid-column-one-half">
       {% if errorSummary %}
         {{ govukErrorSummary({
           titleText: "There is a problem",
           errorList: errorSummary
         }) }}
       {% endif %}
+
+      {{ appHeading({
+        text: heading
+      }) }}
 
       <p class="govuk-body">
         A sentence is enough. We use this to understand what people are building, and to help you if a call is blocked.

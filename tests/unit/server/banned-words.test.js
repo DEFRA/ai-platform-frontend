@@ -9,7 +9,8 @@ const BANNED_WORDS = [
   'passwordless',
   'Runs out',
   'Request access',
-  'Switch team'
+  'Switch team',
+  'Personal access'
 ]
 
 const TEMPLATES = path.resolve('src/server')

@@ -1,10 +1,10 @@
 import { differenceInCalendarDays } from 'date-fns'
 
 import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
+import { NEW_KEY_URL } from './key-urls.js'
 
-// How the Personal access page shapes what a person holds: the keys they can
-// use
-// on their own. A team's models and client secret are on the team's page.
+// How Your keys shapes what a person holds: the keys they can use on their
+// own. A team's models and client secret are on the team's page.
 
 const TEAM_TIER = 'team'
 
@@ -13,18 +13,6 @@ const TEAM_TIER = 'team'
 // revoked one is gone - nothing to view/renew/revoke. Surfacing them would
 // show a permanent dead-end row.
 const HIDDEN_CREDENTIAL_STATUSES = new Set(['pending', 'failed', 'revoked'])
-
-function renewedHint (renewalCount, { atCap }) {
-  if (!renewalCount) {
-    return null
-  }
-
-  const times = renewalCount === 1 ? 'once' : `${renewalCount} times`
-
-  return atCap
-    ? `Renewed ${times}, so it cannot be renewed again`
-    : `Renewed ${times}`
-}
 
 function daysFromNow (expiresAt) {
   return Math.max(differenceInCalendarDays(new Date(expiresAt), new Date()), 0)
@@ -67,22 +55,19 @@ function keyRow (credential, modelNames) {
     ...credential,
     modelDisplayName: modelNames[modelSlug] ?? modelSlug,
     expiresText: expiryText(credential, expired),
-    renewedHint: renewedHint(credential.renewalCount, {
-      atCap: expired && !canRenew
-    }),
     expired,
-    // An expired key that cannot be renewed has nothing to view, renew or
-    // revoke: the person gets a new one.
+    // An expired key that cannot be renewed has nothing to renew or revoke:
+    // the person gets a new one.
     getNewKeyUrl:
       expired && !canRenew
-        ? `/connect/shared/start?modelSlug=${encodeURIComponent(modelSlug)}`
+        ? `${NEW_KEY_URL}?modelSlug=${encodeURIComponent(modelSlug)}`
         : null
   }
 }
 
 /**
- * The "Personal access" rows: the person's own research keys, in the order the
- * API gives them. A team's client secret is on the team's page, not here.
+ * The "Your keys" rows: the person's own research keys, in the order the API
+ * gives them. A team's client secret is on the team's page, not here.
  * @param {object[]} credentials
  * @param {Record<string, string>} modelNames
  * @returns {object[]}

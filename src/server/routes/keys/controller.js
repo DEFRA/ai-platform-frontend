@@ -1,14 +1,11 @@
+import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient, ApiError } from '../../common/helpers/api-client.js'
-import {
-  revealSchema,
-  revokeConfirmSchema
-} from '../../common/helpers/credential-schemas.js'
+import { revealSchema } from '../../common/helpers/credential-schemas.js'
 import {
   credentialEnvironment,
   credentialEnvironmentName
 } from '../../common/helpers/environment-names.js'
-import { filterBarOf, periodSelectOf } from '../../common/helpers/filter-bar.js'
 import { buildGatewayRequest } from '../../common/helpers/gateway-request.js'
 import {
   buildErrorSummary,
@@ -19,6 +16,7 @@ import {
   validateWithLimits
 } from '../../common/helpers/limits-validation.js'
 import { getLimits } from '../../common/helpers/limits.js'
+import { notFoundPage } from '../../common/helpers/not-found-page.js'
 import { pageOfRows } from '../../common/helpers/pagination.js'
 import {
   setAccountNotification,
@@ -26,9 +24,9 @@ import {
   setIssuedCredential,
   takeIssuedCredentialIf
 } from '../../common/helpers/session.js'
-import { usageDaysOf } from '../../common/helpers/usage-format.js'
 import { readKeyUsage } from '../usage/usage-api.js'
 import { buildKeyRows, notificationBannerParams } from './access-view.js'
+import { KEYS_URL, keyUrl } from './key-urls.js'
 import {
   KEY_USAGE_DAYS,
   keySelectOf,
@@ -64,21 +62,6 @@ async function findResearchCredential (request, id) {
   return credential.tier === TEAM_TIER ? null : credential
 }
 
-// The words of the revoke confirmation: the key, and what revoking costs.
-async function revokeContent (request, credential) {
-  const model = await findModel(request, credential.modelSlug)
-
-  return {
-    heading: 'Are you sure you want to revoke this credential?',
-    warning:
-      `Revoking ${model.displayName} cannot be undone. You will need ` +
-      'to connect again to get a new credential.',
-    legend: 'Are you sure you want to revoke this credential?',
-    yesText: 'Yes, revoke this credential',
-    noText: 'No, take me back to personal access'
-  }
-}
-
 async function readModels (request) {
   const { items } = await apiClient(request).get('/v1/models')
 
@@ -98,10 +81,8 @@ async function readModels (request) {
   }
 }
 
-// Each working key's use over the last `days` days. One that cannot be read is
-// null, so the page says so for that key and still shows the rest.
 // The use of the key shown, over the last `days` days. One that cannot be read
-// is null, so the page says so and still shows the key's limits and time.
+// is null, so the page says so and still shows the key's allowance.
 async function readSelectedKeyUsage (request, row, days) {
   if (!row) {
     return null
@@ -116,9 +97,9 @@ async function readSelectedKeyUsage (request, row, days) {
   }
 }
 
-// The address of a page of the keys table, keeping the key and period chosen
-// for the usage below it.
-function keysPageHref ({ selected, days }) {
+// The address of a page of the keys table, keeping the key chosen for the
+// usage below it.
+function keysPageHref ({ selected }) {
   return (page) => {
     const query = new URLSearchParams()
 
@@ -126,13 +107,9 @@ function keysPageHref ({ selected, days }) {
       query.set('key', selected._id)
     }
 
-    if (days !== KEY_USAGE_DAYS) {
-      query.set('days', String(days))
-    }
-
     query.set('page', String(page))
 
-    return `/manage?${query}`
+    return `${KEYS_URL}?${query}`
   }
 }
 
@@ -140,7 +117,26 @@ function isNotFound (error) {
   return error instanceof ApiError && error.statusCode === statusCodes.notFound
 }
 
-const manageController = {
+function keyNotFound (h) {
+  return h.view('error/index', notFoundPage()).code(statusCodes.notFound)
+}
+
+// The select that chooses which key's use is shown, with a Show button: a
+// choice never applies on its own. Only with more than one key that works.
+function keySelectFormOf (working, selected, keysPage) {
+  return working.length > 1
+    ? {
+        action: `${KEYS_URL}#your-usage`,
+        hidden:
+          keysPage.page > 1
+            ? [{ name: 'page', value: String(keysPage.page) }]
+            : [],
+        select: keySelectOf(working, selected._id)
+      }
+    : null
+}
+
+const keysController = {
   list: {
     get: {
       async handler (request, h) {
@@ -151,49 +147,33 @@ const manageController = {
         ])
         const { credentialDays } = limits.research
         const keyRows = buildKeyRows(items, models.names)
-        const days = usageDaysOf(request.query.days, KEY_USAGE_DAYS)
         // Only a key that still works has use to show, so only those are in
-        // the key drop-down; a revoked or expired one drops out of it.
+        // the key select; a revoked or expired one drops out of it.
         const working = workingKeysOf(keyRows)
         const selected = selectedKeyOf(working, request.query.key)
-        const usage = await readSelectedKeyUsage(request, selected, days)
+        const usage = await readSelectedKeyUsage(
+          request,
+          selected,
+          KEY_USAGE_DAYS
+        )
         const keysPage = pageOfRows(keyRows, {
           page: request.query.page,
-          href: keysPageHref({ selected, days })
+          href: keysPageHref({ selected })
         })
 
-        return h.view('manage/index', {
-          pageTitle: 'Personal access',
-          heading: 'Personal access',
+        return h.view('keys/index', {
+          pageTitle: 'Your keys',
+          heading: 'Your keys',
           researchDays: credentialDays,
           renewalCap,
           keysPage,
           keyUsage: keyUsageOf({
-            keyRows,
             selected,
             usage,
-            limits: models.allowances,
-            renewalCap,
-            credentialDays,
-            days
+            limits: models.allowances
           }),
-          filterBar: selected
-            ? filterBarOf({
-              action: '/manage#your-usage',
-              hidden:
-                  keysPage.page > 1
-                    ? [{ name: 'page', value: String(keysPage.page) }]
-                    : [],
-              selects: [
-                ...(working.length > 1
-                  ? [keySelectOf(working, selected._id)]
-                  : []),
-                periodSelectOf(days)
-              ],
-              hint:
-                  'Choosing a key or a period updates the usage. With a ' +
-                  'keyboard, press Enter after choosing.'
-            })
+          keySelectForm: selected
+            ? keySelectFormOf(working, selected, keysPage)
             : null,
           notificationBanner: notificationBannerParams(
             takeAccountNotification(request)
@@ -202,6 +182,7 @@ const manageController = {
       }
     }
   },
+
   view: {
     get: {
       async handler (request, h) {
@@ -209,23 +190,13 @@ const manageController = {
         const credential = await findResearchCredential(request, id)
 
         if (!credential) {
-          return h
-            .view('error/index', {
-              pageTitle: 'Credential not found',
-              heading: 'Credential not found',
-              message:
-                'This credential does not exist, or you do not have ' +
-                'access to it.',
-              actionHref: '/manage',
-              actionText: 'Go to personal access'
-            })
-            .code(statusCodes.notFound)
+          return keyNotFound(h)
         }
 
         const model = await findModel(request, credential.modelSlug)
         const heading = model.displayName
 
-        return h.view('manage/credential', {
+        return h.view('keys/credential', {
           pageTitle: heading,
           heading,
           credential,
@@ -248,9 +219,9 @@ const manageController = {
     post: {
       async handler (request, h) {
         const { id } = request.params
-        // Back to the key renewed, so the usage below shows it, with its new
-        // time left; a key that is gone has none to show.
-        let returnTo = `/manage?key=${encodeURIComponent(id)}`
+        // Back to the key renewed, so the usage below shows it; a key that is
+        // gone has none to show.
+        let returnTo = `${KEYS_URL}?key=${encodeURIComponent(id)}`
 
         try {
           const credential = await apiClient(request).post(
@@ -259,7 +230,11 @@ const manageController = {
 
           setAccountNotification(request, {
             type: 'success',
-            message: `Credential renewed. New expiry: ${credential.expiresAt}`
+            message:
+              'Key renewed.' +
+              (credential.expiresAt
+                ? ` New expiry: ${formatDate(credential.expiresAt)}`
+                : '')
           })
         } catch (error) {
           if (!(error instanceof ApiError)) {
@@ -267,7 +242,7 @@ const manageController = {
           }
 
           if (isNotFound(error)) {
-            returnTo = '/manage'
+            returnTo = KEYS_URL
           } else {
             setAccountNotification(request, {
               type: 'error',
@@ -290,67 +265,46 @@ const manageController = {
         )
 
         if (!credential) {
-          return h.redirect('/manage').code(statusCodes.seeOther)
+          return h.redirect(KEYS_URL).code(statusCodes.seeOther)
         }
 
-        return h.view('manage/revoke', {
-          pageTitle: 'Confirm revoke',
-          ...(await revokeContent(request, credential)),
-          errorSummary: null,
-          fieldErrors: {}
+        const model = await findModel(request, credential.modelSlug)
+
+        return h.view('pages/confirm-action', {
+          pageTitle: `Revoke your ${model.displayName} key?`,
+          confirmAction: {
+            caption: 'Your keys',
+            heading: `Revoke your ${model.displayName} key?`,
+            warningText: 'Anything using this key stops working straight away.',
+            buttonText: 'Revoke key',
+            cancelHref: KEYS_URL
+          }
         })
       }
     },
 
     post: {
-      options: {
-        validate: {
-          payload: revokeConfirmSchema,
-          failAction: async (request, h, error) => {
-            const credential = await findResearchCredential(
-              request,
-              request.params.id
-            )
-
-            if (!credential) {
-              return h.redirect('/manage').code(statusCodes.seeOther).takeover()
-            }
-
-            return h
-              .view('manage/revoke', {
-                pageTitle: 'Error: Confirm revoke',
-                ...(await revokeContent(request, credential)),
-                errorSummary: buildErrorSummary(error),
-                fieldErrors: buildFieldErrors(error)
-              })
-              .code(statusCodes.badRequest)
-              .takeover()
-          }
-        }
-      },
       async handler (request, h) {
         const { id } = request.params
 
-        if (request.payload.confirmRevoke === 'yes') {
-          if (!(await findResearchCredential(request, id))) {
-            return h.redirect('/manage').code(statusCodes.seeOther)
-          }
+        if (!(await findResearchCredential(request, id))) {
+          return h.redirect(KEYS_URL).code(statusCodes.seeOther)
+        }
 
-          try {
-            await apiClient(request).del(`/v1/credentials/${id}`)
+        try {
+          await apiClient(request).del(`/v1/credentials/${id}`)
 
-            setAccountNotification(request, {
-              type: 'success',
-              message: 'Credential revoked.'
-            })
-          } catch (error) {
-            if (!(error instanceof ApiError) || !isNotFound(error)) {
-              throw error
-            }
+          setAccountNotification(request, {
+            type: 'success',
+            message: 'Key revoked.'
+          })
+        } catch (error) {
+          if (!(error instanceof ApiError) || !isNotFound(error)) {
+            throw error
           }
         }
 
-        return h.redirect('/manage').code(statusCodes.seeOther)
+        return h.redirect(KEYS_URL).code(statusCodes.seeOther)
       }
     }
   },
@@ -364,15 +318,16 @@ const manageController = {
         )
 
         if (!credential) {
-          return h.redirect('/manage').code(statusCodes.seeOther)
+          return h.redirect(KEYS_URL).code(statusCodes.seeOther)
         }
 
         const model = await findModel(request, credential.modelSlug)
 
-        return h.view('manage/reveal', {
+        return h.view('keys/reveal', {
           pageTitle: `View the full ${SECRET_NAME}`,
           heading: `View the full ${SECRET_NAME} for ${model.displayName}`,
           secretName: SECRET_NAME,
+          backHref: KEYS_URL,
           values: { reason: '' },
           errorSummary: null,
           fieldErrors: {}
@@ -392,17 +347,18 @@ const manageController = {
             )
 
             if (!credential) {
-              return h.redirect('/manage').code(statusCodes.seeOther).takeover()
+              return h.redirect(KEYS_URL).code(statusCodes.seeOther).takeover()
             }
 
             const model = await findModel(request, credential.modelSlug)
 
             return h
-              .view('manage/reveal', {
+              .view('keys/reveal', {
                 pageTitle: `Error: View the full ${SECRET_NAME}`,
                 heading:
                   `View the full ${SECRET_NAME} for ` + `${model.displayName}`,
                 secretName: SECRET_NAME,
+                backHref: KEYS_URL,
                 values: request.payload,
                 errorSummary: buildErrorSummary(error),
                 fieldErrors: buildFieldErrors(error)
@@ -417,7 +373,7 @@ const manageController = {
         const credential = await findResearchCredential(request, id)
 
         if (!credential) {
-          return h.redirect('/manage').code(statusCodes.seeOther)
+          return h.redirect(KEYS_URL).code(statusCodes.seeOther)
         }
 
         try {
@@ -429,12 +385,11 @@ const manageController = {
           setIssuedCredential(request, {
             secret,
             credentialId: id,
-            secretName: SECRET_NAME
+            secretName: SECRET_NAME,
+            expiresAt: credential.expiresAt
           })
 
-          return h
-            .redirect(`/manage/credentials/${id}/revealed`)
-            .code(statusCodes.seeOther)
+          return h.redirect(keyUrl(id, 'revealed')).code(statusCodes.seeOther)
         } catch (error) {
           if (!(error instanceof ApiError)) {
             throw error
@@ -444,11 +399,11 @@ const manageController = {
             type: 'error',
             message:
               error.code === 'credential-revoked'
-                ? 'This credential has been revoked.'
-                : 'This credential could not be found.'
+                ? 'This key has been revoked.'
+                : 'This key could not be found.'
           })
 
-          return h.redirect('/manage').code(statusCodes.seeOther)
+          return h.redirect(KEYS_URL).code(statusCodes.seeOther)
         }
       }
     }
@@ -467,17 +422,20 @@ const manageController = {
         )
 
         if (!issued) {
-          return h.redirect('/manage').code(statusCodes.seeOther)
+          return h.redirect(KEYS_URL).code(statusCodes.seeOther)
         }
 
         return h
-          .view('manage/revealed', {
+          .view('pages/show-secret', {
             pageTitle: `Your ${issued.secretName}`,
-            heading: `Your ${issued.secretName}`,
-            secretName: issued.secretName,
-            secret: issued.secret,
-            returnHref: `/manage/credentials/${issued.credentialId}`,
-            returnText: 'Back to this credential'
+            secretPage: {
+              heading: `Your ${issued.secretName}`,
+              copyText: `Copy ${issued.secretName}`,
+              secret: issued.secret,
+              expiresOn: issued.expiresAt ? formatDate(issued.expiresAt) : null,
+              buttonText: 'Go to your keys',
+              buttonHref: KEYS_URL
+            }
           })
           .header('cache-control', 'no-store')
       }
@@ -486,5 +444,5 @@ const manageController = {
 }
 
 export {
-  manageController
+  keysController
 }

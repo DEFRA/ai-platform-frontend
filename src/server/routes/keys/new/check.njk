@@ -4,20 +4,15 @@
 {% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
 {% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
-{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
 
 {% block beforeContent %}
   {{ super() }}
-  {{ govukBackLink({ text: "Back", href: "/connect/shared/details" }) }}
+  {{ govukBackLink({ text: "Back", href: "/keys/new/details" }) }}
 {% endblock %}
 
 {% block content %}
-  {{ appHeading({
-    text: heading
-  }) }}
-
   <div class="govuk-grid-row">
-    <div class="govuk-grid-column-two-thirds">
+    <div class="govuk-grid-column-one-half">
       {% if errorMessage %}
         {{ govukErrorSummary({
           titleText: "There is a problem",
@@ -25,12 +20,11 @@
         }) }}
       {% endif %}
 
-      {{ govukSummaryList({ rows: summaryRows }) }}
-
-      {{ govukWarningText({
-        text: "Your key is shown once. Have somewhere ready to copy it to.",
-        iconFallbackText: "Warning"
+      {{ appHeading({
+        text: heading
       }) }}
+
+      {{ govukSummaryList({ rows: summaryRows }) }}
 
       <form method="post" novalidate>
         <input type="hidden" name="crumb" value="{{ crumb }}">
@@ -39,11 +33,10 @@
 
         {% if errorAction %}
           <p class="govuk-body">
-            <a class="govuk-link" href="/manage">Manage your credentials</a>
+            <a class="govuk-link" href="/keys">Go to your keys</a>
           </p>
         {% endif %}
       </form>
     </div>
   </div>
 {% endblock %}
-

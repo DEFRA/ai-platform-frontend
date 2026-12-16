@@ -7,7 +7,6 @@ import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient, ApiError } from '../../common/helpers/api-client.js'
 import {
   credentialEnvironment,
-  credentialEnvironmentName,
   environmentName,
   researchEnvironment
 } from '../../common/helpers/environment-names.js'
@@ -22,13 +21,24 @@ import {
 } from '../../common/helpers/limits-validation.js'
 import { getLimits } from '../../common/helpers/limits.js'
 import {
+  clearPendingAccess,
   getSessionUser,
   getPendingAccess,
   setPendingAccess,
   setIssuedCredential,
   takeIssuedCredential
 } from '../../common/helpers/session.js'
-import { listTryableModels } from './research-models.js'
+import {
+  KEYS_URL,
+  NEW_KEY_CHECK_URL,
+  NEW_KEY_DETAILS_URL,
+  NEW_KEY_READY_URL,
+  NEW_KEY_URL
+} from './key-urls.js'
+import { findTryableModel, listTryableModels } from './research-models.js'
+
+const SHARED = 'shared'
+const SLUG = /^[a-z0-9-]+$/
 
 const selectModelSchema = Joi.object({
   modelSlug: Joi.string()
@@ -36,7 +46,15 @@ const selectModelSchema = Joi.object({
     .messages({ 'any.required': 'Select a model' })
 })
 
-const MODEL_PLACEHOLDER = '{model}'
+// The model a person came from on a model's page. A badly formed one is
+// refused rather than carried into the journey.
+const startQuerySchema = Joi.object({
+  modelSlug: Joi.string().pattern(SLUG).optional()
+}).unknown(false)
+
+// Joi reads `{...}` in a message as a reference to a value and empties it, so
+// the model's name is marked with a token it leaves alone, put in afterwards.
+const MODEL_PLACEHOLDER = '<model name>'
 const THIS_MODEL = 'this model'
 const CHOOSE_MODEL_TITLE = 'Choose a model'
 const CHECK_ANSWERS_TITLE = 'Check your answers'
@@ -59,8 +77,30 @@ function detailsSchema ({ purposeMax }) {
   })
 }
 
+// The journey to get a key, when that is the one under way: the session also
+// holds a team's request, which is not this journey's to carry on.
+function sharedJourney (request) {
+  const pendingAccess = getPendingAccess(request)
+
+  return pendingAccess?.accessType === SHARED ? pendingAccess : undefined
+}
+
+// The journey has no model (or no journey) to carry on from, so it starts
+// again at the model step.
 function redirectToStart (h) {
-  return h.redirect('/models').takeover()
+  return h.redirect(NEW_KEY_URL).takeover()
+}
+
+function notTryableView (h) {
+  return h
+    .view('error/index', {
+      pageTitle: 'Model not available',
+      heading: 'Model not available',
+      message: 'This model is not available to try on your own yet.',
+      actionHref: '/models',
+      actionText: 'Browse models'
+    })
+    .code(statusCodes.notFound)
 }
 
 function substituteModelPlaceholder (text, modelDisplayName) {
@@ -121,7 +161,7 @@ function buildCheckAnswersRows (model, purpose, credentialDays) {
       actions: {
         items: [
           {
-            href: '/connect/shared/model',
+            href: NEW_KEY_URL,
             text: 'Change',
             visuallyHiddenText: 'model'
           }
@@ -138,7 +178,7 @@ function buildCheckAnswersRows (model, purpose, credentialDays) {
       actions: {
         items: [
           {
-            href: '/connect/shared/details',
+            href: NEW_KEY_DETAILS_URL,
             text: 'Change',
             visuallyHiddenText: 'what you will use it for'
           }
@@ -153,7 +193,7 @@ function buildCheckAnswersRows (model, purpose, credentialDays) {
 
   if (model.limitsDefault?.requestsPerMinute) {
     rows.push({
-      key: { text: 'Rate limit' },
+      key: { text: 'Limit' },
       value: {
         text: `${model.limitsDefault.requestsPerMinute} requests a minute`
       }
@@ -177,19 +217,40 @@ function buildCheckAnswersRows (model, purpose, credentialDays) {
   return rows
 }
 
-const connectController = {
+// The first two steps of getting a key: choose the model, then say what it is
+// for. `/keys/new` is also where a journey starts, from a model's page (which
+// names the model, so the first step is skipped) or from anywhere that offers
+// a key. A shared journey already under way carries on; anything else in the
+// session (a team's request) is dropped.
+const newKeyController = {
   selectModel: {
     get: {
+      options: { validate: { query: startQuerySchema } },
       async handler (request, h) {
-        const pendingAccess = getPendingAccess(request)
+        const { modelSlug } = request.query
 
-        if (!pendingAccess?.accessType) {
-          return redirectToStart(h)
+        // The backend decides what can be tried on your own, so a model it
+        // does not offer is refused here rather than carried into the journey.
+        if (modelSlug) {
+          if (!(await findTryableModel(request, modelSlug))) {
+            return notTryableView(h)
+          }
+
+          setPendingAccess(request, { accessType: SHARED, modelSlug })
+
+          return h.redirect(NEW_KEY_DETAILS_URL)
+        }
+
+        let pendingAccess = sharedJourney(request)
+
+        if (!pendingAccess) {
+          pendingAccess = { accessType: SHARED }
+          setPendingAccess(request, pendingAccess)
         }
 
         const items = await listTryableModels(request)
 
-        return h.view('connect/shared/model', {
+        return h.view('keys/new/model', {
           pageTitle: CHOOSE_MODEL_TITLE,
           heading: CHOOSE_MODEL_TITLE,
           modelItems: buildModelItems(items, pendingAccess.modelSlug),
@@ -206,7 +267,7 @@ const connectController = {
             const items = await listTryableModels(request)
 
             return h
-              .view('connect/shared/model', {
+              .view('keys/new/model', {
                 pageTitle: `Error: ${CHOOSE_MODEL_TITLE}`,
                 heading: CHOOSE_MODEL_TITLE,
                 modelItems: buildModelItems(items, request.payload.modelSlug),
@@ -219,9 +280,9 @@ const connectController = {
         }
       },
       handler (request, h) {
-        const pendingAccess = getPendingAccess(request)
+        const pendingAccess = sharedJourney(request)
 
-        if (!pendingAccess?.accessType) {
+        if (!pendingAccess) {
           return redirectToStart(h)
         }
 
@@ -230,7 +291,7 @@ const connectController = {
           modelSlug: request.payload.modelSlug
         })
 
-        return h.redirect('/connect/shared/details').code(statusCodes.seeOther)
+        return h.redirect(NEW_KEY_DETAILS_URL).code(statusCodes.seeOther)
       }
     }
   },
@@ -239,7 +300,7 @@ const connectController = {
     get: {
       options: { ext: limitsExt },
       async handler (request, h) {
-        const pendingAccess = getPendingAccess(request)
+        const pendingAccess = sharedJourney(request)
 
         if (!pendingAccess?.modelSlug) {
           return redirectToStart(h)
@@ -251,7 +312,7 @@ const connectController = {
         )
         const heading = detailsHeading(modelDisplayName)
 
-        return h.view('connect/shared/details', {
+        return h.view('keys/new/details', {
           pageTitle: heading,
           heading,
           values: { purpose: pendingAccess.purpose ?? '' },
@@ -266,7 +327,7 @@ const connectController = {
         validate: {
           payload: validateWithLimits(detailsSchema),
           failAction: async (request, h, error) => {
-            const pendingAccess = getPendingAccess(request)
+            const pendingAccess = sharedJourney(request)
             const modelDisplayName = await getModelDisplayName(
               request,
               pendingAccess?.modelSlug
@@ -274,7 +335,7 @@ const connectController = {
             const heading = detailsHeading(modelDisplayName)
 
             return h
-              .view('connect/shared/details', {
+              .view('keys/new/details', {
                 pageTitle: `Error: ${heading}`,
                 heading,
                 values: request.payload,
@@ -287,7 +348,7 @@ const connectController = {
         }
       },
       handler (request, h) {
-        const pendingAccess = getPendingAccess(request)
+        const pendingAccess = sharedJourney(request)
 
         if (!pendingAccess?.modelSlug) {
           return redirectToStart(h)
@@ -298,7 +359,7 @@ const connectController = {
           purpose: request.payload.purpose ?? ''
         })
 
-        return h.redirect('/connect/shared/check').code(statusCodes.seeOther)
+        return h.redirect(NEW_KEY_CHECK_URL).code(statusCodes.seeOther)
       }
     }
   },
@@ -306,7 +367,7 @@ const connectController = {
   check: {
     get: {
       async handler (request, h) {
-        const pendingAccess = getPendingAccess(request)
+        const pendingAccess = sharedJourney(request)
 
         if (!pendingAccess?.modelSlug) {
           return redirectToStart(h)
@@ -316,7 +377,7 @@ const connectController = {
           `/v1/models/${pendingAccess.modelSlug}`
         )
 
-        return h.view('connect/shared/check', {
+        return h.view('keys/new/check', {
           pageTitle: CHECK_ANSWERS_TITLE,
           heading: CHECK_ANSWERS_TITLE,
           model,
@@ -333,7 +394,7 @@ const connectController = {
     },
     post: {
       async handler (request, h) {
-        const pendingAccess = getPendingAccess(request)
+        const pendingAccess = sharedJourney(request)
         const sessionUser = getSessionUser(request)
 
         if (!pendingAccess?.modelSlug) {
@@ -362,10 +423,10 @@ const connectController = {
           )
 
           setIssuedCredential(request, { credential, secret, model })
+          // The journey is done: the next one starts with nothing ticked.
+          clearPendingAccess(request)
 
-          return h
-            .redirect('/connect/shared/credential')
-            .code(statusCodes.seeOther)
+          return h.redirect(NEW_KEY_READY_URL).code(statusCodes.seeOther)
         } catch (error) {
           if (error instanceof ApiError) {
             const model = await apiClient(request).get(
@@ -373,8 +434,8 @@ const connectController = {
             )
 
             return h
-              .view('connect/shared/check', {
-                pageTitle: CHECK_ANSWERS_TITLE,
+              .view('keys/new/check', {
+                pageTitle: `Error: ${CHECK_ANSWERS_TITLE}`,
                 heading: CHECK_ANSWERS_TITLE,
                 model,
                 summaryRows: buildCheckAnswersRows(
@@ -397,25 +458,33 @@ const connectController = {
     }
   },
 
-  credential: {
+  ready: {
     get: {
       handler (request, h) {
         const issued = takeIssuedCredential(request)
 
         if (!issued) {
-          return h.redirect('/models')
+          return h.redirect(KEYS_URL)
         }
 
+        const { endpoint, requestBody } = buildGatewayRequest(
+          issued.model,
+          credentialEnvironment(issued.credential)
+        )
+
         return h
-          .view('connect/shared/credential', {
-            pageTitle: 'Your connection details',
-            heading: 'Your connection details',
-            ...issued,
-            ...buildGatewayRequest(
+          .view('keys/ready', {
+            pageTitle: 'Your key is ready',
+            panelTitle: 'Your key is ready',
+            model: issued.model,
+            secret: issued.secret,
+            summaryRows: buildReadyRows(
               issued.model,
-              credentialEnvironment(issued.credential)
+              endpoint,
+              issued.credential.expiresAt
             ),
-            environmentName: credentialEnvironmentName(issued.credential)
+            endpoint,
+            requestBody
           })
           .header('cache-control', 'no-store')
       }
@@ -423,14 +492,35 @@ const connectController = {
   }
 }
 
+function buildReadyRows (model, endpoint, expiresAt) {
+  const requestsPerMinute = model.limitsDefault?.requestsPerMinute
+
+  return [
+    { key: { text: 'Endpoint' }, value: { text: endpoint } },
+    { key: { text: 'Deployment name' }, value: { text: model.deploymentName } },
+    { key: { text: 'API version' }, value: { text: model.apiVersion } },
+    ...(requestsPerMinute
+      ? [
+          {
+            key: { text: 'Limit' },
+            value: { text: `${requestsPerMinute} requests a minute` }
+          }
+        ]
+      : []),
+    ...(expiresAt
+      ? [{ key: { text: 'Expires' }, value: { text: formatDate(expiresAt) } }]
+      : [])
+  ]
+}
+
 function errorMessageForCode (error, model) {
   if (error.code === 'active-credential-exists') {
-    return 'You already have an active credential for this model.'
+    return 'You already have an active key for this model.'
   }
 
   if (error.code === 'credential-expired-use-renew') {
     return (
-      'Your credential for this model has expired. Renew it instead of ' +
+      'Your key for this model has expired. Renew it instead of ' +
       'requesting a new one.'
     )
   }
@@ -451,12 +541,12 @@ function errorMessageForCode (error, model) {
     error.code === 'upstream-unavailable' ||
     error.code === 'research-deployments-unavailable'
   ) {
-    return 'We could not issue a credential right now. Please try again.'
+    return 'We could not issue a key right now. Try again.'
   }
 
   return error.message
 }
 
 export {
-  connectController
+  newKeyController
 }

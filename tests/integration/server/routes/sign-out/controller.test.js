@@ -131,7 +131,7 @@ describe('signing out', () => {
       fetchMock.mockResponseOnce(JSON.stringify(models))
       const started = await server.inject({
         method: 'GET',
-        url: '/connect/shared/start?modelSlug=gpt-4o',
+        url: '/keys/new?modelSlug=gpt-4o',
         headers
       })
 
@@ -140,7 +140,7 @@ describe('signing out', () => {
       fetchMock.mockResponseOnce(JSON.stringify(models))
       const before = await server.inject({
         method: 'GET',
-        url: '/connect/shared/model',
+        url: '/keys/new',
         headers
       })
 
@@ -179,14 +179,15 @@ describe('signing out', () => {
         })
       )
 
+      fetchMock.mockResponseOnce(JSON.stringify(models))
       const after = await server.inject({
         method: 'GET',
-        url: '/connect/shared/model',
+        url: '/keys/new',
         headers: { cookie: cookieHeader(jar) }
       })
 
-      expect(after.statusCode).toBe(302)
-      expect(after.headers.location).toBe('/models')
+      expect(after.statusCode).toBe(200)
+      expect(after.result).not.toContain('checked')
     }
   )
 

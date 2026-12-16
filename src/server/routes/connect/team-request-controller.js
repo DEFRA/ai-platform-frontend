@@ -23,6 +23,7 @@ import {
   wantsStatusFragment
 } from '../../common/helpers/status-fragment.js'
 import { federateUrl } from '../environments/federation-urls.js'
+import { KEYS_URL } from '../keys/key-urls.js'
 import {
   TEAM_AVAILABILITY,
   teamAvailability
@@ -53,8 +54,8 @@ function notFoundView (h) {
       heading: 'Request not found',
       message:
         'This request does not exist, or you are not a member of this team.',
-      actionHref: '/manage',
-      actionText: 'Go to personal access'
+      actionHref: KEYS_URL,
+      actionText: 'Go to your keys'
     })
     .code(statusCodes.notFound)
 }

@@ -253,8 +253,7 @@ describe('the usage section', () => {
     })
 
     test(
-      'says so when the person is in no team, and points to Personal ' +
-        'access',
+      'says so when the person is in no team, and points to Your keys',
       async () => {
         backend({ 'GET /v1/teams': { items: [] } })
 
@@ -264,8 +263,9 @@ describe('the usage section', () => {
           'not a member of a team'
         )
         expect($('[data-testid="usage-no-teams"] a').attr('href')).toBe(
-          '/manage'
+          '/keys'
         )
+        expect($('[data-testid="usage-no-teams"] a').text()).toBe('Your keys')
       }
     )
   })

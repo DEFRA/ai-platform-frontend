@@ -1,0 +1,28 @@
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "code-examples/macro.njk" import appCodeExamples %}
+{% from "show-secret/macro.njk" import appShowSecret %}
+
+{# Your key is ready (sheet 26): the key on the shared show-secret page, under a blue panel; then what an SDK needs and the examples. #}
+{% block content %}
+  {% set afterHtml %}
+    {{ govukSummaryList({ rows: summaryRows }) }}
+
+    <h2 class="govuk-heading-m">Try it now</h2>
+    {{ appCodeExamples({
+      endpoint: endpoint,
+      requestBody: requestBody,
+      secretPlaceholder: secret
+    }) }}
+  {% endset %}
+
+  {{ appShowSecret({
+    panel: { title: panelTitle, text: model.displayName },
+    secret: secret,
+    copyText: "Copy key",
+    afterHtml: afterHtml,
+    buttonText: "Go to your keys",
+    buttonHref: "/keys"
+  }) }}
+{% endblock %}

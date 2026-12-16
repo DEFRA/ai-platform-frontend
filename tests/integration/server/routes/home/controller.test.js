@@ -243,7 +243,7 @@ describe('the home page', () => {
           'Try a model on your own'
         )
         expect($('[data-testid="home-try-on-your-own"]').attr('href')).toBe(
-          '/connect/shared/start'
+          '/keys/new'
         )
         expect($('h2').text()).not.toContain('Needs your attention')
       }
@@ -263,15 +263,14 @@ describe('the home page', () => {
         )
         expect(text($, 'home-keys')).toBe(
           'You have 1 key, for GPT-4o. It expires on ' +
-            `${formatDate(key.expiresAt)}. Go to Personal access`
+            `${formatDate(key.expiresAt)}. Go to your keys`
         )
-        expect($('[data-testid="home-keys"] a').attr('href')).toBe('/manage')
+        expect($('[data-testid="home-keys"] a').attr('href')).toBe('/keys')
       }
     )
 
     test(
-      'says they have no keys of their own, with no link to Personal ' +
-        'access',
+      'says they have no keys of their own, with no link to Your keys',
       async () => {
         const { $ } = await signedInHome({})
 
@@ -288,8 +287,7 @@ describe('the home page', () => {
 
       expect(text($, 'home-keys')).toBe(
         'You have 2 keys, for GPT-4.1 nano and GPT-4o. The first ' +
-          `expires on ${formatDate(soonest.expiresAt)}. Go to Personal ` +
-          'access'
+          `expires on ${formatDate(soonest.expiresAt)}. Go to your keys`
       )
     })
 
@@ -326,7 +324,7 @@ describe('the home page', () => {
             `${formatDate(key.expiresAt)}. Renew it`
         ])
         expect($('[data-testid="home-attention"] a').attr('href')).toBe(
-          '/manage/credentials/cred-1'
+          '/keys/cred-1'
         )
       }
     )

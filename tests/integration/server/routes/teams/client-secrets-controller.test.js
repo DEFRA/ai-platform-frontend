@@ -634,7 +634,7 @@ describe('client secrets', () => {
           'POST /v1/credentials/cred-key/reveal': { secret: 'personal_key' }
         })
 
-        const issued = await post('/manage/credentials/cred-key/view', {
+        const issued = await post('/keys/cred-key/view', {
           reason: 'Testing'
         })
 
@@ -650,7 +650,7 @@ describe('client secrets', () => {
 
         // The refusal leaves the personal key for the person's own page.
         const own = await get(
-          '/manage/credentials/cred-key/revealed',
+          '/keys/cred-key/revealed',
           mergeCookies(cookies, page)
         )
 
@@ -727,7 +727,7 @@ describe('client secrets', () => {
         // A personal key is pending; the team secret's page does not take it.
         let jar = mergeCookies(
           cookies,
-          await post('/manage/credentials/cred-key/view', { reason: 'Testing' })
+          await post('/keys/cred-key/view', { reason: 'Testing' })
         )
         const teamPage = await get(`${SECRET_URL}/revealed`, jar)
 
@@ -735,7 +735,7 @@ describe('client secrets', () => {
 
         jar = mergeCookies(jar, teamPage)
 
-        const keyPage = await get('/manage/credentials/cred-key/revealed', jar)
+        const keyPage = await get('/keys/cred-key/revealed', jar)
 
         expect(keyPage.statusCode).toBe(statusCodes.ok)
         expect(keyPage.result).toContain('personal_key')
@@ -747,10 +747,7 @@ describe('client secrets', () => {
           await post(`${SECRET_URL}/view`, { reason: 'Testing' })
         )
 
-        const wrongKeyPage = await get(
-          '/manage/credentials/cred-key/revealed',
-          jar
-        )
+        const wrongKeyPage = await get('/keys/cred-key/revealed', jar)
 
         expect(wrongKeyPage.statusCode).toBe(statusCodes.seeOther)
         expect(wrongKeyPage.result).not.toContain('team_secret')
@@ -772,12 +769,12 @@ describe('client secrets', () => {
 
         const issued = await secrets.revealed.issue()
         const page = await get(
-          '/manage/credentials/cred-1/revealed',
+          '/keys/cred-1/revealed',
           mergeCookies(cookies, issued)
         )
 
         expect(page.statusCode).toBe(statusCodes.seeOther)
-        expect(page.headers.location).toBe('/manage')
+        expect(page.headers.location).toBe('/keys')
         expect(page.result).not.toContain('team_secret')
       }
     )

@@ -27,7 +27,7 @@ describe('building the navigation', () => {
       buildNavigation(mockRequest({ path: '/non-existent-path' }))
     ).toEqual([
       { text: 'Model catalogue', href: '/models', current: false },
-      { text: 'Help', href: '/about', current: false }
+      { text: 'Help', href: '/help', current: false }
     ])
   })
 
@@ -44,8 +44,8 @@ describe('building the navigation', () => {
         { text: 'Environments', href: '/environments', current: false },
         { text: 'Usage', href: '/usage', current: false },
         { text: 'Model catalogue', href: '/models', current: false },
-        { text: 'Your keys', href: '/manage', current: false },
-        { text: 'Help', href: '/about', current: false }
+        { text: 'Your keys', href: '/keys', current: false },
+        { text: 'Help', href: '/help', current: false }
       ])
     }
   )
@@ -75,8 +75,8 @@ describe('building the navigation', () => {
         { text: 'Environments', href: '/environments', current: false },
         { text: 'Usage', href: '/usage', current: false },
         { text: 'Model catalogue', href: '/models', current: false },
-        { text: 'Your keys', href: '/manage', current: false },
-        { text: 'Help', href: '/about', current: false },
+        { text: 'Your keys', href: '/keys', current: false },
+        { text: 'Help', href: '/help', current: false },
         { text: 'Admin', href: '/admin', current: false }
       ])
     }
@@ -111,8 +111,9 @@ describe('building the navigation', () => {
   test.each([
     ['/models', 'Model catalogue'],
     ['/models/gpt-4o', 'Model catalogue'],
-    ['/manage', 'Your keys'],
-    ['/manage/credentials/1/revoke', 'Your keys'],
+    ['/keys', 'Your keys'],
+    ['/keys/new', 'Your keys'],
+    ['/keys/1/revoke', 'Your keys'],
     ['/teams', 'Teams'],
     ['/teams/flood-risk-mapping', 'Teams'],
     ['/teams/flood-risk-mapping/members', 'Teams'],
@@ -123,7 +124,7 @@ describe('building the navigation', () => {
     ['/environments/flood-risk-mapping/infradev/limits', 'Environments'],
     ['/usage', 'Usage'],
     ['/usage/flood-risk-mapping/costs', 'Usage'],
-    ['/about', 'Help']
+    ['/help', 'Help']
   ])('highlights only the item for %s when signed in', (path, text) => {
     expect(
       currentItems(buildNavigation(mockRequest({ path }, { signedIn: true })))
