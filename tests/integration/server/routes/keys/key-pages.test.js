@@ -294,6 +294,37 @@ describe('a key', () => {
       expect($('.app-button-group')).toHaveLength(0)
     })
 
+    test('says who to contact for an expired key, none left', async () => {
+      backend({
+        [`GET ${KEY}`]: {
+          ...credential,
+          status: 'expired',
+          renewalsRemaining: 0
+        }
+      })
+      const { $ } = await request('GET', `/keys/${ID}`)
+      const contact = $('[data-testid="key-contact"]')
+
+      expect(contact).toHaveLength(1)
+      expect(contact.attr('href')).toBe(
+        'mailto:AICapabilityAndEnablement@defra.gov.uk'
+      )
+      expect(contact.text().replace(/\s+/g, ' ').trim()).toBe(
+        'Contact the AI Platform team about your GPT-4o key'
+      )
+    })
+
+    test.each([
+      ['a key that works', {}],
+      ['an expired key that can renew', { status: 'expired' }],
+      ['a revoked key', { status: 'revoked', renewalsRemaining: 0 }]
+    ])('has no contact link for %s', async (_name, change) => {
+      backend({ [`GET ${KEY}`]: { ...credential, ...change } })
+      const { $ } = await request('GET', `/keys/${ID}`)
+
+      expect($('[data-testid="key-contact"]')).toHaveLength(0)
+    })
+
     test('has a red tag and no buttons for a revoked key', async () => {
       backend({ [`GET ${KEY}`]: { ...credential, status: 'revoked' } })
       const { $ } = await request('GET', `/keys/${ID}`)

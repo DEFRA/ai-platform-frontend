@@ -115,11 +115,16 @@ describe('the old addresses of Your keys', () => {
     expect(responseHeaders.location).toBe('/sign-in?returnTo=%2Fmanage')
   })
 
+  // All six POSTs the old addresses had (renew, revoke, the reason form, the
+  // model, details and check steps), plus two that never had one.
   test.each([
     '/manage',
     '/manage/credentials/cred-1/revoke',
     '/manage/credentials/cred-1/renew',
+    '/manage/credentials/cred-1/view',
     '/connect/shared/model',
+    '/connect/shared/details',
+    '/connect/shared/check',
     '/connect/shared/credential'
   ])('has no POST route at %s now, so it is a 404', async (url) => {
     const { statusCode } = await server.inject({
