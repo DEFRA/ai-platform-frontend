@@ -228,8 +228,9 @@ describe('getting a key, /keys/new', () => {
       const details = await request('GET', '/keys/new/details')
 
       expect(start.statusCode).toBe(statusCodes.notFound)
-      expect(text(start.$, 'main')).toContain(
-        'This model is not available to try on your own yet.'
+      expect(start.$('h1').text().trim()).toBe('Page not found')
+      expect(start.$('title').text().trim()).toBe(
+        'Page not found | AI Platform Portal'
       )
       expect(details.headers.location).toBe('/keys/new')
     })
@@ -265,6 +266,39 @@ describe('getting a key, /keys/new', () => {
         )
 
         expect(statusCode).toBe(statusCodes.badRequest)
+      }
+    )
+
+    test.each(['gpt-5-nano', 'gpt-4o-2'])(
+      'refuses the model %s posted that cannot be tried, as not found',
+      async (modelSlug) => {
+        backend()
+        await request('GET', '/keys/new')
+        const posted = await request('POST', '/keys/new', { modelSlug })
+        const details = await request('GET', '/keys/new/details')
+
+        expect(posted.statusCode).toBe(statusCodes.notFound)
+        expect(posted.$('h1').text().trim()).toBe('Page not found')
+        expect(details.headers.location).toBe('/keys/new')
+      }
+    )
+
+    test.each(['../admin', 'GPT 4o', 'gpt-4o/../x', 'gpt-4o?x=1'])(
+      'asks again, calling no model, for the model %j that is not a slug',
+      async (modelSlug) => {
+        backend()
+        await request('GET', '/keys/new')
+        fetchMock.mockClear()
+        const posted = await request('POST', '/keys/new', { modelSlug })
+        const modelCalls = fetchMock.mock.calls.filter(([url]) =>
+          String(url).includes('/v1/models/')
+        )
+
+        expect(posted.statusCode).toBe(statusCodes.badRequest)
+        expect(text(posted.$, '.govuk-error-summary__list a')).toBe(
+          'Select a model'
+        )
+        expect(modelCalls).toHaveLength(0)
       }
     )
 
@@ -345,7 +379,7 @@ describe('getting a key, /keys/new', () => {
       expect(result).toContain('What will you use this model for?')
     })
 
-    test('goes to Your keys, not an error, if the key was shown', async () => {
+    test('goes to Your keys, not an error, with nothing issued', async () => {
       backend()
       const { statusCode, headers } = await request('GET', '/keys/new/ready')
 
@@ -369,6 +403,20 @@ describe('getting a key, /keys/new', () => {
       expect(text($, 'main')).toContain(
         'you can renew it 3 times, then you need a team client secret'
       )
+    })
+
+    test('has "Before you continue" as an h2 under the h1', async () => {
+      backend()
+      await reachDetails()
+      const { $ } = await request('GET', '/keys/new/details')
+      const levels = $('main h1, main h2, main h3')
+        .map((_, heading) => `${heading.tagName} ${$(heading).text().trim()}`)
+        .get()
+
+      expect(levels).toEqual([
+        'h1 What will you use GPT-4o for?',
+        'h2 Before you continue'
+      ])
     })
 
     test('names the model in the message, above the heading', async () => {
@@ -469,11 +517,73 @@ describe('getting a key, /keys/new', () => {
       )
     })
 
+    test('says the allowance with a thousands comma', async () => {
+      backend()
+      await reachCheck()
+      const { $ } = await request('GET', '/keys/new/check')
+      const row = $('.govuk-summary-list__row').filter(
+        (_, element) =>
+          $(element).find('dt').text().trim() === 'Daily allowance'
+      )
+
+      expect(row.find('dd').text().trim()).toBe('100,000 tokens')
+    })
+
+    test('reads the model once, before the key is made', async () => {
+      backend()
+      await reachCheck()
+      fetchMock.mockClear()
+      await request('POST', '/keys/new/check', {})
+      const calls = fetchMock.mock.calls.map(
+        ([url, init]) => `${init?.method ?? 'GET'} ${new URL(url).pathname}`
+      )
+
+      expect(calls.indexOf('GET /v1/models/gpt-4o')).toBeLessThan(
+        calls.indexOf('POST /v1/credentials')
+      )
+      expect(calls.filter((call) => call.startsWith('GET /v1/models'))).toEqual(
+        ['GET /v1/models/gpt-4o']
+      )
+    })
+
+    test('makes no key when the model cannot be read', async () => {
+      backend()
+      await reachCheck()
+      backend({
+        'GET /v1/models/gpt-4o': reply(500, { code: 'internal-error' })
+      })
+      fetchMock.mockClear()
+      const { statusCode } = await request('POST', '/keys/new/check', {})
+      const made = fetchMock.mock.calls.some(
+        ([url, init]) =>
+          init?.method === 'POST' && String(url).includes('/v1/credentials')
+      )
+
+      expect(statusCode).toBe(statusCodes.internalServerError)
+      expect(made).toBe(false)
+    })
+
+    test('reads the model only once when the key is refused', async () => {
+      backend()
+      await reachCheck()
+      backend({
+        'POST /v1/credentials': reply(409, { code: 'active-credential-exists' })
+      })
+      fetchMock.mockClear()
+      const { statusCode } = await request('POST', '/keys/new/check', {})
+      const modelReads = fetchMock.mock.calls.filter(([url]) =>
+        String(url).includes('/v1/models/gpt-4o')
+      )
+
+      expect(statusCode).toBe(409)
+      expect(modelReads).toHaveLength(1)
+    })
+
     test.each([
       [
         'active-credential-exists',
         409,
-        'You already have an active key for this model.',
+        'You already have an active key for this model',
         true
       ],
       [
@@ -486,19 +596,19 @@ describe('getting a key, /keys/new', () => {
       [
         'model-not-eligible',
         422,
-        'This model is not available to try on your own.',
+        'This model is not available to try on your own',
         false
       ],
       [
         'model-not-deployed',
         403,
-        'GPT-4o is not available to try on your own yet.',
+        'GPT-4o is not available to try on your own yet',
         false
       ],
       [
         'model-not-granted',
         403,
-        'You do not have access to this model.',
+        'You do not have access to this model',
         false
       ],
       [

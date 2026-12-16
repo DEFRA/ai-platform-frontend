@@ -26,8 +26,10 @@ import {
   getPendingAccess,
   setPendingAccess,
   setIssuedCredential,
-  takeIssuedCredential
+  takeIssuedCredentialIf
 } from '../../common/helpers/session.js'
+import { formatCount } from '../../common/helpers/usage-format.js'
+import { keyNotFound } from './key-id-schema.js'
 import {
   KEYS_URL,
   NEW_KEY_CHECK_URL,
@@ -39,11 +41,22 @@ import { findTryableModel, listTryableModels } from './research-models.js'
 
 const SHARED = 'shared'
 const SLUG = /^[a-z0-9-]+$/
+const SELECT_A_MODEL = 'Select a model'
+
+// The API address of a model: the slug is one segment of it, whatever it is.
+function modelPath (slug) {
+  return `/v1/models/${encodeURIComponent(slug)}`
+}
 
 const selectModelSchema = Joi.object({
   modelSlug: Joi.string()
+    .pattern(SLUG)
     .required()
-    .messages({ 'any.required': 'Select a model' })
+    .messages({
+      'any.required': SELECT_A_MODEL,
+      'string.empty': SELECT_A_MODEL,
+      'string.pattern.base': SELECT_A_MODEL
+    })
 })
 
 // The model a person came from on a model's page. A badly formed one is
@@ -91,18 +104,6 @@ function redirectToStart (h) {
   return h.redirect(NEW_KEY_URL).takeover()
 }
 
-function notTryableView (h) {
-  return h
-    .view('error/index', {
-      pageTitle: 'Model not available',
-      heading: 'Model not available',
-      message: 'This model is not available to try on your own yet.',
-      actionHref: '/models',
-      actionText: 'Browse models'
-    })
-    .code(statusCodes.notFound)
-}
-
 function substituteModelPlaceholder (text, modelDisplayName) {
   return text.replaceAll(MODEL_PLACEHOLDER, modelDisplayName ?? THIS_MODEL)
 }
@@ -146,7 +147,7 @@ async function getModelDisplayName (request, modelSlug) {
   }
 
   try {
-    const model = await apiClient(request).get(`/v1/models/${modelSlug}`)
+    const model = await apiClient(request).get(modelPath(modelSlug))
     return model.displayName
   } catch {
     return undefined
@@ -203,7 +204,7 @@ function buildCheckAnswersRows (model, purpose, credentialDays) {
   if (model.limitsDefault?.tokensPerDay) {
     rows.push({
       key: { text: 'Daily allowance' },
-      value: { text: `${model.limitsDefault.tokensPerDay} tokens` }
+      value: { text: `${formatCount(model.limitsDefault.tokensPerDay)} tokens` }
     })
   }
 
@@ -233,7 +234,7 @@ const newKeyController = {
         // does not offer is refused here rather than carried into the journey.
         if (modelSlug) {
           if (!(await findTryableModel(request, modelSlug))) {
-            return notTryableView(h)
+            return keyNotFound(h)
           }
 
           setPendingAccess(request, { accessType: SHARED, modelSlug })
@@ -279,17 +280,22 @@ const newKeyController = {
           }
         }
       },
-      handler (request, h) {
+      async handler (request, h) {
         const pendingAccess = sharedJourney(request)
 
         if (!pendingAccess) {
           return redirectToStart(h)
         }
 
-        setPendingAccess(request, {
-          ...pendingAccess,
-          modelSlug: request.payload.modelSlug
-        })
+        // A form can post any slug, so the backend's own list of what can be
+        // tried on your own decides, as it does for a model's page.
+        const { modelSlug } = request.payload
+
+        if (!(await findTryableModel(request, modelSlug))) {
+          return keyNotFound(h)
+        }
+
+        setPendingAccess(request, { ...pendingAccess, modelSlug })
 
         return h.redirect(NEW_KEY_DETAILS_URL).code(statusCodes.seeOther)
       }
@@ -374,7 +380,7 @@ const newKeyController = {
         }
 
         const model = await apiClient(request).get(
-          `/v1/models/${pendingAccess.modelSlug}`
+          modelPath(pendingAccess.modelSlug)
         )
 
         return h.view('keys/new/check', {
@@ -407,6 +413,12 @@ const newKeyController = {
           return redirectToStart(h)
         }
 
+        // The model is read before the key is made: a model that cannot be
+        // read must not leave a key whose secret is never shown.
+        const model = await apiClient(request).get(
+          modelPath(pendingAccess.modelSlug)
+        )
+
         try {
           const { credential, secret } = await apiClient(request).post(
             '/v1/credentials',
@@ -418,10 +430,6 @@ const newKeyController = {
             { idempotencyKey: randomUUID() }
           )
 
-          const model = await apiClient(request).get(
-            `/v1/models/${pendingAccess.modelSlug}`
-          )
-
           setIssuedCredential(request, { credential, secret, model })
           // The journey is done: the next one starts with nothing ticked.
           clearPendingAccess(request)
@@ -429,10 +437,6 @@ const newKeyController = {
           return h.redirect(NEW_KEY_READY_URL).code(statusCodes.seeOther)
         } catch (error) {
           if (error instanceof ApiError) {
-            const model = await apiClient(request).get(
-              `/v1/models/${pendingAccess.modelSlug}`
-            )
-
             return h
               .view('keys/new/check', {
                 pageTitle: `Error: ${CHECK_ANSWERS_TITLE}`,
@@ -461,7 +465,13 @@ const newKeyController = {
   ready: {
     get: {
       handler (request, h) {
-        const issued = takeIssuedCredential(request)
+        // The slot is shared with a key shown again (/keys/{id}/revealed) and a
+        // team's secrets, which have their own pages; only a key just made,
+        // with its model, is shown here.
+        const issued = takeIssuedCredentialIf(
+          request,
+          (result) => Boolean(result.credential && result.model)
+        )
 
         if (!issued) {
           return h.redirect(KEYS_URL)
@@ -515,7 +525,7 @@ function buildReadyRows (model, endpoint, expiresAt) {
 
 function errorMessageForCode (error, model) {
   if (error.code === 'active-credential-exists') {
-    return 'You already have an active key for this model.'
+    return 'You already have an active key for this model'
   }
 
   if (error.code === 'credential-expired-use-renew') {
@@ -526,15 +536,15 @@ function errorMessageForCode (error, model) {
   }
 
   if (error.code === 'model-not-eligible') {
-    return 'This model is not available to try on your own.'
+    return 'This model is not available to try on your own'
   }
 
   if (error.code === 'model-not-deployed') {
-    return `${model.displayName} is not available to try on your own yet.`
+    return `${model.displayName} is not available to try on your own yet`
   }
 
   if (error.code === 'model-not-granted') {
-    return 'You do not have access to this model.'
+    return 'You do not have access to this model'
   }
 
   if (
