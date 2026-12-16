@@ -1,3 +1,4 @@
+import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
 import { statusCodes } from
@@ -904,5 +905,88 @@ describe('client secrets', () => {
 
       expect(page.result).toContain('This client secret could not be revoked.')
     })
+  })
+
+  describe('the team bar', () => {
+    const TEAMS_PATH = 'GET /v1/teams'
+    const teams = (count) => ({
+      items: Array.from({ length: count }, (_, index) => ({
+        _id: `team-${index + 1}`
+      }))
+    })
+
+    // Each page of a team's client secret, as the person reaches it.
+    const pages = {
+      'the view form': {
+        routes: {},
+        open: () => get(`${SECRET_URL}/view`)
+      },
+      'the view form with an error': {
+        routes: {},
+        open: () => post(`${SECRET_URL}/view`, { reason: '   ' })
+      },
+      'the revoke form': {
+        routes: {},
+        open: () => get(`${SECRET_URL}/revoke`)
+      },
+      'the revoke form with an error': {
+        routes: {},
+        open: () => post(`${SECRET_URL}/revoke`)
+      },
+      'the rotate confirmation': {
+        routes: {},
+        open: () => get(`${SECRET_URL}/rotate`)
+      },
+      'the revealed secret': {
+        routes: {
+          [`POST ${CREDENTIAL_PATH}/reveal`]: { secret: 'team_secret' }
+        },
+        open: async () => {
+          const issued = await post(`${SECRET_URL}/view`, { reason: 'Testing' })
+
+          return get(`${SECRET_URL}/revealed`, mergeCookies(cookies, issued))
+        }
+      },
+      'the rotated secret': {
+        routes: {
+          [`POST ${CREDENTIAL_PATH}/rotate`]: {
+            credential,
+            secret: 'team_secret'
+          }
+        },
+        open: async () => {
+          const issued = await post(`${SECRET_URL}/rotate`)
+
+          return get(`${SECRET_URL}/rotated`, mergeCookies(cookies, issued))
+        }
+      }
+    }
+
+    test.each(Object.keys(pages))(
+      '%s names the team and offers Change team to a person in several teams',
+      async (name) => {
+        backend({ ...pages[name].routes, [TEAMS_PATH]: teams(2) })
+
+        const response = await pages[name].open()
+        const $ = load(response.result)
+
+        expect(response.statusCode).toBeLessThan(statusCodes.notFound)
+        expect($('[data-testid="team-bar-name"]').text()).toBe(sampleTeam.name)
+        expect($('[data-testid="team-bar-change"]').attr('href')).toBe('/teams')
+      }
+    )
+
+    test.each(Object.keys(pages))(
+      '%s leaves out Change team for a person in one team',
+      async (name) => {
+        backend({ ...pages[name].routes, [TEAMS_PATH]: teams(1) })
+
+        const response = await pages[name].open()
+        const $ = load(response.result)
+
+        expect($('[data-testid="team-bar-name"]').text()).toBe(sampleTeam.name)
+        expect($('[data-testid="team-bar-change"]')).toHaveLength(0)
+      }
+    )
   })
 })

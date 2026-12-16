@@ -198,6 +198,7 @@ async function revealView (request, h, { error, values } = {}) {
   return h.view('manage/reveal', {
     pageTitle: `${error ? 'Error: ' : ''}${heading}`,
     heading,
+    team: page.team,
     secretName: SECRET_NAME,
     backHref: backUrlFor(page.team.slug, page.credential),
     values: values ?? { reason: '' },
@@ -221,6 +222,7 @@ async function revokeView (request, h, error) {
   return h.view('manage/revoke', {
     pageTitle: `${error ? 'Error: ' : ''}Confirm revoke`,
     heading,
+    team: page.team,
     backHref: backUrlFor(page.team.slug, page.credential),
     warning:
       `Revoking the ${environment} ${SECRET_NAME} cannot be undone. ` +
@@ -327,6 +329,7 @@ const clientSecretsController = {
           .view('manage/revealed', {
             pageTitle: `Your ${issued.secretName}`,
             heading: `Your ${issued.secretName}`,
+            team: page.team,
             secretName: issued.secretName,
             placeholderCredential: issued.placeholderCredential,
             secret: issued.secret,
@@ -358,6 +361,7 @@ const clientSecretsController = {
           heading:
             `Are you sure you want to rotate the ${page.team.name} ` +
             'client secret?',
+          team: page.team,
           backUrl: backUrlFor(page.team.slug, page.credential),
           teamName: page.team.name,
           credential: page.credential,
@@ -430,6 +434,7 @@ const clientSecretsController = {
           .view('teams/rotated', {
             pageTitle: 'Client secret rotated',
             heading: 'Client secret rotated',
+            team: page.team,
             backUrl: backUrlFor(slug, page.credential),
             backText: backTextFor(page.credential),
             credential: issued.credential,
