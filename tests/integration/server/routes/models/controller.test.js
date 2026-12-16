@@ -634,6 +634,17 @@ describe('the models page', () => {
       }
     )
 
+    test('puts the lead in two-thirds, as reading text', async () => {
+      const { result } = await getDetail()
+      const $ = load(result)
+
+      expect(
+        $('[data-testid="model-good-for"]').closest(
+          '.govuk-grid-column-two-thirds'
+        )
+      ).toHaveLength(1)
+    })
+
     test('puts the actions before "How you can use it"', async () => {
       const { result } = await getDetail()
 
