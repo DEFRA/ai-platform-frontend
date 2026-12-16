@@ -814,6 +814,27 @@ describe('the teams page', () => {
     )
 
     test(
+      'ends the session when only the teams read for the team bar is ' +
+        'refused (401), and the same cookie then finds none',
+      async () => {
+        backend({
+          'GET /v1/teams': reply(401, { code: 'unauthorized' })
+        })
+
+        const refused = await get(TEAM_URL)
+
+        mergeCookies(cookies, refused)
+        const next = await get('/manage')
+
+        expect(refused.statusCode).toBe(statusCodes.found)
+        expect(refused.headers.location).toBe(
+          `/sign-in?returnTo=${encodeURIComponent(TEAM_URL)}`
+        )
+        expect(next.headers.location).toBe('/sign-in?returnTo=%2Fmanage')
+      }
+    )
+
+    test(
       'is not found for a person who is not on the team, such as one ' +
         'with only their own keys',
       async () => {

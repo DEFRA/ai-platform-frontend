@@ -76,9 +76,11 @@ async function createServer () {
     router
   ])
 
+  // Counting reads the backend, so it goes first: a 401 from that read marks
+  // the request, and catchAll must see the mark to end the session.
+  server.ext('onPreResponse', countTeamsForTeamBar)
   server.ext('onPreResponse', catchAll)
   server.ext('onPreResponse', noStoreWhenSignedIn)
-  server.ext('onPreResponse', countTeamsForTeamBar)
 
   return server
 }
