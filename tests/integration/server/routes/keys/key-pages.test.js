@@ -43,8 +43,11 @@ vi.mock('openid-client', () => ({
 const fetchMock = createFetchMock(vi)
 fetchMock.enableMocks()
 
-const EXPIRES_AT = '2026-09-23T00:00:00.000Z'
-const KEY = '/v1/credentials/cred-1'
+// Far ahead, so the key works: one that has expired is shown differently.
+const EXPIRES_AT = '2099-09-23T00:00:00.000Z'
+const ID = '64b7f0a1c2d3e4f5a6b7c8d1'
+const OTHER_ID = '64b7f0a1c2d3e4f5a6b7c8d2'
+const KEY = `/v1/credentials/${ID}`
 
 const model = {
   slug: 'gpt-4o',
@@ -55,7 +58,7 @@ const model = {
 }
 
 const credential = {
-  _id: 'cred-1',
+  _id: ID,
   modelSlug: 'gpt-4o',
   tier: 'research',
   status: 'active',
@@ -117,10 +120,76 @@ describe('a key', () => {
     return fetchMock.mock.calls.some(([, init]) => init?.method === method)
   }
 
+  describe('the id in its address', () => {
+    // A `/`, `?` or `..` in an id could send the call made with the person's
+    // token to another address of the API, so none of them gets as far as it.
+    const BAD_IDS = [
+      '..%2F..%2Fadmin',
+      'abc%3Fx%3D1',
+      'a%2Fb',
+      'cred-1',
+      '64b7f0a1c2d3e4f5a6b7c8',
+      '64b7f0a1c2d3e4f5a6b7c8d1%2Frenew'
+    ]
+    const ROUTES = [
+      ['GET', ''],
+      ['POST', '/renew'],
+      ['GET', '/revoke'],
+      ['POST', '/revoke'],
+      ['GET', '/view'],
+      ['POST', '/view'],
+      ['GET', '/revealed']
+    ]
+
+    const CASES = BAD_IDS.flatMap((id) =>
+      ROUTES.map(([method, step]) => [method, id, step])
+    )
+
+    test.each(CASES)(
+      'is Page not found, with no call to the API, for %s /keys/%s%s',
+      async (method, id, step) => {
+        backend()
+        fetchMock.mockClear()
+
+        const { $, statusCode } = await request(
+          method,
+          `/keys/${id}${step}`,
+          method === 'POST' ? { reason: 'Debugging' } : undefined
+        )
+
+        expect(statusCode).toBe(statusCodes.notFound)
+        expect($('h1').text().trim()).toBe('Page not found')
+        expect(fetchMock).not.toHaveBeenCalled()
+      }
+    )
+
+    test('is Page not found, not a form error, for a bad id', async () => {
+      backend()
+      fetchMock.mockClear()
+
+      const { $, statusCode } = await request('POST', '/keys/a%2Fb/view', {
+        reason: ''
+      })
+
+      expect(statusCode).toBe(statusCodes.notFound)
+      expect($('h1').text().trim()).toBe('Page not found')
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    test('accepts the id of a key, in either case', async () => {
+      backend({
+        [`GET /v1/credentials/${ID.toUpperCase()}`]: credential
+      })
+      const { statusCode } = await request('GET', `/keys/${ID.toUpperCase()}`)
+
+      expect(statusCode).toBe(statusCodes.ok)
+    })
+  })
+
   describe('its page, /keys/{id}', () => {
     test('has the model as the h1 and the rows, dates in words', async () => {
       backend()
-      const { $, statusCode } = await request('GET', '/keys/cred-1')
+      const { $, statusCode } = await request('GET', `/keys/${ID}`)
       const rows = $('.govuk-summary-list__row')
         .map((_, row) => $(row).text().replace(/\s+/g, ' ').trim())
         .get()
@@ -138,7 +207,7 @@ describe('a key', () => {
 
     test('shows the gateway of the environment the key is in', async () => {
       backend({ [`GET ${KEY}`]: { ...credential, environment: 'infradev' } })
-      const { result } = await request('GET', '/keys/cred-1')
+      const { result } = await request('GET', `/keys/${ID}`)
 
       expect(result).toContain(
         'https://apim-aip-infradev.azure-api.net/research/'
@@ -147,7 +216,7 @@ describe('a key', () => {
 
     test('has grey buttons to Renew, View and Revoke, none red', async () => {
       backend()
-      const { $ } = await request('GET', '/keys/cred-1')
+      const { $ } = await request('GET', `/keys/${ID}`)
       const buttons = $('main .govuk-button')
       const renew = $('[data-testid="key-renew"]')
 
@@ -163,18 +232,18 @@ describe('a key', () => {
       expect(
         $('main .govuk-button:not(.govuk-button--secondary)')
       ).toHaveLength(0)
-      expect(renew.closest('form').attr('action')).toBe('/keys/cred-1/renew')
+      expect(renew.closest('form').attr('action')).toBe(`/keys/${ID}/renew`)
       expect($('[data-testid="key-view-full"]').attr('href')).toBe(
-        '/keys/cred-1/view'
+        `/keys/${ID}/view`
       )
       expect($('[data-testid="key-revoke"]').attr('href')).toBe(
-        '/keys/cred-1/revoke'
+        `/keys/${ID}/revoke`
       )
     })
 
     test('scrolls the models table in a box of its own', async () => {
       backend()
-      const { $ } = await request('GET', '/keys/cred-1')
+      const { $ } = await request('GET', `/keys/${ID}`)
       const box = $('.app-table-scroll')
 
       expect(box).toHaveLength(1)
@@ -186,7 +255,7 @@ describe('a key', () => {
 
     test('says "Models this key can use", with a way back', async () => {
       backend()
-      const { $ } = await request('GET', '/keys/cred-1')
+      const { $ } = await request('GET', `/keys/${ID}`)
 
       expect(text($, 'main h2')).toBe('Models this key can use')
       expect($('main a[href="/keys"]').text().trim()).toBe('Back to your keys')
@@ -195,14 +264,39 @@ describe('a key', () => {
 
     test('has no Renew when none are left', async () => {
       backend({ [`GET ${KEY}`]: { ...credential, renewalsRemaining: 0 } })
-      const { $ } = await request('GET', '/keys/cred-1')
+      const { $ } = await request('GET', `/keys/${ID}`)
 
       expect($('[data-testid="key-renew"]')).toHaveLength(0)
     })
 
+    test('has only Renew for an expired key, as its row has', async () => {
+      backend({
+        [`GET ${KEY}`]: { ...credential, expiresAt: '2020-01-01T00:00:00.000Z' }
+      })
+      const { $ } = await request('GET', `/keys/${ID}`)
+
+      expect($('[data-testid="key-renew"]')).toHaveLength(1)
+      expect($('[data-testid="key-view-full"]')).toHaveLength(0)
+      expect($('[data-testid="key-revoke"]')).toHaveLength(0)
+    })
+
+    test('has no buttons for an expired key, none left', async () => {
+      backend({
+        [`GET ${KEY}`]: {
+          ...credential,
+          status: 'expired',
+          renewalsRemaining: 0
+        }
+      })
+      const { $ } = await request('GET', `/keys/${ID}`)
+
+      expect($('main .govuk-button')).toHaveLength(0)
+      expect($('.app-button-group')).toHaveLength(0)
+    })
+
     test('has a red tag and no buttons for a revoked key', async () => {
       backend({ [`GET ${KEY}`]: { ...credential, status: 'revoked' } })
-      const { $ } = await request('GET', '/keys/cred-1')
+      const { $ } = await request('GET', `/keys/${ID}`)
 
       expect($('.govuk-tag--red').text().trim()).toBe('Revoked')
       expect($('main .govuk-button')).toHaveLength(0)
@@ -210,14 +304,14 @@ describe('a key', () => {
 
     test('has no tag for a key that works', async () => {
       backend()
-      const { $ } = await request('GET', '/keys/cred-1')
+      const { $ } = await request('GET', `/keys/${ID}`)
 
       expect($('.govuk-tag')).toHaveLength(0)
     })
 
     test('is Page not found for an unknown key', async () => {
       backend({ [`GET ${KEY}`]: reply(404, { code: 'not-found' }) })
-      const { $, statusCode } = await request('GET', '/keys/cred-1')
+      const { $, statusCode } = await request('GET', `/keys/${ID}`)
 
       expect(statusCode).toBe(statusCodes.notFound)
       expect($('h1').text().trim()).toBe('Page not found')
@@ -225,7 +319,7 @@ describe('a key', () => {
 
     test('is Page not found for a team’s client secret', async () => {
       backend({ [`GET ${KEY}`]: teamCredential })
-      const { statusCode } = await request('GET', '/keys/cred-1')
+      const { statusCode } = await request('GET', `/keys/${ID}`)
 
       expect(statusCode).toBe(statusCodes.notFound)
     })
@@ -240,10 +334,10 @@ describe('a key', () => {
           expiresAt: '2026-10-02T00:00:00.000Z'
         }
       })
-      const posted = await request('POST', '/keys/cred-1/renew', {})
+      const posted = await request('POST', `/keys/${ID}/renew`, {})
 
       expect(posted.statusCode).toBe(statusCodes.seeOther)
-      expect(posted.headers.location).toBe('/keys?key=cred-1')
+      expect(posted.headers.location).toBe(`/keys?key=${ID}`)
 
       backend({
         'GET /v1/credentials': { items: [credential] },
@@ -263,7 +357,7 @@ describe('a key', () => {
           message: 'Renewal cap reached for this key'
         })
       })
-      const posted = await request('POST', '/keys/cred-1/renew', {})
+      const posted = await request('POST', `/keys/${ID}/renew`, {})
 
       backend({ 'GET /v1/credentials': { items: [credential] } })
       const { $ } = await request('GET', posted.headers.location)
@@ -275,7 +369,7 @@ describe('a key', () => {
 
     test('says nothing, going to Your keys, if the key is gone', async () => {
       backend({ [`POST ${KEY}/renew`]: reply(404, { code: 'not-found' }) })
-      const posted = await request('POST', '/keys/cred-1/renew', {})
+      const posted = await request('POST', `/keys/${ID}/renew`, {})
 
       backend()
       const { $ } = await request('GET', posted.headers.location)
@@ -284,9 +378,28 @@ describe('a key', () => {
       expect($('.govuk-notification-banner')).toHaveLength(0)
     })
 
+    test('does not renew a team client secret: Page not found', async () => {
+      backend({ [`GET ${KEY}`]: teamCredential })
+      fetchMock.mockClear()
+      const posted = await request('POST', `/keys/${ID}/renew`, {})
+
+      expect(posted.statusCode).toBe(statusCodes.notFound)
+      expect(posted.$('h1').text().trim()).toBe('Page not found')
+      expect(wasCalled('POST')).toBe(false)
+    })
+
+    test('is Page not found, renewing nothing, for a gone key', async () => {
+      backend({ [`GET ${KEY}`]: reply(404, { code: 'not-found' }) })
+      fetchMock.mockClear()
+      const posted = await request('POST', `/keys/${ID}/renew`, {})
+
+      expect(posted.statusCode).toBe(statusCodes.notFound)
+      expect(wasCalled('POST')).toBe(false)
+    })
+
     test('has no GET route, only a form POST', async () => {
       backend()
-      const { statusCode } = await request('GET', '/keys/cred-1/renew')
+      const { statusCode } = await request('GET', `/keys/${ID}/renew`)
 
       expect(statusCode).toBe(statusCodes.notFound)
     })
@@ -295,7 +408,7 @@ describe('a key', () => {
   describe('revoking it, /keys/{id}/revoke', () => {
     test('asks "Revoke your {model} key?" on the confirm page', async () => {
       backend()
-      const { $, statusCode } = await request('GET', '/keys/cred-1/revoke')
+      const { $, statusCode } = await request('GET', `/keys/${ID}/revoke`)
 
       expect(statusCode).toBe(statusCodes.ok)
       expect($('h1').text().trim()).toBe('Revoke your GPT-4o key?')
@@ -312,7 +425,7 @@ describe('a key', () => {
 
     test('has one red "Revoke key", a Cancel and a Back link', async () => {
       backend()
-      const { $ } = await request('GET', '/keys/cred-1/revoke')
+      const { $ } = await request('GET', `/keys/${ID}/revoke`)
       const button = $('[data-testid="confirm-action-button"]')
       const cancel = $('[data-testid="confirm-action-cancel"]')
 
@@ -327,7 +440,7 @@ describe('a key', () => {
 
     test('posts to its own address with the crumb', async () => {
       backend()
-      const { $ } = await request('GET', '/keys/cred-1/revoke')
+      const { $ } = await request('GET', `/keys/${ID}/revoke`)
       const form = $('[data-testid="confirm-action"] form')
 
       expect(form.attr('method')).toBe('post')
@@ -336,7 +449,7 @@ describe('a key', () => {
 
     test('revokes it and shows "Key revoked." on Your keys', async () => {
       backend({ [`DELETE ${KEY}`]: { body: null } })
-      const posted = await request('POST', '/keys/cred-1/revoke', {})
+      const posted = await request('POST', `/keys/${ID}/revoke`, {})
 
       expect(posted.statusCode).toBe(statusCodes.seeOther)
       expect(posted.headers.location).toBe('/keys')
@@ -350,27 +463,31 @@ describe('a key', () => {
       )
     })
 
-    test('goes quietly to Your keys when the key is gone', async () => {
+    test('is Page not found when the key is gone', async () => {
       backend({ [`GET ${KEY}`]: reply(404, { code: 'not-found' }) })
-      const asked = await request('GET', '/keys/cred-1/revoke')
-      const posted = await request('POST', '/keys/cred-1/revoke', {})
+      const asked = await request('GET', `/keys/${ID}/revoke`)
+      const posted = await request('POST', `/keys/${ID}/revoke`, {})
 
-      expect(asked.headers.location).toBe('/keys')
-      expect(posted.headers.location).toBe('/keys')
+      for (const { $, statusCode } of [asked, posted]) {
+        expect(statusCode).toBe(statusCodes.notFound)
+        expect($('h1').text().trim()).toBe('Page not found')
+      }
+      expect(wasCalled('DELETE')).toBe(false)
     })
 
     test('does not revoke a team’s client secret', async () => {
       backend({ [`GET ${KEY}`]: teamCredential })
       fetchMock.mockClear()
-      const posted = await request('POST', '/keys/cred-1/revoke', {})
+      const posted = await request('POST', `/keys/${ID}/revoke`, {})
 
-      expect(posted.headers.location).toBe('/keys')
+      expect(posted.statusCode).toBe(statusCodes.notFound)
+      expect(posted.$('h1').text().trim()).toBe('Page not found')
       expect(wasCalled('DELETE')).toBe(false)
     })
 
     test('carries on quietly if the key goes before the delete', async () => {
       backend({ [`DELETE ${KEY}`]: reply(404, { code: 'not-found' }) })
-      const posted = await request('POST', '/keys/cred-1/revoke', {})
+      const posted = await request('POST', `/keys/${ID}/revoke`, {})
 
       backend()
       const { $ } = await request('GET', posted.headers.location)
@@ -381,14 +498,14 @@ describe('a key', () => {
 
     test('does not hide a backend fault reading the key', async () => {
       backend({ [`GET ${KEY}`]: reply(500, { code: 'internal-error' }) })
-      const { statusCode } = await request('GET', '/keys/cred-1/revoke')
+      const { statusCode } = await request('GET', `/keys/${ID}/revoke`)
 
       expect(statusCode).toBe(statusCodes.internalServerError)
     })
 
     test('does not hide a backend fault on the delete', async () => {
       backend({ [`DELETE ${KEY}`]: reply(500, { code: 'internal-error' }) })
-      const { statusCode } = await request('POST', '/keys/cred-1/revoke', {})
+      const { statusCode } = await request('POST', `/keys/${ID}/revoke`, {})
 
       expect(statusCode).toBe(statusCodes.internalServerError)
     })
@@ -397,7 +514,7 @@ describe('a key', () => {
   describe('seeing it again, /keys/{id}/view and /revealed', () => {
     test('asks why, in one-half, with a Back link', async () => {
       backend()
-      const { $, statusCode } = await request('GET', '/keys/cred-1/view')
+      const { $, statusCode } = await request('GET', `/keys/${ID}/view`)
 
       expect(statusCode).toBe(statusCodes.ok)
       expect($('h1').text().trim()).toBe('View the full key for GPT-4o')
@@ -414,9 +531,27 @@ describe('a key', () => {
       )
     })
 
+    test('has the heading as its title, as every page has', async () => {
+      backend()
+      const { $ } = await request('GET', `/keys/${ID}/view`)
+
+      expect($('title').text().trim()).toBe(
+        'View the full key for GPT-4o | AI Platform Portal'
+      )
+    })
+
+    test('has "Error: " and the heading as its title on an error', async () => {
+      backend()
+      const { $ } = await request('POST', `/keys/${ID}/view`, { reason: '' })
+
+      expect($('title').text().trim()).toBe(
+        'Error: View the full key for GPT-4o | AI Platform Portal'
+      )
+    })
+
     test('says "Error: " first, the problem above the heading', async () => {
       backend()
-      const { $, statusCode } = await request('POST', '/keys/cred-1/view', {
+      const { $, statusCode } = await request('POST', `/keys/${ID}/view`, {
         reason: ''
       })
       const html = $('main').html()
@@ -436,7 +571,7 @@ describe('a key', () => {
 
     test('keeps what was typed when the reason is too long', async () => {
       backend()
-      const { $ } = await request('POST', '/keys/cred-1/view', {
+      const { $ } = await request('POST', `/keys/${ID}/view`, {
         reason: 'x'.repeat(501)
       })
 
@@ -445,14 +580,14 @@ describe('a key', () => {
 
     test('shows the key on its own page, never cached, once', async () => {
       backend({ [`POST ${KEY}/reveal`]: { secret: 'full_mock_secret' } })
-      const posted = await request('POST', '/keys/cred-1/view', {
+      const posted = await request('POST', `/keys/${ID}/view`, {
         reason: 'Debugging a failed call'
       })
 
       expect(posted.statusCode).toBe(statusCodes.seeOther)
-      expect(posted.headers.location).toBe('/keys/cred-1/revealed')
+      expect(posted.headers.location).toBe(`/keys/${ID}/revealed`)
 
-      const shown = await request('GET', '/keys/cred-1/revealed')
+      const shown = await request('GET', `/keys/${ID}/revealed`)
       const $ = shown.$
 
       expect(shown.statusCode).toBe(statusCodes.ok)
@@ -477,7 +612,7 @@ describe('a key', () => {
       )
       expect(shown.result).not.toMatch(/shown once|client secret/i)
 
-      const again = await request('GET', '/keys/cred-1/revealed')
+      const again = await request('GET', `/keys/${ID}/revealed`)
 
       expect(again.statusCode).toBe(statusCodes.seeOther)
       expect(again.headers.location).toBe('/keys')
@@ -488,8 +623,8 @@ describe('a key', () => {
         [`GET ${KEY}`]: { ...credential, expiresAt: null },
         [`POST ${KEY}/reveal`]: { secret: 'full_mock_secret' }
       })
-      await request('POST', '/keys/cred-1/view', { reason: 'Debugging' })
-      const { $ } = await request('GET', '/keys/cred-1/revealed')
+      await request('POST', `/keys/${ID}/view`, { reason: 'Debugging' })
+      const { $ } = await request('GET', `/keys/${ID}/revealed`)
 
       expect($('[data-testid="show-secret-expiry"]')).toHaveLength(0)
     })
@@ -498,7 +633,7 @@ describe('a key', () => {
       backend({
         [`POST ${KEY}/reveal`]: reply(409, { code: 'credential-revoked' })
       })
-      const refused = await request('POST', '/keys/cred-1/view', {
+      const refused = await request('POST', `/keys/${ID}/view`, {
         reason: 'Debugging a failed call'
       })
 
@@ -513,7 +648,7 @@ describe('a key', () => {
 
     test('says the key could not be found for any other refusal', async () => {
       backend({ [`POST ${KEY}/reveal`]: reply(404, { code: 'not-found' }) })
-      const refused = await request('POST', '/keys/cred-1/view', {
+      const refused = await request('POST', `/keys/${ID}/view`, {
         reason: 'Debugging'
       })
 
@@ -525,7 +660,7 @@ describe('a key', () => {
       )
     })
 
-    test('goes to Your keys for a gone key, on a bad answer too', async () => {
+    test('is Page not found for a gone key, on a bad answer too', async () => {
       backend({ [`GET ${KEY}`]: reply(404, { code: 'not-found' }) })
 
       for (const [method, payload] of [
@@ -533,14 +668,14 @@ describe('a key', () => {
         ['POST', { reason: '' }],
         ['POST', { reason: 'Debugging' }]
       ]) {
-        const { statusCode, headers } = await request(
+        const { $, statusCode } = await request(
           method,
-          '/keys/cred-1/view',
+          `/keys/${ID}/view`,
           payload
         )
 
-        expect(statusCode).toBe(statusCodes.seeOther)
-        expect(headers.location).toBe('/keys')
+        expect(statusCode).toBe(statusCodes.notFound)
+        expect($('h1').text().trim()).toBe('Page not found')
       }
     })
 
@@ -548,22 +683,35 @@ describe('a key', () => {
       backend({ [`GET ${KEY}`]: teamCredential })
       fetchMock.mockClear()
 
-      const viewed = await request('GET', '/keys/cred-1/view')
-      const posted = await request('POST', '/keys/cred-1/view', {
+      const viewed = await request('GET', `/keys/${ID}/view`)
+      const posted = await request('POST', `/keys/${ID}/view`, {
         reason: 'Debugging'
       })
 
-      expect(viewed.headers.location).toBe('/keys')
-      expect(posted.headers.location).toBe('/keys')
+      expect(viewed.statusCode).toBe(statusCodes.notFound)
+      expect(posted.statusCode).toBe(statusCodes.notFound)
       expect(wasCalled('POST')).toBe(false)
+    })
+
+    test('leaves a key just revealed for its own /revealed page', async () => {
+      backend({ [`POST ${KEY}/reveal`]: { secret: 'full_mock_secret' } })
+      await request('POST', `/keys/${ID}/view`, { reason: 'Debugging' })
+
+      const ready = await request('GET', '/keys/new/ready')
+      const own = await request('GET', `/keys/${ID}/revealed`)
+
+      expect(ready.statusCode).toBe(statusCodes.found)
+      expect(ready.headers.location).toBe('/keys')
+      expect(own.statusCode).toBe(statusCodes.ok)
+      expect(own.$('pre').text()).toBe('full_mock_secret')
     })
 
     test('leaves a key just shown for its own page', async () => {
       backend({ [`POST ${KEY}/reveal`]: { secret: 'full_mock_secret' } })
-      await request('POST', '/keys/cred-1/view', { reason: 'Debugging' })
+      await request('POST', `/keys/${ID}/view`, { reason: 'Debugging' })
 
-      const other = await request('GET', '/keys/cred-2/revealed')
-      const own = await request('GET', '/keys/cred-1/revealed')
+      const other = await request('GET', `/keys/${OTHER_ID}/revealed`)
+      const own = await request('GET', `/keys/${ID}/revealed`)
 
       expect(other.headers.location).toBe('/keys')
       expect(own.statusCode).toBe(statusCodes.ok)

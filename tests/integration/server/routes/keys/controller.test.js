@@ -302,8 +302,8 @@ describe('Your keys', () => {
       expect(link('revoke')).toHaveLength(0)
     })
 
-    test('offers "Get a new key" for an expired key, none left', async () => {
-      const { $ } = await getKeys({
+    test('offers View and the team to contact, none left', async () => {
+      const { $, result } = await getKeys({
         'GET /v1/credentials': {
           items: [
             ownKey({
@@ -316,12 +316,41 @@ describe('Your keys', () => {
         }
       })
       const row = $('[data-testid="keys-table-row"]')
+      const action = (name) =>
+        row.find(`[data-testid="credential-action-${name}"]`)
 
       expect(row.find('td').eq(1).text().trim()).toBe('0')
-      expect(row.find('[data-testid="key-get-new"]').attr('href')).toBe(
-        '/keys/new?modelSlug=gpt-4o'
+      expect(action('view')).toHaveLength(1)
+      expect(action('renew')).toHaveLength(0)
+      expect(action('revoke')).toHaveLength(0)
+      expect(row.find('[data-testid="key-get-new"]')).toHaveLength(0)
+      expect(result).not.toContain('Get a new key')
+      const contact = row.find('[data-testid="key-contact"]')
+
+      expect(contact.attr('href')).toBe(
+        'mailto:AICapabilityAndEnablement@defra.gov.uk'
       )
-      expect(row.find('[data-testid="credential-actions"]')).toHaveLength(0)
+      expect(contact.text().replace(/\s+/g, ' ').trim()).toBe(
+        'Contact the AI Platform team about your GPT-4o key'
+      )
+    })
+
+    test('has no contact link for a key that can renew or works', async () => {
+      const { $ } = await getKeys({
+        'GET /v1/credentials': {
+          items: [
+            ownKey({
+              _id: 'a',
+              status: 'expired',
+              expiresAt: inDays(-1),
+              renewalsRemaining: 2
+            }),
+            ownKey({ _id: 'b', renewalsRemaining: 0 })
+          ]
+        }
+      })
+
+      expect($('[data-testid="key-contact"]')).toHaveLength(0)
     })
 
     test('shows no Renew for an active key with none left', async () => {

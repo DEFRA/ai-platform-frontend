@@ -1,7 +1,6 @@
 import { differenceInCalendarDays } from 'date-fns'
 
 import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
-import { NEW_KEY_URL } from './key-urls.js'
 
 // How Your keys shapes what a person holds: the keys they can use on their
 // own. A team's models and client secret are on the team's page.
@@ -56,12 +55,10 @@ function keyRow (credential, modelNames) {
     modelDisplayName: modelNames[modelSlug] ?? modelSlug,
     expiresText: expiryText(credential, expired),
     expired,
-    // An expired key that cannot be renewed has nothing to renew or revoke:
-    // the person gets a new one.
-    getNewKeyUrl:
-      expired && !canRenew
-        ? `${NEW_KEY_URL}?modelSlug=${encodeURIComponent(modelSlug)}`
-        : null
+    // An expired key that cannot be renewed can only be viewed: the backend
+    // does not issue a new key for a model while the expired one is held, so
+    // the person is pointed to the team, not to a journey that must fail.
+    contactSupport: expired && !canRenew
   }
 }
 
@@ -101,5 +98,6 @@ function notificationBannerParams (notification) {
 
 export {
   buildKeyRows,
+  isExpired,
   notificationBannerParams
 }

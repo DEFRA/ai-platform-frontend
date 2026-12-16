@@ -47,15 +47,14 @@
                 <td class="govuk-table__cell">{{ row.expiresText }}</td>
                 <td class="govuk-table__cell">{{ row.renewalsRemaining }}</td>
                 <td class="govuk-table__cell govuk-table__cell--numeric">
-                  {% if row.getNewKeyUrl %}
-                    <a class="govuk-link" href="{{ row.getNewKeyUrl }}" data-testid="key-get-new">Get a new key<span class="govuk-visually-hidden"> for {{ row.modelDisplayName }}</span></a>
-                  {% else %}
-                    {{ appCredentialActions({
-                      credential: row,
-                      crumb: crumb,
-                      showRenewRevoke: true,
-                      label: row.modelDisplayName + " key"
-                    }) }}
+                  {{ appCredentialActions({
+                    credential: row,
+                    crumb: crumb,
+                    showRenewRevoke: true,
+                    label: row.modelDisplayName + " key"
+                  }) }}
+                  {% if row.contactSupport %}
+                    <a class="govuk-link" href="mailto:{{ supportEmail }}" data-testid="key-contact">Contact the AI Platform team<span class="govuk-visually-hidden"> about your {{ row.modelDisplayName }} key</span></a>
                   {% endif %}
                 </td>
               </tr>

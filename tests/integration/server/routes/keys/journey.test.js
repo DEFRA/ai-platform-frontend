@@ -39,6 +39,8 @@ vi.mock('openid-client', () => ({
 const fetchMock = createFetchMock(vi)
 fetchMock.enableMocks()
 
+const KEY_ID = '64b7f0a1c2d3e4f5a6b7c8d3'
+
 const sampleModel = {
   slug: 'gpt-4o',
   displayName: 'GPT-4o',
@@ -95,6 +97,7 @@ describe('the journey of a key: sign in, get one, renew it, revoke it', () => {
     // Start from Try another model: choose a model.
     fetchMock.mockResponseOnce(JSON.stringify({ items: [sampleModel] }))
     const model = await go('GET', '/keys/new')
+    fetchMock.mockResponseOnce(JSON.stringify({ items: [sampleModel] }))
     const chosen = await go('POST', '/keys/new', { modelSlug: 'gpt-4o' })
 
     expect(model.statusCode).toBe(statusCodes.ok)
@@ -115,7 +118,7 @@ describe('the journey of a key: sign in, get one, renew it, revoke it', () => {
     await go('GET', '/keys/new/check')
 
     const issuedCredential = {
-      _id: 'cred-journey-1',
+      _id: KEY_ID,
       modelSlug: 'gpt-4o',
       tier: 'research',
       status: 'active',
@@ -125,10 +128,10 @@ describe('the journey of a key: sign in, get one, renew it, revoke it', () => {
       renewalsRemaining: 3
     }
 
+    fetchMock.mockResponseOnce(JSON.stringify(sampleModel))
     fetchMock.mockResponseOnce(
       JSON.stringify({ credential: issuedCredential, secret: 'mock_secret' })
     )
-    fetchMock.mockResponseOnce(JSON.stringify(sampleModel))
     const check = await go('POST', '/keys/new/check', {})
 
     expect(check.statusCode).toBe(statusCodes.seeOther)
@@ -147,7 +150,8 @@ describe('the journey of a key: sign in, get one, renew it, revoke it', () => {
     expect(keys.statusCode).toBe(statusCodes.ok)
     expect(keys.result).toContain('GPT-4o')
 
-    // Renew it.
+    // Renew it: the key is read first, then renewed.
+    fetchMock.mockResponseOnce(JSON.stringify(issuedCredential))
     fetchMock.mockResponseOnce(
       JSON.stringify({
         ...issuedCredential,
@@ -156,7 +160,7 @@ describe('the journey of a key: sign in, get one, renew it, revoke it', () => {
         expiresAt: '2026-10-02T00:00:00.000Z'
       })
     )
-    const renew = await go('POST', '/keys/cred-journey-1/renew', {})
+    const renew = await go('POST', `/keys/${KEY_ID}/renew`, {})
 
     expect(renew.statusCode).toBe(statusCodes.seeOther)
 
@@ -173,14 +177,14 @@ describe('the journey of a key: sign in, get one, renew it, revoke it', () => {
     // Revoke it: ask, then confirm.
     fetchMock.mockResponseOnce(JSON.stringify(issuedCredential))
     fetchMock.mockResponseOnce(JSON.stringify(sampleModel))
-    const confirm = await go('GET', '/keys/cred-journey-1/revoke')
+    const confirm = await go('GET', `/keys/${KEY_ID}/revoke`)
 
     expect(confirm.statusCode).toBe(statusCodes.ok)
     expect(confirm.result).toContain('Revoke your GPT-4o key?')
 
     fetchMock.mockResponseOnce(JSON.stringify(issuedCredential))
     fetchMock.mockResponseOnce(null, { status: 204 })
-    const revoke = await go('POST', '/keys/cred-journey-1/revoke', {})
+    const revoke = await go('POST', `/keys/${KEY_ID}/revoke`, {})
 
     expect(revoke.statusCode).toBe(statusCodes.seeOther)
 

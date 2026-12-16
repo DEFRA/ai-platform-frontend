@@ -1,5 +1,6 @@
 import { keysAddressRedirects } from './address-redirects.js'
 import { keysController } from './controller.js'
+import { keyRouteValidation } from './key-id-schema.js'
 import { newKeyController } from './new-key-controller.js'
 
 /**
@@ -35,31 +36,39 @@ function listRoutes () {
   ]
 }
 
+// Every route with a key in its path checks the id first (key-id-schema.js).
 function keyRoutes () {
+  const options = { validate: keyRouteValidation }
+
   return [
     {
       method: 'GET',
       path: '/keys/{id}',
+      options,
       handler: keysController.view.get.handler
     },
     {
       method: 'POST',
       path: '/keys/{id}/renew',
+      options,
       handler: keysController.renew.post.handler
     },
     {
       method: 'GET',
       path: '/keys/{id}/revoke',
+      options,
       handler: keysController.revoke.get.handler
     },
     {
       method: 'POST',
       path: '/keys/{id}/revoke',
+      options,
       handler: keysController.revoke.post.handler
     },
     {
       method: 'GET',
       path: '/keys/{id}/view',
+      options,
       handler: keysController.reveal.get.handler
     },
     {
@@ -71,6 +80,7 @@ function keyRoutes () {
     {
       method: 'GET',
       path: '/keys/{id}/revealed',
+      options,
       handler: keysController.revealed.get.handler
     }
   ]

@@ -55,6 +55,7 @@ const MOVED = [
 describe('the old addresses of Your keys', () => {
   let server
   let headers
+  let crumb
 
   beforeAll(async () => {
     server = await createServer()
@@ -67,7 +68,10 @@ describe('the old addresses of Your keys', () => {
 
   beforeEach(async () => {
     fetchMock.resetMocks()
-    headers = { cookie: cookieHeader(await signInViaOidc(server, fetchMock)) }
+    const cookies = await signInViaOidc(server, fetchMock)
+
+    headers = { cookie: cookieHeader(cookies) }
+    crumb = cookies.crumb
   })
 
   test.each(MOVED)('redirects %s to %s with a 301', async (from, to) => {
@@ -117,14 +121,15 @@ describe('the old addresses of Your keys', () => {
     '/manage/credentials/cred-1/renew',
     '/connect/shared/model',
     '/connect/shared/credential'
-  ])('has no POST at %s now', async (url) => {
+  ])('has no POST route at %s now, so it is a 404', async (url) => {
     const { statusCode } = await server.inject({
       method: 'POST',
       url,
       headers,
-      payload: { crumb: 'none' }
+      payload: { crumb }
     })
 
-    expect([statusCodes.notFound, statusCodes.forbidden]).toContain(statusCode)
+    expect(server.match('POST', url)).toBeNull()
+    expect(statusCode).toBe(statusCodes.notFound)
   })
 })

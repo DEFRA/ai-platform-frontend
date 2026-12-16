@@ -16,7 +16,6 @@ import {
   validateWithLimits
 } from '../../common/helpers/limits-validation.js'
 import { getLimits } from '../../common/helpers/limits.js'
-import { notFoundPage } from '../../common/helpers/not-found-page.js'
 import { pageOfRows } from '../../common/helpers/pagination.js'
 import {
   setAccountNotification,
@@ -25,7 +24,12 @@ import {
   takeIssuedCredentialIf
 } from '../../common/helpers/session.js'
 import { readKeyUsage } from '../usage/usage-api.js'
-import { buildKeyRows, notificationBannerParams } from './access-view.js'
+import {
+  buildKeyRows,
+  isExpired,
+  notificationBannerParams
+} from './access-view.js'
+import { keyNotFound, keyParamsSchema } from './key-id-schema.js'
 import { KEYS_URL, keyUrl } from './key-urls.js'
 import {
   KEY_USAGE_DAYS,
@@ -38,10 +42,17 @@ import {
 const SECRET_NAME = 'key'
 const TEAM_TIER = 'team'
 
+// The API address of a key, or a step of it. The id is checked before any call
+// (key-id-schema.js); it is encoded here as well, so it can never be more than
+// one segment of the path whatever reaches this.
+function credentialPath (id, step) {
+  return `/v1/credentials/${encodeURIComponent(id)}${step ? `/${step}` : ''}`
+}
+
 // Only the credential's own model is looked up, so this stays a single call
 // rather than fetching the whole catalogue for a one-row confirm page.
 async function findModel (request, modelSlug) {
-  return apiClient(request).get(`/v1/models/${modelSlug}`)
+  return apiClient(request).get(`/v1/models/${encodeURIComponent(modelSlug)}`)
 }
 
 // A personal research key, or null when the id is not one of the person's
@@ -51,7 +62,7 @@ async function findResearchCredential (request, id) {
   let credential
 
   try {
-    credential = await apiClient(request).get(`/v1/credentials/${id}`)
+    credential = await apiClient(request).get(credentialPath(id))
   } catch (error) {
     if (isNotFound(error)) {
       return null
@@ -117,8 +128,9 @@ function isNotFound (error) {
   return error instanceof ApiError && error.statusCode === statusCodes.notFound
 }
 
-function keyNotFound (h) {
-  return h.view('error/index', notFoundPage()).code(statusCodes.notFound)
+// The reason page's heading, which is also its title.
+function revealHeading (model) {
+  return `View the full ${SECRET_NAME} for ${model.displayName}`
 }
 
 // The select that chooses which key's use is shown, with a Show button: a
@@ -200,6 +212,8 @@ const keysController = {
           pageTitle: heading,
           heading,
           credential,
+          // An expired key can be renewed, but has nothing to view or revoke.
+          expired: isExpired(credential),
           environmentName: credentialEnvironmentName(credential),
           models: [
             {
@@ -219,13 +233,20 @@ const keysController = {
     post: {
       async handler (request, h) {
         const { id } = request.params
+
+        // A team's client secret is renewed on the team's own page, so for
+        // this route it is not found, like a key that does not exist.
+        if (!(await findResearchCredential(request, id))) {
+          return keyNotFound(h)
+        }
+
         // Back to the key renewed, so the usage below shows it; a key that is
         // gone has none to show.
         let returnTo = `${KEYS_URL}?key=${encodeURIComponent(id)}`
 
         try {
           const credential = await apiClient(request).post(
-            `/v1/credentials/${id}/renew`
+            credentialPath(id, 'renew')
           )
 
           setAccountNotification(request, {
@@ -265,7 +286,7 @@ const keysController = {
         )
 
         if (!credential) {
-          return h.redirect(KEYS_URL).code(statusCodes.seeOther)
+          return keyNotFound(h)
         }
 
         const model = await findModel(request, credential.modelSlug)
@@ -288,11 +309,11 @@ const keysController = {
         const { id } = request.params
 
         if (!(await findResearchCredential(request, id))) {
-          return h.redirect(KEYS_URL).code(statusCodes.seeOther)
+          return keyNotFound(h)
         }
 
         try {
-          await apiClient(request).del(`/v1/credentials/${id}`)
+          await apiClient(request).del(credentialPath(id))
 
           setAccountNotification(request, {
             type: 'success',
@@ -318,14 +339,15 @@ const keysController = {
         )
 
         if (!credential) {
-          return h.redirect(KEYS_URL).code(statusCodes.seeOther)
+          return keyNotFound(h)
         }
 
         const model = await findModel(request, credential.modelSlug)
+        const heading = revealHeading(model)
 
         return h.view('keys/reveal', {
-          pageTitle: `View the full ${SECRET_NAME}`,
-          heading: `View the full ${SECRET_NAME} for ${model.displayName}`,
+          pageTitle: heading,
+          heading,
           secretName: SECRET_NAME,
           backHref: KEYS_URL,
           values: { reason: '' },
@@ -339,24 +361,26 @@ const keysController = {
       options: {
         ext: limitsExt,
         validate: {
+          params: keyParamsSchema,
           payload: validateWithLimits(revealSchema),
           failAction: async (request, h, error) => {
-            const credential = await findResearchCredential(
-              request,
-              request.params.id
-            )
+            // One failAction serves the id and the answer: a bad id is not a
+            // key, so it is Page not found, not an error on the form.
+            const credential = keyParamsSchema.validate(request.params).error
+              ? null
+              : await findResearchCredential(request, request.params.id)
 
             if (!credential) {
-              return h.redirect(KEYS_URL).code(statusCodes.seeOther).takeover()
+              return keyNotFound(h).takeover()
             }
 
             const model = await findModel(request, credential.modelSlug)
+            const heading = revealHeading(model)
 
             return h
               .view('keys/reveal', {
-                pageTitle: `Error: View the full ${SECRET_NAME}`,
-                heading:
-                  `View the full ${SECRET_NAME} for ` + `${model.displayName}`,
+                pageTitle: `Error: ${heading}`,
+                heading,
                 secretName: SECRET_NAME,
                 backHref: KEYS_URL,
                 values: request.payload,
@@ -373,12 +397,12 @@ const keysController = {
         const credential = await findResearchCredential(request, id)
 
         if (!credential) {
-          return h.redirect(KEYS_URL).code(statusCodes.seeOther)
+          return keyNotFound(h)
         }
 
         try {
           const { secret } = await apiClient(request).post(
-            `/v1/credentials/${id}/reveal`,
+            credentialPath(id, 'reveal'),
             { reason: request.payload.reason }
           )
 
