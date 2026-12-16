@@ -6,6 +6,7 @@ import { apiClient, ApiError } from '../../common/helpers/api-client.js'
 import { researchEnvironment } from '../../common/helpers/environment-names.js'
 import { buildGatewayRequest } from '../../common/helpers/gateway-request.js'
 import { getResearchDays } from '../../common/helpers/limits.js'
+import { notFoundPage } from '../../common/helpers/not-found-page.js'
 import { pageOfRows } from '../../common/helpers/pagination.js'
 import {
   SHOW_OPTIONS,
@@ -209,13 +210,7 @@ const modelsController = {
             error.statusCode === statusCodes.notFound
           ) {
             return h
-              .view('error/index', {
-                pageTitle: 'Model not found',
-                heading: 'Model not found',
-                message: 'This model does not exist or is no longer offered.',
-                actionHref: '/models',
-                actionText: 'Browse models'
-              })
+              .view('error/index', notFoundPage())
               .code(statusCodes.notFound)
           }
 

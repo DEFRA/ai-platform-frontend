@@ -107,7 +107,8 @@ describe('team members', () => {
         const { statusCode, result } = await get(MEMBERS_URL)
 
         expect(statusCode).toBe(statusCodes.notFound)
-        expect(result).toContain('Team not found')
+        expect(result).toContain('Page not found')
+        expect(result).not.toContain('Team not found')
         expect(result).not.toContain('Flood Risk Team')
         expect(result).not.toContain('priya.raman')
       }

@@ -842,8 +842,18 @@ describe('the teams page', () => {
 
         const { statusCode, result } = await get(TEAM_URL)
 
+        const $ = load(result)
+
         expect(statusCode).toBe(statusCodes.notFound)
-        expect(result).toContain('Team not found')
+        expect($('h1').text().trim()).toBe('Page not found')
+        expect($('main p').first().text()).toBe(
+          'If you typed the web address, check it is correct.'
+        )
+        expect($('main p a').attr('href')).toBe(
+          'mailto:AICapabilityAndEnablement@defra.gov.uk'
+        )
+        expect($('main p a').text()).toBe('contact the AI Platform team')
+        expect(result).not.toContain('Team not found')
         expect(result).not.toContain('Flood Risk Team')
         expect(
           fetchMock.mock.calls.filter(([url]) => url.includes('/environments'))

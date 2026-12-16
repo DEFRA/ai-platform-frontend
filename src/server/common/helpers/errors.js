@@ -1,5 +1,6 @@
 import { statusCodes } from '../constants/status-codes.js'
 import { ApiError, wasUnauthorised } from './api-error.js'
+import { notFoundPage } from './not-found-page.js'
 import { getSessionUser, resetSession } from './session.js'
 import {
   credentialsDisabledBack,
@@ -34,11 +35,7 @@ function statusCodeMessage (statusCode) {
  */
 function errorPageFor (statusCode) {
   if (statusCode === statusCodes.notFound) {
-    return {
-      pageTitle: 'Page not found',
-      heading: 'Page not found',
-      errorKind: 'not-found'
-    }
+    return notFoundPage()
   }
 
   if (

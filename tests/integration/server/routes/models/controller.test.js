@@ -985,8 +985,18 @@ describe('the models page', () => {
         url: '/models/nope'
       })
 
+      const $ = load(result)
+
       expect(statusCode).toBe(statusCodes.notFound)
-      expect(result).toContain('Model not found')
+      expect($('h1').text().trim()).toBe('Page not found')
+      expect($('main p').first().text()).toBe(
+        'If you typed the web address, check it is correct.'
+      )
+      expect($('main p a').attr('href')).toBe(
+        'mailto:AICapabilityAndEnablement@defra.gov.uk'
+      )
+      expect($('main p a').text()).toBe('contact the AI Platform team')
+      expect(result).not.toContain('Model not found')
     })
 
     test('does not hide any other backend failure as not found', async () => {

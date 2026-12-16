@@ -76,11 +76,11 @@ describe('the team not found view', () => {
 
     expect(h.view).toHaveBeenCalledWith(
       'error/index',
-      expect.objectContaining({
-        heading: 'Team not found',
-        message: 'This team does not exist, or you are not a member.',
-        actionHref: '/teams'
-      })
+      {
+        pageTitle: 'Page not found',
+        heading: 'Page not found',
+        errorKind: 'not-found'
+      }
     )
     expect(code).toHaveBeenCalledWith(statusCodes.notFound)
   })

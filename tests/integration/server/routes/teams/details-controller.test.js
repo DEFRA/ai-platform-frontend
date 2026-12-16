@@ -164,7 +164,8 @@ describe('team details', () => {
         const { statusCode, result } = await get(DETAILS_URL)
 
         expect(statusCode).toBe(statusCodes.notFound)
-        expect(result).toContain('Team not found')
+        expect(result).toContain('Page not found')
+        expect(result).not.toContain('Team not found')
         expect(result).not.toContain('Flood Risk Team')
         expect(result).not.toContain('FRM')
       }
@@ -460,7 +461,8 @@ describe('team details', () => {
         })
 
         expect(statusCode).toBe(statusCodes.notFound)
-        expect(result).toContain('Team not found')
+        expect(result).toContain('Page not found')
+        expect(result).not.toContain('Team not found')
       }
     )
 
