@@ -1,13 +1,15 @@
 import Joi from 'joi'
 
+const selectTeamMessage = 'Select a team'
+
 const selectTeamSchema = Joi.object({
   team: Joi.string()
     .pattern(/^([a-z0-9-]+|\+create)$/)
     .required()
     .messages({
-      'any.required': 'Select a team',
-      'string.empty': 'Select a team',
-      'string.pattern.base': 'Select a team'
+      'any.required': selectTeamMessage,
+      'string.empty': selectTeamMessage,
+      'string.pattern.base': selectTeamMessage
     })
 })
 
