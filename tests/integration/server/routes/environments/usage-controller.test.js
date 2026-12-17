@@ -7,13 +7,14 @@ import { statusCodes } from
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
-  INFRADEV_URL,
+  INFRADEV_JOURNEY_URL,
   TEAM_PATH
 } from '../../../../fixtures/environments-helpers.js'
 import {
   signInViaOidc,
   cookieHeader
 } from '../../../../fixtures/oidc-session-helpers.js'
+import { expectTeamBar } from '../../../../fixtures/team-bar-helpers.js'
 import { teamWithMembers } from '../../../../fixtures/team-connect-helpers.js'
 
 vi.mock('../../../../../src/server/common/helpers/oidc-client.js', () => ({
@@ -46,7 +47,7 @@ vi.mock('openid-client', () => ({
 const fetchMock = createFetchMock(vi)
 fetchMock.enableMocks()
 
-const USAGE_URL = `${INFRADEV_URL}/usage`
+const USAGE_URL = `${INFRADEV_JOURNEY_URL}/usage`
 const USAGE_PATH = `${TEAM_PATH}/environments/infradev/usage`
 
 function usage (overrides = {}) {
@@ -142,6 +143,7 @@ describe('the usage page', () => {
 
     expect(response.statusCode).toBe(statusCodes.ok)
     expect($('h1').text().trim()).toBe('Usage in Development')
+    expectTeamBar($)
     expect(text($, '[data-testid="usage-period"]')).toBe(
       '28 October 2026 to 26 November 2026.'
     )
@@ -388,9 +390,7 @@ describe('the usage page', () => {
       const response = await get()
 
       expect(response.statusCode).toBe(statusCodes.notFound)
-      expect(load(response.result)('h1').text()).toContain(
-        'Environment not found'
-      )
+      expect(load(response.result)('h1').text()).toContain('Page not found')
     }
   )
 

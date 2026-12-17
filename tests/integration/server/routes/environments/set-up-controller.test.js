@@ -1,3 +1,4 @@
+import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
 import { config } from '../../../../../src/config/config.js'
@@ -5,11 +6,13 @@ import { statusCodes } from
   '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
+import { OVERVIEW_URL } from '../../../../fixtures/environments-helpers.js'
 import {
   signInViaOidc,
   mergeCookies,
   cookieHeader
 } from '../../../../fixtures/oidc-session-helpers.js'
+import { expectTeamBar } from '../../../../fixtures/team-bar-helpers.js'
 import {
   nanoModel,
   sampleModel,
@@ -48,7 +51,7 @@ const fetchMock = createFetchMock(vi)
 fetchMock.enableMocks()
 
 const TEAM_PATH = `/v1/teams/${sampleTeam.slug}`
-const TEST_URL = `/environments/${sampleTeam.slug}/qa/set-up`
+const TEST_URL = `${OVERVIEW_URL}/test/set-up`
 const TEST_MODELS_PATH = '/v1/models?tier=team&environment=qa'
 
 const cohereModel = {
@@ -223,6 +226,7 @@ describe('setting up an environment', () => {
 
       const { result } = await get(TEST_URL)
 
+      expectTeamBar(load(result))
       expect(result).toContain('What happens next')
       expect(result).toContain('When you continue:')
       expect(result).toContain(
@@ -236,7 +240,7 @@ describe('setting up an environment', () => {
       )
       expect(result).toMatch(/<button[^>]*>\s*Continue\s*<\/button>/)
       expect(result).toMatch(
-        /href="\/environments\/flood-risk-team\/qa"[^>]*>\s*Back/
+        /href="\/teams\/flood-risk-team\/environments\/test"[^>]*>\s*Back/
       )
     })
 
@@ -339,29 +343,30 @@ describe('setting up an environment', () => {
   })
 
   describe('which environments it answers for', () => {
-    test.each(['preprod', 'prod'])(
+    test.each(['pre-production', 'production'])(
       'returns 404 for %s, which is not in the teams environments',
-      async (code) => {
+      async (slug) => {
         backend()
 
         const { statusCode, result } = await get(
-          `/environments/${sampleTeam.slug}/${code}/set-up`
+          `${OVERVIEW_URL}/${slug}/set-up`
         )
 
         expect(statusCode).toBe(statusCodes.notFound)
-        expect(result).toContain('This environment is not available yet.')
+        expect(result).toContain('Page not found')
       }
     )
 
-    test('returns 404 for a name that is not an environment', async () => {
-      backend()
+    test.each(['nowhere', 'qa', 'infradev'])(
+      'returns 404 for %s, which is not the slug of an environment',
+      async (slug) => {
+        backend()
 
-      const { statusCode } = await get(
-        `/environments/${sampleTeam.slug}/nowhere/set-up`
-      )
+        const { statusCode } = await get(`${OVERVIEW_URL}/${slug}/set-up`)
 
-      expect(statusCode).toBe(statusCodes.notFound)
-    })
+        expect(statusCode).toBe(statusCodes.notFound)
+      }
+    )
 
     test(
       'returns 404 for Test itself ' + 'when Test is not configured',
@@ -375,14 +380,14 @@ describe('setting up an environment', () => {
       }
     )
 
-    test('answers for any available environment by its code', async () => {
+    test('answers for any available environment by its slug', async () => {
       config.set('teamEnvironments', ['infradev', 'qa', 'preprod'])
       backend({
         'GET /v1/models?tier=team&environment=preprod': { items: [sampleModel] }
       })
 
       const { statusCode, result } = await get(
-        `/environments/${sampleTeam.slug}/preprod/set-up`
+        `${OVERVIEW_URL}/pre-production/set-up`
       )
 
       expect(statusCode).toBe(statusCodes.ok)
@@ -398,9 +403,7 @@ describe('setting up an environment', () => {
       async () => {
         backend()
 
-        const response = await get(
-          `/environments/${sampleTeam.slug}/infradev/set-up`
-        )
+        const response = await get(`${OVERVIEW_URL}/development/set-up`)
 
         expect(response.statusCode).toBe(statusCodes.seeOther)
         expect(response.headers.location).toBe(
@@ -418,9 +421,7 @@ describe('setting up an environment', () => {
         const old = await get(`/teams/${sampleTeam.slug}/test`)
 
         expect(old.statusCode).toBe(statusCodes.movedPermanently)
-        expect(old.headers.location).toBe(
-          `/environments/${sampleTeam.slug}/qa/set-up`
-        )
+        expect(old.headers.location).toBe(TEST_URL)
 
         const unknown = await get(`/teams/${sampleTeam.slug}/nowhere`)
 
@@ -539,7 +540,7 @@ describe('setting up an environment', () => {
         })
 
         const { result } = await get(
-          `/environments/${sampleTeam.slug}/preprod/set-up`,
+          `${OVERVIEW_URL}/pre-production/set-up`,
           jar
         )
 
@@ -632,8 +633,8 @@ describe('setting up an environment', () => {
         )
         expect(check.result).toContain('Flood Risk Team')
         expect(check.result).toContain('GPT-4o')
-        expect(check.result).toMatch(
-          /href="\/environments\/flood-risk-team\/qa\/set-up"[^>]*>\s*Back/
+        expect(check.result).toContain(
+          'href="/teams/flood-risk-team/environments/test/set-up"'
         )
 
         const confirmed = await server.inject({

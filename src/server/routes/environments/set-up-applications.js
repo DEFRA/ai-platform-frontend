@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   defaultTeamEnvironment,
-  environmentFromAddress,
+  environmentFromSlug,
   environmentSetUpUrl,
   teamEnvironmentList
 } from '../../common/helpers/environment-names.js'
@@ -66,11 +66,10 @@ function sourceEnvironment () {
 }
 
 async function load (request, h) {
-  const { slug } = request.params
-  const target = environmentFromAddress(request.params.environment)
+  const target = environmentFromSlug(request.params.environment)
 
   if (!target) {
-    return { page: environmentNotFound(h, slug) }
+    return { page: environmentNotFound(h) }
   }
 
   const context = await loadTeamContext(request, h)
@@ -116,6 +115,7 @@ function applicationsView (
   return h.view('environments/set-up-applications', {
     pageTitle: `${problem ? 'Error: ' : ''}${heading}`,
     heading,
+    team,
     teamName: team.name,
     backLink: environmentSetUpUrl(team.slug, target.environment),
     hintText:

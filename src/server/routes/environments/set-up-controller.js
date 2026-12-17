@@ -3,10 +3,9 @@ import { randomUUID } from 'node:crypto'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   defaultTeamEnvironment,
-  environmentFromAddress,
+  environmentFromSlug,
   environmentPageUrl,
-  teamEnvironmentList,
-  teamEnvironmentsUrl
+  teamEnvironmentList
 } from '../../common/helpers/environment-names.js'
 import {
   buildErrorSummary,
@@ -31,22 +30,11 @@ import {
   teamNotFoundView
 } from '../teams/team-view.js'
 import { deployUrl } from './environment-view.js'
+import { environmentNotFound } from './error-views.js'
 import { loadFederableServices } from './federation-follow-up.js'
 import { setUpApplicationsUrl } from './set-up-applications.js'
 
 const CHECK_URL = '/connect/team/check'
-
-function environmentNotFoundView (h, slug) {
-  return h
-    .view('error/index', {
-      pageTitle: 'Page not found',
-      heading: 'Page not found',
-      message: 'This environment is not available yet.',
-      actionHref: teamEnvironmentsUrl(slug),
-      actionText: 'Back to all environments'
-    })
-    .code(statusCodes.notFound)
-}
 
 // The team as the person sees it, or null when it is not theirs to see (a
 // team they do not belong to is the same answer as one that does not exist).
@@ -131,6 +119,7 @@ function setUpView (h, { team, target, source, offered, selected, problem }) {
   return h.view('environments/set-up', {
     pageTitle: `${problem ? 'Error: ' : ''}${heading}`,
     heading,
+    team,
     teamName: team.name,
     backLink: environmentPageUrl(team.slug, target.environment),
     targetName: target.name,
@@ -152,10 +141,10 @@ function setUpView (h, { team, target, source, offered, selected, problem }) {
 // nothing to set up from elsewhere: it goes to the request journey.
 async function loadSetUp (request, h) {
   const { slug } = request.params
-  const target = environmentFromAddress(request.params.environment)
+  const target = environmentFromSlug(request.params.environment)
 
   if (!target) {
-    return { page: environmentNotFoundView(h, slug) }
+    return { page: environmentNotFound(h) }
   }
 
   if (target.environment === defaultTeamEnvironment()) {

@@ -8,6 +8,7 @@ import { statusCodes } from
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
+  OVERVIEW_URL,
   TEAM_PATH,
   applicationsOf,
   detail,
@@ -22,6 +23,7 @@ import {
   mergeCookies,
   cookieHeader
 } from '../../../../fixtures/oidc-session-helpers.js'
+import { expectTeamBar } from '../../../../fixtures/team-bar-helpers.js'
 import {
   nanoModel,
   sampleModel,
@@ -65,7 +67,7 @@ vi.mock('openid-client', () => ({
 const fetchMock = createFetchMock(vi)
 fetchMock.enableMocks()
 
-const SET_UP_URL = `/environments/${sampleTeam.slug}/qa/set-up`
+const SET_UP_URL = `${OVERVIEW_URL}/test/set-up`
 const APPLICATIONS_URL = `${SET_UP_URL}/applications`
 const CHECK_URL = '/connect/team/check'
 const TEST_MODELS_PATH = '/v1/models?tier=team&environment=qa'
@@ -212,6 +214,7 @@ describe(
         const { response, $ } = await send('GET', APPLICATIONS_URL)
 
         expect(response.statusCode).toBe(statusCodes.ok)
+        expectTeamBar($)
         expect(text($, 'legend h1')).toBe(
           'Which CDP services should be federated in Test?'
         )
@@ -330,12 +333,12 @@ describe(
           })
         })
 
-        await send('POST', `/environments/${sampleTeam.slug}/preprod/set-up`, {
+        await send('POST', `${OVERVIEW_URL}/pre-production/set-up`, {
           modelSlugs: 'gpt-4o'
         })
         const { $ } = await send(
           'GET',
-          `/environments/${sampleTeam.slug}/preprod/set-up/applications`
+          `${OVERVIEW_URL}/pre-production/set-up/applications`
         )
 
         expect($('input[name="services"][checked]')).toHaveLength(2)
@@ -564,7 +567,7 @@ describe(
 
         const prod = await send(
           'GET',
-          `/environments/${sampleTeam.slug}/prod/set-up/applications`
+          `${OVERVIEW_URL}/production/set-up/applications`
         )
 
         expect(prod.response.statusCode).toBe(statusCodes.notFound)

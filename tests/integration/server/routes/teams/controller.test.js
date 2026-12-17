@@ -622,10 +622,11 @@ describe('the teams page', () => {
       )
     })
 
-    test('names the team, with the tabs and Overview current', async () => {
+    test('names the team, with its menu and Overview current', async () => {
       backend()
 
       const { statusCode, result } = await get(TEAM_URL)
+      const $ = load(result)
 
       expect(statusCode).toBe(statusCodes.ok)
       expect(result).toMatch(
@@ -633,8 +634,17 @@ describe('the teams page', () => {
       )
       expect(result).toContain('aria-current="page">Overview</a>')
       expect(result).not.toContain('>Models</a>')
+      expect(result).toContain(
+        `href="${TEAM_URL}/environments">Environments</a>`
+      )
       expect(result).toContain(`href="${TEAM_URL}/members">Members</a>`)
       expect(result).toContain(`href="${TEAM_URL}/details">Details</a>`)
+      expect($('nav[aria-label="Team"] a')).toHaveLength(4)
+      expect($('main [data-testid="sub-navigation"]')).toHaveLength(0)
+      expect($('[data-testid="team-bar-name"]').text()).toBe('Flood Risk Team')
+      expect($('title').text()).toContain(
+        'Overview, Flood Risk Team | AI Platform Portal'
+      )
       // The tab replaces the stacked summary, resource rows and forms.
       expect(result).not.toContain('Change the service code')
       expect(result).not.toContain('What was set up for')
@@ -663,7 +673,7 @@ describe('the teams page', () => {
           'View environments and credentials'
         )
         expect($('a[data-testid="view-environments"]').attr('href')).toBe(
-          `/environments/${sampleTeam.slug}`
+          `${TEAM_URL}/environments`
         )
       }
     )
@@ -730,7 +740,7 @@ describe('the teams page', () => {
 
         expect($('main h2.govuk-heading-m')).toHaveLength(0)
         expect($('a[data-testid="view-environments"]').attr('href')).toBe(
-          `/environments/${sampleTeam.slug}`
+          `${TEAM_URL}/environments`
         )
       }
     )
@@ -894,7 +904,7 @@ describe('the teams page', () => {
           'We could not read this team’s environments just now'
         )
         expect($('a[data-testid="view-environments"]').attr('href')).toBe(
-          `/environments/${sampleTeam.slug}`
+          `${TEAM_URL}/environments`
         )
       }
     )
@@ -934,7 +944,7 @@ describe('the teams page', () => {
         const { statusCode, headers } = await get(`${TEAM_URL}/models`)
 
         expect(statusCode).toBe(statusCodes.movedPermanently)
-        expect(headers.location).toBe(`/environments/${sampleTeam.slug}`)
+        expect(headers.location).toBe(`${TEAM_URL}/environments`)
       }
     )
 

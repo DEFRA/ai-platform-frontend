@@ -164,6 +164,7 @@ function waitView (request, h, { team, live, catalogue, followUp }) {
   return h.view('connect/team/request', {
     pageTitle: heading,
     heading,
+    team,
     teamName: team.name,
     notification: followUp ?? takeAccountNotification(request),
     environmentUrl: environmentPageUrl(team.slug, environment),
@@ -219,6 +220,7 @@ async function readyView (
   return h.view('connect/team/ready', {
     pageTitle: heading,
     heading,
+    team,
     teamName: team.name,
     notification: followUp ?? takeAccountNotification(request),
     federateUrl: federateUrl(team.slug, '', { environment }),
@@ -317,6 +319,7 @@ function failedView (
   return h.view('connect/team/failed', {
     pageTitle: heading,
     heading,
+    team,
     teamName: team.name,
     notification: followUp,
     reason: `${reasons.join(' ')}${notAffected}`,

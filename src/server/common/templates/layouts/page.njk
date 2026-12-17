@@ -7,9 +7,12 @@
 {% from "heading/macro.njk" import appHeading %}
 {% from "session-timeout/macro.njk" import appSessionTimeout %}
 {% from "team-bar/macro.njk" import appTeamBar %}
+{% from "sub-navigation/macro.njk" import appSubNavigation %}
 
-{# Bands, top to bottom: header, top menu, team bar (team pages), main, footer.
-   A page with a `team` in its view context gets the team bar. `teamCount`
+{# Bands, top to bottom: header, top menu, team bar (team pages), team menu
+   (team home pages), main, footer.
+   A page with a `team` in its view context gets the team bar and the team's
+   name after its title. `teamCount`
    (team-count.js) is how many teams the person is in; at 1 the bar leaves out
    "Change team".
    A question page puts its Back link in `{% block beforeContent %}`. #}
@@ -63,13 +66,21 @@
   }) }}
 
   {% if showTeamBar %}
-    {# A page with its own team selector (`teamSwitcher`) keeps that as the one way to change team. #}
-    {{ appTeamBar({ name: team.name, changeTeam: teamCount != 1 and not teamSwitcher }) }}
+    {{ appTeamBar({ name: team.name, changeTeam: teamCount != 1 }) }}
+  {% endif %}
+{% endblock %}
+
+{# The team menu (spec 6.4): a team home page or an environment page passes
+   `teamMenu`. A question, check or progress page puts its Back link here
+   instead, and has no menu. #}
+{% block beforeContent %}
+  {% if showTeamBar and teamMenu %}
+    {{ appSubNavigation({ items: teamMenu, label: "Team" }) }}
   {% endif %}
 {% endblock %}
 
 {% block pageTitle %}
-  {{ pageTitle }} | {{ serviceName }}
+  {{ pageTitle }}{% if showTeamBar %}, {{ team.name }}{% endif %} | {{ serviceName }}
 {% endblock %}
 
 {% block content %}{% endblock %}

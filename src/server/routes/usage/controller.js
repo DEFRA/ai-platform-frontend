@@ -99,9 +99,10 @@ async function withOverview (request, h, tab, view) {
   }
 }
 
-function tabPage (h, template, view, titleSuffix, filterBar) {
+// The team's name is added to the title by the layout (the team bar's page).
+function tabPage (h, template, view, filterBar) {
   return h.view(template, {
-    pageTitle: `${view.heading} - ${titleSuffix}`,
+    pageTitle: view.heading,
     filterBar,
     ...view
   })
@@ -145,36 +146,18 @@ const usageController = {
 
   overview: (request, h) =>
     withOverview(request, h, 'overview', (overview, filterBar) =>
-      tabPage(
-        h,
-        'usage/overview',
-        overviewViewOf(overview),
-        overview.teamName,
-        filterBar
-      )
+      tabPage(h, 'usage/overview', overviewViewOf(overview), filterBar)
     ),
 
   costs: (request, h) =>
     withOverview(request, h, 'costs', (overview, filterBar) =>
-      tabPage(
-        h,
-        'usage/costs',
-        costsViewOf(overview),
-        overview.teamName,
-        filterBar
-      )
+      tabPage(h, 'usage/costs', costsViewOf(overview), filterBar)
     ),
 
   carbon: (request, h) =>
     withOverview(request, h, 'carbon', (overview, filterBar) =>
       overview.carbonBasis.enabled
-        ? tabPage(
-          h,
-          'usage/carbon',
-          carbonViewOf(overview),
-          overview.teamName,
-          filterBar
-        )
+        ? tabPage(h, 'usage/carbon', carbonViewOf(overview), filterBar)
         : errorPage(h, {
           status: statusCodes.notFound,
           heading: 'Carbon is not shown yet',

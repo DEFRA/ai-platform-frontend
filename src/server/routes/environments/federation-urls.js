@@ -1,4 +1,6 @@
-import { environmentPageUrl } from '../../common/helpers/environment-names.js'
+import {
+  environmentJourneyUrl
+} from '../../common/helpers/environment-names.js'
 
 const BASE = '/environments'
 
@@ -50,7 +52,7 @@ function federateProgressUrl (teamSlug, id) {
  */
 function applicationUrl (teamSlug, environment, federationId, action) {
   return (
-    `${environmentPageUrl(teamSlug, environment)}/applications/` +
+    `${environmentJourneyUrl(teamSlug, environment)}/applications/` +
     `${encodeURIComponent(federationId)}/${action}`
   )
 }

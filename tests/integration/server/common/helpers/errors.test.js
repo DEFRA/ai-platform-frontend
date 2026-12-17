@@ -387,7 +387,7 @@ describe(
           'error/index',
           expect.objectContaining({
             heading: 'Credentials are disabled',
-            actionHref: '/environments/flood-risk-team'
+            actionHref: '/teams/flood-risk-team/environments'
           })
         )
         expect(h.code).toHaveBeenCalledWith(statusCodes.conflict)

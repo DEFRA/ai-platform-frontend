@@ -258,7 +258,7 @@ describe('the credentials disabled back link', () => {
           path: '/teams/flood'
         })
       ).toEqual({
-        href: '/environments/flood',
+        href: '/teams/flood/environments',
         text: 'Back to all environments'
       })
       expect(credentialsDisabledBack({ params: {}, path: '/teams' })).toEqual({
@@ -447,17 +447,33 @@ describe('the team disabled back link', () => {
     ).toEqual({ href: '/teams/flood', text: 'Back to the team' })
   })
 
-  test('goes to the environments overview for an environments address', () => {
+  test('goes to the environments list for an environments address', () => {
     expect(
       teamDisabledBack({
-        path: '/environments/flood/infradev/limits',
+        path: '/teams/flood/environments/development/limits',
         params: { slug: 'flood' }
       })
     ).toEqual({
-      href: '/environments/flood',
+      href: '/teams/flood/environments',
       text: 'Back to all environments'
     })
   })
+
+  test(
+    'goes to the environments list for an address still under ' +
+      '/environments',
+    () => {
+      expect(
+        teamDisabledBack({
+          path: '/environments/flood/infradev/usage',
+          params: { slug: 'flood' }
+        })
+      ).toEqual({
+        href: '/teams/flood/environments',
+        text: 'Back to all environments'
+      })
+    }
+  )
 
   test('goes to the list of teams when the address names none', () => {
     expect(

@@ -9,6 +9,7 @@ import {
   signInViaOidc,
   mergeCookies
 } from '../../../../fixtures/oidc-session-helpers.js'
+import { expectTeamBar } from '../../../../fixtures/team-bar-helpers.js'
 import {
   nanoModel,
   sampleModel,
@@ -270,11 +271,12 @@ describe('the start page', () => {
           expect($('[data-testid="app-heading-caption"]').text()).toBe(
             'Flood Risk Team'
           )
+          expectTeamBar($)
           expect($('legend').text()).toContain(
             'Which models does your team need?'
           )
           expect($('a.govuk-back-link').attr('href')).toBe(
-            `/environments/${sampleTeam.slug}/infradev`
+            `/teams/${sampleTeam.slug}/environments/development`
           )
         }
       )
@@ -359,7 +361,7 @@ describe('the start page', () => {
           const details = await get(server, jar, '/connect/team/details')
 
           expect(load(details.result)('a.govuk-back-link').attr('href')).toBe(
-            `/environments/${sampleTeam.slug}/infradev`
+            `/teams/${sampleTeam.slug}/environments/development`
           )
         }
       )
@@ -388,9 +390,11 @@ describe('the start page', () => {
             const $ = load(model.result)
 
             expect(model.statusCode).toBe(statusCodes.ok)
-            expect(fetchMock.mock.calls.at(-3)[0]).toContain(
-              '/v1/models?tier=team&environment=qa'
-            )
+            expect(
+              fetchMock.mock.calls.some(([url]) =>
+                url.includes('/v1/models?tier=team&environment=qa')
+              )
+            ).toBe(true)
             expect($('input[name="modelSlugs"]')).toHaveLength(2)
           }
         )
@@ -440,7 +444,7 @@ describe('the start page', () => {
           const model = await get(server, cookies, '/connect/team/model')
 
           expect(load(model.result)('a.govuk-back-link').attr('href')).toBe(
-            `/environments/${sampleTeam.slug}`
+            `/teams/${sampleTeam.slug}/environments`
           )
         }
       )
@@ -455,7 +459,7 @@ describe('the start page', () => {
           )
 
           expect(response.statusCode).toBe(statusCodes.notFound)
-          expect(response.result).toContain('Environment not found')
+          expect(response.result).toContain('Page not found')
           // Nothing was read: the environment is refused before the team is.
           expect(fetchMock.mock.calls.at(-1)[0]).not.toContain('/v1/teams/')
 

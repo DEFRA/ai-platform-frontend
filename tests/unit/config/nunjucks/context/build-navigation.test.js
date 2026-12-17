@@ -32,8 +32,8 @@ describe('building the navigation', () => {
   })
 
   test(
-    'shows Teams, Environments, Usage, Model catalogue, Your keys and ' +
-      'Help in order when signed in',
+    'shows Teams, Usage, Model catalogue, Your keys and Help in order when ' +
+      'signed in: no Environments, which is in the team menu',
     () => {
       expect(
         buildNavigation(
@@ -41,7 +41,6 @@ describe('building the navigation', () => {
         )
       ).toEqual([
         { text: 'Teams', href: '/teams', current: false },
-        { text: 'Environments', href: '/environments', current: false },
         { text: 'Usage', href: '/usage', current: false },
         { text: 'Model catalogue', href: '/models', current: false },
         { text: 'Your keys', href: '/keys', current: false },
@@ -50,13 +49,14 @@ describe('building the navigation', () => {
     }
   )
 
-  test('has no Home item, signed in or out', () => {
+  test('has no Home or Environments item, signed in or out', () => {
     for (const signedIn of [true, false]) {
-      expect(
-        buildNavigation(mockRequest({ path: '/' }, { signedIn })).map(
-          (item) => item.text
-        )
-      ).not.toContain('Home')
+      const texts = buildNavigation(
+        mockRequest({ path: '/' }, { signedIn })
+      ).map((item) => item.text)
+
+      expect(texts).not.toContain('Home')
+      expect(texts).not.toContain('Environments')
     }
   })
 
@@ -72,7 +72,6 @@ describe('building the navigation', () => {
         )
       ).toEqual([
         { text: 'Teams', href: '/teams', current: false },
-        { text: 'Environments', href: '/environments', current: false },
         { text: 'Usage', href: '/usage', current: false },
         { text: 'Model catalogue', href: '/models', current: false },
         { text: 'Your keys', href: '/keys', current: false },
@@ -117,11 +116,13 @@ describe('building the navigation', () => {
     ['/teams', 'Teams'],
     ['/teams/flood-risk-mapping', 'Teams'],
     ['/teams/flood-risk-mapping/members', 'Teams'],
+    ['/teams/flood-risk-mapping/environments', 'Teams'],
+    ['/teams/flood-risk-mapping/environments/development', 'Teams'],
     ['/start', 'Teams'],
     ['/start/anything', 'Teams'],
-    ['/environments', 'Environments'],
-    ['/environments/flood-risk-mapping', 'Environments'],
-    ['/environments/flood-risk-mapping/infradev/limits', 'Environments'],
+    // The team journeys that have not moved under the team yet.
+    ['/environments/flood-risk-mapping/federate', 'Teams'],
+    ['/environments/flood-risk-mapping/infradev/client-secrets/add', 'Teams'],
     ['/usage', 'Usage'],
     ['/usage/flood-risk-mapping/costs', 'Usage'],
     ['/help', 'Help']
@@ -138,7 +139,7 @@ describe('building the navigation', () => {
   })
 
   test(
-    'does not show Your keys, Teams or Environments to a signed ' +
+    'does not show Your keys, Teams or Usage to a signed ' +
       'out person on a teams address',
     () => {
       const navigation = buildNavigation(mockRequest({ path: '/teams' }))

@@ -1,5 +1,6 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient, ApiError } from '../../common/helpers/api-client.js'
+import { teamEnvironmentsUrl } from '../../common/helpers/environment-names.js'
 import { notFoundPage } from '../../common/helpers/not-found-page.js'
 import { getSessionUser } from '../../common/helpers/session.js'
 import { teamLockOf } from '../../common/helpers/team-lock.js'
@@ -14,10 +15,11 @@ function teamUrl (team) {
 }
 
 /**
- * The team's tabs, with the current one marked. Everyone sees all three;
- * only admins see change actions on them.
+ * The team menu (spec 6.4), with the current item marked. Everyone sees all
+ * four; only admins see change actions on their pages. Usage joins it with
+ * its page.
  * @param {{slug: string}} team
- * @param {'overview' | 'members' | 'details'} current
+ * @param {'overview' | 'environments' | 'members' | 'details'} current
  * @returns {Array<{text: string, href: string, current: boolean}>}
  */
 function teamTabs (team, current) {
@@ -25,6 +27,11 @@ function teamTabs (team, current) {
 
   return [
     { key: 'overview', text: 'Overview', href: base },
+    {
+      key: 'environments',
+      text: 'Environments',
+      href: teamEnvironmentsUrl(team.slug)
+    },
     { key: 'members', text: 'Members', href: `${base}/members` },
     { key: 'details', text: 'Details', href: `${base}/details` }
   ].map(({ key, text, href }) => ({ text, href, current: key === current }))

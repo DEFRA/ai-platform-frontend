@@ -2,12 +2,12 @@ import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient } from '../../common/helpers/api-client.js'
 import {
   defaultTeamEnvironment,
-  environmentFromAddress,
+  environmentFromSlug,
+  environmentJourneyUrl,
   environmentPageUrl,
   teamEnvironmentsUrl
 } from '../../common/helpers/environment-names.js'
 import {
-  getEnvironmentsTeam,
   setEnvironmentsTeam,
   takeAccountNotification
 } from '../../common/helpers/session.js'
@@ -18,7 +18,7 @@ import {
   wantsStatusFragment
 } from '../../common/helpers/status-fragment.js'
 import { isDeployLocked, lockContext } from '../../common/helpers/team-lock.js'
-import { loadTeamForView, isNotFound } from '../teams/team-view.js'
+import { loadTeamForView, isNotFound, teamTabs } from '../teams/team-view.js'
 import {
   buildCards,
   buildEnvironmentPage,
@@ -64,9 +64,9 @@ function unavailable (h, { what, backHref }) {
 
 // The backend says why: an environment this instance does not offer, or a team
 // that is not the person's, which reads the same as one that does not exist.
-function environmentOrTeamNotFound (h, error, slug) {
+function environmentOrTeamNotFound (h, error) {
   return error.code === 'environment-not-available'
-    ? environmentNotFound(h, slug)
+    ? environmentNotFound(h)
     : teamNotFound(h)
 }
 
@@ -102,30 +102,6 @@ function itemsOf (outcome) {
   return outcome.status === 'fulfilled' ? outcome.value.items : null
 }
 
-// The team an `/environments` visit opens: the one the team switcher asked
-// for (`?team=`), else the one last looked at, else the person's first. A
-// slug that is not one of the person's teams is ignored.
-function startingTeam (request, teams) {
-  const asked = request.query.team ?? getEnvironmentsTeam(request)
-
-  return teams.find((team) => team.slug === asked) ?? teams[0]
-}
-
-// The team switcher on the overview: only for a person with more than one
-// team, with the current team selected.
-function teamSwitcher (teams, current) {
-  return teams && teams.length > 1
-    ? {
-        action: '/environments',
-        items: teams.map((team) => ({
-          value: team.slug,
-          text: team.name,
-          selected: team.slug === current.slug
-        }))
-      }
-    : null
-}
-
 /**
  * The page or the status of a page for a read that was refused or failed, or
  * undefined when it went through. The refusal is the same whether the team
@@ -158,29 +134,27 @@ async function loadOverview (request) {
   const environments = await readTeamEnvironments(request, slug)
   const { team } = environments
   const client = apiClient(request)
-  const [open, recent, statusChanges, catalogue, teams, loaded] =
-    await Promise.all([
-      settled(
-        readTeamOperations(request, slug, {
-          status: 'open',
-          limit: MOST_OPEN_CHANGES
-        })
-      ),
-      settled(
-        readTeamOperations(request, slug, {
-          status: 'recent',
-          limit: RECENT_CHANGES
-        })
-      ),
-      settled(readTeamStatusChanges(request, slug, { limit: RECENT_CHANGES })),
-      settled(client.get('/v1/models?includeIneligible=true')),
-      settled(client.get('/v1/teams')),
-      settled(loadTeamForView(request, slug))
-    ])
+  const [open, recent, statusChanges, catalogue, loaded] = await Promise.all([
+    settled(
+      readTeamOperations(request, slug, {
+        status: 'open',
+        limit: MOST_OPEN_CHANGES
+      })
+    ),
+    settled(
+      readTeamOperations(request, slug, {
+        status: 'recent',
+        limit: RECENT_CHANGES
+      })
+    ),
+    settled(readTeamStatusChanges(request, slug, { limit: RECENT_CHANGES })),
+    settled(client.get('/v1/models?includeIneligible=true')),
+    settled(loadTeamForView(request, slug))
+  ])
 
   warnOnFailure(
     request,
-    [open, recent, statusChanges, catalogue, teams, loaded],
+    [open, recent, statusChanges, catalogue, loaded],
     'Could not read part of the environments overview'
   )
 
@@ -201,7 +175,6 @@ async function loadOverview (request) {
   return {
     team,
     ...lockContext(lock),
-    teamSwitcher: teamSwitcher(itemsOf(teams), team),
     ...federateOffer(team, environments.environments, lock),
     deployLocked: isDeployLocked(
       lock,
@@ -319,39 +292,11 @@ async function loadEnvironment (request, environment) {
 }
 
 /**
- * The Environments and deployments section: the person's teams, one team's
- * overview, and one environment of a team. Each address carries its team, and
- * every read is for that team alone, as its members; the backend answers 404
- * to anyone else.
+ * A team's environments: the list and one environment of it, both under the
+ * team's own address. Every read is for that team alone, as its members; the
+ * backend answers 404 to anyone else.
  */
 const environmentsController = {
-  list: {
-    async handler (request, h) {
-      let teams
-
-      try {
-        ;({ items: teams } = await apiClient(request).get('/v1/teams'))
-      } catch (error) {
-        return refusal(error, request, h, {
-          notFound: teamNotFound,
-          what: 'your teams',
-          backHref: '/environments'
-        })
-      }
-
-      if (teams.length === 0) {
-        return h.view('environments/no-teams', {
-          pageTitle: OVERVIEW_TITLE,
-          heading: OVERVIEW_TITLE
-        })
-      }
-
-      return h
-        .redirect(teamEnvironmentsUrl(startingTeam(request, teams).slug))
-        .code(statusCodes.seeOther)
-    }
-  },
-
   overview: {
     async handler (request, h) {
       const { slug } = request.params
@@ -378,8 +323,9 @@ const environmentsController = {
 
       return h.view('environments/overview', {
         ...context,
-        pageTitle: `${OVERVIEW_TITLE} - ${view.team.name}`,
+        pageTitle: OVERVIEW_TITLE,
         heading: OVERVIEW_TITLE,
+        teamMenu: teamTabs(view.team, 'environments'),
         notification: takeAccountNotification(request),
         deployUrl: deployUrl(view.team),
         statusUrl: statusFragmentUrl(request.path)
@@ -390,10 +336,10 @@ const environmentsController = {
   environment: {
     async handler (request, h) {
       const { slug } = request.params
-      const environment = environmentFromAddress(request.params.environment)
+      const environment = environmentFromSlug(request.params.environment)
 
       if (!environment) {
-        return environmentNotFound(h, slug)
+        return environmentNotFound(h)
       }
 
       let view
@@ -402,8 +348,7 @@ const environmentsController = {
         view = await loadEnvironment(request, environment)
       } catch (error) {
         return refusal(error, request, h, {
-          notFound: (toolkit) =>
-            environmentOrTeamNotFound(toolkit, error, slug),
+          notFound: (toolkit) => environmentOrTeamNotFound(toolkit, error),
           what: 'this environment',
           backHref: environmentPageUrl(slug, environment.environment)
         })
@@ -419,10 +364,15 @@ const environmentsController = {
         return statusFragmentResponse(request, h, ENVIRONMENT_STATUS, context)
       }
 
+      const { team } = view
+      const usageUrl =
+        `${environmentJourneyUrl(team.slug, environment.environment)}/usage`
+
       return h.view('environments/environment', {
         ...context,
-        pageTitle: `${view.heading} - ${view.caption}`,
-        overviewUrl: teamEnvironmentsUrl(view.team.slug),
+        pageTitle: view.heading,
+        usageUrl,
+        teamMenu: teamTabs(team, 'environments'),
         notification: takeAccountNotification(request),
         statusUrl: statusFragmentUrl(request.path)
       })

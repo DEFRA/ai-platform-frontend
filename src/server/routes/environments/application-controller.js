@@ -75,7 +75,7 @@ function notNow (h, { team, environment, application }) {
 function readFailed (request, h, error, { team, slug, environment }) {
   if (isNotFound(error)) {
     return error.code === ENVIRONMENT_NOT_AVAILABLE
-      ? environmentNotFound(h, slug)
+      ? environmentNotFound(h)
       : teamNotFound(h)
   }
 
@@ -105,7 +105,7 @@ async function load (request, h, { change = false } = {}) {
   const environment = environmentFromAddress(request.params.environment)
 
   if (!environment) {
-    return { page: environmentNotFound(h, slug) }
+    return { page: environmentNotFound(h) }
   }
 
   const context = await loadTeamContext(request, h)
@@ -190,6 +190,7 @@ function removeView (h, { team, environment, application, errorMessage }) {
   return h.view('environments/application-remove', {
     pageTitle: `${errorMessage ? 'Error: ' : ''}${heading}`,
     heading,
+    team,
     caption: team.name,
     backLink: backTo(team, environment).href,
     cancelUrl: backTo(team, environment).href,

@@ -15,6 +15,19 @@ const ENVIRONMENT_NAMES = {
 // `dev` slot is filled by `infradev` on the CDP test instance.
 const ENVIRONMENT_SLOTS = [['dev', 'infradev'], ['qa'], ['preprod'], ['prod']]
 
+// What a team's address calls each slot (build spec 7.1), in the order of
+// ENVIRONMENT_SLOTS. The backend is still called with the registry code.
+const ENVIRONMENT_SLUGS = [
+  'development',
+  'test',
+  'pre-production',
+  'production'
+]
+
+// A team's environments, in the address of the section or of a team's own.
+const ENVIRONMENTS_PATH =
+  /^\/(?:environments|teams\/[^/]+\/environments)(?:\/|$)/
+
 // A credential issued before environments were recorded on it was issued in
 // the hand-built Sandbox (the backend's backfill gives it the same value).
 const LEGACY_CREDENTIAL_ENVIRONMENT = 'sandbox'
@@ -88,14 +101,39 @@ function environmentFromAddress (code) {
 }
 
 /**
- * The environment an old address named by its lower-case display name
- * (`/teams/{slug}/test`), available or not.
- * @param {string} name
- * @returns {{environment: string, name: string, available: boolean} |
+ * The slug a team's address uses for an environment code: `development` for
+ * `dev` and `infradev`, then `test`, `pre-production` and `production`.
+ * @param {string} code
+ * @returns {string|undefined} undefined for a code outside the four slots
+ */
+function environmentSlug (code) {
+  const index = ENVIRONMENT_SLOTS.findIndex((codes) => codes.includes(code))
+
+  return index === -1 ? undefined : ENVIRONMENT_SLUGS[index]
+}
+
+/**
+ * The code this instance uses for the slot a slug names, whether or not the
+ * slot is available (`environmentFromSlug` says that).
+ * @param {string} slug
+ * @returns {string|undefined} undefined for a slug that names no slot
+ */
+function environmentCodeFromSlug (slug) {
+  const index = ENVIRONMENT_SLUGS.indexOf(slug)
+
+  return index === -1 ? undefined : teamEnvironmentList()[index].environment
+}
+
+/**
+ * The environment a team's address names by its slug, when this instance lets
+ * teams use it. Anything else (an unknown slug, one that is not available
+ * yet) is undefined: the page is not found.
+ * @param {string} slug
+ * @returns {{environment: string, name: string, available: true} |
  *   undefined}
  */
-function environmentFromName (name) {
-  return teamEnvironmentList().find((item) => item.name.toLowerCase() === name)
+function environmentFromSlug (slug) {
+  return environmentFromAddress(environmentCodeFromSlug(slug))
 }
 
 /**
@@ -110,22 +148,50 @@ function environmentRegistryName (code) {
 }
 
 /**
- * Where a team's environments are shown: the overview.
+ * Where a team's environments are listed.
  * @param {string} teamSlug
  * @returns {string}
  */
 function teamEnvironmentsUrl (teamSlug) {
-  return `/environments/${encodeURIComponent(teamSlug)}`
+  return `/teams/${encodeURIComponent(teamSlug)}/environments`
 }
 
 /**
- * A team's page for one environment.
+ * A team's page for one environment. A code with no slug is left as it is,
+ * so the address leads to Page not found.
  * @param {string} teamSlug
  * @param {string} environment the environment code
  * @returns {string}
  */
 function environmentPageUrl (teamSlug, environment) {
-  return `${teamEnvironmentsUrl(teamSlug)}/${encodeURIComponent(environment)}`
+  const slug = environmentSlug(environment) ?? environment
+
+  return `${teamEnvironmentsUrl(teamSlug)}/${encodeURIComponent(slug)}`
+}
+
+/**
+ * Where the journeys of an environment that have not moved under the team yet
+ * live (client secrets, connecting an application, usage): the registry code,
+ * under `/environments`. Each moves with its own page.
+ * @param {string} teamSlug
+ * @param {string} environment the environment code
+ * @returns {string}
+ */
+function environmentJourneyUrl (teamSlug, environment) {
+  return (
+    `/environments/${encodeURIComponent(teamSlug)}/` +
+    encodeURIComponent(environment)
+  )
+}
+
+/**
+ * Whether an address is in a team's environments: the section's own or
+ * a team's.
+ * @param {string} path
+ * @returns {boolean}
+ */
+function isEnvironmentsPath (path) {
+  return ENVIRONMENTS_PATH.test(path)
 }
 
 /**
@@ -170,11 +236,15 @@ export {
   environmentPlaces,
   defaultTeamEnvironment,
   environmentFromAddress,
-  environmentFromName,
+  environmentSlug,
+  environmentCodeFromSlug,
+  environmentFromSlug,
   environmentRegistryName,
   teamEnvironmentsUrl,
   environmentPageUrl,
+  environmentJourneyUrl,
   environmentSetUpUrl,
+  isEnvironmentsPath,
   researchEnvironment,
   credentialEnvironment,
   credentialEnvironmentName

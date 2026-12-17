@@ -44,19 +44,22 @@ describe('the team URL', () => {
   })
 })
 
-describe('the team tabs', () => {
-  test.each(['overview', 'members', 'details'])(
-    'lists Overview, Members and Details, with only %s current',
+describe('the team menu', () => {
+  test.each(['overview', 'environments', 'members', 'details'])(
+    'lists Overview, Environments, Members and Details, with only %s ' +
+      'current',
     (current) => {
       const tabs = teamTabs(team, current)
 
       expect(tabs.map(({ text }) => text)).toEqual([
         'Overview',
+        'Environments',
         'Members',
         'Details'
       ])
       expect(tabs.map(({ href }) => href)).toEqual([
         '/teams/flood-risk-team',
+        '/teams/flood-risk-team/environments',
         '/teams/flood-risk-team/members',
         '/teams/flood-risk-team/details'
       ])
@@ -65,6 +68,12 @@ describe('the team tabs', () => {
       )
     }
   )
+
+  test('keeps a slug that is not safe in an address safe', () => {
+    expect(teamTabs({ slug: 'a/b?c' }, 'overview')[1].href).toBe(
+      '/teams/a%2Fb%3Fc/environments'
+    )
+  })
 })
 
 describe('the team not found view', () => {

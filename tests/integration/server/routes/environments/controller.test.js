@@ -7,8 +7,11 @@ import { statusCodes } from
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
+  INFRADEV_JOURNEY_URL,
   INFRADEV_URL,
+  OLD_OVERVIEW_URL,
   OVERVIEW_URL,
+  QA_URL,
   TEAM_PATH,
   clientSecretItem,
   clientSecretsOf,
@@ -134,114 +137,6 @@ describe('the environments page', () => {
       .filter((path) => path.startsWith('/v1/') && path !== '/v1/users/me')
   }
 
-  describe('GET /environments (opens the team’s environments)', () => {
-    test('redirects to the sign-in page when signed out', async () => {
-      const { statusCode, headers } = await server.inject({
-        method: 'GET',
-        url: '/environments'
-      })
-
-      expect(statusCode).toBe(statusCodes.found)
-      expect(headers.location).toBe('/sign-in?returnTo=%2Fenvironments')
-    })
-
-    test('goes straight to the team when the person has one', async () => {
-      backend()
-
-      const { statusCode, headers } = await get('/environments')
-
-      expect(statusCode).toBe(statusCodes.seeOther)
-      expect(headers.location).toBe(OVERVIEW_URL)
-      expect(calledPaths()).toEqual(['/v1/teams'])
-    })
-
-    test(
-      'goes to the first team when the person has several and has not ' +
-        'chosen one, with no page listing the teams',
-      async () => {
-        backend({ 'GET /v1/teams': { items: [sampleTeam, coastal] } })
-
-        const { statusCode, headers } = await get('/environments')
-
-        expect(statusCode).toBe(statusCodes.seeOther)
-        expect(headers.location).toBe(OVERVIEW_URL)
-        expect(calledPaths()).toEqual(['/v1/teams'])
-      }
-    )
-
-    test('goes to the team the switcher asked for', async () => {
-      backend({ 'GET /v1/teams': { items: [sampleTeam, coastal] } })
-
-      const { statusCode, headers } = await get(
-        '/environments?team=coastal-team'
-      )
-
-      expect(statusCode).toBe(statusCodes.seeOther)
-      expect(headers.location).toBe('/environments/coastal-team')
-    })
-
-    test(
-      'ignores a team the person is not a member of, and goes to their ' +
-        'first',
-      async () => {
-        backend({ 'GET /v1/teams': { items: [sampleTeam, coastal] } })
-
-        const { headers } = await get('/environments?team=someone-elses')
-
-        expect(headers.location).toBe(OVERVIEW_URL)
-      }
-    )
-
-    test(
-      'returns to the team last looked at, even when it is not the ' + 'first',
-      async () => {
-        backend({
-          'GET /v1/teams': { items: [sampleTeam, coastal] },
-          'GET /v1/teams/coastal-team/environments': {
-            ...environmentsRead(),
-            team: { id: 'team-2', slug: coastal.slug, name: coastal.name }
-          },
-          'GET /v1/teams/coastal-team/operations': operationsAnswer()
-        })
-
-        const visit = await get('/environments/coastal-team')
-
-        expect(visit.statusCode).toBe(statusCodes.ok)
-
-        mergeCookies(cookies, visit)
-
-        const { headers } = await get('/environments')
-
-        expect(headers.location).toBe('/environments/coastal-team')
-      }
-    )
-
-    test('offers to create a team when the person has none', async () => {
-      backend({ 'GET /v1/teams': { items: [] } })
-
-      const { statusCode, result } = await get('/environments')
-      const $ = pageOf(result)
-
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(text($, 'main')).toContain('You are not a member of a team yet')
-      expect($('a[href="/teams/new"]').text().trim()).toBe('Create a team')
-    })
-
-    test(
-      'says it could not list the teams ' + 'when the backend is unavailable',
-      async () => {
-        backend({
-          'GET /v1/teams': reply(502, { code: 'upstream-unavailable' })
-        })
-
-        const { statusCode, result } = await get('/environments')
-
-        expect(statusCode).toBe(statusCodes.serviceUnavailable)
-        expect(pageOf(result)('main').text()).toContain('We could not')
-      }
-    )
-  })
-
   describe(`GET ${OVERVIEW_URL} (the overview)`, () => {
     test(
       'reads only that team: every team route carries its slug, and ' +
@@ -285,7 +180,9 @@ describe('the environments page', () => {
         expect(text($, '[data-testid="app-heading-caption"]')).toBe(
           'Flood Risk Team'
         )
-        expect($('title').text()).toContain('Environments - Flood Risk Team')
+        expect($('title').text()).toContain(
+          'Environments, Flood Risk Team | AI Platform Portal'
+        )
 
         const infradev = $('[data-testid="environment-card-infradev"]')
 
@@ -347,7 +244,7 @@ describe('the environments page', () => {
           `/connect/team/start?teamId=${sampleTeam.slug}`
         )
         expect($('a[data-testid="federate-an-application"]').attr('href')).toBe(
-          `${OVERVIEW_URL}/federate`
+          `${OLD_OVERVIEW_URL}/federate`
         )
         expect(
           $('a[data-testid="federate-an-application"]').text().trim()
@@ -502,61 +399,92 @@ describe('the environments page', () => {
     )
 
     test(
-      'offers a team selector, with the current team chosen, only to a ' +
-        'person with more than one team',
+      'shows the team bar, with "Change team" only for a person with more ' +
+        'than one team',
       async () => {
         backend()
         const single = pageOf((await get(OVERVIEW_URL)).result)
 
-        expect(single('[data-testid="team-switcher"]')).toHaveLength(0)
-        expect(single('a[data-testid="change-team"]')).toHaveLength(0)
+        expect(single('[data-testid="team-bar-name"]').text()).toBe(
+          sampleTeam.name
+        )
+        expect(single('[data-testid="team-bar-change"]')).toHaveLength(0)
 
         backend({ 'GET /v1/teams': { items: [sampleTeam, coastal] } })
         const several = pageOf((await get(OVERVIEW_URL)).result)
-        const form = several('[data-testid="team-switcher"]')
 
-        expect(form.attr('method')).toBe('get')
-        expect(form.attr('action')).toBe('/environments')
-        expect(form.find('label[for="team"]').text().trim()).toBe('Team')
-        expect(
-          form
-            .find('select[name="team"] option')
-            .map((_, option) => [
-              [
-                several(option).attr('value'),
-                several(option).text().trim(),
-                several(option).attr('selected') !== undefined
-              ]
-            ])
-            .get()
-        ).toEqual([
-          ['flood-risk-team', 'Flood Risk Team', true],
-          ['coastal-team', 'Coastal Team', false]
-        ])
-        expect(form.attr('data-team-switcher')).toBeDefined()
-        // The button is only for browsers without script, so it sits in
-        // noscript.
-        expect(form.find('> button')).toHaveLength(0)
-        expect(form.find('noscript').html()).toContain('Change team')
-        expect(several('a[data-testid="change-team"]')).toHaveLength(0)
+        expect(several('[data-testid="team-bar-name"]').text()).toBe(
+          sampleTeam.name
+        )
+        expect(several('[data-testid="team-bar-change"]').attr('href')).toBe(
+          '/teams'
+        )
       }
     )
 
     test(
-      'has one "Change team" control: the team bar leaves its link to the ' +
-        'selector on the page',
+      'has no team selector of its own: the team is chosen on Your teams',
       async () => {
         backend({ 'GET /v1/teams': { items: [sampleTeam, coastal] } })
 
         const { result } = await get(OVERVIEW_URL)
         const $ = pageOf(result)
 
+        expect($('[data-testid="team-switcher"]')).toHaveLength(0)
+        expect($('select[name="team"]')).toHaveLength(0)
         expect(result.match(/Change team/g)).toHaveLength(1)
-        expect($('[data-testid="team-bar-name"]').text()).toBe(
-          sampleTeam.name
+      }
+    )
+
+    test(
+      'shows the team menu with Environments current, and no tabs in the ' +
+        'page',
+      async () => {
+        backend()
+
+        const $ = pageOf((await get(OVERVIEW_URL)).result)
+        const menu = $('nav[aria-label="Team"]')
+
+        expect(
+          menu
+            .find('a')
+            .map((_, link) => [[$(link).text().trim(), $(link).attr('href')]])
+            .get()
+        ).toEqual([
+          ['Overview', '/teams/flood-risk-team'],
+          ['Environments', OVERVIEW_URL],
+          ['Members', '/teams/flood-risk-team/members'],
+          ['Details', '/teams/flood-risk-team/details']
+        ])
+        expect(menu.find('[aria-current="page"]').text().trim()).toBe(
+          'Environments'
         )
-        expect($('[data-testid="team-bar-change"]')).toHaveLength(0)
-        expect($('[data-testid="team-switcher"]')).toHaveLength(1)
+        expect($('[data-testid="sub-navigation"]')).toHaveLength(1)
+        expect($('main [data-testid="sub-navigation"]')).toHaveLength(0)
+      }
+    )
+
+    test(
+      'remembers the team for Usage, which opens the team last looked at',
+      async () => {
+        backend({
+          'GET /v1/teams': { items: [sampleTeam, coastal] },
+          'GET /v1/teams/coastal-team/environments': {
+            ...environmentsRead(),
+            team: { id: 'team-2', slug: coastal.slug, name: coastal.name }
+          },
+          'GET /v1/teams/coastal-team/operations': operationsAnswer()
+        })
+
+        const visit = await get('/teams/coastal-team/environments')
+
+        expect(visit.statusCode).toBe(statusCodes.ok)
+
+        mergeCookies(cookies, visit)
+
+        const { headers } = await get('/usage')
+
+        expect(headers.location).toBe('/usage/coastal-team')
       }
     )
 
@@ -669,7 +597,7 @@ describe('the environments page', () => {
             '[data-testid="environment-card-qa"] ' +
               'a[data-testid="set-up-environment"]'
           ).attr('href')
-        ).toBe(`${OVERVIEW_URL}/qa/set-up`)
+        ).toBe(QA_URL + '/set-up')
       }
     )
 
@@ -849,7 +777,7 @@ describe('the environments page', () => {
         const $ = pageOf((await get(INFRADEV_URL)).result)
         const link = $('[data-testid="usage-link"]')
 
-        expect(link.attr('href')).toBe(`${INFRADEV_URL}/usage`)
+        expect(link.attr('href')).toBe(`${INFRADEV_JOURNEY_URL}/usage`)
         expect(text($, '[data-testid="usage-link"]')).toBe(
           'See what your team has used in Development'
         )
@@ -1117,19 +1045,53 @@ describe('the environments page', () => {
       )
     })
 
-    test.each(['qa', 'nowhere', 'INFRADEV'])(
+    test.each(['test', 'nowhere', 'DEVELOPMENT', 'infradev', 'dev'])(
       'is a 404 for %s, an environment that is unknown or not ' +
         'available, without asking the backend',
-      async (code) => {
+      async (slug) => {
         backend()
 
-        const { statusCode, result } = await get(`${OVERVIEW_URL}/${code}`)
+        const { statusCode, result } = await get(`${OVERVIEW_URL}/${slug}`)
 
         expect(statusCode).toBe(statusCodes.notFound)
-        expect(text(pageOf(result), 'h1')).toBe('Environment not found')
+        expect(text(pageOf(result), 'h1')).toBe('Page not found')
         expect(calledPaths()).toEqual([])
       }
     )
+
+    test(
+      'shows the team bar and the team menu with Environments current, and ' +
+        'a title with the team, and no Back link',
+      async () => {
+        backend({ 'GET /v1/teams': { items: [sampleTeam, coastal] } })
+
+        const $ = pageOf((await get(INFRADEV_URL)).result)
+
+        expect($('[data-testid="team-bar-name"]').text()).toBe(sampleTeam.name)
+        expect($('[data-testid="team-bar-change"]').attr('href')).toBe(
+          '/teams'
+        )
+        expect(
+          $('nav[aria-label="Team"] [aria-current="page"]').text().trim()
+        ).toBe('Environments')
+        expect($('title').text()).toContain(
+          'Development, Flood Risk Team | AI Platform Portal'
+        )
+        expect($('a.govuk-back-link')).toHaveLength(0)
+        expect($('[data-testid="usage-link"]').attr('href')).toBe(
+          `${OLD_OVERVIEW_URL}/infradev/usage`
+        )
+      }
+    )
+
+    test('leaves out "Change team" for a person with one team', async () => {
+      backend()
+
+      const $ = pageOf((await get(INFRADEV_URL)).result)
+
+      expect($('[data-testid="team-bar-name"]')).toHaveLength(1)
+      expect($('[data-testid="team-bar-change"]')).toHaveLength(0)
+    })
 
     test(
       'is a 404 with nothing about the team for a person who is not a ' +
@@ -1302,7 +1264,9 @@ describe('the environments page', () => {
               'a.govuk-button[data-testid="add-client-secret"]'
           )
 
-          expect(add.attr('href')).toBe(`${INFRADEV_URL}/client-secrets/add`)
+          expect(add.attr('href')).toBe(
+            `${INFRADEV_JOURNEY_URL}/client-secrets/add`
+          )
           expect(text(add, '.govuk-visually-hidden')).toBe('in Development')
         }
       )
@@ -1563,8 +1527,8 @@ describe('the environments page', () => {
       )
 
       test(
-        'still shows the overview, without the team selector, when the ' +
-          'list of the person’s teams cannot be read',
+        'still shows the overview, keeping "Change team", when the list of ' +
+          'the person’s teams cannot be read',
         async () => {
           backend({
             'GET /v1/teams': reply(502, { code: 'upstream-unavailable' })
@@ -1573,9 +1537,9 @@ describe('the environments page', () => {
           const { statusCode, result } = await get(OVERVIEW_URL)
 
           expect(statusCode).toBe(statusCodes.ok)
-          expect(pageOf(result)('[data-testid="team-switcher"]')).toHaveLength(
-            0
-          )
+          expect(
+            pageOf(result)('[data-testid="team-bar-change"]')
+          ).toHaveLength(1)
         }
       )
 

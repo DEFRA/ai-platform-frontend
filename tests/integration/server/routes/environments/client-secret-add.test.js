@@ -8,8 +8,13 @@ import { statusCodes } from
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
-  INFRADEV_URL,
-  OVERVIEW_URL,
+  // In this file `INFRADEV_URL` is where the add journey lives (still under
+  // `/environments`, by registry code) and `INFRADEV_PAGE_URL` the page of the
+  // environment, under the team.
+  INFRADEV_JOURNEY_URL as INFRADEV_URL,
+  INFRADEV_URL as INFRADEV_PAGE_URL,
+  QA_JOURNEY_URL,
+  QA_URL,
   TEAM_PATH,
   clientSecretItem,
   clientSecretsOf,
@@ -21,6 +26,7 @@ import {
   mergeCookies,
   cookieHeader
 } from '../../../../fixtures/oidc-session-helpers.js'
+import { expectTeamBar } from '../../../../fixtures/team-bar-helpers.js'
 import {
   sampleModel,
   sampleTeam,
@@ -203,6 +209,7 @@ describe('adding a client secret', () => {
 
         expect(statusCode).toBe(statusCodes.ok)
         expect(text($, 'h1')).toBe('Add a client secret in Development')
+        expectTeamBar($)
         expect(text($, '[data-testid="app-heading-caption"]')).toBe(
           'Flood Risk Team'
         )
@@ -218,8 +225,10 @@ describe('adding a client secret', () => {
         expect(text($, '[data-testid="client-secret-add-facts"]')).toContain(
           '1 of 3 client secrets in use in Development.'
         )
-        expect($('a.govuk-back-link').attr('href')).toBe(INFRADEV_URL)
-        expect($('main a:contains("Cancel")').attr('href')).toBe(INFRADEV_URL)
+        expect($('a.govuk-back-link').attr('href')).toBe(INFRADEV_PAGE_URL)
+        expect($('main a:contains("Cancel")').attr('href')).toBe(
+          INFRADEV_PAGE_URL
+        )
         expect($('main form').attr('method')).toBe('post')
         expect($('main form').attr('action')).toBe(ADD_URL)
         expect($('main form input[name="crumb"]')).toHaveLength(1)
@@ -298,7 +307,7 @@ describe('adding a client secret', () => {
       const { statusCode, result } = await get(ADD_URL)
 
       expect(statusCode).toBe(statusCodes.notFound)
-      expect(text(load(result), 'h1')).toBe('Environment not found')
+      expect(text(load(result), 'h1')).toBe('Page not found')
     })
 
     test.each(['qa', 'nowhere'])(
@@ -361,9 +370,7 @@ describe('adding a client secret', () => {
         expect(text($, 'h1')).toBe(heading)
         expect(text($, 'main')).toContain(message)
         expect($('main form')).toHaveLength(0)
-        expect(
-          $('main a[href="/environments/flood-risk-team/infradev"]')
-        ).not.toHaveLength(0)
+        expect($(`main a[href="${INFRADEV_PAGE_URL}"]`)).not.toHaveLength(0)
       }
     )
 
@@ -666,16 +673,16 @@ describe('adding a client secret', () => {
         const { response, jar } = await added()
 
         expect(response.statusCode).toBe(statusCodes.seeOther)
-        expect(response.headers.location).toBe(INFRADEV_URL)
+        expect(response.headers.location).toBe(INFRADEV_PAGE_URL)
 
-        const page = await get(INFRADEV_URL, jar)
+        const page = await get(INFRADEV_PAGE_URL, jar)
 
         expect(
           text(load(page.result), '[data-testid="team-notification"]')
         ).toContain(message)
         // Said once.
         expect(
-          load((await get(INFRADEV_URL, jar)).result)(
+          load((await get(INFRADEV_PAGE_URL, jar)).result)(
             '[data-testid="team-notification"]'
           )
         ).toHaveLength(0)
@@ -694,10 +701,10 @@ describe('adding a client secret', () => {
         const response = await post(ADD_URL, { key: randomUUID() })
 
         expect(response.statusCode).toBe(statusCodes.seeOther)
-        expect(response.headers.location).toBe(INFRADEV_URL)
+        expect(response.headers.location).toBe(INFRADEV_PAGE_URL)
 
         const page = await get(
-          INFRADEV_URL,
+          INFRADEV_PAGE_URL,
           mergeCookies({ ...cookies }, response)
         )
 
@@ -732,7 +739,7 @@ describe('adding a client secret', () => {
       const response = await post(ADD_URL, { key })
 
       expect(response.statusCode).toBe(statusCodes.notFound)
-      expect(text(load(response.result), 'h1')).toBe('Environment not found')
+      expect(text(load(response.result), 'h1')).toBe('Page not found')
     })
 
     test(
@@ -938,6 +945,7 @@ describe('adding a client secret', () => {
         expect(response.statusCode).toBe(statusCodes.ok)
         expect(response.headers['cache-control']).toContain('no-store')
         expect(text($, 'h1')).toBe('Client secret added')
+        expectTeamBar($)
         expect(text($, '[data-testid="app-heading-caption"]')).toBe(
           'Flood Risk Team'
         )
@@ -966,10 +974,10 @@ describe('adding a client secret', () => {
             .map((_, link) => $(link).attr('href'))
             .get()
         ).toEqual([
-          `${INFRADEV_URL}#client-secret-token`,
-          `${INFRADEV_URL}#applications`
+          `${INFRADEV_PAGE_URL}#client-secret-token`,
+          `${INFRADEV_PAGE_URL}#applications`
         ])
-        expect($('main a[href="' + INFRADEV_URL + '"]').text()).toContain(
+        expect($('main a[href="' + INFRADEV_PAGE_URL + '"]').text()).toContain(
           'Back to Development'
         )
         expect($('[data-testid="placeholder-credential-notice"]')).toHaveLength(
@@ -981,9 +989,9 @@ describe('adding a client secret', () => {
         const again = await get(ADDED_URL, jar)
 
         expect(again.statusCode).toBe(statusCodes.seeOther)
-        expect(again.headers.location).toBe(INFRADEV_URL)
+        expect(again.headers.location).toBe(INFRADEV_PAGE_URL)
         expect(
-          (await get(INFRADEV_URL, mergeCookies({ ...jar }, again))).result
+          (await get(INFRADEV_PAGE_URL, mergeCookies({ ...jar }, again))).result
         ).not.toContain(SECRET)
         expect(JSON.stringify(logged)).not.toContain(SECRET)
       }
@@ -1053,10 +1061,10 @@ describe('adding a client secret', () => {
         const response = await get(ADDED_URL)
 
         expect(response.statusCode).toBe(statusCodes.seeOther)
-        expect(response.headers.location).toBe(INFRADEV_URL)
+        expect(response.headers.location).toBe(INFRADEV_PAGE_URL)
 
         const page = await get(
-          INFRADEV_URL,
+          INFRADEV_PAGE_URL,
           mergeCookies({ ...cookies }, response)
         )
 
@@ -1121,7 +1129,7 @@ describe('adding a client secret', () => {
 
         expect(second.headers.location).toBe(ADDED_URL)
         expect(next.statusCode).toBe(statusCodes.seeOther)
-        expect(next.headers.location).toBe(INFRADEV_URL)
+        expect(next.headers.location).toBe(INFRADEV_PAGE_URL)
       }
     )
 
@@ -1273,10 +1281,10 @@ describe('adding a client secret', () => {
         backend()
 
         const { jar } = await added()
-        const other = await get(`${OVERVIEW_URL}/qa/client-secrets/added`, jar)
+        const other = await get(`${QA_JOURNEY_URL}/client-secrets/added`, jar)
 
         expect(other.statusCode).toBe(statusCodes.seeOther)
-        expect(other.headers.location).toBe(`${OVERVIEW_URL}/qa`)
+        expect(other.headers.location).toBe(QA_URL)
         expect(other.result).not.toContain(SECRET)
         expect(
           text(load((await get(ADDED_URL, jar)).result), '#client-secret-value')

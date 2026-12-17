@@ -3,13 +3,17 @@ import {
   credentialEnvironment,
   credentialEnvironmentName,
   defaultTeamEnvironment,
+  environmentCodeFromSlug,
   environmentFromAddress,
-  environmentFromName,
+  environmentFromSlug,
+  environmentJourneyUrl,
   environmentName,
   environmentPageUrl,
   environmentPlaces,
   environmentRegistryName,
   environmentSetUpUrl,
+  environmentSlug,
+  isEnvironmentsPath,
   researchEnvironment,
   teamEnvironmentList,
   teamEnvironmentsUrl
@@ -143,37 +147,150 @@ describe('environment-names', () => {
     })
   })
 
+  describe('environment slugs (spec 7.1)', () => {
+    test.each([
+      ['dev', 'development'],
+      ['infradev', 'development'],
+      ['qa', 'test'],
+      ['preprod', 'pre-production'],
+      ['prod', 'production']
+    ])('the slug of the code %s is %s', (code, slug) => {
+      expect(environmentSlug(code)).toBe(slug)
+    })
+
+    test.each(['sandbox', 'nowhere', 'Infradev', '', undefined])(
+      'has no slug for the code %j',
+      (code) => {
+        expect(environmentSlug(code)).toBeUndefined()
+      }
+    )
+
+    test(
+      'gives the configured code of the slot a slug names, available ' +
+        'or not',
+      () => {
+        config.set('teamEnvironments', ['infradev'])
+
+        expect(environmentCodeFromSlug('development')).toBe('infradev')
+        expect(environmentCodeFromSlug('test')).toBe('qa')
+        expect(environmentCodeFromSlug('pre-production')).toBe('preprod')
+        expect(environmentCodeFromSlug('production')).toBe('prod')
+
+        config.set('teamEnvironments', ['dev', 'qa'])
+
+        expect(environmentCodeFromSlug('development')).toBe('dev')
+      }
+    )
+
+    test.each([
+      'dev',
+      'infradev',
+      'qa',
+      'Development',
+      'pre_production',
+      '__proto__',
+      '',
+      undefined
+    ])('has no code for the slug %j, so the page is not found', (slug) => {
+      expect(environmentCodeFromSlug(slug)).toBeUndefined()
+    })
+
+    test('finds an available environment from its slug', () => {
+      config.set('teamEnvironments', ['infradev', 'qa'])
+
+      expect(environmentFromSlug('development')).toEqual({
+        environment: 'infradev',
+        name: 'Development',
+        available: true
+      })
+      expect(environmentFromSlug('test')?.environment).toBe('qa')
+    })
+
+    test.each(['pre-production', 'production', 'sandbox', 'infradev', ''])(
+      'finds nothing for %j: not available here, or not a slug',
+      (slug) => {
+        config.set('teamEnvironments', ['infradev', 'qa'])
+
+        expect(environmentFromSlug(slug)).toBeUndefined()
+      }
+    )
+  })
+
   describe('environment addresses', () => {
     test(
-      'the set up address is the team slug and the registry code, ' +
-        'under the Environments section',
+      'the set up address is the team slug and the environment slug, ' +
+        'under the team',
       () => {
         expect(environmentSetUpUrl('flood-risk-mapping', 'qa')).toBe(
-          '/environments/flood-risk-mapping/qa/set-up'
+          '/teams/flood-risk-mapping/environments/test/set-up'
         )
         expect(environmentSetUpUrl('flood-risk-mapping', 'infradev')).toBe(
-          '/environments/flood-risk-mapping/infradev/set-up'
+          '/teams/flood-risk-mapping/environments/development/set-up'
         )
       }
     )
 
-    test('the environment page and the overview are built the same way', () => {
+    test('the environment page and the list are built the same way', () => {
       expect(environmentPageUrl('flood-risk-mapping', 'infradev')).toBe(
-        '/environments/flood-risk-mapping/infradev'
+        '/teams/flood-risk-mapping/environments/development'
+      )
+      expect(environmentPageUrl('flood-risk-mapping', 'prod')).toBe(
+        '/teams/flood-risk-mapping/environments/production'
       )
       expect(teamEnvironmentsUrl('flood-risk-mapping')).toBe(
-        '/environments/flood-risk-mapping'
+        '/teams/flood-risk-mapping/environments'
       )
     })
 
+    test(
+      'an environment with no slug is left in the address as it is, ' +
+        'so its page is not found',
+      () => {
+        expect(environmentPageUrl('flood-risk-mapping', 'sandbox')).toBe(
+          '/teams/flood-risk-mapping/environments/sandbox'
+        )
+      }
+    )
+
     test('keeps a slug safe in an address', () => {
       expect(environmentSetUpUrl('a/b?c', 'qa')).toBe(
-        '/environments/a%2Fb%3Fc/qa/set-up'
+        '/teams/a%2Fb%3Fc/environments/test/set-up'
       )
       expect(environmentPageUrl('a/b?c', 'qa')).toBe(
-        '/environments/a%2Fb%3Fc/qa'
+        '/teams/a%2Fb%3Fc/environments/test'
       )
-      expect(teamEnvironmentsUrl('a/b?c')).toBe('/environments/a%2Fb%3Fc')
+      expect(environmentPageUrl('a', 'x/y?z')).toBe(
+        '/teams/a/environments/x%2Fy%3Fz'
+      )
+      expect(teamEnvironmentsUrl('a/b?c')).toBe(
+        '/teams/a%2Fb%3Fc/environments'
+      )
+    })
+
+    test(
+      'the journeys that have not moved yet keep the registry code ' +
+        'in their address',
+      () => {
+        expect(environmentJourneyUrl('flood-risk-mapping', 'infradev')).toBe(
+          '/environments/flood-risk-mapping/infradev'
+        )
+        expect(environmentJourneyUrl('a/b?c', 'x/y')).toBe(
+          '/environments/a%2Fb%3Fc/x%2Fy'
+        )
+      }
+    )
+
+    test.each([
+      ['/teams/x/environments', true],
+      ['/teams/x/environments/development/limits', true],
+      ['/environments/x/infradev/usage', true],
+      ['/environments', true],
+      ['/teams/x', false],
+      ['/teams/x/members', false],
+      ['/teams/x/environments-old', false],
+      ['/keys', false]
+    ])('says whether %s is in the environments section: %s', (path, is) => {
+      expect(isEnvironmentsPath(path)).toBe(is)
     })
   })
 
@@ -210,20 +327,6 @@ describe('environment-names', () => {
         config.set('teamEnvironments', ['infradev'])
 
         expect(environmentFromAddress(code)).toBeUndefined()
-      }
-    )
-
-    test(
-      'finds an environment by the lower ' + 'case name an old address used',
-      () => {
-        config.set('teamEnvironments', ['infradev', 'qa'])
-
-        expect(environmentFromName('development')?.environment).toBe('infradev')
-        expect(environmentFromName('test')?.environment).toBe('qa')
-        expect(environmentFromName('pre-production')?.environment).toBe(
-          'preprod'
-        )
-        expect(environmentFromName('nowhere')).toBeUndefined()
       }
     )
   })

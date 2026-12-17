@@ -68,7 +68,7 @@ const startController = {
           : { environment: defaultTeamEnvironment() }
 
         if (!environment?.environment) {
-          return environmentNotFound(h, teamId)
+          return environmentNotFound(h)
         }
 
         const team = await findChosenTeam(request, teamId)

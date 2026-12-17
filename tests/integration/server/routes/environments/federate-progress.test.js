@@ -9,6 +9,7 @@ import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
   OVERVIEW_URL,
   INFRADEV_URL,
+  QA_URL,
   TEAM_PATH,
   detail,
   doneOperation,
@@ -29,6 +30,7 @@ import {
   mergeCookies,
   cookieHeader
 } from '../../../../fixtures/oidc-session-helpers.js'
+import { expectTeamBar } from '../../../../fixtures/team-bar-helpers.js'
 import {
   sampleModel,
   sampleTeam,
@@ -277,6 +279,7 @@ describe('the page that follows a federation', () => {
       expect(text($, 'h1')).toBe(
         'Creating a connected application for flood-api'
       )
+      expectTeamBar($)
       expect($('[data-testid="app-heading-caption"]').text()).toBe(
         'Flood Risk Team'
       )
@@ -416,11 +419,11 @@ describe('the page that follows a federation', () => {
         ],
         [
           'Connection details for Test',
-          `${OVERVIEW_URL}/qa#connection-details`
+          `${QA_URL}#connection-details`
         ],
         [
           'How flood-api uses its connected application in Test',
-          `${OVERVIEW_URL}/qa#how-to-get-a-token`
+          `${QA_URL}#how-to-get-a-token`
         ]
       ])
     }
@@ -580,7 +583,7 @@ describe('the page that follows a federation', () => {
         progressUrl.replace(sampleTeam.slug, 'coastal-team')
       )
 
-      expect(response.headers.location).toBe('/environments/coastal-team')
+      expect(response.headers.location).toBe('/teams/coastal-team/environments')
     }
   )
 })

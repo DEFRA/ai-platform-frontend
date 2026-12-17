@@ -106,14 +106,14 @@ describe('federation journey order', () => {
       'is the environment a journey ' + 'started from, from its first page',
       () => {
         expect(backUrl(team, { ...cdp, start: 'infradev' }, STEP.where)).toBe(
-          '/environments/flood-risk-team/infradev'
+          '/teams/flood-risk-team/environments/development'
         )
       }
     )
 
-    test('is the overview when it started there', () => {
+    test('is the list of environments when it started there', () => {
       expect(backUrl(team, cdp, STEP.where)).toBe(
-        '/environments/flood-risk-team'
+        '/teams/flood-risk-team/environments'
       )
     })
 
@@ -124,7 +124,7 @@ describe('federation journey order', () => {
           { ...changeCdp, target: { environment: 'qa', federationId: 'a' } },
           STEP.service
         )
-      ).toBe('/environments/flood-risk-team/qa')
+      ).toBe('/teams/flood-risk-team/environments/test')
     })
   })
 

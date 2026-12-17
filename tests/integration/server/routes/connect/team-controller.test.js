@@ -10,6 +10,7 @@ import {
   mergeCookies,
   cookieHeader
 } from '../../../../fixtures/oidc-session-helpers.js'
+import { expectTeamBar } from '../../../../fixtures/team-bar-helpers.js'
 import {
   abroadModel,
   nanoModel,
@@ -1035,6 +1036,7 @@ describe('connecting a team', () => {
 
         const { result } = await get(server, cookies, '/connect/team/details')
 
+        expectTeamBar(load(result))
         expect(result).toContain('<strong>It will be set up in Test.</strong>')
       }
     )
@@ -1228,7 +1230,11 @@ describe('connecting a team', () => {
         expect(getCheck.result).toContain(
           'href="/connect/team/details?change=check"'
         )
-        expect(getCheck.result.match(/>\s*Change/g)).toHaveLength(3)
+        // Three answers to change; the team bar's "Change team" is not one.
+        expectTeamBar(load(getCheck.result))
+        expect(
+          load(getCheck.result)('main').html().match(/>\s*Change/g)
+        ).toHaveLength(3)
         expect(backLink(getCheck.result, '/connect/team/details')).toBe(true)
 
         mockResponse({

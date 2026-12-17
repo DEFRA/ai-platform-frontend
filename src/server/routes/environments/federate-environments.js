@@ -197,6 +197,7 @@ function environmentsView (
   return h.view('environments/federate-environments', {
     pageTitle: `${problem ? 'Error: ' : ''}${heading}`,
     heading,
+    team,
     caption: team.name,
     backLink: backLinkOf(request, team, pending),
     items: offered.map((environment) => ({
