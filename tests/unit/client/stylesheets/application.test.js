@@ -261,6 +261,28 @@ describe('Application stylesheet', () => {
       expect(css).not.toMatch(/content:\s*':'/)
     })
 
+    test('has no right padding on the last cell of the keys table', () => {
+      const rule = declarationsOf(
+        css,
+        '.app-credentials-table .govuk-table__cell:last-child'
+      )
+
+      expect(rule).toMatch(/padding-right:\s*0/)
+    })
+
+    test('sets the support box on Help apart with a bar on its left', () => {
+      const rule = declarationsOf(css, '.app-support-box')
+
+      expect(rule).toMatch(/border-left:\s*5px solid/)
+      expect(rule).toMatch(/padding-left:/)
+    })
+
+    test('lets the mailbox on Help break, so it fits at 320px', () => {
+      expect(declarationsOf(css, '.app-support-box')).toMatch(
+        /overflow-wrap:\s*anywhere/
+      )
+    })
+
     test(
       'keeps the key column of a summary list at 30%, except inside an ' +
         'environment card, which is on its way out',

@@ -996,10 +996,10 @@ describe('adding a client secret', () => {
         backend()
 
         const { jar } = await added()
-        const personal = await get('/connect/shared/credential', jar)
+        const personal = await get('/keys/new/ready', jar)
 
-        // Nothing issued for a personal key: it goes back to the catalogue,
-        // and leaves the team secret to be shown.
+        // Nothing issued for a personal key: it goes back to Your keys, and
+        // leaves the team secret to be shown.
         expect(personal.statusCode).toBe(statusCodes.found)
 
         const response = await get(

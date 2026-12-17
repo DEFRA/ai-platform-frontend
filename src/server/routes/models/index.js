@@ -15,10 +15,7 @@ const models = {
         {
           method: 'GET',
           path: '/models',
-          options: {
-            ...publicRoute,
-            validate: modelsController.list.get.options.validate
-          },
+          options: publicRoute,
           handler: modelsController.list.get.handler
         },
         {

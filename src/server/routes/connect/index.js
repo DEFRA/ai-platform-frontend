@@ -1,18 +1,15 @@
-import { connectController } from './controller.js'
 import { startController } from './start-controller.js'
 import { teamConnectController } from './team-controller.js'
 import { teamRequestController } from './team-request-controller.js'
 
 /**
- * Sets up the routes used in the connect-to-a-model journey:
- * `/connect/shared/*`
- * for the research tier (B06), `/connect/team/*` for a team's request: choose
- * the team, models and what it is for, check, then the page that follows the
- * set-up to its end (B09). The two `start` routes are the
- * way in, from the Models page and a model's page. Every route here is
- * protected by the global sign-in gate
- * (src/server/plugins/require-sign-in-globally.js), which brings a signed-out
- * person back to the same address after they sign in.
+ * Sets up the routes used in adding a model to a team: `/connect/team/*`:
+ * choose the team, models and what it is for, check, then the page that
+ * follows the set-up to its end (B09). The `start` route is the way in, from
+ * the Models page and a model's page. Getting a key of your own is in
+ * `/keys/new` (src/server/routes/keys). Every route here is protected by the
+ * global sign-in gate (src/server/plugins/require-sign-in-globally.js), which
+ * brings a signed-out person back to the same address after they sign in.
  * These routes are registered in src/server/plugins/router.js.
  */
 const connect = {
@@ -21,60 +18,9 @@ const connect = {
     // @defra/hapi-connect plugin, which registers itself as 'connect'.
     name: 'connect-routes',
     register (server) {
-      server.route([...sharedRoutes(), ...teamRoutes()])
+      server.route(teamRoutes())
     }
   }
-}
-
-function sharedRoutes () {
-  return [
-    {
-      method: 'GET',
-      path: '/connect/shared/start',
-      options: startController.shared.get.options,
-      handler: startController.shared.get.handler
-    },
-    {
-      method: 'GET',
-      path: '/connect/shared/model',
-      handler: connectController.selectModel.get.handler
-    },
-    {
-      method: 'POST',
-      path: '/connect/shared/model',
-      options: {
-        validate: connectController.selectModel.post.options.validate
-      },
-      handler: connectController.selectModel.post.handler
-    },
-    {
-      method: 'GET',
-      path: '/connect/shared/details',
-      options: connectController.details.get.options,
-      handler: connectController.details.get.handler
-    },
-    {
-      method: 'POST',
-      path: '/connect/shared/details',
-      options: connectController.details.post.options,
-      handler: connectController.details.post.handler
-    },
-    {
-      method: 'GET',
-      path: '/connect/shared/check',
-      handler: connectController.check.get.handler
-    },
-    {
-      method: 'POST',
-      path: '/connect/shared/check',
-      handler: connectController.check.post.handler
-    },
-    {
-      method: 'GET',
-      path: '/connect/shared/credential',
-      handler: connectController.credential.get.handler
-    }
-  ]
 }
 
 function teamRoutes () {

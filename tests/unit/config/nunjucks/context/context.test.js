@@ -72,7 +72,7 @@ describe('context and cache', () => {
             {
               current: false,
               text: 'Help',
-              href: '/about'
+              href: '/help'
             }
           ],
           serviceName: 'AI Platform Portal',
@@ -190,7 +190,7 @@ describe('context and cache', () => {
             {
               current: false,
               text: 'Help',
-              href: '/about'
+              href: '/help'
             }
           ],
           serviceName: 'AI Platform Portal',

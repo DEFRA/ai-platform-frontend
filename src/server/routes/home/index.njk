@@ -18,7 +18,7 @@
             href: "/connect/team/start",
             attributes: { "data-testid": "home-add-to-team" }
           }) }}
-          <a class="govuk-link" href="/connect/shared/start" data-testid="home-try-on-your-own">Try a model on your own</a>
+          <a class="govuk-link" href="/keys/new" data-testid="home-try-on-your-own">Try a model on your own</a>
         </div>
 
         {% if attention.length %}
@@ -80,7 +80,7 @@
           <p class="govuk-body" data-testid="home-keys">
             {{ keys.text }}
             {% if keys.hasKeys %}
-              <a class="govuk-link" href="/manage">Go to Personal access</a>
+              <a class="govuk-link" href="/keys">Go to your keys</a>
             {% endif %}
           </p>
         {% endif %}

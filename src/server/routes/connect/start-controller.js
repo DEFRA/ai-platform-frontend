@@ -1,6 +1,5 @@
 import Joi from 'joi'
 
-import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   defaultTeamEnvironment,
   environmentFromAddress,
@@ -17,7 +16,6 @@ import {
   environmentNotFound,
   teamNotFound
 } from '../environments/error-views.js'
-import { findTryableModel } from './research-models.js'
 import { findChosenTeam } from './team-loaders.js'
 import { MODEL_URL } from './team-views.js'
 
@@ -26,10 +24,6 @@ const SLUG = /^[a-z0-9-]+$/
 // The model a person came from on a model's page. A badly formed one is
 // refused rather than carried into the journey.
 const modelSlugField = Joi.string().pattern(SLUG).optional()
-
-const startQuerySchema = Joi.object({
-  modelSlug: modelSlugField
-}).unknown(false)
 
 // "Add a model" from the Environments section names the team (its slug or
 // id) and, from an environment's own page, the environment: the journey then
@@ -42,50 +36,15 @@ const deployQuerySchema = Joi.object({
   .with('environment', 'teamId')
   .unknown(false)
 
-const startOptions = { validate: { query: startQuerySchema } }
 const deployOptions = { validate: { query: deployQuerySchema } }
 
-function notTryableView (h) {
-  return h
-    .view('error/index', {
-      pageTitle: 'Model not available',
-      heading: 'Model not available',
-      message: 'This model is not available to try on your own yet.',
-      actionHref: '/models',
-      actionText: 'Browse models'
-    })
-    .code(statusCodes.notFound)
-}
-
 /**
- * The two ways into a journey, from the Models page and a model's page. Each
- * starts a fresh journey (anything left from an earlier one is dropped) and
- * hands over to its first step, skipping the model step when a model is given.
- * Adding to a team also starts from the Environments section, with the team
- * (and the environment) already chosen, which skips the team step.
+ * The way into adding a model to a team, from the Models page and a model's
+ * page. It starts a fresh journey (anything left from an earlier one is
+ * dropped). From the Environments section it also names the team (and the
+ * environment) already chosen, which skips the team step.
  */
 const startController = {
-  shared: {
-    get: {
-      options: startOptions,
-      async handler (request, h) {
-        const { modelSlug } = request.query
-
-        // The backend decides what can be tried on your own, so a model it
-        // does not offer is refused here rather than carried into the journey.
-        if (modelSlug && !(await findTryableModel(request, modelSlug))) {
-          return notTryableView(h)
-        }
-
-        setPendingAccess(request, { accessType: 'shared', modelSlug })
-
-        return h.redirect(
-          modelSlug ? '/connect/shared/details' : '/connect/shared/model'
-        )
-      }
-    }
-  },
-
   team: {
     get: {
       options: deployOptions,

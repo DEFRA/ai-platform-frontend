@@ -112,4 +112,62 @@ describe('Show secret component', () => {
     expect($page('pre b')).toHaveLength(0)
     expect($page('pre').text()).toBe('<b>x</b>')
   })
+
+  describe('with a blue panel in place of the heading (a key is ready)', () => {
+    const withPanel = {
+      ...params,
+      panel: { title: 'Your key is ready', text: 'GPT-4o' },
+      copyText: 'Copy key'
+    }
+
+    test('has the panel as the one h1, and no second heading', () => {
+      const $page = renderComponent('show-secret', withPanel)
+
+      expect($page('h1')).toHaveLength(1)
+      expect($page('h1').hasClass('govuk-panel__title')).toBe(true)
+      expect(text($page('h1'))).toBe('Your key is ready')
+      expect(text($page('.govuk-panel__body'))).toBe('GPT-4o')
+      expect($page('[data-testid="show-secret-heading"]')).toHaveLength(0)
+    })
+
+    test('makes the panel blue with an app class, not a govuk override', () => {
+      const $page = renderComponent('show-secret', withPanel)
+
+      expect($page('.govuk-panel').hasClass('app-panel--blue')).toBe(true)
+    })
+
+    test('keeps the warning, the secret and the copy control after it', () => {
+      const $page = renderComponent('show-secret', withPanel)
+
+      expect($page('.govuk-warning-text')).toHaveLength(1)
+      expect($page('pre#show-secret-value').text()).toBe('mock_secret_0001')
+      expect(text($page('[data-testid="show-secret-copy"]'))).toBe('Copy key')
+    })
+  })
+
+  describe('with more to show before the button', () => {
+    test('puts it after the expiry line and before the green button', () => {
+      const $page = renderComponent('show-secret', {
+        ...params,
+        afterHtml: '<h2 data-testid="more">Try it now</h2>'
+      })
+      const order = $page('[data-testid]')
+        .map((_, element) => $page(element).attr('data-testid'))
+        .get()
+
+      expect(text($page('[data-testid="more"]'))).toBe('Try it now')
+      expect(order.indexOf('show-secret-expiry')).toBeLessThan(
+        order.indexOf('more')
+      )
+      expect(order.indexOf('more')).toBeLessThan(
+        order.indexOf('show-secret-continue')
+      )
+    })
+
+    test('adds nothing when there is nothing more', () => {
+      const $page = renderComponent('show-secret', params)
+
+      expect($page('[data-testid="more"]')).toHaveLength(0)
+    })
+  })
 })

@@ -13,8 +13,8 @@ navigation context), `src/server/plugins/router.js` and `tests/fixtures/`.
 
 **Built** (one file per category, in [docs/plans/implemented/](../../docs/plans/implemented/)):
 
-- [01-portal-journeys.md](../../docs/plans/implemented/01-portal-journeys.md): routes 0 to 3, sign-in, pages, flat design. Read before changing any page or `/manage`.
-- [02-research-tier.md](../../docs/plans/implemented/02-research-tier.md): research keys, real Azure, Key Vault, environments. Read before changing `/models`, `/connect/shared/*` or anything rendering a credential.
+- [01-portal-journeys.md](../../docs/plans/implemented/01-portal-journeys.md): routes 0 to 3, sign-in, pages, flat design. Read before changing any page or `/keys`.
+- [02-research-tier.md](../../docs/plans/implemented/02-research-tier.md): research keys, real Azure, Key Vault, environments. Read before changing `/models`, `/keys/new/*` or anything rendering a credential.
 - [03-team-tier.md](../../docs/plans/implemented/03-team-tier.md): teams, roles, dedicated models, GitOps progress and status labels. Read before changing `/connect/team/*` or team environments.
 - [04-catalogue-and-gateway.md](../../docs/plans/implemented/04-catalogue-and-gateway.md): the catalogue and the hosting/gateway shape. Read before touching model view models or anything showing where a model runs.
 - [05-platform-and-gitops-pipeline.md](../../docs/plans/implemented/05-platform-and-gitops-pipeline.md): the five repositories, Infradev, CDP dev and operating notes.

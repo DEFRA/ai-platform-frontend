@@ -4,8 +4,6 @@ import createFetchMock from 'vitest-fetch-mock'
 import { config } from '../../../../../src/config/config.js'
 import { statusCodes } from
   '../../../../../src/server/common/constants/status-codes.js'
-import { getResearchDays } from
-  '../../../../../src/server/common/helpers/limits.js'
 import { createServer } from '../../../../../src/server/server.js'
 import {
   signInViaOidc,
@@ -250,7 +248,7 @@ describe('the models page', () => {
     )
 
     test(
-      'shows the page asked for, and ' + 'keeps the Show choice in the links',
+      'shows the page asked for, and ' + 'ignores a Show choice in the links',
       async () => {
         const { result } = await get('/models?page=3')
         const second = load((await get('/models?show=team&page=2')).result)
@@ -258,7 +256,7 @@ describe('the models page', () => {
         expect(names(result)).toEqual(['Chat 21', 'Chat 22', 'Chat 23'])
         expect(
           second('.govuk-pagination__next a').first().attr('href')
-        ).toContain('show=team')
+        ).toBe('/models?page=3#models-table')
       }
     )
 
@@ -291,86 +289,71 @@ describe('the models page', () => {
   })
 
   describe('GET /models', () => {
-    test('is public and has the heading, lead and both ways in', async () => {
+    test('is public and has the heading and the lead', async () => {
       const { statusCode, result } = await getModels()
+      const $ = load(result)
 
       expect(statusCode).toBe(statusCodes.ok)
       expect(result).toContain('>Model catalogue</h1>')
-      expect(result).toContain(
-        'Add a model to your team, or try one on your own first.'
+      expect($('title').text().trim()).toBe(
+        'Model catalogue | AI Platform Portal'
       )
-      expect(result).toMatch(
-        /<a href="\/connect\/team\/start"[^>]*>\s*Add models to a team\s*<\/a>/
-      )
-      expect(result).toMatch(
-        new RegExp(
-          /href="\/connect\/shared\/start"[^>]*>/.source +
-            /Try a model on your own for 7 days<\/a>/.source
-        )
+      expect($('main .govuk-body-l').text()).toBe(
+        'Models approved for use at Defra.'
       )
     })
 
-    test(
-      'says how many days a key lasts from the backend, signed out as ' +
-        'well as signed in',
-      async () => {
-        getResearchDays.mockResolvedValueOnce(9)
-        const signedOut = await getModels()
-        const cookies = await signInViaOidc(server, fetchMock)
-        getResearchDays.mockResolvedValueOnce(9)
-        const signedIn = await getModels('/models', cookies)
+    test('has no buttons at the top and no filter', async () => {
+      const { result } = await getModels()
+      const $ = load(result)
 
-        expect(signedOut.result).toMatch(
-          /Try a model on your own for 9 days<\/a>/
-        )
-        expect(signedIn.result).toMatch(
-          /Try a model on your own for 9 days<\/a>/
-        )
-      }
-    )
+      expect($('main .govuk-button')).toHaveLength(0)
+      expect($('main form')).toHaveLength(0)
+      expect($('main select')).toHaveLength(0)
+      expect(result).not.toContain('Add models to a team')
+      expect(result).not.toMatch(/Try a model on your own for \d+ days/)
+      expect(result).not.toContain('Apply')
+      expect(result).not.toContain('models-clear-filters')
+    })
+
+    test('says every model runs in the UK or the EU, in grey', async () => {
+      const { result } = await getModels()
+      const $ = load(result)
+      const note = $('[data-testid="models-region-note"]')
+
+      expect(note.text()).toBe('Every model runs in the UK or the EU.')
+      expect(note.hasClass('app-secondary-text')).toBe(true)
+      expect(
+        note.prevAll('table, #models-table, [data-testid="model-table"]').length
+      ).toBeGreaterThan(0)
+    })
 
     test(
       'asks the backend for the whole catalogue, ineligible models ' +
-        'included, with no tier or provider',
+        'included, with no tier or provider, and makes no other call',
       async () => {
-        await getModels('/models?show=team')
+        await getModels()
 
         expect(fetchMock).toHaveBeenCalledWith(
           expect.stringMatching(/\/v1\/models\?includeIneligible=true$/),
           expect.anything()
         )
+        expect(fetchMock).toHaveBeenCalledTimes(1)
       }
     )
 
     test(
-      'has a "Show" select with three choices, Apply and Clear, and no ' +
-        'provider filter',
+      'has the columns Model, Good for, For a team and On your own, and ' +
+        'no tags',
       async () => {
         const { result } = await getModels()
+        const $ = load(result)
 
-        expect(result).toMatch(/<label[^>]*for="show"[^>]*>\s*Show\s*<\/label>/)
-        expect(result).toContain('All models')
-        expect(result).toContain('Models you can add to a team')
-        expect(result).toContain('Models you can try on your own')
-        expect(result).toMatch(/<button[^>]*>\s*Apply\s*<\/button>/)
-        expect(result).toMatch(
-          /href="\/models" data-testid="models-clear-filters">Clear<\/a>/
-        )
-        expect(result).not.toContain('id="provider"')
-        expect(result).not.toContain('All providers')
-      }
-    )
-
-    test(
-      'has the columns Model, Good for, Try on your own and Add to a ' +
-        'team, and no tags',
-      async () => {
-        const { result } = await getModels()
-
-        expect(result).toMatch(/Model\s*<\/th>/)
-        expect(result).toMatch(/Good for\s*<\/th>/)
-        expect(result).toMatch(/Try on your own\s*<\/th>/)
-        expect(result).toMatch(/Add to a team\s*<\/th>/)
+        expect(
+          $('[data-testid="model-table"] th[scope="col"]')
+            .map((_, th) => $(th).text().trim())
+            .get()
+        ).toEqual(['Model', 'Good for', 'For a team', 'On your own'])
         expect(result).not.toContain('govuk-tag--')
       }
     )
@@ -383,73 +366,68 @@ describe('the models page', () => {
       )
     })
 
+    // The cells after the name, as "good for", "for a team" and "on your own".
+    function cellsOf (result, displayName) {
+      const $ = load(`<table><tbody><tr data-testid="model-table-row">${rowFor(
+        result,
+        displayName
+      )}`)
+
+      return $('td')
+        .map((_, cell) => $(cell).text().trim())
+        .get()
+        .slice(1)
+    }
+
     test(
-      'offers "Try it" and "Add to a team" with the model for one that ' +
-        'runs in the UK or EU',
+      'says Yes for a team and Yes on your own for a model that runs in ' +
+        'the UK or EU and can be tried',
       async () => {
         const { result } = await getModels()
-        const row = rowFor(result, 'GPT-4o')
 
-        expect(row).toContain('href="/connect/shared/start?modelSlug=gpt-4o"')
-        expect(row).toContain('href="/connect/team/start?modelSlug=gpt-4o"')
-        expect(row).toContain('Runs in the UK or EU')
+        expect(cellsOf(result, 'GPT-4o')).toEqual(['Yes', 'Yes'])
       }
     )
 
+    test('says Yes for a team for a team SKU in Sweden Central', async () => {
+      const { result } = await getModels()
+
+      expect(cellsOf(result, 'GPT-4.1 nano')).toEqual(['Yes', 'Not yet'])
+    })
+
     test(
-      'says "Runs in the UK or EU" and links to add it for a team SKU ' +
-        'in Sweden Central',
+      'says Not yet for a team for a model with no team SKU, and Yes ' +
+        'to try it in Sweden Central',
       async () => {
         const { result } = await getModels()
-        const row = rowFor(result, 'GPT-4.1 nano')
 
-        expect(row).toContain('Runs in the UK or EU')
-        expect(row).toContain(
-          'href="/connect/team/start?modelSlug=gpt-4-1-nano"'
-        )
+        expect(cellsOf(result, 'GPT-5 mini')).toEqual(['Not yet', 'Yes'])
       }
     )
 
-    test(
-      'says "Not for teams yet" with no link for a model with no team ' +
-        'SKU, and offers it to try in Sweden Central',
-      async () => {
-        const { result } = await getModels()
-        const row = rowFor(result, 'GPT-5 mini')
+    test('says Not yet for a team whose team SKU is in the US', async () => {
+      const { result } = await getModels()
 
-        expect(row).toContain('Not for teams yet')
-        expect(row).toContain(
-          'href="/connect/shared/start?modelSlug=gpt-5-mini"'
-        )
-        expect(row).not.toContain('/connect/team/start')
-      }
-    )
+      expect(cellsOf(result, 'GPT-4.1 mini')).toEqual(['Not yet', 'Not yet'])
+    })
 
-    test(
-      'says "Not in the UK or EU yet" with no link for a model whose ' +
-        'team SKU is in the US',
-      async () => {
-        const { result } = await getModels()
-        const row = rowFor(result, 'GPT-4.1 mini')
+    test('says Not yet to both for a worldwide-only model', async () => {
+      const { result } = await getModels()
 
-        expect(row).toContain('Not in the UK or EU yet')
-        expect(row).not.toContain('/connect/team/start')
-      }
-    )
+      expect(cellsOf(result, 'GPT-5 nano')).toEqual(['Not yet', 'Not yet'])
+    })
 
-    test(
-      'offers a model with only a worldwide SKU to nobody, and says ' +
-        '"Not available" to try it',
-      async () => {
-        const { result } = await getModels()
-        const row = rowFor(result, 'GPT-5 nano')
+    test('has the model as the only link in a row, no region', async () => {
+      const { result } = await getModels()
+      const row = rowFor(result, 'GPT-4o')
 
-        expect(row).toContain('Not available')
-        expect(row).not.toContain('/connect/shared/start')
-        expect(row).toContain('Not in the UK or EU yet')
-        expect(row).not.toContain('/connect/team/start')
-      }
-    )
+      expect(row.match(/<a /g)).toHaveLength(1)
+      expect(row).toContain('href="/models/gpt-4o"')
+      expect(row).not.toContain('/connect/')
+      expect(row).not.toContain('/keys/new')
+      expect(result).not.toContain('Runs in the UK or EU')
+      expect(result).not.toContain('Not for teams yet')
+    })
 
     test('hides a capacity duplicate', async () => {
       const { result } = await getModels()
@@ -512,49 +490,11 @@ describe('the models page', () => {
       expect(result).toMatch(/govuk-summary-list__value[^>]*>\s*Retired\s*</)
     })
 
-    test(
-      '"Models you can add to a team" lists only those that run in the ' +
-        'UK or EU',
-      async () => {
-        const { result } = await getModels('/models?show=team')
+    test('says "Not yet" to try a model that is not deployed', async () => {
+      const { result } = await getModels()
 
-        expect(result).toContain('>GPT-4o</a>')
-        expect(result).toContain('>GPT-4.1 nano</a>')
-        expect(result).not.toContain('>GPT-5 mini</a>')
-        expect(result).not.toContain('>GPT-4.1 mini</a>')
-        expect(result).not.toContain('>GPT-5 nano</a>')
-        expect(result).not.toContain('Not available yet')
-        expect(result).toMatch(/<option value="team"[^>]*selected/)
-      }
-    )
-
-    test(
-      '"Models you can try on your own" lists only those the backend ' +
-        'says are research available',
-      async () => {
-        const { result } = await getModels('/models?show=research')
-
-        expect(result).toContain('>GPT-4o</a>')
-        expect(result).toContain('>GPT-5 mini</a>')
-        expect(result).not.toContain('>GPT-4.1 nano</a>')
-        expect(result).not.toContain('>GPT-5 nano</a>')
-        expect(result).not.toContain('>o3-mini</a>')
-        expect(result).toMatch(/<option value="research"[^>]*selected/)
-      }
-    )
-
-    test(
-      'says "Not available" with no "Try it" link for an eligible ' +
-        'model research has not deployed',
-      async () => {
-        const { result } = await getModels()
-        const row = rowFor(result, 'o3-mini')
-
-        expect(row).toContain('Not available')
-        expect(row).not.toContain('/connect/shared/start')
-        expect(row).toContain('href="/connect/team/start?modelSlug=o3-mini"')
-      }
-    )
+      expect(cellsOf(result, 'o3-mini')).toEqual(['Yes', 'Not yet'])
+    })
 
     test(
       'does not work research ' + 'availability out from the catalogue',
@@ -570,25 +510,7 @@ describe('the models page', () => {
           url: '/models'
         })
 
-        expect(rowFor(result, 'GPT-4o')).not.toContain('/connect/shared/start')
-      }
-    )
-
-    test(
-      '"Models you can try on your own" leaves out a model not offered ' +
-        'to research',
-      async () => {
-        fetchMock.mockResponseOnce(
-          JSON.stringify({ items: [sampleModel, teamOnlyModel] })
-        )
-
-        const { result } = await server.inject({
-          method: 'GET',
-          url: '/models?show=research'
-        })
-
-        expect(result).toContain('>GPT-4o</a>')
-        expect(result).not.toContain('>Team only model</a>')
+        expect(cellsOf(result, 'GPT-4o')).toEqual(['Yes', 'Not yet'])
       }
     )
 
@@ -614,33 +536,24 @@ describe('the models page', () => {
       }
     )
 
-    test('says so when nothing matches', async () => {
-      fetchMock.mockResponseOnce(JSON.stringify({ items: [researchOnlyModel] }))
+    test('says "None yet." in place of an empty table', async () => {
+      fetchMock.mockResponseOnce(JSON.stringify({ items: [] }))
 
-      const { result } = await server.inject({
-        method: 'GET',
-        url: '/models?show=team'
-      })
+      const { result } = await server.inject({ method: 'GET', url: '/models' })
+      const $ = load(result)
 
-      expect(result).toContain('data-testid="model-table-empty"')
+      expect($('[data-testid="model-table-empty"]').text()).toBe('None yet.')
+      expect($('table')).toHaveLength(0)
     })
 
-    test('refuses a "show" it does not know', async () => {
-      const { statusCode } = await server.inject({
-        method: 'GET',
-        url: '/models?show=everything'
-      })
-
-      expect(statusCode).toBe(statusCodes.badRequest)
-    })
-
-    test('ignores the old provider and tier filters', async () => {
+    test('ignores a "show" and the old provider and tier filters', async () => {
       const { statusCode, result } = await getModels(
-        '/models?provider=openai&tier=research'
+        '/models?show=team&provider=openai&tier=research'
       )
 
       expect(statusCode).toBe(statusCodes.ok)
       expect(result).toContain('>GPT-5 mini</a>')
+      expect(result).toContain('>GPT-4o</a>')
     })
 
     // The page offers what a model can do, not what a person may do, so a
@@ -655,9 +568,7 @@ describe('the models page', () => {
         const signedIn = await getModels('/models', cookies)
 
         expect(signedIn.statusCode).toBe(statusCodes.ok)
-        expect(rowFor(signedIn.result, 'GPT-4o')).toContain(
-          '/connect/team/start?modelSlug=gpt-4o'
-        )
+        expect(cellsOf(signedIn.result, 'GPT-4o')).toEqual(['Yes', 'Yes'])
         expect(rowFor(signedIn.result, 'GPT-4.1 nano')).toBe(
           rowFor(signedOut.result, 'GPT-4.1 nano')
         )
@@ -692,7 +603,7 @@ describe('the models page', () => {
         const { statusCode, result } = await getDetail()
 
         expect(statusCode).toBe(statusCodes.ok)
-        expect(result).toMatch(/href="\/models"[^>]*>\s*Back to models\s*<\/a>/)
+        expect(result).toMatch(/href="\/models"[^>]*>\s*Back\s*<\/a>/)
         expect(result).toMatch(
           /govuk-caption-xl[^>]*>OpenAI<\/span>\s*<h1[^>]*>GPT-4o<\/h1>/
         )
@@ -716,12 +627,23 @@ describe('the models page', () => {
         )
         expect(result).toMatch(
           new RegExp(
-            /href="\/connect\/shared\/start\?modelSlug=gpt-4o"[^>]*>/.source +
+            /href="\/keys\/new\?modelSlug=gpt-4o"[^>]*>/.source +
               /Try it on your own<\/a>/.source
           )
         )
       }
     )
+
+    test('puts the lead in two-thirds, as reading text', async () => {
+      const { result } = await getDetail()
+      const $ = load(result)
+
+      expect(
+        $('[data-testid="model-good-for"]').closest(
+          '.govuk-grid-column-two-thirds'
+        )
+      ).toHaveLength(1)
+    })
 
     test('puts the actions before "How you can use it"', async () => {
       const { result } = await getDetail()
@@ -733,26 +655,38 @@ describe('the models page', () => {
     })
 
     test(
-      'says what each kind of access means, and that the version is ' +
-        'pinned',
+      'says what each kind of access means, and that the version will ' +
+        'not change',
       async () => {
         const { result } = await getDetail()
+        const $ = load(result)
+        const rows = $(
+          '[data-testid="model-use-rows"] .govuk-summary-list__row'
+        )
+          .map((_, row) => $(row).text().replace(/\s+/g, ' ').trim())
+          .get()
 
         expect(result).toContain('>How you can use it</h2>')
-        expect(result).toContain(
-          'A deployment just for your team, in UK South. Shared by the ' +
-            'team through one client secret.'
-        )
-        expect(result).toContain(
-          'A personal key for 7 days. Requests can be processed in the ' +
-            'UK or the EU, so do not use OFFICIAL-SENSITIVE data.'
-        )
-        expect(result).not.toContain('outside the UK')
-        expect(result).toContain(
-          '2024-08-06. Pinned, so it will not change under you.'
+        expect(rows).toEqual([
+          'In a team A deployment for your team, in UK South.',
+          'On your own A key for 7 days. Calls may run in the UK or the ' +
+            'EU, so do not send OFFICIAL-SENSITIVE data.',
+          'Version 2024-08-06. It will not change.'
+        ])
+        expect($('[data-testid="model-use-rows"] a')).toHaveLength(0)
+        expect(result).not.toMatch(
+          /client secret through|Shared by the team|Pinned/
         )
       }
     )
+
+    test('says only "It will not change." with no known version', async () => {
+      const { result } = await getDetail({ ...sampleModel, version: undefined })
+
+      expect(result).toMatch(
+        /Version\s*<\/dt>\s*<dd[^>]*>\s*It will not change\./
+      )
+    })
 
     test.each([
       ['swedencentral', 'Sweden Central'],
@@ -772,8 +706,7 @@ describe('the models page', () => {
         })
 
         expect(result).toContain(
-          `A deployment just for your team, in ${label}. Shared by ` +
-            'the team through one client secret.'
+          `A deployment for your team, in ${label}.`
         )
         expect(result).toMatch(
           new RegExp(
@@ -813,7 +746,7 @@ describe('the models page', () => {
         const { result } = await getDetail(worldwideOnlyModel)
 
         expect(result).not.toContain('/connect/team/start')
-        expect(result).not.toContain('/connect/shared/start')
+        expect(result).not.toContain('/keys/new')
         expect(result).not.toContain('Try it on your own')
         expect(result).toContain('Not in the UK or EU yet')
         expect(result).toContain('Not available to try on your own yet.')
@@ -825,7 +758,7 @@ describe('the models page', () => {
       async () => {
         const { result } = await getDetail(teamOnlyModel)
 
-        expect(result).not.toContain('/connect/shared/start')
+        expect(result).not.toContain('/keys/new')
         expect(result).toContain('Add to a team')
         expect(result).toContain('Not available to try on your own yet.')
       }
@@ -838,7 +771,7 @@ describe('the models page', () => {
         const { statusCode, result } = await getDetail(notDeployedModel)
 
         expect(statusCode).toBe(statusCodes.ok)
-        expect(result).not.toContain('/connect/shared/start')
+        expect(result).not.toContain('/keys/new')
         expect(result).not.toContain('Try it on your own')
         expect(result).toContain('Not available to try on your own yet.')
         expect(result).toContain('/connect/team/start?modelSlug=o3-mini')
@@ -883,7 +816,7 @@ describe('the models page', () => {
 
         expect(statusCode).toBe(statusCodes.ok)
         expect(result).not.toContain('/connect/team/start')
-        expect(result).not.toContain('/connect/shared/start')
+        expect(result).not.toContain('/keys/new')
         expect(result).toContain(
           'Not available yet. Embeddings are not supported on the platform yet.'
         )
@@ -971,7 +904,7 @@ describe('the models page', () => {
 
       expect(statusCode).toBe(statusCodes.ok)
       expect(result).toContain('/connect/team/start?modelSlug=gpt-4o')
-      expect(result).toContain('/connect/shared/start?modelSlug=gpt-4o')
+      expect(result).toContain('/keys/new?modelSlug=gpt-4o')
     })
 
     test('shows a not found page for a model that does not exist', async () => {

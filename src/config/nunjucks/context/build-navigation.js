@@ -28,11 +28,7 @@ function startsWithAny (request, prefixes) {
  */
 function buildNavigation (request) {
   const catalogue = navigationItem(request, 'Model catalogue', '/models')
-  const help = {
-    text: 'Help',
-    href: '/about',
-    current: request?.path === '/about'
-  }
+  const help = navigationItem(request, 'Help', '/help')
 
   if (!getSessionUser(request)) {
     return [catalogue, help]
@@ -47,7 +43,7 @@ function buildNavigation (request) {
     navigationItem(request, 'Environments', '/environments'),
     navigationItem(request, 'Usage', '/usage'),
     catalogue,
-    navigationItem(request, 'Your keys', '/manage'),
+    navigationItem(request, 'Your keys', '/keys'),
     help
   ]
 

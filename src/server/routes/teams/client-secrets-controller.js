@@ -195,7 +195,7 @@ async function revealView (request, h, { error, values } = {}) {
     `View the ${credentialEnvironmentName(page.credential)} ` +
     `${SECRET_NAME} for ${page.team.name}`
 
-  return h.view('manage/reveal', {
+  return h.view('keys/reveal', {
     pageTitle: `${error ? 'Error: ' : ''}${heading}`,
     heading,
     team: page.team,
@@ -219,7 +219,7 @@ async function revokeView (request, h, error) {
   const heading =
     `Are you sure you want to revoke the ${page.team.name} ` + `${SECRET_NAME}?`
 
-  return h.view('manage/revoke', {
+  return h.view('teams/client-secret-revoke', {
     pageTitle: `${error ? 'Error: ' : ''}Confirm revoke`,
     heading,
     team: page.team,
@@ -326,7 +326,7 @@ const clientSecretsController = {
         }
 
         return h
-          .view('manage/revealed', {
+          .view('teams/client-secret-revealed', {
             pageTitle: `Your ${issued.secretName}`,
             heading: `Your ${issued.secretName}`,
             team: page.team,

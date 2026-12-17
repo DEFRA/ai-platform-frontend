@@ -1,15 +1,19 @@
 <div class="app-button-group" data-testid="credential-actions">
-  <a class="govuk-link app-link--view" href="/manage/credentials/{{ params.credential._id }}" data-testid="credential-action-view">View</a>
+  {% set hidden %}{% if params.label %}<span class="govuk-visually-hidden"> {{ params.label }}</span>{% endif %}{% endset %}
+  <a class="govuk-link app-link--view" href="/keys/{{ params.credential._id | urlencode }}" data-testid="credential-action-view">View{{ hidden | safe }}</a>
 
   {% if params.showRenewRevoke and params.credential.status != "revoked" %}
     {% if params.credential.renewalsRemaining > 0 %}
-      <form method="post" action="/manage/credentials/{{ params.credential._id }}/renew" novalidate class="app-button-group__form">
+      <form method="post" action="/keys/{{ params.credential._id | urlencode }}/renew" novalidate class="app-button-group__form">
         <input type="hidden" name="crumb" value="{{ params.crumb }}">
-        <button type="submit" class="govuk-link app-link-button" data-testid="credential-action-renew">Renew</button>
+        <button type="submit" class="govuk-link app-link-button" data-testid="credential-action-renew">Renew{{ hidden | safe }}</button>
       </form>
     {% endif %}
 
-    <a class="govuk-link app-link--revoke" href="/manage/credentials/{{ params.credential._id }}/revoke" data-testid="credential-action-revoke">Revoke</a>
+    {# An expired key is viewed or renewed, not revoked: it has stopped working already. #}
+    {% if not params.credential.expired %}
+      <a class="govuk-link app-link--revoke" href="/keys/{{ params.credential._id | urlencode }}/revoke" data-testid="credential-action-revoke">Revoke{{ hidden | safe }}</a>
+    {% endif %}
   {% endif %}
 </div>
 
