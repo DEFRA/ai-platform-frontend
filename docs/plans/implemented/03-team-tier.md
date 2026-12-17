@@ -38,10 +38,15 @@ Infradev and in CDP dev.
 
 ## Requesting models
 
-- `/connect/team/*` takes **several models at once**: one deployment per model, the first in flight and the rest
-  queued, idempotent by a key made when the answers are given. One change per team file at a time, so a later request
-  waits as `queued`.
-- The wait page follows every model, then shows one client secret that covers them all.
+- Adding a model (`/teams/{team}/environments/{env}/add-model/*`) takes **several models at once**: one deployment per
+  model, the first in flight and the rest queued, idempotent by a key made when the answers are given. One change per
+  team file at a time, so a later request waits as `queued`.
+- The wait page follows every model in three steps (Request received, Setting up the model, Checking it works), then the
+  ready page says the model is ready and goes on to connecting code. It shows no client secret (D15), though the backend
+  still makes the team's secret when a model turns active where client secrets are allowed.
+- **17 Dec 2026 (branch `feat/ui-c1b-add-model-connect`, to-be chunk C1b)**: the team and the environment are in the
+  address, not the session (which keeps only the answers). A failed set-up says so with no Try again for anyone (D19).
+  Get started (`/start`) routes by the number of teams. The old `/connect/team/*` addresses redirect, 301.
 - An Admin removes an `active` model from the environment's page (since 12 Nov 2026; before that the team page; confirm page, then
   `DELETE /v1/teams/{teamId}/deployments/{id}`): a GitOps `remove` follow-up, `removing` then `removed`, back to
   `active` with a reason if it fails. Only an `active` model can be removed: a failed or timed-out one has no Remove,
