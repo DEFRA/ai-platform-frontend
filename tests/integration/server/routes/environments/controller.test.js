@@ -459,6 +459,12 @@ describe('the environments page', () => {
         expect(menu.find('[aria-current="page"]').text().trim()).toBe(
           'Environments'
         )
+        expect(menu.find('[aria-current="page"]').attr('href')).toBe(
+          OVERVIEW_URL
+        )
+        expect(
+          $('.govuk-service-navigation [aria-current]').attr('aria-current')
+        ).toBe('true')
         expect($('[data-testid="sub-navigation"]')).toHaveLength(1)
         expect($('main [data-testid="sub-navigation"]')).toHaveLength(0)
       }
@@ -1072,8 +1078,11 @@ describe('the environments page', () => {
           '/teams'
         )
         expect(
-          $('nav[aria-label="Team"] [aria-current="page"]').text().trim()
+          $('nav[aria-label="Team"] [aria-current="true"]').text().trim()
         ).toBe('Environments')
+        expect($('nav[aria-label="Team"] [aria-current="page"]')).toHaveLength(
+          0
+        )
         expect($('title').text()).toContain(
           'Development, Flood Risk Team | AI Platform Portal'
         )
@@ -1081,6 +1090,31 @@ describe('the environments page', () => {
         expect($('[data-testid="usage-link"]').attr('href')).toBe(
           `${OLD_OVERVIEW_URL}/infradev/usage`
         )
+      }
+    )
+
+    test(
+      'says "page" only for the page itself: the top menu and the team menu ' +
+        'mark their sections "true" (F46)',
+      async () => {
+        backend()
+
+        const $ = pageOf((await get(INFRADEV_URL)).result)
+        const marked = (selector) =>
+          $(`${selector} [aria-current]`)
+            .map((_, link) => [
+              [$(link).text().trim(), $(link).attr('aria-current')]
+            ])
+            .get()
+
+        expect(marked('.govuk-service-navigation')).toEqual([
+          ['Teams', 'true']
+        ])
+        expect(marked('nav[aria-label="Team"]')).toEqual([
+          ['Environments', 'true']
+        ])
+        expect($('[aria-current="page"]')).toHaveLength(1)
+        expect($('[aria-current="page"]').attr('href')).toBe(INFRADEV_URL)
       }
     )
 

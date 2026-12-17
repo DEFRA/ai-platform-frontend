@@ -372,7 +372,7 @@ const environmentsController = {
         ...context,
         pageTitle: view.heading,
         usageUrl,
-        teamMenu: teamTabs(team, 'environments'),
+        teamMenu: teamTabs(team, 'environments', { within: true }),
         notification: takeAccountNotification(request),
         statusUrl: statusFragmentUrl(request.path)
       })

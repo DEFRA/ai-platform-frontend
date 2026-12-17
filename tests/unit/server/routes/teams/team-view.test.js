@@ -74,6 +74,22 @@ describe('the team menu', () => {
       '/teams/a%2Fb%3Fc/environments'
     )
   })
+
+  test.each(['overview', 'environments', 'members', 'details'])(
+    'marks %s active, not current, for a page inside it',
+    (key) => {
+      const tabs = teamTabs(team, key, { within: true })
+
+      expect(tabs.filter((tab) => tab.current)).toEqual([])
+      expect(
+        tabs.filter((tab) => tab.active).map(({ text }) => text)
+      ).toEqual([key[0].toUpperCase() + key.slice(1)])
+    }
+  )
+
+  test('marks nothing active for the page itself', () => {
+    expect(teamTabs(team, 'members').filter((tab) => tab.active)).toEqual([])
+  })
 })
 
 describe('the team not found view', () => {

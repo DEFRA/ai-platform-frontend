@@ -707,6 +707,15 @@ describe('admin teams', () => {
           'Usage',
           'Audit log'
         ])
+        // A team's page is inside Teams, not the Teams page itself.
+        expect($('[data-testid="sub-navigation"] [aria-current]').text()).toBe(
+          'Teams'
+        )
+        expect(
+          $('[data-testid="sub-navigation"] [aria-current]').attr(
+            'aria-current'
+          )
+        ).toBe('true')
       }
     )
 

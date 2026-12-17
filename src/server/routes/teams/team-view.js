@@ -15,14 +15,18 @@ function teamUrl (team) {
 }
 
 /**
- * The team menu (spec 6.4), with the current item marked. Everyone sees all
- * four; only admins see change actions on their pages. Usage joins it with
- * its page.
+ * The team menu (spec 6.4), with the item for the page marked. Everyone sees
+ * all four; only admins see change actions on their pages. Usage joins it with
+ * its page. A page inside an item's section, such as one environment under
+ * Environments, passes `within`: the item is then `active` (aria-current
+ * "true"), not `current` (aria-current "page", the page itself).
  * @param {{slug: string}} team
  * @param {'overview' | 'environments' | 'members' | 'details'} current
- * @returns {Array<{text: string, href: string, current: boolean}>}
+ * @param {{within?: boolean}} [options]
+ * @returns {Array<{text: string, href: string, current: boolean, active:
+ *   boolean}>}
  */
-function teamTabs (team, current) {
+function teamTabs (team, current, { within = false } = {}) {
   const base = teamUrl(team)
 
   return [
@@ -34,7 +38,12 @@ function teamTabs (team, current) {
     },
     { key: 'members', text: 'Members', href: `${base}/members` },
     { key: 'details', text: 'Details', href: `${base}/details` }
-  ].map(({ key, text, href }) => ({ text, href, current: key === current }))
+  ].map(({ key, text, href }) => ({
+    text,
+    href,
+    current: key === current && !within,
+    active: key === current && within
+  }))
 }
 
 /**

@@ -103,10 +103,11 @@ limits-unchanged`, `409 environment-not-set-up`, `403 admin-required`, `409 idem
 
 - Look: the step list runs across the page from tablet width (stacked below it) and each operation is set apart by a thin
   rule. The environment page's cards are native `details` (open by default; `progress-refresh.js` keeps the person's open
-  or closed choice by `data-collapse-key`); the Teams page's two cards do not collapse (`collapsible: false`). The team
-  selector is a GET form: with script (`team-switcher.js`) choosing a team switches to it, and after an arrow key it
-  waits for Enter so a keyboard moving through the list does not change the page (WCAG 3.2.2); without script a "Switch
-  team" button in a `noscript` submits it. The environment page's cards are titled Passwordless Credentials and Client
+  or closed choice by `data-collapse-key`); the Teams page's two cards do not collapse (`collapsible: false`). The
+  environments page no longer has a team selector (C1a: the team is chosen on Your teams). A selector form on the Usage
+  pages (`data-auto-submit`) works with script (`team-switcher.js`): choosing applies it, and after an arrow key it
+  waits for Enter so a keyboard moving through the list does not change the page (WCAG 3.2.2); without script a button in a
+  `noscript` submits it. The environment page's cards are titled Passwordless Credentials and Client
   Secrets.
 - Client secrets (`client-secret-add.js`, `client-secrets-view.js`): from `Detail.clientSecrets` (allowed, used of 3 and
   each secret's hint, expiry and state). An Admin adds one (`POST .../client-secrets` with the confirmation page's

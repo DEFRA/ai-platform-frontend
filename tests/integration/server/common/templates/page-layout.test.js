@@ -57,6 +57,20 @@ describe('the page layout', () => {
           .filter(Boolean)
       ).toEqual(['Teams', 'Help', 'Sign in'])
     })
+    test('marks the page "page" and the section it is in "true"', () => {
+      const $ = page({
+        navigation: [
+          { text: 'Teams', href: '/teams', current: false, active: true },
+          { text: 'Help', href: '/help', current: true, active: false },
+          { text: 'Usage', href: '/usage', current: false, active: false }
+        ]
+      })
+      const $nav = $('.govuk-service-navigation')
+
+      expect($nav.find('a[aria-current="true"]').text().trim()).toBe('Teams')
+      expect($nav.find('a[aria-current="page"]').text().trim()).toBe('Help')
+      expect($nav.find('a[aria-current]')).toHaveLength(2)
+    })
   })
 
   describe('body', () => {

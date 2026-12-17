@@ -31,7 +31,9 @@ Infradev and in CDP dev.
 - **17 Dec 2026 (branch `feat/ui-c1a-team-routes`)**: every team page shows the team bar ("Team: {name}", "Change team"
   to `/teams`, left out for a one-team person), and its title reads "{page}, {team} | AI Platform Portal". The four team
   home pages (Overview, Environments, Members, Details) and an environment page show the team menu, with the current
-  item marked, in place of the tabs in the page.
+  item marked, in place of the tabs in the page. A menu says `aria-current="page"` for the page itself and `"true"` for
+  the section a page is inside (an environment page under Environments, a team under Admin's Teams, any page below a
+  top menu item).
 - Environments a team can deploy to come from `TEAM_ENVIRONMENTS` on both sides (default `infradev`), not from code.
 
 ## Requesting models

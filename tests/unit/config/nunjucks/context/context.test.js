@@ -66,11 +66,13 @@ describe('context and cache', () => {
           navigation: [
             {
               current: false,
+              active: false,
               text: 'Model catalogue',
               href: '/models'
             },
             {
               current: false,
+              active: false,
               text: 'Help',
               href: '/help'
             }
@@ -184,11 +186,13 @@ describe('context and cache', () => {
           navigation: [
             {
               current: false,
+              active: false,
               text: 'Model catalogue',
               href: '/models'
             },
             {
               current: false,
+              active: false,
               text: 'Help',
               href: '/help'
             }
