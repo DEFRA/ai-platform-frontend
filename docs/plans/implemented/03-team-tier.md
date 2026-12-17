@@ -28,6 +28,10 @@ Infradev and in CDP dev.
   `ServiceCodeVerifier` port with only a mock adapter, so every team shows "To be verified". A team needs one before
   its first request (`409 service-code-required`).
 - A person belongs to several teams and acts in one at a time (`currentTeamId` in the session).
+- **17 Dec 2026 (branch `feat/ui-c1a-team-routes`)**: every team page shows the team bar ("Team: {name}", "Change team"
+  to `/teams`, left out for a one-team person), and its title reads "{page}, {team} | AI Platform Portal". The four team
+  home pages (Overview, Environments, Members, Details) and an environment page show the team menu, with the current
+  item marked, in place of the tabs in the page.
 - Environments a team can deploy to come from `TEAM_ENVIRONMENTS` on both sides (default `infradev`), not from code.
 
 ## Requesting models

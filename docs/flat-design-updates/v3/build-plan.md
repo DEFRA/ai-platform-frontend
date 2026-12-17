@@ -4,6 +4,12 @@
 > `/manage/credentials/{id}...` are now `/keys` and `/keys/{id}...`,
 > `/connect/shared/*` is `/keys/new/*`, and `/about` is `/help`. The old addresses redirect for one release. Read
 > `/manage`, `/connect/shared/*` and `/about` below as their new addresses; the later chunks add their own notes here.
+>
+> Chunk C1a (17 Dec 2026) moved a team's environments under the team: `/environments/{team}` is
+> `/teams/{team}/environments`, `/environments/{team}/{code}` is `/teams/{team}/environments/{slug}` (`development`,
+> `test`, `pre-production`, `production`), and its `/limits`, `/limits/check` and `/set-up` go with it. The old addresses
+> redirect, keeping the query; `/environments` goes to `/teams`. "Environments" is no longer in the top menu; it is in the
+> team menu.
 
 How to rebuild the portal to the v2 screens ([../v2/](../v2/)) as amended by v3 ([what changed](./what%20changed%20in%20V3.png)).
 v3 wins wherever the two differ. v1 is superseded: do not read it or build from it. Every screen is written out below, so

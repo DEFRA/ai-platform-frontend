@@ -14,6 +14,7 @@ deployed to Infradev: G3 is not approved.
 | Feature                                                                                                              | Built       |
 | -------------------------------------------------------------------------------------------------------------------- | ----------- |
 | Service navigation: Home, Model catalogue, Personal access, Teams, Environments, Help                                | 16 Nov 2026 |
+| Team environments under `/teams/{team}/environments`, by slug; old addresses redirect; team bar and team menu (C1a)  | 17 Dec 2026 (on a branch) |
 | `/environments` opens the team's overview; a team selector that switches on choosing (`?team=`)                      | 16 Nov 2026 |
 | Progress runs across the page from tablet width; each operation in its own panel                                     | 16 Nov 2026 |
 | Section and environment cards collapse (native details); state kept across refreshes                                 | 16 Nov 2026 |
@@ -32,12 +33,12 @@ deployed to Infradev: G3 is not approved.
 
 | Address                                               | What it is                                                                                                                                                       |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/environments`                                       | Opens the team's overview (`?team=` from the selector, else the last team viewed, else the first); none offers "Create a team".                                  |
-| `/environments/{team}`                                | Overview: "Deploy a model", "Create Passwordless Credential" while an environment has room, a card per slot, Changes in progress, Recent.                        |
-| `/environments/{team}/{env}`                          | One environment (registry code, for example `infradev`): the strip, changes here, Models, Limits, Applications, Recent changes, Connection details.              |
-| `/environments/{team}/{env}/limits` and `/check`      | An Admin's question page and check answers; a Member gets 403.                                                                                                   |
-| `/environments/{team}/{env}/set-up`                   | Set up another environment from the models ready in the first (moved from `/teams/{slug}/{name}`, which now redirects, 301).                                     |
+| `/teams/{team}/environments`                          | Overview, under the team's bar and menu: "Deploy a model", "Create Passwordless Credential" while an environment has room, a card per slot, Changes in progress, Recent. |
+| `/teams/{team}/environments/{env}`                    | One environment, by slug (`development`, `test`, `pre-production`, `production`): the strip, changes here, Models, Limits, Applications, Recent changes, Connection details. An unknown or unavailable slug is Page not found. |
+| `.../{env}/limits` and `/check`                       | An Admin's question page and check answers; a Member gets 403.                                                                                                   |
+| `.../{env}/set-up`                                    | Set up another environment from the models ready in the first (`/teams/{slug}/{name}` redirects here, 301).                                                      |
 | `.../set-up/applications`                             | Which CDP services federated in the first environment this one should trust (choice B), each ticked; asked only when there are some; the check lists the answer. |
+| `/environments`, `/environments/{team}`, `/environments/{team}/{env}`, `.../limits`, `.../limits/check`, `.../set-up`, `.../set-up/applications` | The old addresses, kept for one release: each GET redirects, 301, keeping its query (`/environments` goes to `/teams`; the environment is named by its registry code, so `infradev` and `dev` both go to `development`). The old POSTs are gone. |
 | `/environments/{team}/federate` and `/environments`   | Where it runs (radios), then which environments (`.../federate/environments`: checkboxes, the one it started from ticked, always asked).                         |
 | `.../federate/service`, `/principal-id`, `/name`      | The CDP service, or Azure: the managed identity's principal ID, then a name. `/check` confirms, after a dry run of the named application in each environment.    |
 | `.../client-secrets/add` and `/added`                 | An Admin's confirmation (where secrets are allowed and below three), then the secret shown once (`no-store`).                                                    |
@@ -48,10 +49,16 @@ deployed to Infradev: G3 is not approved.
 
 - The address carries the team; every read is for that team only and the backend answers 404 to a non-member (the body
   is the same as an unknown team's), so a person learns nothing about another team. An environment that is unknown or not
-  in `TEAM_ENVIRONMENTS` is 404 before the backend is asked.
-- Environment code, not display name, is the address segment (`infradev` and `dev` both read "Development").
+  in `TEAM_ENVIRONMENTS` is Page not found (404) before the backend is asked.
+- **17 Dec 2026 (branch `feat/ui-c1a-team-routes`, to-be chunk C1a)**: the team's environments moved under the team:
+  the list, an environment (by slug, `environmentSlug` and `environmentCodeFromSlug` in `environment-names.js`), its
+  limits and its set-up. The backend is still called with the registry code. Client secrets, connecting an application
+  and Usage stay under `/environments/{team}/{code}` (built with `environmentJourneyUrl`) until their own chunks move
+  them. "Environments" left the top menu: it is in the team menu. The team selector on the overview went: the team is
+  chosen on Your teams, and every team page has the team bar.
 - The Teams page shows Overview (the models the team uses, a count of models and applications per environment, a link to
-  the section), Members and Details. `/teams/{slug}/models` redirects to `/environments/{team}`. Remove a model and the
+  the section), Members and Details, now as the team menu (Overview, Environments, Members, Details) under the team bar,
+  not tabs in the page. `/teams/{slug}/models` redirects to `/teams/{team}/environments`. Remove a model and the
   client secret pages (view, rotate, revoke) go back and return to the environment's page.
 
 ## How it works
