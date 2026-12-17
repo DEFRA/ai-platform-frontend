@@ -135,7 +135,8 @@ describe('building what needs attention', () => {
       'Renew it'
     ])
     expect(items[0].href).toBe(
-      '/connect/team/request/flood-risk-team/deployment-1'
+      '/teams/flood-risk-team/environments/development/' +
+        'add-model/progress/deployment-1'
     )
   })
 

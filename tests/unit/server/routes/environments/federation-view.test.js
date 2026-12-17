@@ -60,23 +60,23 @@ describe('building the applications', () => {
 
   test(
     'counts the applications used out of the limit and links to ' +
-      'Federate while there is room',
+      'Connect while there is room',
     () => {
       const view = applications([application()], { used: 3 })
 
       expect(view.countText).toBe('3 of 20 used')
       expect(view.full).toBe(false)
-      expect(view.federateUrl).toBe(
-        '/environments/flood-risk-team/federate?environment=infradev'
+      expect(view.connectUrl).toBe(
+        '/teams/flood-risk-team/environments/development/connect'
       )
     }
   )
 
-  test('says why a full registration offers no Federate link', () => {
+  test('says why a full registration offers no Connect link', () => {
     const view = applications([application()], { used: 20 })
 
     expect(view.full).toBe(true)
-    expect(view.federateUrl).toBeNull()
+    expect(view.connectUrl).toBeNull()
     expect(view.fullMessage).toBe(
       'Development holds 20 applications, the most one environment can. ' +
         'Remove one to create another connected application here.'
@@ -119,7 +119,8 @@ describe('building the applications', () => {
     const [item] = applications([application()]).items
 
     expect(item.changeUrl).toBe(
-      '/environments/flood-risk-team/infradev/applications/app-1/change'
+      '/teams/flood-risk-team/environments/development/' +
+        'applications/app-1/change'
     )
     expect(item.removeUrl).toBe(
       '/environments/flood-risk-team/infradev/applications/app-1/remove'

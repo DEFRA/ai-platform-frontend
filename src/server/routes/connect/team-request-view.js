@@ -35,30 +35,69 @@ function timeOf (at) {
   return at ? formatDate(at, 'HH:mm') : null
 }
 
-function stepHint (step) {
-  const time = timeOf(step.at)
+function stepHint (state, at) {
+  const time = timeOf(at)
 
-  if (!time) {
+  if (!time || state === 'waiting') {
     return undefined
   }
 
-  return step.state === 'current' ? `Started at ${time}` : time
+  return state === 'current' ? `Started at ${time}` : time
+}
+
+// What the person sees is three steps (D20 keeps the markers: a tick, a
+// spinning ring, a grey ring). The backend has five: its request recorded and
+// change committed are one "Request received", its setting up is "Setting up
+// the model", and its resource check and last step (a secret a model does not
+// give a team, so not shown, D15) are "Checking it works".
+const STEP_LABELS = [
+  'Request received',
+  'Setting up the model',
+  'Checking it works'
+]
+const STEP_GROUPS = [0, 0, 1, 2, 2]
+
+// A group is done when every step in it is, waiting when none has started, and
+// in progress in between.
+function groupState (steps) {
+  if (steps.every(({ state }) => state === 'done')) {
+    return 'done'
+  }
+
+  if (steps.some(({ state }) => state === 'failed')) {
+    return 'failed'
+  }
+
+  return steps.every(({ state }) => state === 'pending') ? 'waiting' : 'current'
 }
 
 /**
- * The backend's progress steps as step list items: a step the backend calls
- * `pending` is waiting, and each one with a time carries it as its hint
- * ("10:41", or "Started at 10:42" for the one in progress).
+ * The backend's progress steps as the three step list items of the page: each
+ * with its time as its hint ("10:41", or "Started at 10:42" for the one in
+ * progress), from the first step in its group that has one.
  * @param {Array<{label: string, state: string, at?: string | null}> | null |
  *   undefined} progressSteps
  * @returns {Array<{text: string, state: string, hint?: string}>}
  */
 function buildStepItems (progressSteps) {
-  return (progressSteps ?? []).map((step) => ({
-    text: step.label,
-    state: step.state === 'pending' ? 'waiting' : step.state,
-    hint: stepHint(step)
+  const steps = progressSteps ?? []
+
+  return STEP_LABELS.map((text, group) => ({
+    text,
+    members: steps.filter(
+      (_, index) => (STEP_GROUPS[index] ?? STEP_LABELS.length - 1) === group
+    )
   }))
+    .filter(({ members }) => members.length > 0)
+    .map(({ text, members }) => {
+      const state = groupState(members)
+
+      return {
+        text,
+        state,
+        hint: stepHint(state, members.find(({ at }) => at)?.at)
+      }
+    })
 }
 
 /**

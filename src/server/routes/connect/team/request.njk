@@ -1,26 +1,20 @@
 {% extends 'layouts/page.njk' %}
 
+{# Setting up a model (sheet 10): no Back link and no team menu; the status part is the step list. #}
 {% block content %}
   {% include "partials/team-notification.njk" %}
 
-  {{ appHeading({
-    text: heading,
-    caption: teamName,
-    captionAbove: true
-  }) }}
-
   <div class="govuk-grid-row">
-    <div class="govuk-grid-column-full">
+    <div class="govuk-grid-column-one-half">
+      <span class="govuk-caption-xl" data-testid="app-heading-caption">{{ caption }}</span>
+      <h1 class="govuk-heading-xl" data-testid="app-heading-title">{{ heading }}</h1>
+
       <p class="govuk-body-l" data-testid="request-lead">{{ lead }}</p>
 
       {# Checked again by progress-refresh.js; without script, "Check progress" does it. #}
       <div aria-live="polite" data-progress-refresh="{{ statusUrl }}">
         {% include "connect/team/partials/status.njk" %}
       </div>
-
-      <p class="govuk-body">
-        <a class="govuk-link" href="{{ environmentUrl }}">Back to {{ environmentLabel }}</a>
-      </p>
     </div>
   </div>
 {% endblock %}

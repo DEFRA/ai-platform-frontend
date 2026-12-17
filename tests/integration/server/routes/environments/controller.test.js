@@ -241,10 +241,10 @@ describe('the environments page', () => {
 
         expect(deploy.text().trim()).toBe('Add a model')
         expect(deploy.attr('href')).toBe(
-          `/connect/team/start?teamId=${sampleTeam.slug}`
+          `${INFRADEV_URL}/add-model`
         )
         expect($('a[data-testid="federate-an-application"]').attr('href')).toBe(
-          `${OLD_OVERVIEW_URL}/federate`
+          `${INFRADEV_URL}/connect`
         )
         expect(
           $('a[data-testid="federate-an-application"]').text().trim()
@@ -898,7 +898,7 @@ describe('the environments page', () => {
         ).toEqual(['GPT-4o', 'GPT-4.1 nano'])
         expect(text(rows.eq(0), '.govuk-tag')).toBe('Ready to use')
         expect($('a[data-testid="deploy-a-model"]').attr('href')).toBe(
-          `/connect/team/start?teamId=${sampleTeam.slug}&environment=infradev`
+          `${INFRADEV_URL}/add-model`
         )
       }
     )
@@ -981,10 +981,10 @@ describe('the environments page', () => {
         )
         expect($('[data-in-progress]').attr('data-in-progress')).toBe('true')
         expect(
-          $('[data-testid="model-row"] a[href^="/connect/team/request/"]').attr(
+          $('[data-testid="model-row"] a[href*="/add-model/progress/"]').attr(
             'href'
           )
-        ).toBe(`/connect/team/request/${sampleTeam.slug}/deployment-3`)
+        ).toBe(`${INFRADEV_URL}/add-model/progress/deployment-3`)
       }
     )
 
@@ -1462,7 +1462,7 @@ describe('the environments page', () => {
           ).toEqual(['Setting up', 'Waiting', 'Removing'])
           expect(result).toContain('govuk-tag--yellow')
           expect(result).toContain(
-            'href="/connect/team/request/flood-risk-team/d-1"'
+            `href="${INFRADEV_URL}/add-model/progress/d-1"`
           )
           expect(result).not.toContain('/request/flood-risk-team/d-3')
           expect(result).not.toContain('/models/d-1/remove')
@@ -1486,7 +1486,7 @@ describe('the environments page', () => {
           expect(result).toContain('govuk-tag--red')
           expect(result).toContain('See what happened')
           expect(result).toContain(
-            'href="/connect/team/request/flood-risk-team/d-4"'
+            `href="${INFRADEV_URL}/add-model/progress/d-4"`
           )
           expect(result).not.toContain('/models/d-4/remove')
         }

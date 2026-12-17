@@ -35,7 +35,7 @@ function sharedStartUrl (slug) {
 }
 
 function teamStartUrl (slug) {
-  return `/connect/team/start?modelSlug=${encodeURIComponent(slug)}`
+  return `/start/team?model=${encodeURIComponent(slug)}`
 }
 
 // A row of the catalogue: the model, what it is good for, and whether a team

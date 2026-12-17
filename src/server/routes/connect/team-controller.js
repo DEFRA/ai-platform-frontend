@@ -3,10 +3,6 @@ import { randomUUID } from 'node:crypto'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient, ApiError } from '../../common/helpers/api-client.js'
 import {
-  defaultTeamEnvironment,
-  teamEnvironmentsUrl
-} from '../../common/helpers/environment-names.js'
-import {
   buildErrorSummary,
   buildFieldErrors
 } from '../../common/helpers/govuk-errors.js'
@@ -20,49 +16,31 @@ import {
   setPendingAccess,
   setRequestedDeployments
 } from '../../common/helpers/session.js'
-import {
-  isTeamDisabledError,
-  lockedPage,
-  teamLockOf
-} from '../../common/helpers/team-lock.js'
+import { isTeamDisabledError } from '../../common/helpers/team-lock.js'
 import { federateAfterRequest } from '../environments/federation-follow-up.js'
-import { CREATE_TEAM_VALUE, loadTeamChoices } from './team-choices.js'
+import { addModelProgressUrl, addModelUrl } from './add-model-urls.js'
 import {
-  changeQuerySchema,
   hasCompletedTeamJourney,
   hasTeamJourneyState,
   isChange,
-  preselectedModelSlugs,
-  stepUrl,
-  teamJourneyOf
+  modelQuerySchema,
+  changeQuerySchema,
+  selectedModelSlugs
 } from './team-journey.js'
+import { loadChoicesFor, loadJourneyContext } from './team-loaders.js'
+import { unavailableSlugs } from './team-model-choices.js'
+import { detailsSchema, selectModelsSchema } from './team-schemas.js'
 import {
-  findChosenTeam,
-  isSingleModelFromItsPage,
-  loadChoicesFor
-} from './team-loaders.js'
-import { pickableSlugs, unavailableSlugs } from './team-model-choices.js'
-import {
-  detailsSchema,
-  selectModelsSchema,
-  selectTeamSchema
-} from './team-schemas.js'
-import {
-  CHECK_URL,
-  DETAILS_URL,
-  MODEL_URL,
-  NEW_TEAM_URL,
   checkAnswersView,
   detailsView,
-  environmentUnavailableView,
   modelStepView,
+  redirectToModels,
   redirectToServices,
-  redirectToStart,
-  selectView,
   servicesUnanswered
 } from './team-views.js'
 
-const querySchema = { query: changeQuerySchema }
+const DETAILS = 'details'
+const CHECK = 'check'
 
 function errorMessageForCode (error) {
   if (error.code === 'deployment-exists') {
@@ -84,161 +62,44 @@ function errorMessageForCode (error) {
   return error.message
 }
 
+function problemOf (error) {
+  return {
+    errorSummary: buildErrorSummary(error),
+    fieldErrors: buildFieldErrors(error)
+  }
+}
+
+function redirectTo (h, url) {
+  return h.redirect(url).code(statusCodes.seeOther)
+}
+
+// The address of a step, in the team and environment of the page.
+function stepUrl (context, step, options) {
+  return addModelUrl(context.team.slug, context.environment, step, options)
+}
+
+/**
+ * The questions of adding a model to a team in one environment, one to a page:
+ * which models, what the team will use them for, then the answers to check.
+ * The team and the environment are in the address, checked on every request;
+ * the answers wait in the session, for that team and environment only.
+ */
 const teamConnectController = {
-  selectTeam: {
-    get: {
-      options: { validate: querySchema },
-      async handler (request, h) {
-        const pendingAccess = teamJourneyOf(request)
-
-        if (pendingAccess?.accessType !== 'team') {
-          return redirectToStart(h)
-        }
-
-        const teams = await loadTeamChoices(request, defaultTeamEnvironment())
-
-        if (teams.length === 0) {
-          return h.redirect(NEW_TEAM_URL).code(statusCodes.seeOther)
-        }
-
-        return selectView(h, {
-          teams,
-          pendingAccess,
-          change: isChange(request)
-        })
-      }
-    },
-    post: {
-      options: {
-        validate: {
-          ...querySchema,
-          payload: selectTeamSchema,
-          failAction: async (request, h, error) => {
-            const pendingAccess = teamJourneyOf(request)
-
-            if (pendingAccess?.accessType !== 'team') {
-              return redirectToStart(h)
-            }
-
-            const teams = await loadTeamChoices(
-              request,
-              defaultTeamEnvironment()
-            )
-
-            return selectView(h, {
-              teams,
-              pendingAccess,
-              change: isChange(request),
-              problem: {
-                errorSummary: buildErrorSummary(error),
-                fieldErrors: buildFieldErrors(error)
-              }
-            })
-              .code(statusCodes.badRequest)
-              .takeover()
-          }
-        }
-      },
-      async handler (request, h) {
-        const pendingAccess = teamJourneyOf(request)
-
-        if (pendingAccess?.accessType !== 'team') {
-          return redirectToStart(h)
-        }
-
-        // A new team comes back listed, not chosen.
-        if (request.payload.team === CREATE_TEAM_VALUE) {
-          setPendingAccess(request, {
-            ...pendingAccess,
-            teamSlug: null,
-            teamName: null,
-            userId: getSessionUser(request).id
-          })
-
-          return h.redirect(NEW_TEAM_URL).code(statusCodes.seeOther)
-        }
-
-        const team = await findChosenTeam(request, request.payload.team)
-
-        if (!team) {
-          const text = 'Select a team'
-          const teams = await loadTeamChoices(request, defaultTeamEnvironment())
-
-          return selectView(h, {
-            teams,
-            pendingAccess,
-            change: isChange(request),
-            problem: {
-              errorSummary: [{ text, href: '#team' }],
-              fieldErrors: { team: { text } }
-            }
-          }).code(statusCodes.badRequest)
-        }
-
-        // Another team has other models and its own deployments, so the
-        // models are chosen again. From here the journey belongs to this
-        // person (teamJourneyOf).
-        const locked = lockedPage(h, teamLockOf(team), {
-          environment: pendingAccess.environment ?? defaultTeamEnvironment(),
-          back: {
-            href: teamEnvironmentsUrl(team.slug),
-            text: 'Back to all environments'
-          }
-        })
-
-        if (locked) {
-          return locked
-        }
-
-        const sameTeam = pendingAccess.teamSlug === team.slug
-        const { modelSlugs, modelStepSkipped, ...rest } = pendingAccess
-
-        setPendingAccess(request, {
-          ...(sameTeam ? pendingAccess : rest),
-          teamSlug: team.slug,
-          teamName: team.name,
-          userId: getSessionUser(request).id
-        })
-
-        if (sameTeam && isChange(request)) {
-          return h.redirect(CHECK_URL).code(statusCodes.seeOther)
-        }
-
-        return h
-          .redirect(stepUrl(MODEL_URL, isChange(request)))
-          .code(statusCodes.seeOther)
-      }
-    }
-  },
-
   selectModels: {
     get: {
-      options: { validate: querySchema },
+      options: { validate: { query: modelQuerySchema } },
       async handler (request, h) {
-        const pendingAccess = teamJourneyOf(request)
+        const context = await loadJourneyContext(request, h)
 
-        if (!pendingAccess?.teamSlug) {
-          return redirectToStart(h)
-        }
-
-        const choices = await loadChoicesFor(request, pendingAccess)
-        const change = isChange(request)
-
-        if (!change && isSingleModelFromItsPage(pendingAccess, choices)) {
-          setPendingAccess(request, {
-            ...pendingAccess,
-            modelSlugs: pickableSlugs(choices),
-            modelStepSkipped: true
-          })
-
-          return h.redirect(DETAILS_URL).code(statusCodes.seeOther)
+        if (context.page) {
+          return context.page
         }
 
         return modelStepView(h, {
-          choices,
-          selected: preselectedModelSlugs(pendingAccess),
-          pendingAccess,
-          change
+          context,
+          choices: await loadChoicesFor(request, context),
+          selected: selectedModelSlugs(context.journey, request.query.model),
+          change: isChange(request)
         })
       }
     },
@@ -246,26 +107,21 @@ const teamConnectController = {
       options: {
         ext: limitsExt,
         validate: {
-          ...querySchema,
+          query: modelQuerySchema,
           payload: validateWithLimits(selectModelsSchema),
           failAction: async (request, h, error) => {
-            const pendingAccess = teamJourneyOf(request)
+            const context = await loadJourneyContext(request, h)
 
-            if (!pendingAccess?.teamSlug) {
-              return redirectToStart(h)
+            if (context.page) {
+              return context.page.takeover()
             }
 
-            const choices = await loadChoicesFor(request, pendingAccess)
-
             return modelStepView(h, {
-              choices,
+              context,
+              choices: await loadChoicesFor(request, context),
               selected: [request.payload?.modelSlugs ?? []].flat(),
-              pendingAccess,
               change: isChange(request),
-              problem: {
-                errorSummary: buildErrorSummary(error),
-                fieldErrors: buildFieldErrors(error)
-              }
+              problem: problemOf(error)
             })
               .code(statusCodes.badRequest)
               .takeover()
@@ -273,14 +129,14 @@ const teamConnectController = {
         }
       },
       async handler (request, h) {
-        const pendingAccess = teamJourneyOf(request)
+        const context = await loadJourneyContext(request, h)
 
-        if (!pendingAccess?.teamSlug) {
-          return redirectToStart(h)
+        if (context.page) {
+          return context.page
         }
 
         const { modelSlugs } = request.payload
-        const choices = await loadChoicesFor(request, pendingAccess)
+        const choices = await loadChoicesFor(request, context)
         const change = isChange(request)
 
         // The form only posts what it offered; anything else is a stale page
@@ -289,9 +145,9 @@ const teamConnectController = {
           const text = 'Select models'
 
           return modelStepView(h, {
+            context,
             choices,
             selected: modelSlugs,
-            pendingAccess,
             change,
             problem: {
               errorSummary: [{ text, href: '#modelSlugs' }],
@@ -300,44 +156,47 @@ const teamConnectController = {
           }).code(statusCodes.badRequest)
         }
 
-        // `modelSlug` stays: it is where the person came from, which the Back
-        // link of the team step goes back to, and the choice made here takes
-        // precedence over it (preselectedModelSlugs).
-        //
         // From the check page the answers are already complete, so the new
         // models need only a fresh key: a changed answer makes a new request.
+        const { team, environment, journey } = context
+
         setPendingAccess(request, {
-          ...pendingAccess,
+          ...journey,
+          accessType: 'team',
+          teamSlug: team.slug,
+          teamName: team.name,
+          environment,
+          userId: getSessionUser(request).id,
           modelSlugs,
-          modelStepSkipped: false,
           ...(change && { requestKey: randomUUID() })
         })
 
-        return h
-          .redirect(change ? CHECK_URL : DETAILS_URL)
-          .code(statusCodes.seeOther)
+        return redirectTo(
+          h,
+          change ? stepUrl(context, CHECK) : stepUrl(context, DETAILS)
+        )
       }
     }
   },
 
   details: {
     get: {
-      options: { ext: limitsExt, validate: querySchema },
-      handler (request, h) {
-        const pendingAccess = teamJourneyOf(request)
+      options: { ext: limitsExt, validate: { query: changeQuerySchema } },
+      async handler (request, h) {
+        const context = await loadJourneyContext(request, h)
 
-        if (!hasTeamJourneyState(pendingAccess)) {
-          return redirectToStart(h)
+        if (context.page) {
+          return context.page
         }
 
-        if (!defaultTeamEnvironment()) {
-          return environmentUnavailableView(h)
+        if (!hasTeamJourneyState(context.journey)) {
+          return redirectToModels(h, context)
         }
 
         return detailsView(h, {
-          pendingAccess,
+          context,
           change: isChange(request),
-          values: { purpose: pendingAccess.purpose ?? '' }
+          values: { purpose: context.journey.purpose ?? '' }
         })
       }
     },
@@ -345,55 +204,49 @@ const teamConnectController = {
       options: {
         ext: limitsExt,
         validate: {
-          ...querySchema,
+          query: changeQuerySchema,
           payload: validateWithLimits(detailsSchema),
-          failAction: (request, h, error) => {
-            const pendingAccess = teamJourneyOf(request)
+          failAction: async (request, h, error) => {
+            const context = await loadJourneyContext(request, h)
 
-            if (!hasTeamJourneyState(pendingAccess)) {
-              return redirectToStart(h)
+            if (context.page) {
+              return context.page.takeover()
             }
 
             return (
-              defaultTeamEnvironment()
+              hasTeamJourneyState(context.journey)
                 ? detailsView(h, {
-                  pendingAccess,
+                  context,
                   change: isChange(request),
                   values: request.payload,
-                  problem: {
-                    errorSummary: buildErrorSummary(error),
-                    fieldErrors: buildFieldErrors(error)
-                  }
+                  problem: problemOf(error)
                 }).code(statusCodes.badRequest)
-                : environmentUnavailableView(h)
+                : redirectToModels(h, context)
             ).takeover()
           }
         }
       },
-      handler (request, h) {
-        const pendingAccess = teamJourneyOf(request)
+      async handler (request, h) {
+        const context = await loadJourneyContext(request, h)
 
-        if (!hasTeamJourneyState(pendingAccess)) {
-          return redirectToStart(h)
+        if (context.page) {
+          return context.page
         }
 
-        if (!defaultTeamEnvironment()) {
-          return environmentUnavailableView(h)
+        if (!hasTeamJourneyState(context.journey)) {
+          return redirectToModels(h, context)
         }
 
         // A fresh key for each time the answers are confirmed from here: a
         // double click on "Add model" replays one request, a changed
         // answer makes a new one.
         setPendingAccess(request, {
-          ...pendingAccess,
+          ...context.journey,
           purpose: request.payload.purpose ?? '',
-          // Set up from another environment's page, the journey already
-          // names the environment it is for.
-          environment: pendingAccess.environment ?? defaultTeamEnvironment(),
           requestKey: randomUUID()
         })
 
-        return h.redirect(CHECK_URL).code(statusCodes.seeOther)
+        return redirectTo(h, stepUrl(context, CHECK))
       }
     }
   },
@@ -401,44 +254,46 @@ const teamConnectController = {
   check: {
     get: {
       async handler (request, h) {
-        const pendingAccess = teamJourneyOf(request)
+        const context = await loadJourneyContext(request, h)
 
-        if (!hasCompletedTeamJourney(pendingAccess)) {
-          return redirectToStart(h)
+        if (context.page) {
+          return context.page
         }
 
-        if (servicesUnanswered(pendingAccess)) {
-          return redirectToServices(h, pendingAccess)
+        if (!hasCompletedTeamJourney(context.journey)) {
+          return redirectToModels(h, context)
         }
 
-        return checkAnswersView(request, h, pendingAccess)
+        if (servicesUnanswered(context.journey)) {
+          return redirectToServices(h, context)
+        }
+
+        return checkAnswersView(request, h, context)
       }
     },
     post: {
       async handler (request, h) {
-        const pendingAccess = teamJourneyOf(request)
-        const sessionUser = getSessionUser(request)
+        const context = await loadJourneyContext(request, h)
 
-        if (!hasCompletedTeamJourney(pendingAccess)) {
-          return redirectToStart(h)
+        if (context.page) {
+          return context.page
         }
 
-        // Session can legitimately expire mid-journey, same as the shared
-        // flow: send the person back to the start.
-        if (!sessionUser) {
-          return redirectToStart(h)
+        const { team, environment, journey } = context
+
+        if (!hasCompletedTeamJourney(journey)) {
+          return redirectToModels(h, context)
         }
 
-        if (servicesUnanswered(pendingAccess)) {
-          return redirectToServices(h, pendingAccess)
+        if (servicesUnanswered(journey)) {
+          return redirectToServices(h, context)
         }
 
-        const { teamSlug, modelSlugs, environment, purpose, requestKey } =
-          pendingAccess
+        const { modelSlugs, purpose, requestKey } = journey
 
         try {
           const { deployments } = await apiClient(request).post(
-            `/v1/teams/${encodeURIComponent(teamSlug)}/deployments`,
+            `/v1/teams/${encodeURIComponent(team.slug)}/deployments`,
             // The purpose is not stored: the backend only lets the mock
             // orchestrator read a marker in it.
             { modelSlugs, environment, ...(purpose && { purpose }) },
@@ -447,7 +302,7 @@ const teamConnectController = {
           const ids = deployments.map(({ _id }) => _id)
 
           // Made: the journey is over, and its answers must not seed the next.
-          setRequestedDeployments(request, { teamSlug, ids })
+          setRequestedDeployments(request, { teamSlug: team.slug, ids })
 
           // The CDP services confirmed for the environment just requested
           // (choice B) are asked for as that environment's own changes, after
@@ -457,13 +312,17 @@ const teamConnectController = {
           // or failed.
           const { notification: followUp, unresolved } =
             await federateAfterRequest(request, {
-              teamSlug,
+              teamSlug: team.slug,
               environment,
-              services: pendingAccess.federateServices ?? []
+              services: journey.federateServices ?? []
             })
 
           if (followUp) {
-            setRequestedDeployments(request, { teamSlug, ids, followUp })
+            setRequestedDeployments(request, {
+              teamSlug: team.slug,
+              ids,
+              followUp
+            })
           }
 
           // An add whose outcome is not known may be queued already: the
@@ -474,23 +333,20 @@ const teamConnectController = {
             clearPendingAccess(request)
           }
 
-          return h
-            .redirect(
-              `/connect/team/request/${encodeURIComponent(teamSlug)}/` +
-                `${deployments[0]._id}`
-            )
-            .code(statusCodes.seeOther)
+          return redirectTo(
+            h,
+            addModelProgressUrl(team.slug, environment, deployments[0]._id)
+          )
         } catch (error) {
           // A disabled team has a page of its own (the error handler's).
           if (error instanceof ApiError && !isTeamDisabledError(error)) {
             const existingRequestUrl =
               error.code === 'deployment-exists' && error.existingId
-                ? '/connect/team/request/' +
-                  `${encodeURIComponent(teamSlug)}/${error.existingId}`
+                ? addModelProgressUrl(team.slug, environment, error.existingId)
                 : null
 
             return (
-              await checkAnswersView(request, h, pendingAccess, {
+              await checkAnswersView(request, h, context, {
                 errorMessage: errorMessageForCode(error),
                 existingRequestUrl
               })

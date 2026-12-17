@@ -26,17 +26,18 @@ import {
   environmentsSchema,
   refusalText
 } from './federation-answers.js'
-import { loadTeamContext, unavailablePage } from './federation-context.js'
+import { loadConnectContext, unavailablePage } from './federation-context.js'
 import {
   KIND,
   STEP,
+  asksEnvironments,
   backUrl,
   isAnswered,
   pendingFor,
   savePending,
   stepAfter
 } from './federation-journey.js'
-import { federateUrl } from './federation-urls.js'
+import { connectUrl } from './federation-urls.js'
 import { environmentHasRoom } from './federation-view.js'
 
 const querySchema = { query: changeQuerySchema }
@@ -178,19 +179,19 @@ function hintFor (pending, environment) {
 // Where Back goes: to the check when the question was opened from it, to the
 // last question when every answer is held (a refusal sends the person here),
 // else to where the application runs.
-function backLinkOf (request, team, pending) {
+function backLinkOf (request, { team, environment }, pending) {
   if (!isAnswered(pending)) {
-    return backUrl(team, pending, STEP.environments)
+    return backUrl(team, environment, pending, STEP.environments)
   }
 
   return isChange(request)
-    ? federateUrl(team.slug, STEP.check)
-    : backUrl(team, pending, STEP.check)
+    ? connectUrl(team.slug, environment, STEP.check)
+    : backUrl(team, environment, pending, STEP.check)
 }
 
 function environmentsView (
   h,
-  { request, team, pending, offered, selected, problem }
+  { request, team, environment: current, pending, offered, selected, problem }
 ) {
   const heading = `Which environments should trust ${subjectOf(pending)}?`
 
@@ -199,7 +200,7 @@ function environmentsView (
     heading,
     team,
     caption: team.name,
-    backLink: backLinkOf(request, team, pending),
+    backLink: backLinkOf(request, { team, environment: current }, pending),
     items: offered.map((environment) => ({
       value: environment,
       text: environmentName(environment),
@@ -228,9 +229,31 @@ function nothingOffered (h, team, pending) {
   })
 }
 
+// Every environment that could take the application is disabled: the page says
+// so rather than that there is no room. A team lock comes first.
+function nothingOfferedPage (h, { team, pending, codes }) {
+  const back = {
+    href: teamEnvironmentsUrl(team.slug),
+    text: 'Back to all environments'
+  }
+  const refused = [...codes.values()]
+
+  if (refused.includes(TEAM_DISABLED)) {
+    return teamDisabledPage(h, back, { environment: true })
+  }
+
+  return refused.includes(CREDENTIALS_DISABLED)
+    ? credentialsDisabledPage(h, back)
+    : nothingOffered(h, team, pending)
+}
+
 // The choices, or the page to show instead when the backend could not give
 // them: a 404 reads the same as an unknown team, a failure as unavailable.
-async function choicesOrPage (request, h, { team, pending, lock }) {
+async function choicesOrPage (
+  request,
+  h,
+  { team, environment, pending, lock }
+) {
   try {
     return await loadChoices(request, team, pending, lock)
   } catch (error) {
@@ -245,7 +268,7 @@ async function choicesOrPage (request, h, { team, pending, lock }) {
         page: unavailablePage(h, {
           what: 'check the environments',
           back: {
-            href: federateUrl(team.slug, STEP.environments),
+            href: connectUrl(team.slug, environment, STEP.environments),
             text: 'Try again'
           }
         })
@@ -330,9 +353,13 @@ async function refusalsBeforeConfirming (request, team, pending) {
 async function refusedEnvironmentsView (
   request,
   h,
-  { team, pending, refusals }
+  { team, environment, pending, refusals }
 ) {
-  const choices = await choicesOrPage(request, h, { team, pending })
+  const choices = await choicesOrPage(request, h, {
+    team,
+    environment,
+    pending
+  })
 
   if (choices.page) {
     return choices.page
@@ -341,6 +368,7 @@ async function refusedEnvironmentsView (
   return environmentsView(h, {
     request,
     team,
+    environment,
     pending,
     // An environment that refused is listed even if the dry run no longer
     // offers it, so its reason sits beside what was chosen.
@@ -358,7 +386,7 @@ async function refusedEnvironmentsView (
 // Everything the page needs: the team, the journey and the choices, or the
 // page to show instead.
 async function loadStep (request, h) {
-  const context = await loadTeamContext(request, h)
+  const context = await loadConnectContext(request, h)
 
   if (context.page) {
     return context
@@ -367,22 +395,69 @@ async function loadStep (request, h) {
   const pending = pendingFor(request, context.team.slug)
 
   if (!isStarted(pending)) {
-    return { page: redirectTo(h, federateUrl(context.team.slug)) }
+    return {
+      page: redirectTo(
+        h,
+        connectUrl(context.team.slug, context.environment)
+      )
+    }
   }
 
   const choices = await choicesOrPage(request, h, { ...context, pending })
 
-  return choices.page ? choices : { ...context, ...choices, pending }
+  if (choices.page) {
+    return choices
+  }
+
+  // With one environment to connect to there is nothing to choose: its answer
+  // was given with where the application runs, so the person goes on. When it
+  // cannot take the application, the page says so.
+  if (!asksEnvironments() && choices.offered.length > 0) {
+    return {
+      page: redirectTo(
+        h,
+        connectUrl(
+          context.team.slug,
+          context.environment,
+          isAnswered(pending) ? STEP.check : stepAfter(pending, STEP.where)
+        )
+      )
+    }
+  }
+
+  return { ...context, ...choices, pending }
+}
+
+/**
+ * The page that says why an application cannot be connected, when no
+ * environment can take it, or null when one can. A team with one environment
+ * is not asked which, so this is how it learns that that one is disabled
+ * before it answers anything else.
+ * @param {import('@hapi/hapi').Request} request
+ * @param {import('@hapi/hapi').ResponseToolkit} h
+ * @param {{team: object, environment: string, pending: object,
+ *   lock: object}} context
+ * @returns {Promise<import('@hapi/hapi').ResponseObject | null>}
+ */
+async function blockedPage (request, h, context) {
+  const choices = await choicesOrPage(request, h, context)
+
+  if (choices.page) {
+    return choices.page
+  }
+
+  return choices.offered.length === 0
+    ? nothingOfferedPage(h, { ...context, codes: choices.codes })
+    : null
 }
 
 /**
  * Which environments should trust the application, asked straight after where
  * it runs: the team's available environments with room for another
- * application, the one the journey started from ticked. Always asked, even
- * when only one is offered, so people see where the credential will go. Once
- * the application is named (the question asked again) each
- * environment is checked for it, and one that refuses it says why, naming that
- * environment and never another team.
+ * application, the one the journey started from ticked. Asked only when the
+ * team has more than one. Once the application is named (the question asked
+ * again) each environment is checked for it, and one that refuses it says why,
+ * naming that environment and never another team.
  */
 const federateEnvironments = {
   get: {
@@ -394,24 +469,10 @@ const federateEnvironments = {
         return step.page
       }
 
-      const { team, pending, offered, codes } = step
+      const { team, environment, pending, offered, codes } = step
 
       if (offered.length === 0) {
-        // Every environment that could take it is disabled: the page says so
-        // rather than that there is no room. A team lock comes first.
-        const back = {
-          href: teamEnvironmentsUrl(team.slug),
-          text: 'Back to all environments'
-        }
-        const refused = [...codes.values()]
-
-        if (refused.includes(TEAM_DISABLED)) {
-          return teamDisabledPage(h, back, { environment: true })
-        }
-
-        return refused.includes(CREDENTIALS_DISABLED)
-          ? credentialsDisabledPage(h, back)
-          : nothingOffered(h, team, pending)
+        return nothingOfferedPage(h, { team, pending, codes })
       }
 
       const refusals = refusalsOf(offered, codes)
@@ -421,6 +482,7 @@ const federateEnvironments = {
       return environmentsView(h, {
         request,
         team,
+        environment,
         pending,
         offered,
         selected: initialSelection(pending, offered),
@@ -468,7 +530,7 @@ const federateEnvironments = {
         return step.page
       }
 
-      const { team, pending, offered, codes, known } = step
+      const { team, environment, pending, offered, codes, known } = step
       const { environments } = request.payload
       const problem = problemOfChoice(environments, { codes, known, pending })
 
@@ -476,6 +538,7 @@ const federateEnvironments = {
         return environmentsView(h, {
           request,
           team,
+          environment,
           pending,
           offered,
           selected: environments.filter((environment) =>
@@ -489,7 +552,7 @@ const federateEnvironments = {
 
       return redirectTo(
         h,
-        federateUrl(team.slug, stepAfter(saved, STEP.environments))
+        connectUrl(team.slug, environment, stepAfter(saved, STEP.environments))
       )
     }
   }
@@ -497,6 +560,7 @@ const federateEnvironments = {
 
 export {
   applicationNameOf,
+  blockedPage,
   refusalsBeforeConfirming,
   refusedEnvironmentsView,
   federateEnvironments

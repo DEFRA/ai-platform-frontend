@@ -12,7 +12,7 @@
 
 {% block content %}
   <div class="govuk-grid-row">
-    <div class="govuk-grid-column-two-thirds">
+    <div class="govuk-grid-column-one-half">
       {% if errorSummary %}
         {{ govukErrorSummary({
           titleText: "There is a problem",
@@ -39,14 +39,14 @@
           items: [
             {
               value: "cdp",
-              text: "On CDP",
-              hint: { text: "A CDP service, such as flood-api" },
+              text: "A service on the Core Delivery Platform (CDP)",
+              hint: { text: "For example, flood-risk-api" },
               checked: host == "cdp"
             },
             {
               value: "azure",
-              text: "On Azure",
-              hint: { text: "A user-assigned managed identity in the Defra tenant" },
+              text: "An Azure service",
+              hint: { text: "It must have a managed identity" },
               checked: host == "azure"
             }
           ]

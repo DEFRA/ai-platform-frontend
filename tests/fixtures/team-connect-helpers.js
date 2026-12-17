@@ -64,6 +64,20 @@ const swedenModel = {
   regions: ['swedencentral']
 }
 
+/**
+ * The address of a step of adding a model for the sample team in
+ * Development, written out so a test proves the address and not the code
+ * that builds it.
+ * @param {string} [step] - '' for the models, else `details`, `check`,
+ *   `progress/{id}`, `ready` or `failed`.
+ * @returns {string}
+ */
+function addModelUrl (step = '') {
+  const base = '/teams/flood-risk-team/environments/development/add-model'
+
+  return step ? `${base}/${step}` : base
+}
+
 // The team as the backend returns it with its members, the signed-in test
 // user being an admin of it, a member of it, or neither.
 function teamWithMembers (role = 'admin', team = sampleTeam) {
@@ -134,56 +148,52 @@ function teamConnectHelpers (fetchMock) {
     })
   }
 
-  // Starts a team journey the way Add to a team does, carrying the model it
-  // was pressed on when there is one, and chooses the sample team.
-  async function reachTeamStep (server, cookies, { modelSlug } = {}) {
-    const query = modelSlug ? `?modelSlug=${modelSlug}` : ''
-
-    cookies = mergeCookies(
-      cookies,
-      await get(server, cookies, `/connect/team/start${query}`)
-    )
-    mockResponse(teamWithMembers())
-
-    return mergeCookies(
-      cookies,
-      await post(server, cookies, '/connect/team/select', {
-        team: sampleTeam.slug
-      })
-    )
+  // What every step of adding a model reads first: the team of the address,
+  // as the backend gives it with its members.
+  function mockTeam (role = 'admin', team = sampleTeam) {
+    mockResponse(teamWithMembers(role, team))
   }
 
-  // Through the team and model steps to the details step.
+  // The models step answered with `modelSlugs`: the team, then what it
+  // offers, then the answer is kept for the details step.
   async function reachDetails (server, cookies, modelSlugs = ['gpt-4o']) {
-    cookies = await reachTeamStep(server, cookies)
+    mockTeam()
     mockModelChoices({ models: [sampleModel, nanoModel] })
 
     return mergeCookies(
       cookies,
-      await post(server, cookies, '/connect/team/model', { modelSlugs })
+      await post(server, cookies, addModelUrl(), { modelSlugs })
     )
   }
 
+  // Through the models and details steps to the check step.
   async function reachCheckStep (server, cookies, modelSlugs) {
     cookies = await reachDetails(server, cookies, modelSlugs)
+    mockTeam()
 
     return mergeCookies(
       cookies,
-      await post(server, cookies, '/connect/team/details', {
+      await post(server, cookies, addModelUrl('details'), {
         purpose: 'Journey test'
       })
     )
   }
 
+  // A person who has chosen a model: what a team journey in the session is
+  // (the pages that must drop or ignore one need it).
+  const reachTeamStep = (server, cookies, { modelSlug = 'gpt-4o' } = {}) =>
+    reachDetails(server, cookies, [modelSlug])
+
   // Through the journey to the confirmed request, which the backend answers
   // with `deployments`; the session then remembers them for the wait page.
   async function makeRequest (server, cookies, modelSlugs, deployments) {
     cookies = await reachCheckStep(server, cookies, modelSlugs)
+    mockTeam()
     mockResponse({ deployments })
 
     return mergeCookies(
       cookies,
-      await post(server, cookies, '/connect/team/check', {})
+      await post(server, cookies, addModelUrl('check'), {})
     )
   }
 
@@ -195,6 +205,7 @@ function teamConnectHelpers (fetchMock) {
 
   return {
     mockResponse,
+    mockTeam,
     mockTeamChoices,
     mockModelChoices,
     post,
@@ -214,6 +225,7 @@ export {
   abroadModel,
   worldwideModel,
   swedenModel,
+  addModelUrl,
   teamWithMembers,
   teamConnectHelpers
 }

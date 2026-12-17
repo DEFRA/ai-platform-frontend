@@ -1,13 +1,11 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
-import {
-  environmentFromAddress,
-  environmentName
-} from '../../common/helpers/environment-names.js'
+import { environmentName } from '../../common/helpers/environment-names.js'
 import {
   buildErrorSummary,
   buildFieldErrors
 } from '../../common/helpers/govuk-errors.js'
 import { changeQuerySchema, isChange } from '../connect/team-journey.js'
+import { blockedPage } from './federate-environments.js'
 import {
   HOSTS,
   hostSchema,
@@ -15,10 +13,11 @@ import {
   principalIdSchema,
   serviceSchema
 } from './federation-answers.js'
-import { loadTeamContext } from './federation-context.js'
+import { loadConnectContext } from './federation-context.js'
 import {
   KIND,
   STEP,
+  asksEnvironments,
   backUrl,
   isAnswered,
   pendingFor,
@@ -26,10 +25,10 @@ import {
   startPending,
   stepAfter
 } from './federation-journey.js'
-import { federateUrl } from './federation-urls.js'
+import { connectUrl } from './federation-urls.js'
 
 const querySchema = { query: changeQuerySchema }
-const WHERE_HEADING = 'Where does your application run?'
+const WHERE_HEADING = 'Where will your code run?'
 
 // The questions that take one piece of text, each for one host.
 const TEXT_STEPS = {
@@ -38,9 +37,8 @@ const TEXT_STEPS = {
     host: HOSTS.cdp,
     schema: serviceSchema,
     heading: 'What is your CDP service called?',
-    hint:
-      'Its repository name: lower-case letters, numbers and single ' +
-      'hyphens, up to 32 characters.'
+    hint: 'As it appears in the CDP portal, for example flood-risk-api.',
+    inputClass: 'govuk-input--width-20'
   },
   [STEP.principalId]: {
     field: 'principalId',
@@ -50,7 +48,8 @@ const TEXT_STEPS = {
     hint:
       'The principal ID of a user-assigned managed identity in the ' +
       'Defra tenant, like 00000000-0000-0000-0000-000000000000. A ' +
-      'system-assigned identity cannot be used.'
+      'system-assigned identity cannot be used.',
+    inputClass: 'govuk-!-width-full'
   },
   [STEP.name]: {
     field: 'name',
@@ -59,7 +58,8 @@ const TEXT_STEPS = {
     heading: 'What do you want to call this application?',
     hint:
       'Lower-case letters, numbers and hyphens, up to 63 characters. ' +
-      'For example, flood-reports.'
+      'For example, flood-reports.',
+    inputClass: 'govuk-!-width-full'
   }
 }
 
@@ -69,68 +69,66 @@ function redirectTo (h, url) {
 
 // Where the person goes after answering: back to the check page when they came
 // from it and every answer is there, else on to the next question.
-function nextUrl (request, team, pending, step) {
+function nextUrl (request, context, pending, step) {
   const next =
     isChange(request) && isAnswered(pending)
       ? STEP.check
       : stepAfter(pending, step)
 
-  return federateUrl(team.slug, next)
+  return connectUrl(context.team.slug, context.environment, next)
 }
 
 // A page's Back link: the check page when the question was opened from it.
-function backLinkOf (request, team, pending, step) {
+function backLinkOf (request, context, pending, step) {
+  const { team, environment } = context
+
   return isChange(request) && isAnswered(pending)
-    ? federateUrl(team.slug, STEP.check)
-    : backUrl(team, pending, step)
+    ? connectUrl(team.slug, environment, STEP.check)
+    : backUrl(team, environment, pending, step)
 }
 
-// The environment a journey is started from (an environment page's link),
-// when this instance offers it.
-function startEnvironmentOf (request) {
-  return environmentFromAddress(request.query.environment)?.environment
-}
-
-function captionOf (team, pending) {
-  if (pending.kind !== KIND.change) {
-    return team.name
+// What a page is for: the environment an application is connected to, or for a
+// change, the application and where it is.
+function captionOf (context, pending) {
+  if (pending?.kind !== KIND.change) {
+    return context.environmentName
   }
 
   const { target } = pending
 
   return (
-    `${team.name} · ${target.name} in ` +
+    `${context.team.name} · ${target.name} in ` +
     `${environmentName(target.environment)}`
   )
 }
 
-function whereView (h, { request, team, pending, problem }) {
-  const start = pending?.start ?? startEnvironmentOf(request)
-  const journey = pending ?? { kind: KIND.add, start }
+function whereView (h, { request, context, pending, problem }) {
+  const journey = pending ?? { kind: KIND.add, start: context.environment }
 
   return h.view('environments/federate-where', {
     pageTitle: `${problem ? 'Error: ' : ''}${WHERE_HEADING}`,
     heading: WHERE_HEADING,
-    team,
-    caption: team.name,
-    backLink: backLinkOf(request, team, journey, STEP.where),
+    team: context.team,
+    caption: context.environmentName,
+    backLink: backLinkOf(request, context, journey, STEP.where),
     host: problem ? undefined : pending?.host,
     errorSummary: problem?.errorSummary ?? null,
     fieldErrors: problem?.fieldErrors ?? {}
   })
 }
 
-function textView (h, { request, team, pending, step, problem }) {
-  const { field, heading, hint } = TEXT_STEPS[step]
+function textView (h, { request, context, pending, step, problem }) {
+  const { field, heading, hint, inputClass } = TEXT_STEPS[step]
 
   return h.view('environments/federate-text', {
     pageTitle: `${problem ? 'Error: ' : ''}${heading}`,
     heading,
     hint,
+    inputClass,
     field,
-    team,
-    caption: captionOf(team, pending),
-    backLink: backLinkOf(request, team, pending, step),
+    team: context.team,
+    caption: captionOf(context, pending),
+    backLink: backLinkOf(request, context, pending, step),
     value: problem?.values?.[field] ?? pending[field] ?? '',
     errorSummary: problem?.errorSummary ?? null,
     fieldError: problem?.fieldErrors?.[field] ?? null
@@ -147,11 +145,13 @@ function problemOf (request, error) {
 
 // A question that is for the other host (or has no journey under way) is not
 // this person's to answer yet: they start, or go on, from where it runs.
-function misplaced (h, team, pending, step) {
+function misplaced (h, context, pending, step) {
   const { host } = TEXT_STEPS[step]
   const fits = pending && (!host || pending.host === host)
 
-  return fits ? null : redirectTo(h, federateUrl(team.slug))
+  return fits
+    ? null
+    : redirectTo(h, connectUrl(context.team.slug, context.environment))
 }
 
 function textStep (step) {
@@ -161,7 +161,7 @@ function textStep (step) {
     get: {
       options: { validate: querySchema },
       async handler (request, h) {
-        const context = await loadTeamContext(request, h)
+        const context = await loadConnectContext(request, h)
 
         if (context.page) {
           return context.page
@@ -170,8 +170,8 @@ function textStep (step) {
         const pending = pendingFor(request, context.team.slug)
 
         return (
-          misplaced(h, context.team, pending, step) ??
-          textView(h, { request, ...context, pending, step })
+          misplaced(h, context, pending, step) ??
+          textView(h, { request, context, pending, step })
         )
       }
     },
@@ -181,20 +181,20 @@ function textStep (step) {
           ...querySchema,
           payload: schema,
           async failAction (request, h, error) {
-            const context = await loadTeamContext(request, h)
+            const context = await loadConnectContext(request, h)
 
             if (context.page) {
               return context.page.takeover()
             }
 
             const pending = pendingFor(request, context.team.slug)
-            const away = misplaced(h, context.team, pending, step)
+            const away = misplaced(h, context, pending, step)
 
             return (
               away ??
               textView(h, {
                 request,
-                ...context,
+                context,
                 pending,
                 step,
                 problem: problemOf(request, error)
@@ -204,14 +204,14 @@ function textStep (step) {
         }
       },
       async handler (request, h) {
-        const context = await loadTeamContext(request, h)
+        const context = await loadConnectContext(request, h)
 
         if (context.page) {
           return context.page
         }
 
         const { team } = context
-        const away = misplaced(h, team, pendingFor(request, team.slug), step)
+        const away = misplaced(h, context, pendingFor(request, team.slug), step)
 
         if (away) {
           return away
@@ -221,23 +221,21 @@ function textStep (step) {
           [field]: request.payload[field]
         })
 
-        return redirectTo(h, nextUrl(request, team, saved, step))
+        return redirectTo(h, nextUrl(request, context, saved, step))
       }
     }
   }
 }
 
-function startOf (request, known) {
-  return startEnvironmentOf(request) ?? known?.start
-}
-
 // The first question: where the application runs. The same answer again goes
 // on with what was answered; another answer starts the questions of that host.
+// With one environment to connect to, it is the answer to the question about
+// environments, which is then not asked.
 const where = {
   get: {
     options: { validate: querySchema },
     async handler (request, h) {
-      const context = await loadTeamContext(request, h)
+      const context = await loadConnectContext(request, h)
 
       if (context.page) {
         return context.page
@@ -246,7 +244,7 @@ const where = {
       const known = pendingFor(request, context.team.slug)
       const pending = known?.kind === KIND.add ? known : undefined
 
-      return whereView(h, { request, ...context, pending })
+      return whereView(h, { request, context, pending })
     }
   },
   post: {
@@ -255,7 +253,7 @@ const where = {
         ...querySchema,
         payload: hostSchema,
         async failAction (request, h, error) {
-          const context = await loadTeamContext(request, h)
+          const context = await loadConnectContext(request, h)
 
           if (context.page) {
             return context.page.takeover()
@@ -263,7 +261,7 @@ const where = {
 
           return whereView(h, {
             request,
-            ...context,
+            context,
             pending: pendingFor(request, context.team.slug),
             problem: problemOf(request, error)
           })
@@ -273,30 +271,44 @@ const where = {
       }
     },
     async handler (request, h) {
-      const context = await loadTeamContext(request, h)
+      const context = await loadConnectContext(request, h)
 
       if (context.page) {
         return context.page
       }
 
-      const { team } = context
+      const { team, environment } = context
       const { host } = request.payload
       const known = pendingFor(request, team.slug)
       const same = known?.kind === KIND.add && known.host === host
-      const start = startOf(request, known)
+      const only = asksEnvironments() ? {} : { environments: [environment] }
       const pending = same
-        ? savePending(request, team.slug, { start })
-        : startPending(request, team.slug, { kind: KIND.add, host, start })
+        ? savePending(request, team.slug, { start: environment, ...only })
+        : startPending(request, team.slug, {
+          kind: KIND.add,
+          host,
+          start: environment,
+          ...only
+        })
 
-      return redirectTo(h, nextUrl(request, team, pending, STEP.where))
+      // The one environment is not asked about, but it must be able to take the
+      // application: if it cannot, the page says so now.
+      const blocked =
+        !asksEnvironments() &&
+        (await blockedPage(request, h, { ...context, pending }))
+
+      return (
+        blocked || redirectTo(h, nextUrl(request, context, pending, STEP.where))
+      )
     }
   }
 }
 
 /**
- * The questions of the Federate journey that take an answer of one kind:
- * where the application runs, then its CDP service, or its Azure managed
- * identity's principal ID and its name. Any member of the team can federate.
+ * The questions of the connect journey that take an answer of one kind: where
+ * the application runs, then its CDP service, or its Azure managed identity's
+ * principal ID and its name. Any member of the team can connect an
+ * application.
  */
 const federateQuestions = {
   where,

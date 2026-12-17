@@ -621,7 +621,7 @@ describe('the models page', () => {
 
         expect(result).toMatch(
           new RegExp(
-            /href="\/connect\/team\/start\?modelSlug=gpt-4o"[^>]*>/.source +
+            /href="\/start\/team\?model=gpt-4o"[^>]*>/.source +
               /\s*Add to a team\s*<\/a>/.source
           )
         )
@@ -710,7 +710,7 @@ describe('the models page', () => {
         )
         expect(result).toMatch(
           new RegExp(
-            /href="\/connect\/team\/start\?modelSlug=gpt-4-1-nano"[^>]*>/
+            /href="\/start\/team\?model=gpt-4-1-nano"[^>]*>/
               .source + /\s*Add to a team\s*<\/a>/.source
           )
         )
@@ -723,7 +723,7 @@ describe('the models page', () => {
       async () => {
         const { result } = await getDetail(researchOnlyModel)
 
-        expect(result).not.toContain('/connect/team/start')
+        expect(result).not.toContain('/start/team')
         expect(result).toContain('Not for teams yet')
         expect(result).toContain('Try it on your own')
       }
@@ -735,7 +735,7 @@ describe('the models page', () => {
       async () => {
         const { result } = await getDetail(usModel)
 
-        expect(result).not.toContain('/connect/team/start')
+        expect(result).not.toContain('/start/team')
         expect(result).toContain('Not in the UK or EU yet')
       }
     )
@@ -745,7 +745,7 @@ describe('the models page', () => {
       async () => {
         const { result } = await getDetail(worldwideOnlyModel)
 
-        expect(result).not.toContain('/connect/team/start')
+        expect(result).not.toContain('/start/team')
         expect(result).not.toContain('/keys/new')
         expect(result).not.toContain('Try it on your own')
         expect(result).toContain('Not in the UK or EU yet')
@@ -774,7 +774,7 @@ describe('the models page', () => {
         expect(result).not.toContain('/keys/new')
         expect(result).not.toContain('Try it on your own')
         expect(result).toContain('Not available to try on your own yet.')
-        expect(result).toContain('/connect/team/start?modelSlug=o3-mini')
+        expect(result).toContain('/start/team?model=o3-mini')
       }
     )
 
@@ -815,7 +815,7 @@ describe('the models page', () => {
         const { statusCode, result } = await getDetail(embeddingModel)
 
         expect(statusCode).toBe(statusCodes.ok)
-        expect(result).not.toContain('/connect/team/start')
+        expect(result).not.toContain('/start/team')
         expect(result).not.toContain('/keys/new')
         expect(result).toContain(
           'Not available yet. Embeddings are not supported on the platform yet.'
@@ -837,7 +837,7 @@ describe('the models page', () => {
         expect(result).not.toContain('A deployment just for your team')
         expect(result).toContain('Not available to add to a team yet.')
         expect(result).toContain('Not available to try on your own yet.')
-        expect(result).not.toContain('/connect/team/start')
+        expect(result).not.toContain('/start/team')
       }
     )
 
@@ -903,7 +903,7 @@ describe('the models page', () => {
       const { statusCode, result } = await getDetail(sampleModel, cookies)
 
       expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('/connect/team/start?modelSlug=gpt-4o')
+      expect(result).toContain('/start/team?model=gpt-4o')
       expect(result).toContain('/keys/new?modelSlug=gpt-4o')
     })
 

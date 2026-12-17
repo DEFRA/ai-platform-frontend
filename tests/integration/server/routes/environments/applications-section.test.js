@@ -123,7 +123,7 @@ describe('an environment’s applications and connection details', () => {
           '3 of 20 used'
         )
         expect($('a[data-testid="federate-an-application"]').attr('href')).toBe(
-          '/environments/flood-risk-team/federate?environment=infradev'
+          `${INFRADEV_URL}/connect`
         )
         expect($('[data-testid="applications-full"]')).toHaveLength(0)
       }
@@ -234,7 +234,7 @@ describe('an environment’s applications and connection details', () => {
         const remove = $('a[data-testid="application-remove"]')
 
         expect(change.attr('href')).toBe(
-          `${INFRADEV_JOURNEY_URL}/applications/app-1/change`
+          `${INFRADEV_URL}/applications/app-1/change`
         )
         expect(change.text().replace(/\s+/g, ' ').trim()).toBe(
           'Change flood-api in Development'

@@ -3,7 +3,7 @@
 // its state and what an admin can do about it, and the connection details with
 // the calls an application makes. Nothing here reads the backend or the
 // request.
-import { applicationUrl, federateUrl } from './federation-urls.js'
+import { applicationUrl, connectUrl } from './federation-urls.js'
 
 const READY = 'ready'
 const FAILED = 'failed'
@@ -161,11 +161,9 @@ function buildApplications ({
         'environment can. Remove one to create another connected ' +
         'application here.'
       : null,
-    federateUrl:
-      full || federateBlocked
-        ? null
-        : federateUrl(team.slug, '', { environment }),
-    federateLocked: federateBlocked && !full,
+    connectUrl:
+      full || federateBlocked ? null : connectUrl(team.slug, environment),
+    connectLocked: federateBlocked && !full,
     items: items.map((application) => applicationRow(application, context))
   }
 }

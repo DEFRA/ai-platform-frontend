@@ -304,7 +304,7 @@ describe('environment-view', () => {
         expect(view.caption).toBe('Flood Risk Team')
         expect(view).not.toHaveProperty('displayName')
         expect(view.deployUrl).toBe(
-          '/connect/team/start?teamId=flood-risk-team&environment=infradev'
+          '/teams/flood-risk-team/environments/development/add-model'
         )
         expect(view.strip.find(({ current }) => current).code).toBe('infradev')
       }
@@ -342,7 +342,9 @@ describe('environment-view', () => {
         expect(admin[1].removeUrl).toBeNull()
         expect(admin[1].detail).toEqual({
           text: 'See progress',
-          href: '/connect/team/request/flood-risk-team/deployment-2'
+          href:
+            '/teams/flood-risk-team/environments/development/' +
+            'add-model/progress/deployment-2'
         })
         expect(member.every(({ removeUrl }) => removeUrl === null)).toBe(true)
       }
@@ -560,8 +562,8 @@ describe('environment-view', () => {
           }
         ])
         expect(view.applications).toMatchObject({
-          federateUrl: null,
-          federateLocked: true
+          connectUrl: null,
+          connectLocked: true
         })
         expect(view.applications.items[0]).toMatchObject({
           changeUrl: null,
@@ -584,7 +586,7 @@ describe('environment-view', () => {
 
       expect(view.credentialsBanner).toBeNull()
       expect(view.clientSecrets.addLocked).toBe(false)
-      expect(view.applications.federateLocked).toBe(false)
+      expect(view.applications.connectLocked).toBe(false)
       expect(view.applications.items[0].lockedActions).toEqual([])
     })
 
@@ -709,8 +711,8 @@ describe('environment-view', () => {
           changeLocked: true
         })
         expect(view.applications).toMatchObject({
-          federateUrl: null,
-          federateLocked: true
+          connectUrl: null,
+          connectLocked: true
         })
         expect(view.applications.items[0]).toMatchObject({
           changeUrl: null,

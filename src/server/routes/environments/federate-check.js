@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
 import { statusCodes } from '../../common/constants/status-codes.js'
-import { cdpTrustText } from '../../common/helpers/cdp-environments.js'
 import {
   environmentName,
   environmentPageUrl
@@ -34,16 +33,17 @@ import {
   confirmSchema,
   refusalText
 } from './federation-answers.js'
-import { loadTeamContext } from './federation-context.js'
+import { loadConnectContext } from './federation-context.js'
 import {
   KIND,
   STEP,
+  asksEnvironments,
   backUrl,
   isAnswered,
   pendingFor,
   savePending
 } from './federation-journey.js'
-import { federateUrl, federateProgressUrl } from './federation-urls.js'
+import { connectUrl, connectProgressUrl } from './federation-urls.js'
 
 const CHECK_HEADING = 'Check your answers'
 const ENVIRONMENT_NOT_AVAILABLE = 'environment-not-available'
@@ -52,81 +52,82 @@ function redirectTo (h, url) {
   return h.redirect(url).code(statusCodes.seeOther)
 }
 
-function change (team, step) {
-  return federateUrl(team.slug, step, { change: true })
+function change ({ team, environment }, step) {
+  return connectUrl(team.slug, environment, step, { change: true })
 }
 
-function environmentLine (pending, environment) {
-  const name = environmentName(environment)
-  const trust = cdpTrustText(environment)
-
-  return pending.host === HOSTS.cdp && trust
-    ? `${name}, which trusts ${trust}`
-    : name
-}
-
-// The answers as the check page lists them, in the order they were asked. An
-// addition lists where it runs, the environments (except that Change is left
-// out when only one was offered) and the application, each with Change; a
-// change lists its environment and the new values.
-function answerRows (team, pending) {
+// The answers as the check page lists them: where it runs and the application
+// (each with Change), then the environment. An addition asks which
+// environments only when the team has more than one, so only then does the
+// environment have Change; a change lists its environment and the new values.
+function answerRows (context, pending) {
   const isAdd = pending.kind === KIND.add
   const rows = []
 
   if (isAdd) {
-    rows.push(
-      {
-        key: 'Runs on',
-        value: pending.host === HOSTS.cdp ? 'CDP' : 'Azure',
-        changeUrl: change(team, STEP.where),
-        changeId: 'change-host',
-        hidden: 'where it runs'
-      },
-      {
-        key: pending.environments.length > 1 ? 'Environments' : 'Environment',
-        lines: pending.environments.map((environment) =>
-          environmentLine(pending, environment)
-        ),
-        changeUrl: change(team, STEP.environments),
-        changeId: 'change-environments',
-        hidden: 'the environments'
-      }
-    )
-  } else {
     rows.push({
-      key: 'Environment',
-      value: environmentName(pending.target.environment)
+      key: 'Runs on',
+      value: pending.host === HOSTS.cdp ? 'CDP' : 'Azure',
+      changeUrl: change(context, STEP.where),
+      changeId: 'change-host',
+      hidden: 'where it runs'
     })
   }
 
   if (pending.host === HOSTS.cdp) {
     rows.push({
-      key: 'CDP service',
+      key: 'Service',
       value: pending.service,
-      changeUrl: change(team, STEP.service),
+      changeUrl: change(context, STEP.service),
       changeId: 'change-service',
-      hidden: 'the CDP service'
+      hidden: 'the service'
     })
   } else {
     rows.push(
       {
         key: 'Principal ID',
         value: pending.principalId,
-        changeUrl: change(team, STEP.principalId),
+        changeUrl: change(context, STEP.principalId),
         changeId: 'change-principalId',
         hidden: 'the principal ID'
       },
       {
         key: 'Name',
         value: pending.name,
-        changeUrl: change(team, STEP.name),
+        changeUrl: change(context, STEP.name),
         changeId: 'change-name',
         hidden: 'the name'
       }
     )
   }
 
+  rows.push(environmentRow(context, pending))
+
   return rows
+}
+
+function environmentRow (context, pending) {
+  if (pending.kind !== KIND.add) {
+    return {
+      key: 'Environment',
+      value: environmentName(pending.target.environment)
+    }
+  }
+
+  const named = pending.environments.map(environmentName)
+  const row = {
+    key: named.length > 1 ? 'Environments' : 'Environment',
+    value: named.join(' and ')
+  }
+
+  return asksEnvironments()
+    ? {
+        ...row,
+        changeUrl: change(context, STEP.environments),
+        changeId: 'change-environments',
+        hidden: 'the environments'
+      }
+    : row
 }
 
 function environmentNames (pending) {
@@ -135,20 +136,20 @@ function environmentNames (pending) {
     .join(' and ')
 }
 
-function checkView (h, { team, pending, errorMessage }) {
+// An addition is the page's answers and a button. A change (an admin's) also
+// says what it does to the application.
+function checkView (h, { context, pending, errorMessage }) {
+  const { team, environment } = context
   const isAdd = pending.kind === KIND.add
-  const name = applicationNameOf(pending)
   const target = pending.target ?? {}
-  const environments = environmentNames(pending)
-  const rows = answerRows(team, pending)
+  const rows = answerRows(context, pending)
   const firstChange = rows.find((row) => row.changeUrl)
 
   return h.view('environments/federate-check', {
     pageTitle: `${errorMessage ? 'Error: ' : ''}${CHECK_HEADING}`,
     heading: CHECK_HEADING,
     team,
-    caption: team.name,
-    backLink: backUrl(team, pending, STEP.check),
+    backLink: backUrl(team, environment, pending, STEP.check),
     rows,
     // The key of the answers shown, posted back with the confirmation.
     key: pending.key,
@@ -156,19 +157,41 @@ function checkView (h, { team, pending, errorMessage }) {
       ? [{ text: errorMessage, href: `#${firstChange.changeId}` }]
       : null,
     isAdd,
-    nowHeading: isAdd
-      ? `Now create a connected application for ${name}`
-      : `Now change ${target.name}`,
+    nowHeading: isAdd ? null : `Now change ${target.name}`,
     nowText: isAdd
-      ? `${name} will get ${team.name}’s access to every model in ` +
-        `${environments}.`
+      ? null
       : `This replaces ${target.name}’s connected application in ` +
-        `${environments}. Its client ID and your team’s access stay ` +
-        'the same.',
-    buttonText: isAdd
-      ? 'Connect an application'
-      : `Change ${target.name}`
+        `${environmentNames(pending)}. Its client ID and your team’s ` +
+        'access stay the same.',
+    buttonText: isAdd ? 'Connect' : `Change ${target.name}`
   })
+}
+
+// What an environment refused, said where the person can act on it: on the
+// environments question when the team is asked it, else on the check page,
+// whose Change links reach the application's name.
+function refusedView (request, h, { context, pending, refusals }) {
+  if (asksEnvironments()) {
+    return refusedEnvironmentsView(request, h, {
+      team: context.team,
+      environment: context.environment,
+      pending,
+      refusals
+    })
+  }
+
+  const errorMessage = refusals
+    .map(({ environment, code }) =>
+      refusalText(code, {
+        name: applicationNameOf(pending),
+        environmentName: environmentName(environment)
+      })
+    )
+    .join('. ')
+
+  return checkView(h, { context, pending, errorMessage }).code(
+    statusCodes.conflict
+  )
 }
 
 // The request's answers as the backend wants them for a change: a CDP
@@ -212,7 +235,9 @@ function changeNotification (pending) {
 
 // What a request that went through leads to: an addition to the page that
 // follows its operations, a change to the environment's page.
-function succeeded (request, h, { team, pending, answer }) {
+function succeeded (request, h, { context, pending, answer }) {
+  const { team, environment } = context
+
   clearPendingFederation(request)
 
   if (pending.kind === KIND.change) {
@@ -230,28 +255,28 @@ function succeeded (request, h, { team, pending, answer }) {
     userId: getSessionUser(request).id,
     teamSlug: team.slug,
     name: applicationNameOf(pending),
-    items: answer.federations.map(({ environment, operationId }) => ({
-      environment,
+    items: answer.federations.map(({ environment: code, operationId }) => ({
+      environment: code,
       operationId
     }))
   })
 
-  return redirectTo(h, federateProgressUrl(team.slug, id))
+  return redirectTo(h, connectProgressUrl(team.slug, environment, id))
 }
 
-function environmentBack (team, pending) {
-  const environment = pending.target?.environment
+function environmentBack ({ team, environment }, pending) {
+  const target = pending.target?.environment
 
-  return environment
+  return target
     ? {
-        href: environmentPageUrl(team.slug, environment),
-        text: `Back to ${environmentName(environment)}`
+        href: environmentPageUrl(team.slug, target),
+        text: `Back to ${environmentName(target)}`
       }
-    : { href: federateUrl(team.slug), text: 'Start again' }
+    : { href: connectUrl(team.slug, environment), text: 'Start again' }
 }
 
 // Refusals that leave the answers to be corrected, said on the check page.
-function refusedChange (h, error, { team, pending }) {
+function refusedChange (h, error, { context, pending }) {
   const environmentLabel = environmentName(pending.target.environment)
   const name = applicationNameOf(pending)
   const messages = {
@@ -269,7 +294,7 @@ function refusedChange (h, error, { team, pending }) {
   }
 
   return checkView(h, {
-    team,
+    context,
     pending,
     errorMessage: messages[error.code]
   }).code(statusCodes.conflict)
@@ -284,7 +309,7 @@ const CHANGE_REFUSALS = new Set([
 // A request the backend would not make, in words, or an error page for one the
 // person cannot act on. A key the backend has refused as reused is spent, so
 // the answers go with it.
-async function failed (request, h, error, { team, pending }) {
+async function failed (request, h, error, { context, pending }) {
   if (isNotFound(error)) {
     return error.code === ENVIRONMENT_NOT_AVAILABLE
       ? environmentNotFound(h)
@@ -292,10 +317,10 @@ async function failed (request, h, error, { team, pending }) {
   }
 
   if (isUnavailable(error)) {
-    request.logger.warn({ err: error }, 'Could not make the federation')
+    request.logger.warn({ err: error }, 'Could not connect the application')
 
     return checkView(h, {
-      team,
+      context,
       pending,
       errorMessage:
         'We could not make this change just now. Check your answers ' +
@@ -304,22 +329,22 @@ async function failed (request, h, error, { team, pending }) {
   }
 
   if (error.code === 'federation-refused' && error.environments?.length) {
-    return refusedEnvironmentsView(request, h, {
-      team,
+    return refusedView(request, h, {
+      context,
       pending,
       refusals: error.environments
     })
   }
 
   if (pending.kind === KIND.change && CHANGE_REFUSALS.has(error.code)) {
-    return refusedChange(h, error, { team, pending })
+    return refusedChange(h, error, { context, pending })
   }
 
-  return otherRefusal(request, h, error, { team, pending })
+  return otherRefusal(request, h, error, { context, pending })
 }
 
-function otherRefusal (request, h, error, { team, pending }) {
-  const back = environmentBack(team, pending)
+function otherRefusal (request, h, error, { context, pending }) {
+  const back = environmentBack(context, pending)
 
   if (isCredentialsDisabledError(error)) {
     return credentialsDisabledPage(h, back)
@@ -334,7 +359,10 @@ function otherRefusal (request, h, error, { team, pending }) {
       message:
         'Something changed since you checked these answers. Check ' +
         'your answers again.',
-      back: { href: federateUrl(team.slug), text: 'Start again' }
+      back: {
+        href: connectUrl(context.team.slug, context.environment),
+        text: 'Start again'
+      }
     })
   }
 
@@ -368,7 +396,7 @@ function otherRefusal (request, h, error, { team, pending }) {
 }
 
 /**
- * The last page of the Federate journey: the answers to check, then one
+ * The last page of the connect journey: the answers to check, then one
  * request for them. An addition makes one operation for each environment
  * chosen; a change (an admin's) makes one. The key shown with the answers is
  * posted back, so a second window cannot confirm what this one did not show.
@@ -376,17 +404,17 @@ function otherRefusal (request, h, error, { team, pending }) {
 const federateCheck = {
   get: {
     async handler (request, h) {
-      const context = await loadTeamContext(request, h)
+      const context = await loadConnectContext(request, h)
 
       if (context.page) {
         return context.page
       }
 
-      const { team } = context
+      const { team, environment } = context
       const pending = pendingFor(request, team.slug)
 
       if (!isAnswered(pending)) {
-        return redirectTo(h, federateUrl(team.slug))
+        return redirectTo(h, connectUrl(team.slug, environment))
       }
 
       // The environments were chosen before the application was named, so
@@ -399,8 +427,8 @@ const federateCheck = {
           : []
 
       return refusals.length > 0
-        ? refusedEnvironmentsView(request, h, { team, pending, refusals })
-        : checkView(h, { team, pending })
+        ? refusedView(request, h, { context, pending, refusals })
+        : checkView(h, { context, pending })
     }
   },
   post: {
@@ -410,7 +438,7 @@ const federateCheck = {
         // A key that is not text (a forged or repeated field) gets the check
         // page again, with the answers now held and their key, and no request.
         async failAction (request, h) {
-          const context = await loadTeamContext(request, h)
+          const context = await loadConnectContext(request, h)
 
           if (context.page) {
             return context.page.takeover()
@@ -421,36 +449,39 @@ const federateCheck = {
           return (
             isAnswered(pending)
               ? checkView(h, {
-                team: context.team,
+                context,
                 pending,
                 errorMessage:
                     'We could not read your answers. Check the ' +
                     'answers shown, then try again.'
               }).code(statusCodes.badRequest)
-              : redirectTo(h, federateUrl(context.team.slug))
+              : redirectTo(
+                h,
+                connectUrl(context.team.slug, context.environment)
+              )
           ).takeover()
         }
       }
     },
     async handler (request, h) {
-      const context = await loadTeamContext(request, h)
+      const context = await loadConnectContext(request, h)
 
       if (context.page) {
         return context.page
       }
 
-      const { team } = context
+      const { team, environment } = context
       const pending = pendingFor(request, team.slug)
 
       if (!isAnswered(pending)) {
-        return redirectTo(h, federateUrl(team.slug))
+        return redirectTo(h, connectUrl(team.slug, environment))
       }
 
       // The answers are shared by every window of the session, so what is
       // confirmed is what this page showed, not whatever was answered last.
       if (request.payload.key !== pending.key) {
         return checkView(h, {
-          team,
+          context,
           pending,
           errorMessage:
             'Your answers changed in another window. Check the ' +
@@ -466,13 +497,13 @@ const federateCheck = {
 
         const answer = await makeRequest(request, { team, pending })
 
-        return succeeded(request, h, { team, pending, answer })
+        return succeeded(request, h, { context, pending, answer })
       } catch (error) {
         if (!isUnavailable(error)) {
           savePending(request, team.slug, { attempted: false })
         }
 
-        return failed(request, h, error, { team, pending })
+        return failed(request, h, error, { context, pending })
       }
     }
   }

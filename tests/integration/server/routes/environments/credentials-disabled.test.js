@@ -69,7 +69,8 @@ fetchMock.enableMocks()
 const HEADING = 'Credentials are disabled'
 const TOP_ACTIONS = '[data-testid="page-actions"]'
 const CREDENTIALS_BANNER = '[data-testid="credentials-disabled-banner"]'
-const APPLICATION_URL = `${INFRADEV_JOURNEY_URL}/applications/app-1`
+const REMOVE_URL = `${INFRADEV_JOURNEY_URL}/applications/app-1/remove`
+const CHANGE_URL = `${INFRADEV_URL}/applications/app-1/change`
 
 function text (scope, selector) {
   const matches =
@@ -195,7 +196,7 @@ describe('environments with the team’s credentials disabled', () => {
         expect($('a[data-testid="application-change"]')).toHaveLength(0)
         expect($('[data-testid="application-change-locked"]')).toHaveLength(1)
         expect($('a[data-testid="application-remove"]').attr('href')).toBe(
-          `${APPLICATION_URL}/remove`
+          REMOVE_URL
         )
       }
     )
@@ -260,7 +261,7 @@ describe('environments with the team’s credentials disabled', () => {
       async () => {
         backend()
 
-        const { response, $ } = await get(`${APPLICATION_URL}/change`)
+        const { response, $ } = await get(CHANGE_URL)
 
         expect(response.statusCode).toBe(statusCodes.conflict)
         expect(text($, 'h1')).toBe(HEADING)
@@ -277,18 +278,18 @@ describe('environments with the team’s credentials disabled', () => {
         )
       })
 
-      const asked = await get(`${APPLICATION_URL}/remove`)
+      const asked = await get(REMOVE_URL)
 
       expect(asked.response.statusCode).toBe(statusCodes.ok)
 
-      const { response } = await post(`${APPLICATION_URL}/remove`)
+      const { response } = await post(REMOVE_URL)
 
       expect(response.statusCode).toBe(statusCodes.seeOther)
       expect(writes()).toHaveLength(1)
     })
   })
 
-  describe('the Federate journey', () => {
+  describe('the connect journey', () => {
     describe('the environments question straight after the host', () => {
       function offeredEnvironments ($) {
         return $('input[name="environments"]')

@@ -111,7 +111,7 @@ function refusalSentence ({ service, code }, environmentLabel) {
   if (code === 'environment-not-set-up') {
     return (
       `${service} cannot be added until ${environmentLabel} is set up. ` +
-      `Federate it from the ${environmentLabel} page once your models ` +
+      `Connect it from the ${environmentLabel} page once your models ` +
       'are ready.'
     )
   }
@@ -162,7 +162,7 @@ function followUpNotification (outcomes, environment) {
       type: 'success',
       heading:
         `${joinServices(queued.map(({ service }) => service))} will be ` +
-        `federated in ${name}`,
+        `connected in ${name}`,
       message:
         'This follows your models being set up. You can follow it ' +
         'under Changes in progress.'

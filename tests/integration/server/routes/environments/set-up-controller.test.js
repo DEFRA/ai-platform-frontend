@@ -52,6 +52,7 @@ fetchMock.enableMocks()
 
 const TEAM_PATH = `/v1/teams/${sampleTeam.slug}`
 const TEST_URL = `${OVERVIEW_URL}/test/set-up`
+const ADD_TO_TEST_URL = `${OVERVIEW_URL}/test/add-model`
 const TEST_MODELS_PATH = '/v1/models?tier=team&environment=qa'
 
 const cohereModel = {
@@ -407,7 +408,7 @@ describe('setting up an environment', () => {
 
         expect(response.statusCode).toBe(statusCodes.seeOther)
         expect(response.headers.location).toBe(
-          `/connect/team/start?teamId=${sampleTeam.slug}&environment=infradev`
+          `${OVERVIEW_URL}/development/add-model`
         )
       }
     )
@@ -464,7 +465,7 @@ describe('setting up an environment', () => {
         const response = await post({ modelSlugs: ['gpt-4o', 'gpt-4-1-nano'] })
 
         expect(response.statusCode).toBe(statusCodes.seeOther)
-        expect(response.headers.location).toBe('/connect/team/check')
+        expect(response.headers.location).toBe(`${ADD_TO_TEST_URL}/check`)
         expect(
           fetchMock.mock.calls.some(
             ([request]) =>
@@ -511,7 +512,7 @@ describe('setting up an environment', () => {
       let jar = await toCheck({ modelSlugs: 'gpt-4o' })
       const saved = await server.inject({
         method: 'POST',
-        url: '/connect/team/details?change=check',
+        url: `${ADD_TO_TEST_URL}/details?change=check`,
         headers: { cookie: cookieHeader(jar) },
         payload: { crumb: jar.crumb, purpose: 'Testing flood alerts' }
       })
@@ -519,7 +520,10 @@ describe('setting up an environment', () => {
       jar = mergeCookies(jar, saved)
 
       const again = await post({ modelSlugs: 'gpt-4o' }, TEST_URL, jar)
-      const check = await get('/connect/team/check', mergeCookies(jar, again))
+      const check = await get(
+        `${ADD_TO_TEST_URL}/check`,
+        mergeCookies(jar, again)
+      )
 
       expect(check.result).toContain('Testing flood alerts')
     })
@@ -549,10 +553,11 @@ describe('setting up an environment', () => {
     )
 
     test(
-      'offers only what is ready in Development when the models are ' +
-        'changed from the check page',
+      'is where Change on the models of the check page leads, which ' +
+        'offers only what is ready in Development',
       async () => {
         backend({
+          'GET /v1/models/gpt-4o': sampleModel,
           [`GET ${TEST_MODELS_PATH}`]: {
             items: [sampleModel, nanoModel, cohereModel]
           },
@@ -569,8 +574,13 @@ describe('setting up an environment', () => {
         })
 
         const jar = await toCheck({ modelSlugs: 'gpt-4o' })
-        const { result } = await get('/connect/team/model?change=check', jar)
+        const check = await get(`${ADD_TO_TEST_URL}/check`, jar)
+        const change = load(check.result)(
+          'a[href$="/test/set-up"]:contains("Change")'
+        )
+        const { result } = await get(change.attr('href'), jar)
 
+        expect(change).toHaveLength(1)
         expect(result).toContain('value="gpt-4o"')
         expect(result).not.toContain('value="gpt-4-1-nano"')
         expect(result).not.toContain('value="cohere-command"')
@@ -579,7 +589,7 @@ describe('setting up an environment', () => {
 
     test(
       'refuses a model that is not ready in Development when it is ' +
-        'posted from the change page',
+        'posted again from the check page',
       async () => {
         backend({
           [`GET ${TEST_MODELS_PATH}`]: { items: [sampleModel, nanoModel] },
@@ -587,12 +597,11 @@ describe('setting up an environment', () => {
         })
 
         const jar = await toCheck({ modelSlugs: 'gpt-4o' })
-        const { statusCode, result } = await server.inject({
-          method: 'POST',
-          url: '/connect/team/model?change=check',
-          headers: { cookie: cookieHeader(jar) },
-          payload: { crumb: jar.crumb, modelSlugs: ['gpt-4-1-nano'] }
-        })
+        const { statusCode, result } = await post(
+          { modelSlugs: ['gpt-4-1-nano'] },
+          TEST_URL,
+          jar
+        )
 
         expect(statusCode).toBe(statusCodes.badRequest)
         expect(result).toContain('Select models')
@@ -625,7 +634,8 @@ describe('setting up an environment', () => {
 
         const chosen = await post({ modelSlugs: 'gpt-4o' })
         const jar = mergeCookies(cookies, chosen)
-        const check = await get('/connect/team/check', jar)
+        const check = await get(`${ADD_TO_TEST_URL}/check`, jar)
+        const $check = load(check.result)
 
         expect(check.statusCode).toBe(statusCodes.ok)
         expect(check.result).toMatch(
@@ -633,13 +643,15 @@ describe('setting up an environment', () => {
         )
         expect(check.result).toContain('Flood Risk Team')
         expect(check.result).toContain('GPT-4o')
-        expect(check.result).toContain(
-          'href="/teams/flood-risk-team/environments/test/set-up"'
-        )
+        expect($check('.govuk-back-link').attr('href')).toBe(TEST_URL)
+        expect(
+          $check(`a[href="${TEST_URL}"]:contains("Change")`)
+        ).toHaveLength(1)
+        expect(check.result).not.toContain('federated')
 
         const confirmed = await server.inject({
           method: 'POST',
-          url: '/connect/team/check',
+          url: `${ADD_TO_TEST_URL}/check`,
           headers: { cookie: cookieHeader(jar) },
           payload: { crumb: jar.crumb }
         })
@@ -647,7 +659,7 @@ describe('setting up an environment', () => {
         expect(confirmed.statusCode).toBe(statusCodes.seeOther)
         expect(requested).toEqual({ modelSlugs: ['gpt-4o'], environment: 'qa' })
         expect(confirmed.headers.location).toBe(
-          '/connect/team/request/flood-risk-team/deployment-9'
+          `${ADD_TO_TEST_URL}/progress/deployment-9`
         )
 
         mockApi(fetchMock, {
@@ -673,7 +685,10 @@ describe('setting up an environment', () => {
         )
 
         expect(waiting.statusCode).toBe(statusCodes.ok)
-        expect(waiting.result).toContain('Setting up GPT-4o in Test')
+        expect(load(waiting.result)('h1').text()).toBe('Setting up GPT-4o')
+        expect(
+          load(waiting.result)('[data-testid="app-heading-caption"]').text()
+        ).toBe('Test')
       }
     )
 
@@ -684,20 +699,26 @@ describe('setting up an environment', () => {
 
         const chosen = await post({ modelSlugs: 'gpt-4o' })
         const jar = mergeCookies(cookies, chosen)
-        const details = await get('/connect/team/details?change=check', jar)
+        const details = await get(
+          `${ADD_TO_TEST_URL}/details?change=check`,
+          jar
+        )
 
         expect(details.result).toContain('It will be set up in Test.')
 
         const saved = await server.inject({
           method: 'POST',
-          url: '/connect/team/details?change=check',
+          url: `${ADD_TO_TEST_URL}/details?change=check`,
           headers: { cookie: cookieHeader(jar) },
           payload: { crumb: jar.crumb, purpose: 'Testing flood alerts' }
         })
 
-        expect(saved.headers.location).toBe('/connect/team/check')
+        expect(saved.headers.location).toBe(`${ADD_TO_TEST_URL}/check`)
 
-        const check = await get('/connect/team/check', mergeCookies(jar, saved))
+        const check = await get(
+          `${ADD_TO_TEST_URL}/check`,
+          mergeCookies(jar, saved)
+        )
 
         expect(check.result).toMatch(
           /Environment\s*<\/dt>\s*<dd[^>]*>\s*Test\s*<\/dd>/
