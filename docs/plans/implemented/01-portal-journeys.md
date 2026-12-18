@@ -27,7 +27,7 @@ What a person can do in the portal today. Every item is built and merged. The fl
 
 | Page                                   | Does                                                                                                  |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `/`                                    | Start page. Signed in: a green band with "Get started", what needs attention, Your teams and a "Need help?" box. Signed out: what the service is and the two ways to get access. |
+| `/`                                    | Start page. Signed in: a green band with "Get started", what needs attention, Your teams and a "Need help?" box. Signed out: the green band alone, with a "Get started" that signs in. |
 | `/models`, `/models/{slug}`            | Model catalogue (Yes or Not yet for a team and on your own) and model page, with unavailable models shown with their reason. |
 | `/keys/new` to `/keys/new/ready`       | Get a key: model, purpose and terms, check, then the key on a blue panel (copy it, see it again with a reason). |
 | `/start`, `/start/team`                | Get started: add models to a team or try one on your own; which team, when there are several.         |

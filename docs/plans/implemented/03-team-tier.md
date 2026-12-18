@@ -45,7 +45,8 @@ Infradev and in CDP dev.
   checked yet" under the service code, and its Team ID line reads "Part of your gateway address. It cannot change."
   **Home** (`/`) is a green band with one "Get started", Needs your attention (a model that could not be set up, calls
   refused for going over the limit, a key expiring within 7 days), Your teams (Team, Your role, Models, Tokens this
-  month, A to Z) and a "Need help?" box; the usage tiles and the "Your own keys" section are gone.
+  month, A to Z) and a "Need help?" box; the usage tiles and the "Your own keys" section are gone. Signed out, Home is
+  the band alone (spec 01). Your teams on `/teams` is A to Z by name too, sorted before it is paged.
 
 ## Requesting models
 

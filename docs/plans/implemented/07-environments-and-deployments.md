@@ -79,7 +79,8 @@ deployed to Infradev: G3 is not approved.
   whole page): a change in progress is a banner, linked to its set-up page for a model being added. Connection details
   keep the gateway address and the client ID on the page; the rest and the first call are under "See all connection
   details". "Create a client secret" still goes to `.../client-secrets/add` and "Remove" of an application to
-  `/environments/{team}/{code}/applications/{id}/remove` until C1d moves them. Open: "connected {date}" on an
+  `/environments/{team}/{code}/applications/{id}/remove` until C1d moves them. An environment that is not set up still
+  shows all five sections, with "None yet." where one is empty. Open: "connected {date}" on an
   application's row is left out, because the backend's application view has no date; and the strip, cards and
   `environment-strip` component are gone (admin still uses `section-card` and the environment cards).
 - The Teams page shows Overview (Environments table, Needs your attention, Recent changes), Members and Details, as the
