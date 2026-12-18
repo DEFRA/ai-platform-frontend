@@ -124,8 +124,8 @@ function buildRecentItems ({
   modelNames,
   now = new Date()
 }) {
-  // Newest first; the same time keeps the order given (operations, then status
-  // changes), so the list never flips between two loads.
+  // Newest first. Array sort is stable, so the same time keeps the order given
+  // (operations, then status changes).
   return [
     ...operations.map((operation) =>
       operationItem(team, operation, modelNames, now)
@@ -134,12 +134,9 @@ function buildRecentItems ({
       statusChangeItem(row, now)
     )
   ]
-    .map((item, position) => ({ ...item, position }))
-    .sort(
-      (a, b) => Date.parse(b.at) - Date.parse(a.at) || a.position - b.position
-    )
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
     .slice(0, RECENT_CHANGES)
-    .map(({ at, position, ...item }) => item)
+    .map(({ at, ...item }) => item)
 }
 
 /**

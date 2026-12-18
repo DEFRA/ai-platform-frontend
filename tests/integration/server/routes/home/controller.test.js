@@ -262,16 +262,17 @@ describe('the home page', () => {
       }
     )
 
-    test('has a support box with the guides and the team mailbox', async () => {
+    test('has a support box with the mailbox and no guides (D18)', async () => {
       const { $ } = await signedInHome()
       const box = $('[data-testid="home-support"]')
 
       expect(box.find('h2').text().trim()).toBe('Need help?')
       expect(text($, 'home-support')).toBe(
-        'Need help? Read the guides or email ' +
-          'AICapabilityAndEnablement@defra.gov.uk'
+        'Need help? Email AICapabilityAndEnablement@defra.gov.uk'
       )
-      expect(box.find('a[href="/help"]').text()).toBe('Read the guides')
+      expect(text($, 'home-support')).not.toMatch(/guide/i)
+      expect(box.find('a[href="/help"]')).toHaveLength(0)
+      expect(box.find('a')).toHaveLength(1)
       expect(box.find('a[href^="mailto:"]').attr('href')).toBe(
         'mailto:AICapabilityAndEnablement@defra.gov.uk'
       )

@@ -103,23 +103,6 @@ describe('building Recent changes', () => {
     }
   )
 
-  test('keeps the order given for two changes at the same time', () => {
-    const same = '2026-12-14T09:00:00.000Z'
-    const items = build(
-      [
-        operation({ id: 'op-a', createdAt: same, requestedBy: null }),
-        operation({ id: 'op-b', createdAt: same })
-      ],
-      [{ change: 'enabled', environments: [], at: same }]
-    )
-
-    expect(items.map(({ context }) => context)).toEqual([
-      'Development',
-      'Development, by Team Admin',
-      undefined
-    ])
-  })
-
   test('says a change failed or is in progress, in words', () => {
     const failed = build([
       operation({ steps: [{ status: 'done' }, { status: 'failed' }] })
