@@ -2,22 +2,25 @@ import { randomUUID } from 'node:crypto'
 
 import {
   environmentPageUrl,
+  teamEnvironmentList,
   teamEnvironmentsUrl
 } from '../../common/helpers/environment-names.js'
 import {
+  clearPendingFederation,
   getPendingFederation,
   getSessionUser,
   setPendingFederation
 } from '../../common/helpers/session.js'
 import { HOSTS } from './federation-answers.js'
-import { federateUrl } from './federation-urls.js'
+import { connectUrl } from './federation-urls.js'
 
-// The Federate journey, one question to a page: where the application runs,
-// which environments should trust it, then its CDP service or its Azure
-// principal ID and name, then the answers to check. The same questions change
-// an existing application (an admin's Change), which asks nothing about where
-// it runs or about environments. The answers wait in the session with the key
-// that makes confirming them the same request however many times it is sent.
+// Connecting an application, one question to a page: where the application
+// runs, which environments should trust it (only asked when the team has more
+// than one), then its CDP service or its Azure principal ID and name, then the
+// answers to check. The same questions change an existing application (an
+// admin's Change), which asks nothing about where it runs or about
+// environments. The answers wait in the session with the key that makes
+// confirming them the same request however many times it is sent.
 const STEP = {
   where: '',
   service: 'service',
@@ -54,16 +57,28 @@ function lastQuestionOf (pending) {
 }
 
 /**
- * The step a person goes to after answering one. Choosing environments goes
- * on to the application's own questions, or straight to the check when they
- * were all answered already (the environments were asked again).
+ * Whether the team is asked which environments should trust the application:
+ * only when the platform offers teams more than one (TEAM_ENVIRONMENTS, not
+ * what this team has set up). With one, that environment is the answer.
+ * @returns {boolean}
+ */
+function asksEnvironments () {
+  return teamEnvironmentList().filter(({ available }) => available).length > 1
+}
+
+/**
+ * The step a person goes to after answering one. Where the application runs
+ * goes on to the environments when they are asked, else to the application's
+ * own questions. Choosing environments goes on to those, or straight to the
+ * check when they were all answered already (the environments were asked
+ * again).
  * @param {{kind: string, host: string}} pending
  * @param {string} current - A `STEP` value.
  * @returns {string}
  */
 function stepAfter (pending, current) {
   if (current === STEP.where) {
-    return STEP.environments
+    return asksEnvironments() ? STEP.environments : firstQuestionOf(pending)
   }
 
   if (current === STEP.environments) {
@@ -105,28 +120,30 @@ function stepBefore (pending, current) {
     return null
   }
 
-  return STEP.environments
+  return asksEnvironments() ? STEP.environments : STEP.where
 }
 
 /**
  * The address of the step before another, or of the page the journey came
- * from: the environment it was started from or changes, else the overview.
+ * from: the environment of the address (or the one an application is changed
+ * in).
  * @param {{slug: string}} team
+ * @param {string} environment - The environment code of the address.
  * @param {object} pending
  * @param {string} current
  * @returns {string}
  */
-function backUrl (team, pending, current) {
+function backUrl (team, environment, pending, current) {
   const before = stepBefore(pending, current)
 
   if (before !== null) {
-    return federateUrl(team.slug, before)
+    return connectUrl(team.slug, environment, before)
   }
 
-  const environment = pending.target?.environment ?? pending.start
+  const from = pending.target?.environment ?? environment
 
-  return environment
-    ? environmentPageUrl(team.slug, environment)
+  return from
+    ? environmentPageUrl(team.slug, from)
     : teamEnvironmentsUrl(team.slug)
 }
 
@@ -145,6 +162,24 @@ function pendingFor (request, teamSlug) {
     pending.teamSlug === teamSlug
     ? pending
     : undefined
+}
+
+/**
+ * Forgets the journey this person has under way for this team when it is for
+ * another environment than the address's: its answers are not these, so the
+ * questions start again here. An addition belongs to the environment it was
+ * started in, a change to the one its application is in.
+ * @param {import('@hapi/hapi').Request} request
+ * @param {string} teamSlug
+ * @param {string} environment - The environment code of the address.
+ */
+function forgetOtherEnvironment (request, teamSlug, environment) {
+  const pending = pendingFor(request, teamSlug)
+  const held = pending?.target?.environment ?? pending?.start
+
+  if (pending && held !== environment) {
+    clearPendingFederation(request)
+  }
 }
 
 /**
@@ -223,6 +258,8 @@ function hasEnvironments (pending) {
 export {
   STEP,
   KIND,
+  asksEnvironments,
+  forgetOtherEnvironment,
   stepAfter,
   stepBefore,
   backUrl,

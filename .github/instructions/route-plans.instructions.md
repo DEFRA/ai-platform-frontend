@@ -15,11 +15,11 @@ navigation context), `src/server/plugins/router.js` and `tests/fixtures/`.
 
 - [01-portal-journeys.md](../../docs/plans/implemented/01-portal-journeys.md): routes 0 to 3, sign-in, pages, flat design. Read before changing any page or `/keys`.
 - [02-research-tier.md](../../docs/plans/implemented/02-research-tier.md): research keys, real Azure, Key Vault, environments. Read before changing `/models`, `/keys/new/*` or anything rendering a credential.
-- [03-team-tier.md](../../docs/plans/implemented/03-team-tier.md): teams, roles, dedicated models, GitOps progress and status labels. Read before changing `/connect/team/*` or team environments.
+- [03-team-tier.md](../../docs/plans/implemented/03-team-tier.md): teams, roles, dedicated models, GitOps progress and status labels. Read before changing `/start`, `/teams/{team}/environments/{env}/add-model/*` or team environments.
 - [04-catalogue-and-gateway.md](../../docs/plans/implemented/04-catalogue-and-gateway.md): the catalogue and the hosting/gateway shape. Read before touching model view models or anything showing where a model runs.
 - [05-platform-and-gitops-pipeline.md](../../docs/plans/implemented/05-platform-and-gitops-pipeline.md): the five repositories, Infradev, CDP dev and operating notes.
 - [06-shared-services-and-security.md](../../docs/plans/implemented/06-shared-services-and-security.md): idempotency, audit, locks, backfills, security.
-- [07-environments-and-deployments.md](../../docs/plans/implemented/07-environments-and-deployments.md): the Environments section (B30). Read before changing `/teams/{team}/environments/*`, `/environments/*`, the team menu, or how a change's progress is shown.
+- [07-environments-and-deployments.md](../../docs/plans/implemented/07-environments-and-deployments.md): the Environments section (B30). Read before changing `/teams/{team}/environments/*` (including `.../connect/*`), `/environments/*`, the team menu, or how a change's progress is shown.
 
 **Not built** (one file): [docs/plans/remaining.md](../../docs/plans/remaining.md). Read it before starting any build story, to
 check whether the work is a refactor of something built rather than a new feature, and which items are blocked or deferred.

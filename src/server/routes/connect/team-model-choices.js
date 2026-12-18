@@ -1,6 +1,8 @@
 import { apiClient } from '../../common/helpers/api-client.js'
-import { DEPLOYMENT_REMOVED_STATUS } from
-  '../../common/helpers/deployment-status.js'
+import {
+  DEPLOYMENT_FAILURE_STATUSES,
+  DEPLOYMENT_REMOVED_STATUS
+} from '../../common/helpers/deployment-status.js'
 import {
   TEAM_AVAILABILITY,
   isCapacityDuplicate,
@@ -9,7 +11,6 @@ import {
   useCasesList
 } from '../models/model-availability.js'
 
-const ALREADY_SET_UP_TEXT = 'already set up for this team'
 const ACTIVE_STATUS = 'active'
 
 function listedModels (models) {
@@ -19,14 +20,16 @@ function listedModels (models) {
 /**
  * What the model step offers a team: the models that run in the UK or EU and
  * that the target environment can deploy, the models the team already has there
- * (any not removed, which cannot be requested again), and the names of the
- * models that are not in the UK or EU yet, so the page can say so.
+ * (any not removed, which cannot be requested again), those it has (not the
+ * ones that failed) with their names, and the
+ * names of the models that are not in the UK or EU yet, so the page can say
+ * so.
  * @param {import('@hapi/hapi').Request} request
  * @param {{teamSlug: string, environment?: string, readyIn?: string}} journey
  *   - `readyIn` is the environment a model must be ready in for the team to be
  *   offered it (setting up another environment from the first).
- * @returns {Promise<{models: object[], held: Set<string>, notInRegionsNames:
- *   string[]}>}
+ * @returns {Promise<{models: object[], held: Set<string>, has: Set<string>,
+ *   heldNames: string[], notInRegionsNames: string[]}>}
  */
 async function loadModelChoices (request, { teamSlug, environment, readyIn }) {
   const client = apiClient(request)
@@ -48,6 +51,26 @@ async function loadModelChoices (request, { teamSlug, environment, readyIn }) {
       .map(({ modelSlug }) => modelSlug)
   )
 
+  const heldDeployments = deployments.filter(
+    ({ status, environment: deployed }) =>
+      status !== DEPLOYMENT_REMOVED_STATUS &&
+      (!environment || deployed === environment)
+  )
+  // What the environment already has: not what could not be set up, which it
+  // does not have, though the model still cannot be asked for again here.
+  const has = new Set(
+    heldDeployments
+      .filter(({ status }) => !DEPLOYMENT_FAILURE_STATUSES.includes(status))
+      .map(({ modelSlug }) => modelSlug)
+  )
+  const held = new Set(heldDeployments.map(({ modelSlug }) => modelSlug))
+  const names = new Map(
+    [...catalogue, ...offered].map(({ slug, displayName }) => [
+      slug,
+      displayName
+    ])
+  )
+
   return {
     models: listedModels(offered).filter(
       (model) =>
@@ -55,15 +78,9 @@ async function loadModelChoices (request, { teamSlug, environment, readyIn }) {
         teamAvailability(model) === TEAM_AVAILABILITY.inRegions &&
         (!readyIn || ready.has(model.slug))
     ),
-    held: new Set(
-      deployments
-        .filter(
-          ({ status, environment: deployed }) =>
-            status !== DEPLOYMENT_REMOVED_STATUS &&
-            (!environment || deployed === environment)
-        )
-        .map(({ modelSlug }) => modelSlug)
-    ),
+    held,
+    has,
+    heldNames: [...has].map((slug) => names.get(slug) ?? slug),
     notInRegionsNames: listedModels(catalogue)
       .filter(
         (model) =>
@@ -75,33 +92,26 @@ async function loadModelChoices (request, { teamSlug, environment, readyIn }) {
 }
 
 /**
- * GOV.UK checkbox items: a model the team already has is shown, not
- * selectable, and never ticked, and says so in its label (a hint beside a
- * disabled control fails colour contrast); the others carry their use cases as
- * a hint.
+ * GOV.UK checkbox items: one for each model the environment does not have yet,
+ * with its use cases as a hint. A model it already has is not a checkbox (the
+ * page names it in a line of its own).
  * @param {{models: object[], held: Set<string>}} choices
  * @param {string[]} selected - Slugs to tick.
  * @returns {object[]}
  */
 function buildModelCheckboxes ({ models, held }, selected) {
-  return models.map((model) => {
-    if (held.has(model.slug)) {
+  return models
+    .filter(({ slug }) => !held.has(slug))
+    .map((model) => {
+      const useCases = useCasesList(model.useCases)
+
       return {
         value: model.slug,
-        text: `${model.displayName} (${ALREADY_SET_UP_TEXT})`,
-        disabled: true
+        text: model.displayName,
+        hint: useCases ? { text: useCases } : undefined,
+        checked: selected.includes(model.slug)
       }
-    }
-
-    const useCases = useCasesList(model.useCases)
-
-    return {
-      value: model.slug,
-      text: model.displayName,
-      hint: useCases ? { text: useCases } : undefined,
-      checked: selected.includes(model.slug)
-    }
-  })
+    })
 }
 
 /**
@@ -156,11 +166,25 @@ function joinNames (names) {
   return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 }
 
+/**
+ * The line that names what the environment already has, or null when it has
+ * none.
+ * @param {string} environmentName
+ * @param {string[]} names
+ * @returns {string | null}
+ */
+function alreadyHasSentence (environmentName, names) {
+  return names.length > 0
+    ? `${environmentName} already has ${joinNames(names)}.`
+    : null
+}
+
 export {
   loadModelChoices,
   buildModelCheckboxes,
   pickableSlugs,
   unavailableSlugs,
   notInRegionsSentence,
+  alreadyHasSentence,
   joinNames
 }

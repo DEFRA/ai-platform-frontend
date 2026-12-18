@@ -1,8 +1,16 @@
-import { statusCodes } from '../../common/constants/status-codes.js'
-import { apiClient, ApiError } from '../../common/helpers/api-client.js'
-import { defaultTeamEnvironment } from
-  '../../common/helpers/environment-names.js'
-import { loadModelChoices, pickableSlugs } from './team-model-choices.js'
+import { apiClient } from '../../common/helpers/api-client.js'
+import {
+  environmentFromSlug,
+  environmentPageUrl
+} from '../../common/helpers/environment-names.js'
+import { lockedPage, teamLockOf } from '../../common/helpers/team-lock.js'
+import {
+  environmentNotFound,
+  teamNotFound
+} from '../environments/error-views.js'
+import { isNotYours } from '../teams/team-view.js'
+import { journeyFor } from './team-journey.js'
+import { loadModelChoices } from './team-model-choices.js'
 
 // The team a person chose, as the backend knows it. A team the person does
 // not belong to is the same answer as one that does not exist.
@@ -14,10 +22,7 @@ async function findChosenTeam (request, slug) {
 
     return team
   } catch (error) {
-    if (
-      error instanceof ApiError &&
-      [statusCodes.forbidden, statusCodes.notFound].includes(error.statusCode)
-    ) {
+    if (isNotYours(error)) {
       return null
     }
 
@@ -25,39 +30,62 @@ async function findChosenTeam (request, slug) {
   }
 }
 
-function modelEnvironment (pendingAccess) {
-  return pendingAccess.environment ?? defaultTeamEnvironment()
-}
+/**
+ * What a step of adding a model needs: the environment and the team of the
+ * address (checked before anything is read or changed), and the journey this
+ * person has for them. `page` is what to show instead when the environment is
+ * not one teams can use, the team is not the person's, or the environment is
+ * disabled. The environment is checked against the allow-list before the
+ * backend is asked about the team.
+ * @param {import('@hapi/hapi').Request} request
+ * @param {import('@hapi/hapi').ResponseToolkit} h
+ * @returns {Promise<{page: import('@hapi/hapi').ResponseObject} | {team:
+ *   object, environment: string, environmentName: string, journey?:
+ *   object}>}
+ */
+async function loadJourneyContext (request, h) {
+  const found = environmentFromSlug(request.params.environment)
 
-function loadChoicesFor (request, pendingAccess) {
-  const environment = modelEnvironment(pendingAccess)
-  // Only setting up another environment copies what the team has ready in the
-  // first one. A deploy started from the Environments section picks any model
-  // available in the environment it was started for.
-  const copiesFromFirst =
-    !pendingAccess.origin && environment !== defaultTeamEnvironment()
+  if (!found) {
+    return { page: environmentNotFound(h) }
+  }
 
-  return loadModelChoices(request, {
-    teamSlug: pendingAccess.teamSlug,
+  const team = await findChosenTeam(request, request.params.slug)
+
+  if (!team) {
+    return { page: teamNotFound(h) }
+  }
+
+  const { environment, name } = found
+  const locked = lockedPage(h, teamLockOf(team), {
     environment,
-    readyIn: copiesFromFirst ? defaultTeamEnvironment() : undefined
+    back: {
+      href: environmentPageUrl(team.slug, environment),
+      text: `Back to ${name}`
+    }
   })
+
+  if (locked) {
+    return { page: locked }
+  }
+
+  return {
+    team,
+    environment,
+    environmentName: name,
+    journey: journeyFor(request, team, environment)
+  }
 }
 
-// A model a person came to from its page is the whole choice when it is the
-// only one on offer, so the step is skipped.
-function isSingleModelFromItsPage (pendingAccess, choices) {
-  const pickable = pickableSlugs(choices)
-
-  return (
-    !pendingAccess.modelSlugs?.length &&
-    pickable.length === 1 &&
-    pendingAccess.modelSlug === pickable[0]
-  )
+// What the models question offers in the environment. Only setting up another
+// environment copies what the team has ready in the first (that has its own
+// page); adding a model picks any model the environment can deploy.
+function loadChoicesFor (request, { team, environment }) {
+  return loadModelChoices(request, { teamSlug: team.slug, environment })
 }
 
 export {
   findChosenTeam,
-  loadChoicesFor,
-  isSingleModelFromItsPage
+  loadJourneyContext,
+  loadChoicesFor
 }

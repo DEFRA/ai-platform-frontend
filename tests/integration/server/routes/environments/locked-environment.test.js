@@ -633,19 +633,18 @@ describe('environments of a disabled team', () => {
     )
 
     test.each([
-      ['change', 'GET'],
-      ['remove', 'GET'],
-      ['remove', 'POST']
+      ['change', 'GET', `${INFRADEV_URL}/applications/app-1/change`],
+      ['remove', 'GET', `${INFRADEV_JOURNEY_URL}/applications/app-1/remove`],
+      ['remove', 'POST', `${INFRADEV_JOURNEY_URL}/applications/app-1/remove`]
     ])(
       'shows %s an application (%s) in a disabled environment as the 409 page',
-      async (action, method) => {
+      async (_action, method, url) => {
         backend(INFRADEV_DISABLED, {
           [`GET ${TEAM_PATH}/environments/infradev`]: detail({
             applications: applicationsOf([federatedApplication()])
           })
         })
 
-        const url = `${INFRADEV_JOURNEY_URL}/applications/app-1/${action}`
         const result = method === 'GET' ? await get(url) : await post(url)
 
         expectCannotChange(result, INFRADEV_URL)
@@ -868,35 +867,47 @@ describe('environments of a disabled team', () => {
     )
   })
 
-  describe('the request journey', () => {
-    test(
-      'does not start a request in a disabled environment: the 409 ' +
-        'page, with a link back to its page',
-      async () => {
+  describe('adding a model', () => {
+    const ADD_MODEL_URL = `${INFRADEV_URL}/add-model`
+
+    test.each(['', '/details', '/check'])(
+      'shows the 409 page, with a link back to the environment, for a ' +
+        'disabled environment (GET add-model%s)',
+      async (step) => {
         backend(INFRADEV_DISABLED)
 
-        const { response, $ } = await get(
-          `/connect/team/start?teamId=${sampleTeam.slug}&environment=infradev`
-        )
+        const result = await get(`${ADD_MODEL_URL}${step}`)
 
-        expect(response.statusCode).toBe(statusCodes.conflict)
-        expect(text($, 'h1')).toBe(CANNOT_CHANGE)
-        expect($(`main a[href="${INFRADEV_URL}"]`)).toHaveLength(1)
+        expectCannotChange(result, INFRADEV_URL)
+        expect(writes()).toEqual([])
+      }
+    )
+
+    test.each(['', '/details', '/check'])(
+      'refuses a post to a disabled environment with the 409 page, ' +
+        'and asks for nothing (POST add-model%s)',
+      async (step) => {
+        backend(INFRADEV_DISABLED)
+
+        const result = await post(`${ADD_MODEL_URL}${step}`, {
+          modelSlugs: 'gpt-4o'
+        })
+
+        expectCannotChange(result, INFRADEV_URL)
+        expect(writes()).toEqual([])
       }
     )
 
     test(
-      'starts one in an environment that was not ticked, though the ' +
+      'asks which models in an environment that was not ticked, though the ' +
         'team is disabled',
       async () => {
-        backend(DISABLED)
+        backend(DISABLED, { [`GET ${TEAM_PATH}/deployments`]: { items: [] } })
 
-        const { response } = await get(
-          `/connect/team/start?teamId=${sampleTeam.slug}&environment=infradev`
-        )
+        const { response, $ } = await get(ADD_MODEL_URL)
 
-        expect(response.statusCode).toBe(statusCodes.found)
-        expect(response.headers.location).toBe('/connect/team/model')
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect(text($, 'legend')).toBe('Which models do you need?')
       }
     )
   })

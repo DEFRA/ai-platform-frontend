@@ -10,42 +10,32 @@
   {{ govukBackLink({ text: "Back", href: backLink }) }}
 {% endblock %}
 
+{# Check your answers (sheet 14). An admin's change of an application also says what it does. #}
 {% block content %}
   <div class="govuk-grid-row">
-    <div class="govuk-grid-column-two-thirds">
+    <div class="govuk-grid-column-one-half">
       {% if errorSummary %}
         {{ govukErrorSummary({
           titleText: "There is a problem",
           errorList: errorSummary
         }) }}
       {% endif %}
-    </div>
-  </div>
 
-  {{ appHeading({
-    text: heading,
-    caption: caption,
-    captionAbove: true
-  }) }}
+      <h1 class="govuk-heading-xl" data-testid="app-heading-title">{{ heading }}</h1>
 
-  <div class="govuk-grid-row">
-    <div class="govuk-grid-column-two-thirds">
       {% set summaryRows = [] %}
       {% for row in rows %}
-        {% set valueHtml %}{% if row.lines %}{% for line in row.lines %}<p class="govuk-body govuk-!-margin-bottom-1">{{ line }}</p>{% endfor %}{% else %}{{ row.value }}{% endif %}{% endset %}
         {% set summaryRows = (summaryRows.push({
           key: { text: row.key },
-          value: { html: valueHtml },
+          value: { text: row.value },
           actions: { items: [{ href: row.changeUrl, text: "Change", visuallyHiddenText: row.hidden, attributes: { id: row.changeId } }] } if row.changeUrl
         }), summaryRows) %}
       {% endfor %}
       {{ govukSummaryList({ rows: summaryRows }) }}
 
-      <h2 class="govuk-heading-m">{{ nowHeading }}</h2>
-      <p class="govuk-body">{{ nowText }}</p>
-      {% if isAdd %}
-        <p class="govuk-body">This makes one change to each environment’s team file. It usually takes a few minutes, and you can leave the page while it happens.</p>
-      {% else %}
+      {% if not isAdd %}
+        <h2 class="govuk-heading-m">{{ nowHeading }}</h2>
+        <p class="govuk-body">{{ nowText }}</p>
         <p class="govuk-body">This makes one change to the environment’s team file. It usually takes a few minutes, and you can leave the page while it happens.</p>
       {% endif %}
 

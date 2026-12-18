@@ -1,0 +1,23 @@
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/panel/macro.njk" import govukPanel %}
+
+{# Connected (sheet 15): a blue panel, and what happens next. #}
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-one-half">
+      {{ govukPanel({
+        classes: "app-panel--blue",
+        titleText: heading,
+        text: panelText,
+        attributes: { "data-testid": "connected-panel" }
+      }) }}
+
+      <h2 class="govuk-heading-m">What happens next</h2>
+      <p class="govuk-body">Your service can now call the models in {{ environmentNames }}. There is no secret to store.</p>
+
+      <p class="govuk-body"><a class="govuk-link" href="{{ exampleUrl }}" data-testid="see-example-call">See an example call</a></p>
+      <p class="govuk-body"><a class="govuk-link" href="{{ environmentUrl }}" data-testid="go-to-environment">Go to {{ environmentLabel }}</a></p>
+    </div>
+  </div>
+{% endblock %}

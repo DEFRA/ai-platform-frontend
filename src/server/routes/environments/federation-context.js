@@ -1,8 +1,12 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
-import { teamEnvironmentsUrl } from '../../common/helpers/environment-names.js'
+import {
+  environmentFromSlug,
+  teamEnvironmentsUrl
+} from '../../common/helpers/environment-names.js'
 import { isNotFound, loadTeamForView } from '../teams/team-view.js'
 import { isUnavailable } from './environments-api.js'
-import { errorPage, teamNotFound } from './error-views.js'
+import { environmentNotFound, errorPage, teamNotFound } from './error-views.js'
+import { forgetOtherEnvironment } from './federation-journey.js'
 
 /**
  * The page that says the backend could not be reached or failed, with a way
@@ -57,7 +61,43 @@ async function loadTeamContext (request, h) {
   }
 }
 
+/**
+ * What a step of connecting an application needs: the team of the address and
+ * the environment it names (by slug, checked against the allow-list before
+ * the backend is asked about the team), or the `page` to show instead. An
+ * environment teams cannot use, and one that is not in the four slots, is
+ * Page not found.
+ * @param {import('@hapi/hapi').Request} request
+ * @param {import('@hapi/hapi').ResponseToolkit} h
+ * @returns {Promise<{team: object, isAdmin: boolean, lock: object,
+ *   environment: string, environmentName: string} | {page:
+ *   import('@hapi/hapi').ResponseObject}>}
+ */
+async function loadConnectContext (request, h) {
+  const found = environmentFromSlug(request.params.environment)
+
+  if (!found) {
+    return { page: environmentNotFound(h) }
+  }
+
+  const context = await loadTeamContext(request, h)
+
+  if (context.page) {
+    return context
+  }
+
+  // Answers given for another environment are not answers for this one.
+  forgetOtherEnvironment(request, context.team.slug, found.environment)
+
+  return {
+    ...context,
+    environment: found.environment,
+    environmentName: found.name
+  }
+}
+
 export {
   unavailablePage,
-  loadTeamContext
+  loadTeamContext,
+  loadConnectContext
 }

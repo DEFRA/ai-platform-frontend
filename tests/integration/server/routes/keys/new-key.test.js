@@ -13,7 +13,9 @@ import {
   cookieHeader
 } from '../../../../fixtures/oidc-session-helpers.js'
 import {
-  teamConnectHelpers
+  addModelUrl,
+  teamConnectHelpers,
+  teamWithMembers
 } from '../../../../fixtures/team-connect-helpers.js'
 
 vi.mock('../../../../../src/server/common/helpers/oidc-client.js', () => ({
@@ -321,13 +323,13 @@ describe('getting a key, /keys/new', () => {
 
     test('drops a team’s request left in the session', async () => {
       cookies = await reachTeamStep(server, cookies, { modelSlug: 'gpt-4o' })
-      backend()
+      backend({ 'GET /v1/teams/flood-risk-team': teamWithMembers() })
 
       const { $ } = await request('GET', '/keys/new')
-      const team = await request('GET', '/connect/team/model')
+      const team = await request('GET', addModelUrl('details'))
 
       expect($('input[name="modelSlug"][checked]')).toHaveLength(0)
-      expect(team.headers.location).toBe('/models')
+      expect(team.headers.location).toBe(addModelUrl())
     })
 
     test('does not carry on a team’s request on the later steps', async () => {

@@ -10,15 +10,10 @@
   {{ govukBackLink({ text: "Back", href: backLink }) }}
 {% endblock %}
 
+{# Check your answers (sheet 09). #}
 {% block content %}
-  {{ appHeading({
-    text: heading,
-    caption: teamName,
-    captionAbove: true
-  }) }}
-
   <div class="govuk-grid-row">
-    <div class="govuk-grid-column-two-thirds">
+    <div class="govuk-grid-column-one-half">
       {% if errorMessage %}
         {{ govukErrorSummary({
           titleText: "There is a problem",
@@ -26,14 +21,19 @@
         }) }}
       {% endif %}
 
+      <h1 class="govuk-heading-xl" data-testid="app-heading-title">{{ heading }}</h1>
+
       {% set summaryRows = [
         {
           key: { text: "Team" },
-          value: { text: teamName },
-          actions: { items: [{ href: teamChangeUrl, text: "Change", visuallyHiddenText: "team" }] } if teamChangeUrl
+          value: { text: teamName }
         },
         {
-          key: { text: "Models" if models.length > 1 else "Model" },
+          key: { text: "Environment" },
+          value: { text: environmentName }
+        },
+        {
+          key: { text: "Models" },
           value: { text: modelNames },
           actions: { items: [{ href: modelsChangeUrl, text: "Change", visuallyHiddenText: "models" }] }
         },
@@ -41,24 +41,17 @@
           key: { text: "What it is for" },
           value: { text: purpose or "Not given" },
           actions: { items: [{ href: purposeChangeUrl, text: "Change", visuallyHiddenText: "what it is for" }] }
-        },
-        {
-          key: { text: "Environment" },
-          value: { text: environmentName }
         }
       ] %}
-      {# Set up from another environment: the CDP services to federate there once the models are set up (choice B). #}
-      {% if federateServices %}
+      {# Set up from another environment: the CDP services to connect there once the models are set up (choice B). #}
+      {% if connectServices %}
         {% set summaryRows = (summaryRows.push({
-          key: { text: "CDP services to federate" },
-          value: { text: federateServices | join(", ") if federateServices.length else "None" },
-          actions: { items: [{ href: federateChangeUrl, text: "Change", visuallyHiddenText: "the CDP services to federate" }] }
+          key: { text: "CDP services to connect" },
+          value: { text: connectServices | join(", ") if connectServices.length else "None" },
+          actions: { items: [{ href: connectChangeUrl, text: "Change", visuallyHiddenText: "the CDP services to connect" }] }
         }), summaryRows) %}
       {% endif %}
       {{ govukSummaryList({ rows: summaryRows }) }}
-
-      <h2 class="govuk-heading-m">{{ "Now add the models" if models.length > 1 else "Now add the model" }}</h2>
-      <p class="govuk-body">We will set up a deployment of {{ modelNames }} for your team. It usually takes about 2 minutes, and you can leave the page while it happens.</p>
 
       <form method="post" novalidate>
         <input type="hidden" name="crumb" value="{{ crumb }}">

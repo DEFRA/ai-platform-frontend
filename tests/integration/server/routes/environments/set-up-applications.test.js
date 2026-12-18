@@ -69,7 +69,8 @@ fetchMock.enableMocks()
 
 const SET_UP_URL = `${OVERVIEW_URL}/test/set-up`
 const APPLICATIONS_URL = `${SET_UP_URL}/applications`
-const CHECK_URL = '/connect/team/check'
+const CHECK_URL = `${OVERVIEW_URL}/test/add-model/check`
+const ADD_TO_TEST_URL = `${OVERVIEW_URL}/test/add-model`
 const TEST_MODELS_PATH = '/v1/models?tier=team&environment=qa'
 const INFRADEV_PATH = `${TEAM_PATH}/environments/infradev`
 const QA_PATH = `${TEAM_PATH}/environments/qa`
@@ -204,7 +205,7 @@ describe(
     )
 
     test(
-      'lists the CDP services federated in the first environment that ' +
+      'lists the CDP services connected in the first environment that ' +
         'the new one does not hold, each ticked, and never an Azure ' +
         'application or a service being removed (AC26)',
       async () => {
@@ -216,7 +217,7 @@ describe(
         expect(response.statusCode).toBe(statusCodes.ok)
         expectTeamBar($)
         expect(text($, 'legend h1')).toBe(
-          'Which CDP services should be federated in Test?'
+          'Which CDP services should be connected in Test?'
         )
         expect(
           $('input[name="services"]')
@@ -225,7 +226,7 @@ describe(
         ).toEqual(['flood-api'])
         expect($('input[name="services"][checked]')).toHaveLength(1)
         expect(text($, '#services-hint')).toBe(
-          'These are the CDP services your team federated in ' +
+          'These are the CDP services your team connected in ' +
             'Development. Each one is added to Test once your models are ' +
             'set up.'
         )
@@ -451,7 +452,7 @@ describe(
 
         expect(chosen.response.headers.location).toBe(CHECK_URL)
         expect(text(check.$, '.govuk-summary-list')).not.toContain(
-          'CDP services to federate'
+          'CDP services to connect'
         )
         expect(check.$('a.govuk-back-link').attr('href')).toBe(SET_UP_URL)
       }
@@ -485,7 +486,7 @@ describe(
         const row = check.$('.govuk-summary-list__row').last()
 
         expect(saved.response.headers.location).toBe(CHECK_URL)
-        expect(text(check.$, row.find('dt'))).toBe('CDP services to federate')
+        expect(text(check.$, row.find('dt'))).toBe('CDP services to connect')
         expect(text(check.$, row.find('dd').first())).toBe('flood-api')
         expect(row.find('a').attr('href')).toBe(APPLICATIONS_URL)
         expect(check.$('a.govuk-back-link').attr('href')).toBe(APPLICATIONS_URL)
@@ -598,14 +599,13 @@ describe(
 
         expect(response.headers.location).toBe(CHECK_URL)
         expect(text(check.$, '.govuk-summary-list')).not.toContain(
-          'CDP services to federate'
+          'CDP services to connect'
         )
       }
     )
 
     describe('confirming the request', () => {
-      const REQUEST_URL =
-        '/connect/team/request/' + `${sampleTeam.slug}/deployment-9`
+      const REQUEST_URL = `${OVERVIEW_URL}/test/add-model/progress/deployment-9`
 
       function requestRoutes (extra = {}) {
         return {
@@ -645,7 +645,7 @@ describe(
       }
 
       test(
-        'asks for each service to be federated in the new environment ' +
+        'asks for each service to be connected in the new environment ' +
           'after the request, one request each, with a key of its own ' +
           '(AC26)',
         async () => {
@@ -678,13 +678,13 @@ describe(
       )
 
       test(
-        'says on the page that follows that they will be federated, ' + 'once',
+        'says on the page that follows that they will be connected, ' + 'once',
         async () => {
           const { page } = await confirmed(['flood-api'])
           const again = await send('GET', REQUEST_URL)
 
           expect(text(page.$, '[data-testid="team-notification"]')).toContain(
-            'flood-api will be federated in Test'
+            'flood-api will be connected in Test'
           )
           expect(again.$('[data-testid="team-notification"]')).toHaveLength(0)
         }
@@ -710,16 +710,56 @@ describe(
             'GET /v1/models?includeIneligible=true': { items: [nanoModel] }
           })
 
-          const page = await send('GET', REQUEST_URL)
-          const again = await send('GET', REQUEST_URL)
+          const progress = await send('GET', REQUEST_URL)
+          const page = await send('GET', progress.response.headers.location)
+          const again = await send('GET', progress.response.headers.location)
 
-          expect(text(page.$, 'h1')).toContain('We could not set up')
+          expect(progress.response.headers.location).toBe(
+            `${ADD_TO_TEST_URL}/failed?deployment=deployment-9`
+          )
+          expect(text(page.$, 'h1')).toBe('GPT-4.1 nano could not be set up')
           expect(text(page.$, '[data-testid="team-notification"]')).toContain(
-            'flood-api will be federated in Test'
+            'flood-api will be connected in Test'
           )
           expect(again.$('[data-testid="team-notification"]')).toHaveLength(0)
         }
       )
+
+      test('says it on the ready page too, once', async () => {
+        await confirm(['flood-api'])
+        mockApi(fetchMock, {
+          [`GET ${TEAM_PATH}`]: {
+            ...teamWithMembers('admin'),
+            environments: []
+          },
+          [`GET ${TEAM_PATH}/deployments`]: {
+            items: [
+              deployment({
+                _id: 'deployment-9',
+                modelSlug: 'gpt-4-1-nano',
+                environment: 'qa',
+                status: 'active'
+              })
+            ]
+          },
+          'GET /v1/models?includeIneligible=true': { items: [nanoModel] }
+        })
+
+        const progress = await send('GET', REQUEST_URL)
+        const page = await send('GET', progress.response.headers.location)
+        const again = await send('GET', progress.response.headers.location)
+
+        expect(progress.response.headers.location).toBe(
+          `${ADD_TO_TEST_URL}/ready?deployment=deployment-9`
+        )
+        expect(text(page.$, '[data-testid="ready-panel"] h1')).toBe(
+          'GPT-4.1 nano is ready'
+        )
+        expect(text(page.$, '[data-testid="team-notification"]')).toContain(
+          'flood-api will be connected in Test'
+        )
+        expect(again.$('[data-testid="team-notification"]')).toHaveLength(0)
+      })
 
       test(
         'does not show it on another page before the request page is ' +
@@ -731,7 +771,7 @@ describe(
           const teams = await send('GET', '/teams')
 
           expect(teams.response.statusCode).toBe(statusCodes.ok)
-          expect(teams.response.result).not.toContain('will be federated')
+          expect(teams.response.result).not.toContain('will be connected')
         }
       )
 
@@ -756,7 +796,7 @@ describe(
 
         const other = await send(
           'GET',
-          `/connect/team/request/${sampleTeam.slug}/deployment-8`
+          `${OVERVIEW_URL}/test/add-model/progress/deployment-8`
         )
 
         expect(other.$('[data-testid="team-notification"]')).toHaveLength(0)
@@ -789,7 +829,7 @@ describe(
             'We could not add every CDP service to Test'
           )
           expect(text(page.$, '[data-testid="team-notification"]')).toContain(
-            'flood-api cannot be added until Test is set up. Federate it ' +
+            'flood-api cannot be added until Test is set up. Connect it ' +
               'from the Test page once your models are ready.'
           )
         }
@@ -873,7 +913,7 @@ describe(
                 'We could not confirm whether flood-api was added to Test'
               )
               expect(notification).not.toContain('cannot be added')
-              expect(notification).not.toContain('will be federated')
+              expect(notification).not.toContain('will be connected')
             }
           )
 
@@ -894,7 +934,7 @@ describe(
 
           test(
             'repeats the request with the same keys, which the backend ' +
-              'replays, and then says it will be federated',
+              'replays, and then says it will be connected',
             async () => {
               await confirmed(['flood-api'], lostThenQueued())
               await send('POST', CHECK_URL, {})
@@ -908,7 +948,7 @@ describe(
               expect(keyOf(deployments[1])).toBe(keyOf(deployments[0]))
               expect(
                 text(page.$, '[data-testid="team-notification"]')
-              ).toContain('flood-api will be federated in Test')
+              ).toContain('flood-api will be connected in Test')
             }
           )
 
@@ -918,7 +958,8 @@ describe(
 
             const check = await send('GET', CHECK_URL)
 
-            expect(check.response.statusCode).toBe(302)
+            expect(check.response.statusCode).toBe(statusCodes.seeOther)
+            expect(check.response.headers.location).toBe(ADD_TO_TEST_URL)
           })
 
           test(
@@ -937,7 +978,8 @@ describe(
 
               const check = await send('GET', CHECK_URL)
 
-              expect(check.response.statusCode).toBe(302)
+              expect(check.response.statusCode).toBe(statusCodes.seeOther)
+              expect(check.response.headers.location).toBe(ADD_TO_TEST_URL)
             }
           )
         }

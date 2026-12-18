@@ -34,7 +34,7 @@ import {
   readTeamStatusChanges
 } from './environments-api.js'
 import { environmentNotFound, teamNotFound } from './error-views.js'
-import { federateUrl } from './federation-urls.js'
+import { connectUrl } from './federation-urls.js'
 import { environmentHasRoom } from './federation-view.js'
 import { buildOperationItem } from './operation-view.js'
 import {
@@ -216,8 +216,9 @@ function federateOffer (team, summaries, lock) {
   )
 
   return {
-    federateUrl: open.length > 0 ? federateUrl(team.slug) : null,
-    federateLocked: withRoom.length > 0 && open.length === 0
+    connectUrl:
+      open.length > 0 ? connectUrl(team.slug, open[0].environment) : null,
+    connectLocked: withRoom.length > 0 && open.length === 0
   }
 }
 

@@ -233,10 +233,10 @@ describe('the home page', () => {
           'Use approved AI models in your Defra service.'
         )
         expect($('[data-testid="home-add-to-team"]').text().trim()).toBe(
-          'Add models to a team'
+          'Get started'
         )
         expect($('[data-testid="home-add-to-team"]').attr('href')).toBe(
-          '/connect/team/start'
+          '/start'
         )
         expect($('[data-testid="home-try-on-your-own"]').text()).toBe(
           'Try a model on your own'
@@ -489,7 +489,8 @@ describe('the home page', () => {
           'GPT-4o could not be set up for Flood Risk Team. See what happened'
         ])
         expect($('[data-testid="home-attention"] a').attr('href')).toBe(
-          '/connect/team/request/flood-risk-team/deployment-9'
+          '/teams/flood-risk-team/environments/development/' +
+            'add-model/progress/deployment-9'
         )
         expect(text($, 'home-team')).toBe(
           'Flood Risk Team Admin. GPT-4.1 nano in Development.'
@@ -553,7 +554,8 @@ describe('the home page', () => {
           'GPT-4o is being set up for Plant Health Data. Check progress'
         ])
         expect($('[data-testid="home-attention"] a').attr('href')).toBe(
-          '/connect/team/request/plant-health-data/deployment-5'
+          '/teams/plant-health-data/environments/development/' +
+            'add-model/progress/deployment-5'
         )
       }
     )

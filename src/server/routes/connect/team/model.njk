@@ -11,9 +11,10 @@
   {{ govukBackLink({ text: "Back", href: backLink }) }}
 {% endblock %}
 
+{# Which models do you need? (sheet 08): the models the environment does not have yet. #}
 {% block content %}
   <div class="govuk-grid-row">
-    <div class="govuk-grid-column-two-thirds">
+    <div class="govuk-grid-column-one-half">
       {% if errorSummary %}
         {{ govukErrorSummary({
           titleText: "There is a problem",
@@ -21,35 +22,54 @@
         }) }}
       {% endif %}
 
-      <span class="govuk-caption-xl" data-testid="app-heading-caption">{{ teamName }}</span>
+      <span class="govuk-caption-xl" data-testid="app-heading-caption">{{ caption }}</span>
 
-      <form method="post" novalidate>
-        <input type="hidden" name="crumb" value="{{ crumb }}">
+      {% if nothingToAdd %}
+        <h1 class="govuk-heading-xl" data-testid="app-heading-title">{{ heading }}</h1>
 
-        {{ govukCheckboxes({
-          idPrefix: "modelSlugs",
-          name: "modelSlugs",
-          fieldset: {
-            legend: {
-              text: heading,
-              isPageHeading: true,
-              classes: "govuk-fieldset__legend--xl"
-            }
-          },
-          hint: { text: "Your team gets its own deployment of each one." },
-          errorMessage: fieldErrors.modelSlugs,
-          items: modelItems
-        }) }}
-
+        {% if hasEveryModel %}
+          <p class="govuk-body" data-testid="every-model-added">{{ caption }} already has every model.</p>
+        {% endif %}
         {% if notInRegionsText %}
           {% set notInRegionsHtml %}
             {{ notInRegionsText }} <a class="govuk-link" href="/models">See all models</a>
           {% endset %}
           {{ govukInsetText({ html: notInRegionsHtml, attributes: { "data-testid": "not-in-regions" } }) }}
         {% endif %}
+        <p class="govuk-body"><a class="govuk-link" href="{{ environmentUrl }}">Go to {{ caption }}</a></p>
+      {% else %}
+        <form method="post" novalidate>
+          <input type="hidden" name="crumb" value="{{ crumb }}">
 
-        {{ govukButton({ text: "Continue" }) }}
-      </form>
+          {{ govukCheckboxes({
+            idPrefix: "modelSlugs",
+            name: "modelSlugs",
+            fieldset: {
+              legend: {
+                text: heading,
+                isPageHeading: true,
+                classes: "govuk-fieldset__legend--xl"
+              }
+            },
+            hint: { text: "Select all that apply." },
+            errorMessage: fieldErrors.modelSlugs,
+            items: modelItems
+          }) }}
+
+          {% if alreadyHasText %}
+            <p class="govuk-hint" data-testid="already-has">{{ alreadyHasText }}</p>
+          {% endif %}
+
+          {% if notInRegionsText %}
+            {% set notInRegionsHtml %}
+              {{ notInRegionsText }} <a class="govuk-link" href="/models">See all models</a>
+            {% endset %}
+            {{ govukInsetText({ html: notInRegionsHtml, attributes: { "data-testid": "not-in-regions" } }) }}
+          {% endif %}
+
+          {{ govukButton({ text: "Continue" }) }}
+        </form>
+      {% endif %}
     </div>
   </div>
 {% endblock %}

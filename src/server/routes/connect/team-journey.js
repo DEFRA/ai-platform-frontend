@@ -14,6 +14,13 @@ const changeQuerySchema = Joi.object({
   change: Joi.string().valid(CHANGE_FROM_CHECK).optional()
 }).unknown(true)
 
+// The models question also takes the model a person came from on its page.
+const modelQuerySchema = changeQuerySchema.keys({
+  model: Joi.string()
+    .pattern(/^[a-z0-9-]+$/)
+    .optional()
+})
+
 /**
  * Whether the step was opened from "Change" on the check page.
  * @param {import('@hapi/hapi').Request} request
@@ -24,21 +31,10 @@ function isChange (request) {
 }
 
 /**
- * The address of a journey step, marked as a change when it should return to
- * the check page.
- * @param {string} path
- * @param {boolean} [change]
- * @returns {string}
- */
-function stepUrl (path, change = false) {
-  return change ? `${path}?change=${CHANGE_FROM_CHECK}` : path
-}
-
-/**
  * The team journey the signed-in person is part of, or undefined. A journey
- * is stamped with its person when they choose a team; one stamped for
- * anyone else is dropped, so what one person left in a session never reaches
- * the next person to use it.
+ * is stamped with its person when they answer its first question; one stamped
+ * for anyone else is dropped, so what one person left in a session never
+ * reaches the next person to use it.
  * @param {import('@hapi/hapi').Request} request
  * @returns {object | undefined}
  */
@@ -58,54 +54,66 @@ function teamJourneyOf (request) {
 }
 
 /**
- * The team journey needs a chosen team and at least one chosen model.
- * Without the teamId a shared-flow session would fall through to
- * /v1/teams/undefined/....
- * @param {object | undefined} pendingAccess
+ * The journey this person has under way for the team and environment in the
+ * address, or undefined. The address says where a journey is; the session
+ * holds only the answers, and answers given for another team or another
+ * environment are not these ones.
+ * @param {import('@hapi/hapi').Request} request
+ * @param {{slug: string}} team
+ * @param {string} environment - The environment code.
+ * @returns {object | undefined}
+ */
+function journeyFor (request, team, environment) {
+  const journey = teamJourneyOf(request)
+
+  return journey?.accessType === 'team' &&
+    journey.teamSlug === team.slug &&
+    journey.environment === environment
+    ? journey
+    : undefined
+}
+
+/**
+ * The team journey needs at least one chosen model.
+ * @param {object | undefined} journey
  * @returns {boolean}
  */
-function hasTeamJourneyState (pendingAccess) {
-  return Boolean(
-    pendingAccess?.modelSlugs?.length &&
-    pendingAccess.teamSlug &&
-    pendingAccess.accessType === 'team'
-  )
+function hasTeamJourneyState (journey) {
+  return Boolean(journey?.modelSlugs?.length)
 }
 
 /**
  * A journey ready to confirm: it has its answers, and the key that makes
  * confirming them idempotent.
- * @param {object | undefined} pendingAccess
+ * @param {object | undefined} journey
  * @returns {boolean}
  */
-function hasCompletedTeamJourney (pendingAccess) {
-  return Boolean(
-    hasTeamJourneyState(pendingAccess) &&
-    pendingAccess.environment &&
-    pendingAccess.requestKey
-  )
+function hasCompletedTeamJourney (journey) {
+  return Boolean(hasTeamJourneyState(journey) && journey.requestKey)
 }
 
 /**
- * The models to tick when the model step opens: the ones already chosen in
- * this journey, else the one the person came from on a model's page.
- * @param {object} pendingAccess
+ * The models to tick when the models question opens: the ones already chosen
+ * in this journey, else the one the person came from on a model's page.
+ * @param {object | undefined} journey
+ * @param {string | undefined} model - The model from the address.
  * @returns {string[]}
  */
-function preselectedModelSlugs (pendingAccess) {
-  if (pendingAccess.modelSlugs?.length) {
-    return pendingAccess.modelSlugs
+function selectedModelSlugs (journey, model) {
+  if (journey?.modelSlugs?.length) {
+    return journey.modelSlugs
   }
 
-  return pendingAccess.modelSlug ? [pendingAccess.modelSlug] : []
+  return model ? [model] : []
 }
 
 export {
   changeQuerySchema,
+  modelQuerySchema,
   isChange,
-  stepUrl,
   teamJourneyOf,
+  journeyFor,
   hasTeamJourneyState,
   hasCompletedTeamJourney,
-  preselectedModelSlugs
+  selectedModelSlugs
 }

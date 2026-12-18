@@ -16,11 +16,11 @@
   <p class="govuk-body-l">Where {{ team.name }}’s models are deployed, and what is changing now.</p>
 
   <div class="app-actions--end" data-testid="page-actions">
-    {% if federateUrl or federateLocked %}
+    {% if connectUrl or connectLocked %}
       {{ govukButton({
         text: "Connect an application",
-        href: none if federateLocked else federateUrl,
-        disabled: federateLocked,
+        href: none if connectLocked else connectUrl,
+        disabled: connectLocked,
         classes: "govuk-!-margin-bottom-0",
         attributes: { "data-testid": "federate-an-application" }
       }) }}

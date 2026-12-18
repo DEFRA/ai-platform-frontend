@@ -74,6 +74,16 @@ function isNotFound (error) {
   return error instanceof ApiError && error.statusCode === statusCodes.notFound
 }
 
+/**
+ * Whether the backend would not show the caller a team: they are not a member
+ * (403) or there is none (404), which are the same answer to the person.
+ * @param {unknown} error
+ * @returns {boolean}
+ */
+function isNotYours (error) {
+  return isForbidden(error) || isNotFound(error)
+}
+
 // Only an admin needs to see a colleague's full address (to manage the
 // members); everyone else gets a masked form so the page isn't a team-wide
 // email list.
@@ -149,6 +159,7 @@ export {
   teamNotFoundView,
   isForbidden,
   isNotFound,
+  isNotYours,
   maskIfAddress,
   loadTeamForView
 }

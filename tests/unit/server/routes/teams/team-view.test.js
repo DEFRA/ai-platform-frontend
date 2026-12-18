@@ -7,6 +7,7 @@ import { ApiError } from
 import {
   isForbidden,
   isNotFound,
+  isNotYours,
   loadTeamForView,
   teamNotFoundView,
   teamTabs,
@@ -121,6 +122,18 @@ describe('recognising forbidden and not found errors', () => {
     expect(isNotFound(missing)).toBe(true)
     expect(isNotFound(forbidden)).toBe(false)
     expect(isNotFound(new Error('404'))).toBe(false)
+  })
+})
+
+describe('a team that is not the person’s to see', () => {
+  test('is a 403 or a 404 from the backend, the same answer to them', () => {
+    expect(isNotYours(new ApiError({ statusCode: 403, code: 'x' }))).toBe(true)
+    expect(isNotYours(new ApiError({ statusCode: 404, code: 'x' }))).toBe(true)
+  })
+
+  test('is not any other failure', () => {
+    expect(isNotYours(new ApiError({ statusCode: 500, code: 'x' }))).toBe(false)
+    expect(isNotYours(new Error('404'))).toBe(false)
   })
 })
 
