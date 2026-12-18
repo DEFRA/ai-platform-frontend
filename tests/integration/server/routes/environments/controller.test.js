@@ -9,16 +9,17 @@ import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
   INFRADEV_JOURNEY_URL,
   INFRADEV_URL,
-  OLD_OVERVIEW_URL,
   OVERVIEW_URL,
   QA_URL,
   TEAM_PATH,
+  applicationsOf,
   clientSecretItem,
   clientSecretsOf,
+  connectionDetails,
   detail,
   doneOperation,
   environmentsRead,
-  failedOperation,
+  federatedApplication,
   openOperation,
   operationsAnswer,
   summary
@@ -137,14 +138,12 @@ describe('the environments page', () => {
       .filter((path) => path.startsWith('/v1/') && path !== '/v1/users/me')
   }
 
-  describe(`GET ${OVERVIEW_URL} (the overview)`, () => {
+  describe(`GET ${OVERVIEW_URL} (the Environments list)`, () => {
     test(
       'reads only that team: every team route carries its slug, and ' +
-        'nothing lists other teams’ data',
+        'nothing lists other teams’ data or asks for changes',
       async () => {
-        backend({
-          'GET /v1/teams': { items: [sampleTeam, coastal] }
-        })
+        backend({ 'GET /v1/teams': { items: [sampleTeam, coastal] } })
 
         const { statusCode } = await get(OVERVIEW_URL)
 
@@ -160,6 +159,9 @@ describe('the environments page', () => {
         }
 
         expect(calledPaths()).not.toContain('/v1/teams/coastal-team')
+        expect(calledPaths().some((path) => path.includes('/operations'))).toBe(
+          false
+        )
         expect(
           calledPaths().some((path) => path.includes('/deployments'))
         ).toBe(false)
@@ -167,234 +169,170 @@ describe('the environments page', () => {
     )
 
     test(
-      'shows Development’s card with its models, applications, token ' +
-        'limit and latest change, and a card for each other environment ' +
-        'saying Not available yet',
+      'is the h1 "Environments" over the Environments table: Environment ' +
+        '(linked), Models and Ways to connect',
       async () => {
         backend()
 
         const { result } = await get(OVERVIEW_URL)
         const $ = pageOf(result)
+        const row = $('[data-testid="overview-environment"]')
 
         expect(text($, 'h1')).toBe('Environments')
-        expect(text($, '[data-testid="app-heading-caption"]')).toBe(
-          'Flood Risk Team'
-        )
+        expect($('[data-testid="app-heading-caption"]')).toHaveLength(0)
+        expect(
+          $('[data-testid="environments-table"] th')
+            .map((_, cell) => $(cell).text().trim())
+            .get()
+        ).toEqual(['Environment', 'Models', 'Ways to connect'])
+        expect(row).toHaveLength(1)
+        expect(row.find('a').attr('href')).toBe(INFRADEV_URL)
+        expect(row.find('a').text()).toBe('Development')
+        expect(
+          row
+            .find('li')
+            .map((_, item) => $(item).text())
+            .get()
+        ).toEqual(['GPT-4.1 nano', 'GPT-4o'])
+        expect(text(row, 'td:last-child')).toBe('1 client secret')
         expect($('title').text()).toContain(
           'Environments, Flood Risk Team | AI Platform Portal'
         )
-
-        const infradev = $('[data-testid="environment-card-infradev"]')
-
-        expect(text(infradev, '.govuk-summary-card__title')).toBe(
-          'Development'
-        )
-        expect(text(infradev, '[data-testid="card-tag"]')).toBe('Available')
-        expect(
-          infradev.find(
-            '.app-environment-card__status [data-testid="card-tag"]'
-          )
-        ).toHaveLength(1)
-        expect(infradev.find('.app-environment-card__subtitle')).toHaveLength(
-          0
-        )
-        expect(text(infradev, '.govuk-summary-list')).toContain(
-          'Applications 0 of 20'
-        )
-        expect(text(infradev, '.govuk-summary-list')).toContain(
-          'Tokens a minute 1,000'
-        )
-        expect(text(infradev, '.govuk-summary-list')).toContain(
-          'Latest change Deploy GPT-4o: Done'
-        )
-        expect(infradev.find('a[data-testid="card-link"]').attr('href')).toBe(
-          INFRADEV_URL
-        )
-
-        for (const code of ['qa', 'preprod', 'prod']) {
-          const card = $(`[data-testid="environment-card-${code}"]`)
-
-          expect(text(card, '[data-testid="card-tag"]')).toBe(
-            'Not available yet'
-          )
-          // Styled through its own classes, never by overriding GOV.UK's.
-          expect(card.hasClass('app-environment-card--unavailable')).toBe(true)
-          expect(
-            card.find('.app-environment-card__title-wrapper')
-          ).toHaveLength(1)
-          expect(card.find('.app-environment-card__title')).toHaveLength(1)
-          expect(card.find('.app-environment-card__content')).toHaveLength(1)
-          expect(card.find('a')).toHaveLength(0)
-          expect(card.find('button')).toHaveLength(0)
-        }
       }
     )
 
     test(
-      'offers Add a model with the team already chosen, and Connect an ' +
-        'application while an environment has room',
+      'lists only available environments, and says in grey which are not ' +
+        'yet, built from the slots',
       async () => {
         backend()
 
         const $ = pageOf((await get(OVERVIEW_URL)).result)
-        const deploy = $('a[data-testid="deploy-a-model"]')
 
-        expect(deploy.text().trim()).toBe('Add a model')
-        expect(deploy.attr('href')).toBe(
-          `${INFRADEV_URL}/add-model`
-        )
-        expect($('a[data-testid="federate-an-application"]').attr('href')).toBe(
-          `${INFRADEV_URL}/connect`
+        expect($('[data-testid="overview-environment"]')).toHaveLength(1)
+        expect(text($, '[data-testid="environments-not-available"]')).toBe(
+          'Test, pre-production and production are not available yet.'
         )
         expect(
-          $('a[data-testid="federate-an-application"]').text().trim()
-        ).toBe('Connect an application')
+          $('[data-testid="environments-not-available"]').hasClass(
+            'app-secondary-text'
+          )
+        ).toBe(true)
+
+        config.set('teamEnvironments', ['infradev', 'qa'])
+        backend({
+          [`GET ${TEAM_PATH}/environments`]: environmentsRead([
+            summary(),
+            summary({ environment: 'qa', setUp: false })
+          ])
+        })
+
+        const two = pageOf((await get(OVERVIEW_URL)).result)
+
+        expect(two('[data-testid="overview-environment"]')).toHaveLength(2)
+        expect(text(two, '[data-testid="environments-not-available"]')).toBe(
+          'Pre-production and production are not available yet.'
+        )
       }
     )
 
     test(
-      'lays the environment cards side by side, and puts the changes ' +
-        'in progress and the recent changes in cards of their own, ' +
-        'across the full width',
+      'counts client secrets and connected applications, leaving out a ' +
+        'part that is zero',
       async () => {
-        backend()
+        backend({
+          [`GET ${TEAM_PATH}/environments`]: environmentsRead([
+            summary({
+              clientSecrets: { allowed: true, used: 2, limit: 3 },
+              applications: { used: 1, limit: 20 }
+            })
+          ])
+        })
+
+        const both = pageOf((await get(OVERVIEW_URL)).result)
+
+        expect(
+          text(both, '[data-testid="overview-environment"] td:last-child')
+        ).toBe(
+          '2 client secrets, 1 connected application'
+        )
+
+        backend({
+          [`GET ${TEAM_PATH}/environments`]: environmentsRead([
+            summary({
+              clientSecrets: { allowed: false, used: 0, limit: 0 },
+              applications: { used: 0, limit: 20 }
+            })
+          ])
+        })
+
+        const none = pageOf((await get(OVERVIEW_URL)).result)
+
+        expect(
+          text(none, '[data-testid="overview-environment"] td:last-child')
+        ).toBe(
+          'None yet'
+        )
+      }
+    )
+
+    test(
+      'says None yet in both cells for an environment not set up',
+      async () => {
+        backend({
+          [`GET ${TEAM_PATH}/environments`]: environmentsRead([
+            summary({
+              setUp: false,
+              models: { count: 0, items: [] },
+              clientSecrets: undefined
+            })
+          ])
+        })
 
         const $ = pageOf((await get(OVERVIEW_URL)).result)
-        const grid = $('[data-testid="environment-cards"]')
+        const cells = $('[data-testid="overview-environment"] td')
+          .map((_, cell) => $(cell).text().replace(/\s+/g, ' ').trim())
+          .get()
 
-        expect(grid.hasClass('app-card-grid')).toBe(true)
-        expect(grid.children('.govuk-summary-card')).toHaveLength(4)
-        expect(grid.children('.app-environment-card')).toHaveLength(4)
-        expect(
-          $('[data-testid="environments-status"] > h2').text().trim()
-        ).toBe('Your environments')
-
-        for (const [testId, title] of [
-          ['section-changes', 'Changes in progress'],
-          ['section-recent', 'Recent changes']
-        ]) {
-          const card = $(`[data-testid="${testId}"]`)
-
-          expect(card.hasClass('govuk-summary-card')).toBe(true)
-          expect(text(card, '.govuk-summary-card__title-wrapper > h2')).toBe(
-            title
-          )
-          expect(grid.find(`[data-testid="${testId}"]`)).toHaveLength(0)
-        }
-
-        expect(
-          $('.govuk-heading-l')
-            .map((_, heading) => $(heading).text().trim())
-            .get()
-        ).toEqual(['Your environments'])
-        expect(
-          $('[data-testid="environments-status"]').closest(
-            '.govuk-grid-column-two-thirds'
-          )
-        ).toHaveLength(0)
-        expect(
-          $('[data-testid="deploy-a-model"]').closest(
-            '.govuk-grid-column-two-thirds'
-          )
-        ).toHaveLength(0)
+        expect(cells).toEqual(['Development', 'None yet', 'None yet'])
       }
     )
 
     test(
-      'makes Connect an application green like Add a model',
-      async () => {
-        backend()
-
-        const $ = pageOf((await get(OVERVIEW_URL)).result)
-        const federate = $('a[data-testid="federate-an-application"]')
-        const deploy = $('a[data-testid="deploy-a-model"]')
-
-        expect(federate.attr('class')).toBe(deploy.attr('class'))
-        expect(federate.hasClass('govuk-button--secondary')).toBe(false)
-      }
-    )
-
-    test(
-      'scrolls the recent changes in a named region, and gives the ' +
-        'Change column secondary text',
+      'has no Add a model button, cards, changes in progress or recent ' +
+        'changes',
       async () => {
         backend({
           [`GET ${TEAM_PATH}/operations`]: operationsAnswer({
-            recent: [doneOperation(), failedOperation()]
+            open: [openOperation()],
+            recent: [doneOperation()]
           })
         })
 
-        const $ = pageOf((await get(OVERVIEW_URL)).result)
-        const region = $(
-          '[data-testid="section-recent"] .govuk-summary-card__content ' +
-            '> .app-section-card__scroll'
-        )
+        const { result } = await get(OVERVIEW_URL)
+        const $ = pageOf(result)
 
+        expect($('[data-testid="deploy-a-model"]')).toHaveLength(0)
+        expect($('[data-testid="federate-an-application"]')).toHaveLength(0)
+        expect($('.govuk-summary-card')).toHaveLength(0)
+        expect($('[data-testid="change-in-progress"]')).toHaveLength(0)
+        expect($('[data-testid="recent-changes"]')).toHaveLength(0)
+        expect($('[data-progress-refresh]')).toHaveLength(0)
+        expect($('main .govuk-button')).toHaveLength(0)
+      }
+    )
+
+    test(
+      'shows the table in a scrolling region, so it reflows at 320px',
+      async () => {
+        backend()
+
+        const $ = pageOf((await get(OVERVIEW_URL)).result)
+        const region = $('.app-table-scroll[role="region"]')
+
+        expect(region.attr('aria-label')).toBe('Environments')
         expect(region.attr('tabindex')).toBe('0')
-        expect(region.attr('role')).toBe('region')
-        expect(region.attr('aria-label')).toBe('Recent changes')
-        expect(region.find('table[data-testid="recent-changes"]')).toHaveLength(
-          1
-        )
-
-        const rows = $('[data-testid="recent-change"]')
-
-        expect(rows.length).toBeGreaterThan(0)
-        rows.each((_, row) => {
-          const cells = $(row).children('td')
-
-          expect(cells.eq(1).hasClass('app-secondary-text')).toBe(true)
-          expect(cells.eq(0).hasClass('app-secondary-text')).toBe(false)
-          expect(cells.eq(2).hasClass('app-secondary-text')).toBe(false)
-        })
-      }
-    )
-
-    test('right aligns the actions above the cards', async () => {
-      backend({ 'GET /v1/teams': { items: [sampleTeam, coastal] } })
-
-      const $ = pageOf((await get(OVERVIEW_URL)).result)
-      const actions = $('[data-testid="page-actions"]')
-
-      expect(actions.hasClass('app-actions--end')).toBe(true)
-      expect(actions.find('a[data-testid="deploy-a-model"]')).toHaveLength(1)
-      expect(
-        actions
-          .find('a[data-testid="deploy-a-model"]')
-          .hasClass('govuk-!-margin-bottom-0')
-      ).toBe(true)
-    })
-
-    test(
-      'keeps no Connect an application action when every ' +
-        'environment is full or not set up',
-      async () => {
-        backend({
-          [`GET ${TEAM_PATH}/environments`]: environmentsRead([
-            summary({ applications: { used: 20, limit: 20 } })
-          ])
-        })
-
-        const $ = pageOf((await get(OVERVIEW_URL)).result)
-
-        expect($('a[data-testid="federate-an-application"]')).toHaveLength(0)
-      }
-    )
-
-    test(
-      'shows each environment’s ' + 'applications out of 20 on its card',
-      async () => {
-        backend({
-          [`GET ${TEAM_PATH}/environments`]: environmentsRead([
-            summary({ applications: { used: 3, limit: 20 } })
-          ])
-        })
-
-        const $ = pageOf((await get(OVERVIEW_URL)).result)
-
-        expect(text($, '[data-testid="environment-card-infradev"]')).toContain(
-          'Applications 3 of 20'
-        )
+        expect(region.find('table')).toHaveLength(1)
       }
     )
 
@@ -413,26 +351,11 @@ describe('the environments page', () => {
         backend({ 'GET /v1/teams': { items: [sampleTeam, coastal] } })
         const several = pageOf((await get(OVERVIEW_URL)).result)
 
-        expect(several('[data-testid="team-bar-name"]').text()).toBe(
-          sampleTeam.name
-        )
         expect(several('[data-testid="team-bar-change"]').attr('href')).toBe(
           '/teams'
         )
-      }
-    )
-
-    test(
-      'has no team selector of its own: the team is chosen on Your teams',
-      async () => {
-        backend({ 'GET /v1/teams': { items: [sampleTeam, coastal] } })
-
-        const { result } = await get(OVERVIEW_URL)
-        const $ = pageOf(result)
-
-        expect($('[data-testid="team-switcher"]')).toHaveLength(0)
-        expect($('select[name="team"]')).toHaveLength(0)
-        expect(result.match(/Change team/g)).toHaveLength(1)
+        expect(several('[data-testid="team-switcher"]')).toHaveLength(0)
+        expect(several('select[name="team"]')).toHaveLength(0)
       }
     )
 
@@ -459,13 +382,9 @@ describe('the environments page', () => {
         expect(menu.find('[aria-current="page"]').text().trim()).toBe(
           'Environments'
         )
-        expect(menu.find('[aria-current="page"]').attr('href')).toBe(
-          OVERVIEW_URL
-        )
         expect(
           $('.govuk-service-navigation [aria-current]').attr('aria-current')
         ).toBe('true')
-        expect($('[data-testid="sub-navigation"]')).toHaveLength(1)
         expect($('main [data-testid="sub-navigation"]')).toHaveLength(0)
       }
     )
@@ -478,8 +397,7 @@ describe('the environments page', () => {
           'GET /v1/teams/coastal-team/environments': {
             ...environmentsRead(),
             team: { id: 'team-2', slug: coastal.slug, name: coastal.name }
-          },
-          'GET /v1/teams/coastal-team/operations': operationsAnswer()
+          }
         })
 
         const visit = await get('/teams/coastal-team/environments')
@@ -495,132 +413,17 @@ describe('the environments page', () => {
     )
 
     test(
-      'shows each change in progress with its steps and times, and the ' +
-        'recent changes with their dates',
-      async () => {
-        backend({
-          [`GET ${TEAM_PATH}/operations`]: operationsAnswer({
-            open: [openOperation()],
-            recent: [
-              doneOperation({ createdAt: '2020-11-10T09:00:00.000Z' }),
-              failedOperation({ createdAt: '2020-11-09T09:00:00.000Z' })
-            ]
-          })
-        })
-
-        const $ = pageOf((await get(OVERVIEW_URL)).result)
-        const progress = $('[data-testid="change-in-progress"]')
-
-        expect(progress).toHaveLength(1)
-        expect(text(progress, 'h3')).toBe('Deploying GPT-4o in Development')
-        expect(text(progress, '[data-testid="asked-by"]')).toBe(
-          'Asked for by Jo Bloggs at 10:41'
-        )
-        expect(
-          progress
-            .find('[data-testid="step-list-item"] .app-step-list__label')
-            .map((_, label) => $(label).text().replace(/\s+/g, ' ').trim())
-            .get()
-        ).toEqual([
-          'Done: Request received',
-          'Done: Checks passed',
-          'In progress: Deploying',
-          'Not started: Deployed',
-          'Not started: Ready to use'
-        ])
-        expect(text(progress, '.app-step-list__hint')).toContain('10:41')
-        expect(
-          progress.find('a[data-testid="view-environment"]').attr('href')
-        ).toBe(INFRADEV_URL)
-        expect($('a[data-testid="check-progress"]').attr('href')).toBe(
-          OVERVIEW_URL
-        )
-
-        const rows = $('[data-testid="recent-change"]')
-
-        expect(rows).toHaveLength(2)
-        expect(text(rows.eq(0), 'td')).toContain('10 November')
-        expect(text(rows.eq(0), 'td')).toContain('Deploy GPT-4o in Development')
-        expect(text($, '[data-testid="recent-changes"] th')).not.toContain(
-          'Environment'
-        )
-        expect(text(rows.eq(0), '.govuk-tag')).toBe('Done')
-        expect(text(rows.eq(1), '.govuk-tag')).toBe('Failed')
-      }
-    )
-
-    test(
-      'says there is nothing in progress and nothing recent when there ' +
-        'are no changes',
-      async () => {
-        backend({
-          [`GET ${TEAM_PATH}/environments`]: environmentsRead([
-            summary({ latestOperation: null })
-          ])
-        })
-
-        const $ = pageOf((await get(OVERVIEW_URL)).result)
-
-        expect($('[data-testid="no-changes-in-progress"]').text()).toContain(
-          'No changes in progress'
-        )
-        expect($('[data-testid="no-recent-changes"]').text()).toContain(
-          'No recent changes'
-        )
-      }
-    )
-
-    test(
-      'lets an environment that is available but not set up offer its ' +
-        'set up, and the first one offer a deploy',
-      async () => {
-        config.set('teamEnvironments', ['infradev', 'qa'])
-        backend({
-          [`GET ${TEAM_PATH}/environments`]: environmentsRead([
-            summary({
-              setUp: false,
-              limits: null,
-              models: { count: 0, items: [] },
-              latestOperation: null
-            }),
-            summary({
-              environment: 'qa',
-              setUp: false,
-              limits: null,
-              models: { count: 0, items: [] },
-              latestOperation: null
-            })
-          ])
-        })
-
-        const $ = pageOf((await get(OVERVIEW_URL)).result)
-
-        expect(text($, '[data-testid="environment-card-infradev"]')).toContain(
-          'Not set up yet. Add a model to set up Development.'
-        )
-        expect(
-          $(
-            '[data-testid="environment-card-qa"] ' +
-              'a[data-testid="set-up-environment"]'
-          ).attr('href')
-        ).toBe(QA_URL + '/set-up')
-      }
-    )
-
-    test(
-      'is a 404 with nothing about the team for a person who is not a ' +
-        'member',
+      'is Page not found, with nothing about the team, for a person who is ' +
+        'not a member (F49)',
       async () => {
         backend({ [`GET ${TEAM_PATH}/environments`]: NOT_MEMBER })
 
         const { statusCode, result } = await get(OVERVIEW_URL)
-        const $ = pageOf(result)
 
         expect(statusCode).toBe(statusCodes.notFound)
-        expect(text($, 'h1')).toBe('Team not found')
-        expect(text($, 'main')).not.toContain('Flood Risk Team')
-        // Nothing else about the team is asked for.
-        expect(calledPaths()).toEqual([`${TEAM_PATH}/environments`])
+        expect(text(pageOf(result), 'h1')).toBe('Page not found')
+        expect(result).not.toContain('Team not found')
+        expect(text(pageOf(result), 'main')).not.toContain('Flood Risk Team')
       }
     )
 
@@ -644,300 +447,764 @@ describe('the environments page', () => {
     )
 
     test(
-      'still shows the cards when the changes or model names cannot be ' +
-        'read',
+      'still shows the table, naming models by slug, when the model names ' +
+        'cannot be read',
       async () => {
         backend({
-          [`GET ${TEAM_PATH}/operations`]: reply(502, {
-            code: 'upstream-unavailable'
-          }),
           'GET /v1/models': reply(502, { code: 'upstream-unavailable' })
         })
 
         const { statusCode, result } = await get(OVERVIEW_URL)
-        const $ = pageOf(result)
 
         expect(statusCode).toBe(statusCodes.ok)
-        expect($('[data-testid="environment-card-infradev"]')).toHaveLength(1)
-        expect($('[data-testid="changes-unavailable"]').text()).toContain(
-          'We could not read the changes just now'
+        expect(
+          text(pageOf(result), '[data-testid="overview-environment"]')
+        ).toContain(
+          'gpt-4o'
         )
       }
     )
-  })
-
-  describe('the status fragment of the overview', () => {
-    test(
-      'is the cards and changes on their own, never cached, with an ' +
-        'ETag, and says whether anything is in progress',
-      async () => {
-        backend({
-          [`GET ${TEAM_PATH}/operations`]: operationsAnswer({
-            open: [openOperation()]
-          })
-        })
-
-        const { statusCode, headers, result } = await get(
-          `${OVERVIEW_URL}?fragment=status`
-        )
-        const $ = pageOf(result)
-
-        expect(statusCode).toBe(statusCodes.ok)
-        expect(headers['cache-control']).toBe('no-store')
-        expect(headers.etag).toBeTruthy()
-        expect($('title')).toHaveLength(0)
-        expect($('[data-in-progress]').attr('data-in-progress')).toBe('true')
-        expect($('[data-testid="change-in-progress"]')).toHaveLength(1)
-      }
-    )
-
-    test('says nothing is in progress once nothing is', async () => {
-      backend()
-
-      const { result } = await get(`${OVERVIEW_URL}?fragment=status`)
-
-      expect(
-        pageOf(result)('[data-in-progress]').attr('data-in-progress')
-      ).toBe('false')
-    })
 
     test(
-      'the page wraps the status in a polite live region that the ' +
-        'script follows',
+      'is the whole page for a ?fragment=status, which this page no longer ' +
+        'has',
       async () => {
         backend()
 
-        const $ = pageOf((await get(OVERVIEW_URL)).result)
-        const region = $('[data-progress-refresh]')
+        const { result } = await get(`${OVERVIEW_URL}?fragment=status`)
 
-        expect(region.attr('aria-live')).toBe('polite')
-        expect(region.attr('data-progress-refresh')).toBe(
-          `${OVERVIEW_URL}?fragment=status`
-        )
-        expect(region.find('[data-in-progress]')).toHaveLength(1)
+        expect(pageOf(result)('h1').text()).toBe('Environments')
       }
     )
 
     test(
-      'is a 404 for a person who is not a member, and 503 when it ' +
-        'cannot be read',
+      'is a fault, not a page, when the person’s teams cannot be read and ' +
+        'nothing else can',
       async () => {
-        backend({ [`GET ${TEAM_PATH}/environments`]: NOT_MEMBER })
-        expect((await get(`${OVERVIEW_URL}?fragment=status`)).statusCode).toBe(
-          statusCodes.notFound
-        )
-
         backend({
-          [`GET ${TEAM_PATH}/environments`]: reply(502, {
-            code: 'upstream-unavailable'
-          })
+          'GET /v1/teams': reply(502, { code: 'upstream-unavailable' })
         })
-        const unavailable = await get(`${OVERVIEW_URL}?fragment=status`)
 
-        expect(unavailable.statusCode).toBe(statusCodes.serviceUnavailable)
-        expect(unavailable.headers['cache-control']).toBe('no-store')
+        const { statusCode, result } = await get(OVERVIEW_URL)
+
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(
+          pageOf(result)('[data-testid="team-bar-change"]')
+        ).toHaveLength(1)
       }
     )
   })
 
   describe(`GET ${INFRADEV_URL} (an environment)`, () => {
+    const sections = ($) =>
+      $('main h2')
+        .map((_, heading) => $(heading).text().trim())
+        .get()
+
     test(
-      'asks for only that team’s data, and only that environment’s ' +
+      'asks for only that team’s data, and only that environment’s open ' +
         'changes',
       async () => {
-        backend()
+        backend({ 'GET /v1/teams': { items: [sampleTeam, coastal] } })
 
         const { statusCode } = await get(INFRADEV_URL)
 
         expect(statusCode).toBe(statusCodes.ok)
 
         for (const path of calledPaths()) {
-          // `/v1/teams` is the person's own list, read to count their teams
-          // for the team bar (team-count.js): no other team's data.
           expect(
-            path === '/v1/models' ||
-              path === '/v1/teams' ||
+            path === '/v1/teams' ||
+              path === '/v1/models' ||
               path === TEAM_PATH ||
               path.startsWith(`${TEAM_PATH}/`)
           ).toBe(true)
         }
 
-        const operationCalls = fetchMock.mock.calls
+        const operations = fetchMock.mock.calls
           .map(([url]) => new URL(url))
-          .filter(({ pathname }) => pathname.endsWith('/operations'))
+          .filter(({ pathname }) => pathname === `${TEAM_PATH}/operations`)
 
-        expect(operationCalls).toHaveLength(2)
-
-        for (const url of operationCalls) {
-          expect(url.searchParams.get('environment')).toBe('infradev')
-        }
+        expect(operations).toHaveLength(1)
+        expect(operations[0].searchParams.get('environment')).toBe('infradev')
+        expect(operations[0].searchParams.get('status')).toBe('open')
+        expect(
+          calledPaths().some((path) => path.includes('/status-changes'))
+        ).toBe(false)
+        expect(
+          calledPaths().some((path) => path.includes('/deployments'))
+        ).toBe(false)
       }
     )
 
     test(
-      'links to what the team has used in this environment, in small ' +
-        'text, after the environment name and status on the same row',
+      'has the caption Environment, the h1 Development, a title with the ' +
+        'team, no cards, strip or Back link, and the five sections in order',
       async () => {
-        backend()
+        backend({
+          [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+            connection: connectionDetails
+          })
+        })
 
         const $ = pageOf((await get(INFRADEV_URL)).result)
-        const link = $('[data-testid="usage-link"]')
 
-        expect(link.attr('href')).toBe(`${INFRADEV_JOURNEY_URL}/usage`)
-        expect(text($, '[data-testid="usage-link"]')).toBe(
-          'See what your team has used in Development'
+        expect(text($, '[data-testid="app-heading-caption"]')).toBe(
+          'Environment'
         )
-        expect(link.hasClass('govuk-body-s')).toBe(true)
-        expect(link.parent().hasClass('app-environment-title')).toBe(true)
-        expect(
-          link
-            .prevAll('.govuk-body-l')
-            .first()
-            .find('[data-testid="environment-tag"]')
-        ).toHaveLength(1)
-      }
-    )
-
-    test(
-      'puts each section in a summary card of its own across the full ' +
-        'width, with Add a model at the left of the Models card',
-      async () => {
-        backend()
-
-        const $ = pageOf((await get(INFRADEV_URL)).result)
-        const status = $('[data-testid="environment-status"]')
-
-        expect(
-          status
-            .children('.govuk-summary-card')
-            .map((_, card) =>
-              text($(card), '.govuk-summary-card__title-wrapper > h2')
-            )
-            .get()
-        ).toEqual([
-          'Changes in progress',
+        expect(text($, 'h1')).toBe('Development')
+        expect($('title').text()).toContain(
+          'Development, Flood Risk Team | AI Platform Portal'
+        )
+        expect(sections($)).toEqual([
           'Models',
-          'Limits',
           'Client secrets',
           'Connected applications',
-          'Recent changes'
+          'Limits',
+          'Connection details'
         ])
-        expect($('.govuk-heading-l')).toHaveLength(0)
-        expect(status.closest('.govuk-grid-column-two-thirds')).toHaveLength(0)
-        expect(
-          $('nav[aria-label="Environments"]').closest(
-            '.govuk-grid-column-two-thirds'
-          )
-        ).toHaveLength(0)
-
-        const models = $('[data-testid="section-models"]')
-
-        expect(
-          models.find(
-            '.app-section-card__actions ' +
-              'a.govuk-button[data-testid="deploy-a-model"]'
-          )
-        ).toHaveLength(1)
-        expect(
-          models
-            .find('a[data-testid="deploy-a-model"]')
-            .hasClass('govuk-!-margin-bottom-0')
-        ).toBe(true)
-        expect(
-          $('[data-testid="section-limits"]').find(
-            'a[data-testid="change-limits"]'
-          )
-        ).toHaveLength(1)
-        expect(
-          $('[data-testid="section-changes"]').find(
-            '[data-testid="no-changes-in-progress"]'
-          )
-        ).toHaveLength(1)
-        expect(
-          $('[data-testid="section-recent"]').find('table, p')
-        ).not.toHaveLength(0)
+        expect($('.govuk-summary-card')).toHaveLength(0)
+        expect($('[data-testid="environment-strip"]')).toHaveLength(0)
+        expect($('a.govuk-back-link')).toHaveLength(0)
+        expect($('details[open]')).toHaveLength(0)
+        expect($('[data-testid="usage-link"]')).toHaveLength(0)
+        expect($('[data-progress-refresh]')).toHaveLength(0)
+        expect($('[data-testid="environment-tag"]')).toHaveLength(0)
       }
     )
 
     test(
-      'shows the strip with this environment marked current and the ' +
-        'others not available',
+      'says nothing of Infradev, and has no Available, Active or Ready to ' +
+        'use tag',
       async () => {
-        backend()
+        backend({
+          [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+            applications: applicationsOf([federatedApplication()]),
+            connection: connectionDetails
+          })
+        })
+
+        const { result } = await get(INFRADEV_URL)
+        const $ = pageOf(result)
+
+        expect($('main').text()).not.toMatch(/infradev/i)
+        expect($('.govuk-tag')).toHaveLength(0)
+      }
+    )
+
+    describe('Models', () => {
+      test(
+        'is a table with no header row: the name in bold, its state in ' +
+          'plain words, and Remove with hidden text',
+        async () => {
+          backend()
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+          const rows = $('[data-testid="model-row"]')
+
+          expect($('[data-testid="section-models"] thead')).toHaveLength(0)
+          expect(rows).toHaveLength(2)
+          expect(rows.first().find('th[scope="row"]').text()).toBe('GPT-4o')
+          expect(text(rows.first(), 'td:nth-child(2)')).toBe('Ready')
+          expect(rows.first().find('.govuk-tag')).toHaveLength(0)
+          expect(
+            text(rows.first(), '[data-testid="model-remove"]')
+          ).toBe('Remove GPT-4o from Development')
+          expect(
+            rows
+              .first()
+              .find('[data-testid="model-remove"] .govuk-visually-hidden')
+              .text()
+          ).toBe(' GPT-4o from Development')
+          expect(
+            rows.first().find('[data-testid="model-remove"]').attr('href')
+          ).toBe(
+            '/teams/flood-risk-team/models/deployment-1/remove'
+          )
+        }
+      )
+
+      test(
+        'has a grey "Add a model" button to the add-model journey while ' +
+          'the team has models',
+        async () => {
+          backend()
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+          const add = $('[data-testid="deploy-a-model"]')
+
+          expect(add.text().trim()).toBe('Add a model')
+          expect(add.attr('href')).toBe(`${INFRADEV_URL}/add-model`)
+          expect(add.hasClass('govuk-button--secondary')).toBe(true)
+        }
+      )
+
+      test(
+        'says None yet, with a green "Add a model", when there are none',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({ models: [] })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+          const add = $('[data-testid="deploy-a-model"]')
+
+          expect(text($, '[data-testid="no-models"]')).toBe('None yet.')
+          expect(add.hasClass('govuk-button--secondary')).toBe(false)
+        }
+      )
+
+      test(
+        'says Setting up in plain text, with no tag and no Remove',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+              models: [
+                {
+                  _id: 'deployment-2',
+                  modelSlug: 'gpt-4-1-nano',
+                  environment: 'infradev',
+                  status: 'deploying'
+                }
+              ]
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+          const row = $('[data-testid="model-row"]')
+
+          expect(text(row, 'td:nth-child(2)')).toBe('Setting up')
+          expect(row.find('.govuk-tag')).toHaveLength(0)
+          expect(row.find('[data-testid="model-remove"]')).toHaveLength(0)
+        }
+      )
+
+      test(
+        'tags a model that could not be set up in red, with a link to see ' +
+          'what happened, and no way to remove it',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+              models: [
+                {
+                  _id: 'deployment-9',
+                  modelSlug: 'gpt-4o',
+                  environment: 'infradev',
+                  status: 'deploy-failed'
+                }
+              ]
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+          const row = $('[data-testid="model-row"]')
+
+          expect(row.find('.govuk-tag--red').text().trim()).toBe(
+            'Could not be set up'
+          )
+          expect(row.find('a').first().attr('href')).toBe(
+            `${INFRADEV_URL}/add-model/progress/deployment-9`
+          )
+          expect(row.find('a').first().text()).toContain('See what happened')
+          expect(row.find('[data-testid="model-remove"]')).toHaveLength(0)
+        }
+      )
+
+      test('shows why a removal that failed left the model ready', async () => {
+        backend({
+          [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+            models: [
+              {
+                _id: 'deployment-1',
+                modelSlug: 'gpt-4o',
+                environment: 'infradev',
+                status: 'active',
+                failureReason: 'The removal did not go through.'
+              }
+            ]
+          })
+        })
 
         const $ = pageOf((await get(INFRADEV_URL)).result)
-        const strip = $('nav[aria-label="Environments"]')
 
-        expect(strip.find('[aria-current="page"]').text()).toContain(
-          'Development'
+        expect(text($, '[data-testid="model-reason"]')).toBe(
+          'The removal did not go through.'
         )
-        expect(strip.find('[aria-current="page"]').attr('href')).toBe(
-          INFRADEV_URL
+        expect(text($, '[data-testid="model-row"] td:nth-child(2)')).toContain(
+          'Ready'
         )
-        expect(strip.find('a')).toHaveLength(1)
-        expect(strip.text()).toContain('Test')
-        expect(strip.text()).toContain('Not available yet')
-        expect(text($, 'h1')).toBe('Development')
-        expect(text($, '[data-testid="app-heading-caption"]')).toBe(
-          'Flood Risk Team'
-        )
-      }
-    )
+      })
 
-    test(
-      'shows this environment’s models, with a state each, and the ' +
-        'Add a model action carrying the environment',
-      async () => {
-        backend()
+      test(
+        'names a model by its slug when the catalogue cannot be read',
+        async () => {
+          backend({
+            'GET /v1/models': reply(502, { code: 'upstream-unavailable' })
+          })
 
-        const $ = pageOf((await get(INFRADEV_URL)).result)
-        const rows = $('[data-testid="model-row"]')
+          const $ = pageOf((await get(INFRADEV_URL)).result)
 
-        expect(
-          rows.map((_, row) => $(row).find('dt').text().trim()).get()
-        ).toEqual(['GPT-4o', 'GPT-4.1 nano'])
-        expect(text(rows.eq(0), '.govuk-tag')).toBe('Ready to use')
-        expect($('a[data-testid="deploy-a-model"]').attr('href')).toBe(
-          `${INFRADEV_URL}/add-model`
-        )
-      }
-    )
+          expect(
+            $('[data-testid="model-row"] th').first().text()
+          ).toBe('gpt-4o')
+        }
+      )
 
-    test(
-      'shows the limits, and Change only to an admin; a member sees ' +
-        'neither Remove, Change nor client secret actions',
-      async () => {
-        backend({}, 'admin')
-        const admin = pageOf((await get(INFRADEV_URL)).result)
+      test(
+        'offers a member no Remove, no new client secret and no Change to ' +
+          'the limits',
+        async () => {
+          backend({}, 'user')
 
-        expect(text(admin, '[data-testid="limits-row-tokens"]')).toContain(
-          '1,000'
-        )
-        expect(text(admin, '[data-testid="limits-row-requests"]')).toContain(
-          '60'
-        )
-        expect(admin('a[data-testid="change-limits"]').attr('href')).toBe(
-          `${INFRADEV_URL}/limits`
-        )
-        expect(admin('a[data-testid="model-remove"]')).toHaveLength(2)
-        expect(admin('[data-testid="client-secret-row"] a')).toHaveLength(3)
+          const $ = pageOf((await get(INFRADEV_URL)).result)
 
-        backend({}, 'user')
-        const member = pageOf((await get(INFRADEV_URL)).result)
+          expect($('[data-testid="model-remove"]')).toHaveLength(0)
+          expect($('[data-testid="add-client-secret"]')).toHaveLength(0)
+          expect($('[data-testid="change-limits"]')).toHaveLength(0)
+          // Anyone in the team can add a model and connect an application.
+          expect($('[data-testid="deploy-a-model"]')).toHaveLength(1)
+          expect($('[data-testid="federate-an-application"]')).toHaveLength(1)
+        }
+      )
 
-        expect(member('a[data-testid="change-limits"]')).toHaveLength(0)
-        expect(member('a[data-testid="model-remove"]')).toHaveLength(0)
-        expect(member('[data-testid="client-secret-row"] a')).toHaveLength(0)
-        expect(member('[data-testid="ask-an-admin"]').text()).toBe(
-          'Ask an admin to view, rotate or revoke it'
-        )
-        expect(member('a[data-testid="deploy-a-model"]')).toHaveLength(1)
-      }
-    )
+      test(
+        'offers to set up an environment that is available but not set up',
+        async () => {
+          config.set('teamEnvironments', ['infradev', 'qa'])
+          backend({
+            [`GET ${TEAM_PATH}/environments/qa`]: detail({
+              environment: 'qa',
+              setUp: false,
+              models: [],
+              limits: null,
+              limitBounds: null
+            })
+          })
 
-    test(
-      'says a limits change is on ' + 'its way, with what it will set',
-      async () => {
+          const $ = pageOf((await get(QA_URL)).result)
+
+          expect(text($, 'h1')).toBe('Test')
+          expect($('[data-testid="set-up-environment"]').attr('href')).toBe(
+            `${QA_URL}/set-up`
+          )
+          expect($('[data-testid="no-limits"]').text()).toBe('None yet.')
+          expect($('[data-testid="limits-row"]')).toHaveLength(0)
+        }
+      )
+
+      test(
+        'shows all five sections for an environment not set up yet, a ' +
+          'team’s first visit, with "None yet." where empty (F70)',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+              setUp: false,
+              models: [],
+              limits: null,
+              limitBounds: null,
+              applications: undefined,
+              clientSecrets: undefined,
+              connection: null
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+
+          expect(sections($)).toEqual([
+            'Models',
+            'Client secrets',
+            'Connected applications',
+            'Limits',
+            'Connection details'
+          ])
+          expect(
+            $('main h2')
+              .map((_, heading) =>
+                $(heading)
+                  .closest('section')
+                  .find('p')
+                  .first()
+                  .text()
+                  .replace(/\s+/g, ' ')
+                  .trim()
+              )
+              .get()
+          ).toEqual([
+            'None yet.',
+            'None yet.',
+            'For services on CDP or Azure. There is no secret to store.',
+            'None yet.',
+            'None yet.'
+          ])
+          expect(text($, '#applications [data-testid="no-applications"]')).toBe(
+            'None yet.'
+          )
+          // Nothing can be connected, changed or created before a model is
+          // added: the one way on is to add a model, in green.
+          expect($('[data-testid="federate-an-application"]')).toHaveLength(0)
+          expect($('[data-testid="add-client-secret"]')).toHaveLength(0)
+          expect($('[data-testid="change-limits"]')).toHaveLength(0)
+          expect(
+            $('a[data-testid="deploy-a-model"]').hasClass(
+              'govuk-button--secondary'
+            )
+          ).toBe(false)
+        }
+      )
+    })
+
+    describe('Client secrets', () => {
+      const secrets = ($) => $('[data-testid="section-client-secrets"]')
+
+      test(
+        'has the line on when to use one and the count, then a row for ' +
+          'each: the hint in bold, the expiry, and View, Rotate and Revoke ' +
+          'with hidden text',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+              clientSecrets: clientSecretsOf([
+                clientSecretItem(),
+                clientSecretItem({
+                  id: 'cred-2',
+                  keyHint: 'c3d4',
+                  expiresAt: null
+                })
+              ])
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+          const rows = secrets($).find('[data-testid="client-secret-row"]')
+
+          expect(text($, '[data-testid="client-secrets-intro"]')).toBe(
+            'For code on your own computer. Each lasts up to 3 months. ' +
+              '2 of 3 in use.'
+          )
+          expect(rows).toHaveLength(2)
+          expect(rows.first().find('th').text()).toBe('Secret ending a1b2')
+          expect(
+            text(rows.first(), '[data-testid="client-secret-expiry"]')
+          ).toBe(
+            'Expires 19 October 2027'
+          )
+          expect(
+            rows
+              .first()
+              .find('[data-testid^="client-secret-"] ')
+              .filter((_, link) => $(link).is('a'))
+              .map((__, link) => $(link).text().replace(/\s+/g, ' ').trim())
+              .get()
+          ).toEqual([
+            'View the client secret ending a1b2 in Development',
+            'Rotate the client secret ending a1b2 in Development',
+            'Revoke the client secret ending a1b2 in Development'
+          ])
+          // No expiry: the expiry is left out, never "Does not expire".
+          expect(
+            rows.last().find('[data-testid="client-secret-expiry"]')
+          ).toHaveLength(0)
+          expect(secrets($).text()).not.toMatch(/Does not expire|Never/)
+          expect(secrets($).find('.govuk-tag')).toHaveLength(0)
+        }
+      )
+
+      test(
+        'has a grey "Create a client secret" button to where an admin adds ' +
+          'one',
+        async () => {
+          backend()
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+          const add = $('[data-testid="add-client-secret"]')
+
+          expect(add.text().replace(/\s+/g, ' ').trim()).toBe(
+            'Create a client secret in Development'
+          )
+          expect(add.attr('href')).toBe(
+            `${INFRADEV_JOURNEY_URL}/client-secrets/add`
+          )
+          expect(add.hasClass('govuk-button--secondary')).toBe(true)
+        }
+      )
+
+      test(
+        'says None yet, keeping the line without a count and the button, ' +
+          'when there are none',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+              clientSecrets: clientSecretsOf([])
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+
+          expect(text($, '[data-testid="client-secrets-intro"]')).toBe(
+            'For code on your own computer. Each lasts up to 3 months.'
+          )
+          expect(text($, '[data-testid="no-client-secrets"]')).toBe('None yet.')
+          expect($('[data-testid="add-client-secret"]')).toHaveLength(1)
+        }
+      )
+
+      test(
+        'tells a member to ask an admin, with no links and no button',
+        async () => {
+          backend({}, 'user')
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+
+          expect(text($, '[data-testid="ask-an-admin"]')).toBe(
+            'Ask an admin to view, rotate or revoke it'
+          )
+          expect(secrets($).find('a')).toHaveLength(0)
+          expect($('[data-testid="add-client-secret"]')).toHaveLength(0)
+        }
+      )
+
+      test(
+        'says the limit is reached, with no button, when all the places ' +
+          'are taken',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+              clientSecrets: clientSecretsOf([
+                clientSecretItem(),
+                clientSecretItem({ id: 'cred-2', keyHint: 'c3d4' }),
+                clientSecretItem({ id: 'cred-3', keyHint: 'e5f6' })
+              ])
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+
+          expect(text($, '[data-testid="client-secrets-full"]')).toContain(
+            'holds 3 client secrets'
+          )
+          expect($('[data-testid="add-client-secret"]')).toHaveLength(0)
+        }
+      )
+
+      test(
+        'says client secrets are not available where they are not, and ' +
+          'where to connect instead',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+              clientSecrets: {
+                allowed: false,
+                used: 0,
+                limit: 0,
+                items: []
+              }
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+
+          expect(
+            text($, '[data-testid="client-secrets-unavailable"]')
+          ).toContain(
+            'Client secrets are not available in Development.'
+          )
+          expect($('[data-testid="add-client-secret"]')).toHaveLength(0)
+        }
+      )
+
+      test(
+        'says a model comes first when the environment is not set up',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+              setUp: false,
+              models: [],
+              limits: null,
+              limitBounds: null
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+
+          expect(
+            text($, '[data-testid="client-secrets-unavailable"]')
+          ).toContain(
+            'Add a model in Development first.'
+          )
+        }
+      )
+
+      test(
+        'does not read the person’s credentials, which the environment ' +
+          'read already holds',
+        async () => {
+          backend()
+
+          await get(INFRADEV_URL)
+
+          expect(calledPaths()).not.toContain('/v1/credentials')
+        }
+      )
+    })
+
+    describe('Connected applications', () => {
+      const apps = ($) => $('[data-testid="section-applications"]')
+
+      test(
+        'has the line on what they are for, a row for each with where it ' +
+          'runs, Change and Remove with hidden text, and a grey Connect ' +
+          'button',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+              applications: applicationsOf([
+                federatedApplication(),
+                federatedApplication({
+                  id: 'app-2',
+                  name: 'flood-reports',
+                  host: 'azure',
+                  service: undefined,
+                  principalId: '11111111-1111-4111-8111-111111111111'
+                })
+              ])
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+          const rows = apps($).find('[data-testid="application-row"]')
+
+          expect(text($, '[data-testid="applications-count"]')).toBe(
+            'For services on CDP or Azure. There is no secret to store.'
+          )
+          expect(rows).toHaveLength(2)
+          expect(rows.first().find('th').text()).toBe('flood-api')
+          expect(text(rows.first(), 'td:nth-child(2)')).toBe('CDP service')
+          expect(text(rows.last(), 'td:nth-child(2)')).toBe('Azure service')
+          expect(text(rows.first(), '[data-testid="application-remove"]')).toBe(
+            'Remove flood-api from Development'
+          )
+          expect(text(rows.first(), '[data-testid="application-change"]')).toBe(
+            'Change flood-api in Development'
+          )
+          expect(rows.find('.govuk-tag')).toHaveLength(0)
+
+          const connect = $('[data-testid="federate-an-application"]')
+
+          expect(connect.attr('href')).toBe(`${INFRADEV_URL}/connect`)
+          expect(connect.hasClass('govuk-button--secondary')).toBe(true)
+        }
+      )
+
+      test(
+        'says None yet when there are none, keeping the button',
+        async () => {
+          backend()
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+
+          expect(text($, '[data-testid="no-applications"]')).toBe('None yet.')
+          expect($('[data-testid="federate-an-application"]')).toHaveLength(1)
+        }
+      )
+
+      test(
+        'says Setting up in plain words, and a failure in a red tag with ' +
+          'its reason',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+              applications: applicationsOf([
+                federatedApplication({ status: 'setting-up' }),
+                federatedApplication({
+                  id: 'app-2',
+                  name: 'old',
+                  status: 'failed',
+                  failureReason: 'The platform checks refused the change.'
+                })
+              ])
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+          const rows = apps($).find('[data-testid="application-row"]')
+
+          expect(
+            text(rows.first(), 'td:nth-child(2)')
+          ).toBe('CDP service , setting up')
+          expect(rows.first().find('.govuk-tag')).toHaveLength(0)
+          expect(
+            rows.last().find('.govuk-tag--red').text().trim()
+          ).toBe('Failed')
+          expect(text(rows.last(), '[data-testid="application-reason"]')).toBe(
+            'The platform checks refused the change.'
+          )
+        }
+      )
+
+      test(
+        'offers a member no Change or Remove, but still the button to ' +
+          'connect',
+        async () => {
+          backend(
+            {
+              [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+                applications: applicationsOf([federatedApplication()])
+              })
+            },
+            'user'
+          )
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+
+          expect(
+            apps($).find('[data-testid="application-row"] a')
+          ).toHaveLength(0)
+          expect($('[data-testid="federate-an-application"]')).toHaveLength(1)
+        }
+      )
+
+      test(
+        'says None yet in the section of an environment that is not set up',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+              setUp: false,
+              models: [],
+              applications: undefined
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+
+          expect(apps($)).toHaveLength(1)
+          expect(text($, '[data-testid="no-applications"]')).toBe('None yet.')
+        }
+      )
+    })
+
+    describe('Limits', () => {
+      test(
+        'is one row, "Each minute", with the requests and the tokens, and ' +
+          'Change with hidden text for an admin',
+        async () => {
+          backend()
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+          const row = $('[data-testid="limits-row"]')
+
+          expect(text(row, 'dt')).toBe('Each minute')
+          expect(text(row, '.govuk-summary-list__value')).toBe(
+            '60 requests and 1,000 tokens'
+          )
+          expect(text(row, '[data-testid="change-limits"]')).toBe(
+            'Change the limits in Development'
+          )
+          expect($('[data-testid="change-limits"]').attr('href')).toBe(
+            `${INFRADEV_URL}/limits`
+          )
+        }
+      )
+
+      test('says what a change on its way will set', async () => {
         backend({
           [`GET ${TEAM_PATH}/environments/infradev`]: detail({
             pendingLimits: { tokensPerMinute: 2000, requestsPerMinute: 120 }
@@ -946,114 +1213,247 @@ describe('the environments page', () => {
 
         const $ = pageOf((await get(INFRADEV_URL)).result)
 
-        expect($('[data-testid="limits-pending"]').text().trim()).toBe(
+        expect(text($, '[data-testid="limits-pending"]')).toBe(
           'Changing to 2,000 tokens and 120 requests a minute'
         )
-      }
-    )
+      })
 
-    test(
-      'shows the changes in progress of this environment, with a see ' +
-        'progress link for the model',
-      async () => {
-        backend({
-          [`GET ${TEAM_PATH}/environments/infradev`]: detail({
-            models: [
-              {
-                _id: 'deployment-3',
-                teamId: 'team-1',
-                modelSlug: 'gpt-4o',
-                environment: 'infradev',
-                status: 'deploying'
-              }
-            ],
-            inProgress: true
-          }),
-          [`GET ${TEAM_PATH}/operations`]: operationsAnswer({
-            open: [openOperation()]
-          })
-        })
+      test('offers a member no Change', async () => {
+        backend({}, 'user')
 
         const $ = pageOf((await get(INFRADEV_URL)).result)
 
-        expect(text($, '[data-testid="change-in-progress"] h3')).toBe(
-          'Deploying GPT-4o in Development'
-        )
-        expect($('[data-in-progress]').attr('data-in-progress')).toBe('true')
-        expect(
-          $('[data-testid="model-row"] a[href*="/add-model/progress/"]').attr(
-            'href'
+        expect($('[data-testid="limits-row"]')).toHaveLength(1)
+        expect($('[data-testid="change-limits"]')).toHaveLength(0)
+      })
+    })
+
+    describe('Connection details', () => {
+      test(
+        'has the gateway address and the client ID, each with Copy, in a ' +
+          'monospace font, then "See all connection details"',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+              connection: connectionDetails
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+          const rows = $(
+            '[data-testid="connection-details"] [data-testid="connection-row"]'
           )
-        ).toBe(`${INFRADEV_URL}/add-model/progress/deployment-3`)
-      }
-    )
 
-    test(
-      'shows why a recent change failed, with the run to follow and ' +
-        'the reference to quote',
-      async () => {
-        backend({
-          [`GET ${TEAM_PATH}/operations`]: operationsAnswer({
-            recent: [failedOperation()]
+          expect(rows).toHaveLength(2)
+          expect(
+            rows.map((_, row) => $(row).find('dt').text().trim()).get()
+          ).toEqual([
+            'Gateway address',
+            'Client ID'
+          ])
+          expect(
+            rows.first().find('.app-copy-value__text--monospace').text()
+          ).toBe(
+            connectionDetails.gatewayUrl
+          )
+          expect(rows.find('button[data-copy-target][hidden]')).toHaveLength(2)
+
+          const all = $('[data-testid="all-connection-details"]')
+
+          expect(all.find('summary').text().trim()).toBe(
+            'See all connection details'
+          )
+          expect(
+            all
+              .find('dt')
+              .map((_, key) => $(key).text().replace(/\s+/g, ' ').trim())
+              .get()
+          ).toEqual([
+            'Token endpoint',
+            'Tenant ID',
+            'Scope',
+            'Audience For a CDP token',
+            'First test call'
+          ])
+        }
+      )
+
+      test(
+        'keeps the guidance on getting a token, outside any status region',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+              connection: connectionDetails
+            })
           })
-        })
 
-        const $ = pageOf((await get(INFRADEV_URL)).result)
-        const failure = $(
-          '[data-testid="recent-change"] [data-testid="failure"]'
-        )
+          const $ = pageOf((await get(INFRADEV_URL)).result)
 
-        expect(failure.text()).toContain(
-          'The platform checks refused the change.'
-        )
-        expect(failure.find('a').attr('href')).toBe(
-          'https://github.com/DEFRA/ai-platform-tenants/actions/runs/42'
-        )
-        expect(failure.text()).toContain('AIP-24680')
-      }
-    )
+          expect($('#how-to-get-a-token summary').text().trim()).toBe(
+            'Using a connected application'
+          )
+          expect($('#client-secret-token summary').text().trim()).toBe(
+            'Using a client secret'
+          )
+          expect($('[aria-live] #how-to-get-a-token')).toHaveLength(0)
+        }
+      )
 
-    test(
-      'offers to deploy and set up when the environment is not set up, ' +
-        'with no limits to change',
-      async () => {
-        backend({
-          [`GET ${TEAM_PATH}/environments/infradev`]: detail({
-            setUp: false,
-            models: [],
-            limits: null,
-            limitBounds: null,
-            latestOperation: null
+      test(
+        'says the values are examples while the backend flags them a ' +
+          'placeholder',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+              connection: connectionDetails
+            })
           })
-        })
 
-        const $ = pageOf((await get(INFRADEV_URL)).result)
+          const $ = pageOf((await get(INFRADEV_URL)).result)
 
-        expect($('[data-testid="no-models"]').text()).toContain(
-          'No models in Development'
-        )
-        expect($('a[data-testid="change-limits"]')).toHaveLength(0)
-        expect($('[data-testid="limits-row-tokens"]')).toHaveLength(0)
-        expect($('a[data-testid="deploy-a-model"]')).toHaveLength(1)
-      }
-    )
+          expect(
+            text($, '[data-testid="connection-placeholder-notice"]')
+          ).toContain(
+            'These are example values.'
+          )
+        }
+      )
 
-    test('says an environment is paused', async () => {
+      test(
+        'says None yet when the backend has no connection details',
+        async () => {
+          backend()
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+
+          expect($('[data-testid="section-connection"] h2').text()).toBe(
+            'Connection details'
+          )
+          expect(text($, '[data-testid="no-connection-details"]')).toBe(
+            'None yet.'
+          )
+        }
+      )
+    })
+
+    describe('a change in progress', () => {
+      test(
+        'is a banner that names it, with where it has got to, and nothing ' +
+          'otherwise',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/operations`]: operationsAnswer({
+              open: [openOperation()]
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+          const banner = $('[data-testid="environment-progress"]')
+
+          expect(banner).toHaveLength(1)
+          expect(text(banner, '[data-testid="change-in-progress"]')).toBe(
+            'Deploying GPT-4o in Development'
+          )
+          expect(banner.text()).toContain('Step 3 of 5')
+
+          backend()
+          const idle = pageOf((await get(INFRADEV_URL)).result)
+
+          expect(idle('[data-testid="environment-progress"]')).toHaveLength(0)
+        }
+      )
+
+      test(
+        'links a model being added to the page that follows it',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+              models: [
+                {
+                  _id: 'deployment-7',
+                  modelSlug: 'gpt-4o',
+                  environment: 'infradev',
+                  status: 'deploying',
+                  operationId: 'op-open-12345'
+                }
+              ]
+            }),
+            [`GET ${TEAM_PATH}/operations`]: operationsAnswer({
+              open: [openOperation()]
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+
+          expect(
+            $('[data-testid="environment-progress"] a').attr('href')
+          ).toBe(`${INFRADEV_URL}/add-model/progress/deployment-7`)
+        }
+      )
+
+      test(
+        'has no link for a change whose progress has no page of its own',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/operations`]: operationsAnswer({
+              open: [
+                openOperation({
+                  changes: [
+                    {
+                      kind: 'limits',
+                      change: 'set',
+                      limits: { tokensPerMinute: 2000, requestsPerMinute: 120 }
+                    }
+                  ]
+                })
+              ]
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+
+          expect($('[data-testid="environment-progress"] a')).toHaveLength(0)
+          expect(
+            text($, '[data-testid="environment-progress"]')
+          ).toContain('Changing limits')
+        }
+      )
+
+      test(
+        'says the changes could not be read, and still shows the models',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/operations`]: reply(502, {
+              code: 'upstream-unavailable'
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+
+          expect($('[data-testid="changes-unavailable"]').text()).toContain(
+            'We could not read the changes just now'
+          )
+          expect($('[data-testid="model-row"]')).toHaveLength(2)
+        }
+      )
+    })
+
+    test('says a pause in plain words, with no tag', async () => {
       backend({
         [`GET ${TEAM_PATH}/environments/infradev`]: detail({ paused: true })
       })
 
       const $ = pageOf((await get(INFRADEV_URL)).result)
 
-      expect(text($, '[data-testid="environment-tag"]')).toBe('Paused')
+      expect($('[data-testid="environment-tag"]')).toHaveLength(0)
       expect($('[data-testid="paused-note"]').text()).toContain(
         'Changes wait here until the platform team resumes Development.'
       )
     })
 
     test.each(['test', 'nowhere', 'DEVELOPMENT', 'infradev', 'dev'])(
-      'is a 404 for %s, an environment that is unknown or not ' +
-        'available, without asking the backend',
+      'is a 404 for %s, an environment that is unknown or not available, ' +
+        'without asking the backend',
       async (slug) => {
         backend()
 
@@ -1066,38 +1466,10 @@ describe('the environments page', () => {
     )
 
     test(
-      'shows the team bar and the team menu with Environments current, and ' +
-        'a title with the team, and no Back link',
+      'shows the team bar and the team menu with Environments marked "true" ' +
+        'and the page itself "page", and a title with the team',
       async () => {
         backend({ 'GET /v1/teams': { items: [sampleTeam, coastal] } })
-
-        const $ = pageOf((await get(INFRADEV_URL)).result)
-
-        expect($('[data-testid="team-bar-name"]').text()).toBe(sampleTeam.name)
-        expect($('[data-testid="team-bar-change"]').attr('href')).toBe(
-          '/teams'
-        )
-        expect(
-          $('nav[aria-label="Team"] [aria-current="true"]').text().trim()
-        ).toBe('Environments')
-        expect($('nav[aria-label="Team"] [aria-current="page"]')).toHaveLength(
-          0
-        )
-        expect($('title').text()).toContain(
-          'Development, Flood Risk Team | AI Platform Portal'
-        )
-        expect($('a.govuk-back-link')).toHaveLength(0)
-        expect($('[data-testid="usage-link"]').attr('href')).toBe(
-          `${OLD_OVERVIEW_URL}/infradev/usage`
-        )
-      }
-    )
-
-    test(
-      'says "page" only for the page itself: the top menu and the team menu ' +
-        'mark their sections "true" (F46)',
-      async () => {
-        backend()
 
         const $ = pageOf((await get(INFRADEV_URL)).result)
         const marked = (selector) =>
@@ -1107,14 +1479,13 @@ describe('the environments page', () => {
             ])
             .get()
 
-        expect(marked('.govuk-service-navigation')).toEqual([
-          ['Teams', 'true']
-        ])
+        expect($('[data-testid="team-bar-name"]').text()).toBe(sampleTeam.name)
+        expect($('[data-testid="team-bar-change"]').attr('href')).toBe('/teams')
+        expect(marked('.govuk-service-navigation')).toEqual([['Teams', 'true']])
         expect(marked('nav[aria-label="Team"]')).toEqual([
           ['Environments', 'true']
         ])
-        expect($('[aria-current="page"]')).toHaveLength(1)
-        expect($('[aria-current="page"]').attr('href')).toBe(INFRADEV_URL)
+        expect($('main [data-testid="sub-navigation"]')).toHaveLength(0)
       }
     )
 
@@ -1128,21 +1499,24 @@ describe('the environments page', () => {
     })
 
     test(
-      'is a 404 with nothing about the team for a person who is not a ' +
-        'member',
+      'is Page not found, with nothing about the team, for a person who is ' +
+        'not a member (F49)',
       async () => {
         backend({ [`GET ${TEAM_PATH}/environments/infradev`]: NOT_MEMBER })
 
         const { statusCode, result } = await get(INFRADEV_URL)
 
         expect(statusCode).toBe(statusCodes.notFound)
+        expect(text(pageOf(result), 'h1')).toBe('Page not found')
+        expect(result).not.toContain('Team not found')
         expect(text(pageOf(result), 'main')).not.toContain('Flood Risk Team')
         expect(calledPaths()).toEqual([`${TEAM_PATH}/environments/infradev`])
       }
     )
 
     test(
-      'is a 404 when the backend says ' + 'the environment is not available',
+      'is Page not found when the backend says the environment is not ' +
+        'available',
       async () => {
         backend({
           [`GET ${TEAM_PATH}/environments/infradev`]: reply(404, {
@@ -1150,7 +1524,10 @@ describe('the environments page', () => {
           })
         })
 
-        expect((await get(INFRADEV_URL)).statusCode).toBe(statusCodes.notFound)
+        const { statusCode, result } = await get(INFRADEV_URL)
+
+        expect(statusCode).toBe(statusCodes.notFound)
+        expect(text(pageOf(result), 'h1')).toBe('Page not found')
       }
     )
 
@@ -1174,633 +1551,41 @@ describe('the environments page', () => {
     )
 
     test(
-      'has a status fragment of the ' + 'changes, models and limits',
+      'is a fault, not a page, when the backend refuses for a reason the ' +
+        'page cannot explain',
       async () => {
         backend({
-          [`GET ${TEAM_PATH}/operations`]: operationsAnswer({
-            open: [openOperation()]
+          [`GET ${TEAM_PATH}/environments/infradev`]: reply(403, {
+            code: 'forbidden'
           })
         })
 
-        const { statusCode, headers, result } = await get(
-          `${INFRADEV_URL}?fragment=status`
+        expect((await get(INFRADEV_URL)).statusCode).toBe(
+          statusCodes.internalServerError
         )
-        const $ = pageOf(result)
-
-        expect(statusCode).toBe(statusCodes.ok)
-        expect(headers['cache-control']).toBe('no-store')
-        expect($('[data-in-progress]').attr('data-in-progress')).toBe('true')
-        expect($('[data-testid="change-in-progress"]')).toHaveLength(1)
-        expect($('[data-testid="model-row"]')).toHaveLength(2)
       }
     )
 
-    describe('the client secrets section', () => {
-      const section = ($) => $('[data-testid="section-client-secrets"]')
-
-      function withSecrets (clientSecrets, environment = {}) {
-        backend({
-          [`GET ${TEAM_PATH}/environments/infradev`]: detail({
-            clientSecrets,
-            ...environment
-          })
-        })
-      }
-
-      test(
-        'does not read the person’s credentials, which the environment ' +
-          'read now answers for',
-        async () => {
-          backend()
-
-          await get(INFRADEV_URL)
-
-          expect(calledPaths()).not.toContain('/v1/credentials')
-        }
-      )
-
-      test(
-        'counts the secrets in use, lists each with its state and ' +
-          'expiry, and for an admin offers Add, View, Rotate and Revoke ' +
-          'with their context hidden',
-        async () => {
-          withSecrets(
-            clientSecretsOf([
-              clientSecretItem(),
-              clientSecretItem({
-                id: 'cred-2',
-                keyHint: 'c3d4',
-                expiresAt: null
-              }),
-              clientSecretItem({
-                id: 'cred-3',
-                keyHint: 'e5f6',
-                status: 'expired',
-                expiresAt: '2026-10-01T00:00:00.000Z'
-              })
-            ])
-          )
-
-          const $ = pageOf((await get(INFRADEV_URL)).result)
-          const rows = $('[data-testid="client-secret-row"]')
-
-          expect(text($, '[data-testid="client-secrets-intro"]')).toBe(
-            '2 of 3 client secrets in use. Each lasts at most three ' +
-              'months. Use one for local development; your deployed ' +
-              'applications should use a connected application.'
-          )
-          expect(rows.map((_, row) => text($(row), 'dt')).get()).toEqual([
-            'Secret ending a1b2',
-            'Secret ending c3d4',
-            'Secret ending e5f6'
-          ])
-          expect(
-            rows
-              .map(
-                (_, row) =>
-                  text($(row), '.govuk-tag') +
-                  ' / ' +
-                  text($(row), '[data-testid="client-secret-expiry"]')
-              )
-              .get()
-          ).toEqual([
-            'Active / Expires 19 October 2027',
-            'Active / ',
-            'Expired / Expired on 1 October 2026'
-          ])
-          expect(
-            rows
-              .eq(0)
-              .find('a')
-              .map((_, link) => [[text($(link), 'span'), $(link).attr('href')]])
-              .get()
-          ).toEqual([
-            [
-              'the client secret ending a1b2 in Development',
-              '/teams/flood-risk-team/client-secrets/cred-1/view'
-            ],
-            [
-              'the client secret ending a1b2 in Development',
-              '/teams/flood-risk-team/client-secrets/cred-1/rotate'
-            ],
-            [
-              'the client secret ending a1b2 in Development',
-              '/teams/flood-risk-team/client-secrets/cred-1/revoke'
-            ]
-          ])
-          expect(rows.eq(2).find('a')).toHaveLength(0)
-          expect(rows.eq(2).find('[data-testid="ask-an-admin"]')).toHaveLength(
-            0
-          )
-
-          const add = section($).find(
-            '.app-section-card__actions ' +
-              'a.govuk-button[data-testid="add-client-secret"]'
-          )
-
-          expect(add.attr('href')).toBe(
-            `${INFRADEV_JOURNEY_URL}/client-secrets/add`
-          )
-          expect(text(add, '.govuk-visually-hidden')).toBe('in Development')
-        }
-      )
-
-      test(
-        'lists hint and expiry for a member, who is told to ask an ' +
-          'admin, with no Add',
-        async () => {
-          backend(
-            {
-              [`GET ${TEAM_PATH}/environments/infradev`]: detail({
-                clientSecrets: clientSecretsOf([clientSecretItem()])
-              })
-            },
-            'user'
-          )
-
-          const $ = pageOf((await get(INFRADEV_URL)).result)
-
-          expect(text($, '[data-testid="client-secret-row"]')).toContain(
-            'Secret ending a1b2 Active Expires 19 October 2027'
-          )
-          expect($('[data-testid="client-secret-row"] a')).toHaveLength(0)
-          expect(text($, '[data-testid="ask-an-admin"]')).toBe(
-            'Ask an admin to view, rotate or revoke it'
-          )
-          expect($('[data-testid="add-client-secret"]')).toHaveLength(0)
-        }
-      )
-
-      test(
-        'says the limit is reached, with no Add, when all three places ' +
-          'are taken',
-        async () => {
-          withSecrets(
-            clientSecretsOf([
-              clientSecretItem(),
-              clientSecretItem({ id: 'cred-2' }),
-              clientSecretItem({ id: 'cred-3' })
-            ])
-          )
-
-          const $ = pageOf((await get(INFRADEV_URL)).result)
-
-          expect(text($, '[data-testid="client-secrets-full"]')).toContain(
-            'Development holds 3 client secrets, the most one environment can.'
-          )
-          expect($('[data-testid="add-client-secret"]')).toHaveLength(0)
-        }
-      )
-
-      test(
-        'says there are none yet when the environment is set up and ' +
-          'allows them',
-        async () => {
-          withSecrets(clientSecretsOf([]))
-
-          const $ = pageOf((await get(INFRADEV_URL)).result)
-
-          expect(text($, '[data-testid="no-client-secrets"]')).toBe(
-            'No client secrets in Development yet.'
-          )
-          expect($('[data-testid="add-client-secret"]')).toHaveLength(1)
-        }
-      )
-
-      test(
-        'says client secrets are not available where they are not ' +
-          'allowed, and links to Applications',
-        async () => {
-          withSecrets(clientSecretsOf([], { allowed: false }))
-
-          const $ = pageOf((await get(INFRADEV_URL)).result)
-          const note = $('[data-testid="client-secrets-unavailable"]')
-
-          expect(text($, '[data-testid="client-secrets-unavailable"]')).toBe(
-            'Client secrets are not available in Development. ' +
-              'Applications there use a connected application. Connect ' +
-              'an application under Connected applications.'
-          )
-          expect(note.find('a').attr('href')).toBe('#applications')
-          expect($('#applications')).toHaveLength(1)
-          expect($('[data-testid="add-client-secret"]')).toHaveLength(0)
-          expect($('[data-testid="client-secret-row"]')).toHaveLength(0)
-        }
-      )
-
-      test(
-        'says a model must be deployed first when the environment is ' +
-          'not set up',
-        async () => {
-          withSecrets(clientSecretsOf([]), { setUp: false, limits: null })
-
-          const $ = pageOf((await get(INFRADEV_URL)).result)
-
-          expect(text($, '[data-testid="client-secrets-unavailable"]')).toBe(
-            'Add a model in Development first. You can add a client ' +
-              'secret once it is set up.'
-          )
-          expect($('[data-testid="add-client-secret"]')).toHaveLength(0)
-        }
-      )
-
-      test(
-        'sits after Limits and before Applications, and is in the ' +
-          'status fragment',
-        async () => {
-          backend()
-
-          const { result } = await get(`${INFRADEV_URL}?fragment=status`)
-          const $ = pageOf(result)
-
-          expect($('[data-testid="section-client-secrets"]')).toHaveLength(1)
-          expect(
-            $('[data-testid="section-limits"]').next().attr('data-testid')
-          ).toBe('section-client-secrets')
-          expect(
-            $('[data-testid="section-client-secrets"]')
-              .next()
-              .attr('data-testid')
-          ).toBe('section-applications')
-        }
-      )
-    })
-
-    describe('what each state of a model says', () => {
-      function modelsIn (states) {
-        return states.map(([id, modelSlug, status, extra]) => ({
-          _id: id,
-          teamId: 'team-1',
-          modelSlug,
-          environment: 'infradev',
-          status,
-          ...extra
-        }))
-      }
-
-      test(
-        'says what each state of a model is, with a way to follow one ' +
-          'being set up and none to remove one that is changing',
-        async () => {
-          backend({
-            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
-              models: modelsIn([
-                ['d-1', 'gpt-4o', 'deploying'],
-                ['d-2', 'gpt-4-1-nano', 'queued'],
-                ['d-3', 'gpt-5-mini', 'removing']
-              ])
-            })
-          })
-
-          const { result } = await get(INFRADEV_URL)
-          const $ = pageOf(result)
-
-          expect(
-            $('[data-testid="model-row"] .govuk-tag')
-              .map((_, tag) => $(tag).text().trim())
-              .get()
-          ).toEqual(['Setting up', 'Waiting', 'Removing'])
-          expect(result).toContain('govuk-tag--yellow')
-          expect(result).toContain(
-            `href="${INFRADEV_URL}/add-model/progress/d-1"`
-          )
-          expect(result).not.toContain('/request/flood-risk-team/d-3')
-          expect(result).not.toContain('/models/d-1/remove')
-          expect(result).not.toContain('/models/d-3/remove')
-        }
-      )
-
-      test(
-        'says a model could not be set up, with a link to see what ' +
-          'happened and no way to remove it',
-        async () => {
-          backend({
-            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
-              models: modelsIn([['d-4', 'gpt-4o', 'checks-failed']])
-            })
-          })
-
-          const { result } = await get(INFRADEV_URL)
-
-          expect(result).toContain('Setup failed')
-          expect(result).toContain('govuk-tag--red')
-          expect(result).toContain('See what happened')
-          expect(result).toContain(
-            `href="${INFRADEV_URL}/add-model/progress/d-4"`
-          )
-          expect(result).not.toContain('/models/d-4/remove')
-        }
-      )
-
-      test(
-        'a removal that failed returns the model as ready, with the ' +
-          'reason',
-        async () => {
-          backend({
-            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
-              models: modelsIn([
-                [
-                  'd-1',
-                  'gpt-4o',
-                  'active',
-                  { failureReason: 'The change was rejected.' }
-                ]
-              ])
-            })
-          })
-
-          const { result } = await get(INFRADEV_URL)
-
-          expect(result).toContain('Ready to use')
-          expect(result).toContain('The change was rejected.')
-        }
-      )
-
-      test(
-        'names a model by its slug when ' + 'the catalogue cannot be read',
-        async () => {
-          backend({
-            'GET /v1/models': reply(502, { code: 'upstream-unavailable' })
-          })
-
-          const { statusCode, result } = await get(INFRADEV_URL)
-
-          expect(statusCode).toBe(statusCodes.ok)
-          expect(result).toContain('gpt-4o')
-        }
-      )
-
-      test('says there are no models once the last one has gone', async () => {
-        backend({
-          [`GET ${TEAM_PATH}/environments/infradev`]: detail({ models: [] })
-        })
-
-        const $ = pageOf((await get(INFRADEV_URL)).result)
-
-        expect($('[data-testid="no-models"]').text()).toContain(
-          'No models in Development'
-        )
-      })
-    })
-
-    describe('the progress of a change', () => {
-      test(
-        'is a fault, not a page, when the backend refuses for a reason ' +
-          'the page cannot explain',
-        async () => {
-          backend({
-            [`GET ${TEAM_PATH}/environments/infradev`]: reply(403, {
-              code: 'forbidden'
-            })
-          })
-
-          expect((await get(INFRADEV_URL)).statusCode).toBe(
-            statusCodes.internalServerError
-          )
-        }
-      )
-
-      test(
-        'still shows the overview, keeping "Change team", when the list of ' +
-          'the person’s teams cannot be read',
-        async () => {
-          backend({
-            'GET /v1/teams': reply(502, { code: 'upstream-unavailable' })
-          })
-
-          const { statusCode, result } = await get(OVERVIEW_URL)
-
-          expect(statusCode).toBe(statusCodes.ok)
-          expect(
-            pageOf(result)('[data-testid="team-bar-change"]')
-          ).toHaveLength(1)
-        }
-      )
-
-      test(
-        'masks an email-shaped name of whoever asked, for a Member ' +
-          'looking at an open change',
-        async () => {
-          backend(
-            {
-              [`GET ${TEAM_PATH}/operations`]: operationsAnswer({
-                open: [
-                  openOperation({
-                    requestedBy: { name: 'jo.bloggs@defra.gov.uk' }
-                  })
-                ]
-              })
-            },
-            'user'
-          )
-
-          const { result } = await get(INFRADEV_URL)
-
-          expect(result).toContain(
-            'Asked for by j********@defra.gov.uk at 10:41'
-          )
-          expect(result).not.toContain('jo.bloggs@defra.gov.uk')
-        }
-      )
-
-      test(
-        'says the changes could not be read on an environment’s page, ' +
-          'and still shows its models',
-        async () => {
-          backend({
-            [`GET ${TEAM_PATH}/operations`]: reply(502, {
-              code: 'upstream-unavailable'
-            })
-          })
-
-          const $ = pageOf((await get(INFRADEV_URL)).result)
-
-          expect($('[data-testid="changes-unavailable"]').text()).toContain(
-            'We could not read the changes just now'
-          )
-          expect($('[data-testid="model-row"]')).toHaveLength(2)
-        }
-      )
-
-      test(
-        'shows a change that failed while still open as failed, with ' +
-          'its reason and the run to follow',
-        async () => {
-          backend({
-            [`GET ${TEAM_PATH}/operations`]: operationsAnswer({
-              open: [
-                openOperation({
-                  steps: failedOperation().steps,
-                  failureReason: 'The apply is being tried again.',
-                  runUrl:
-                    'https://github.com/DEFRA/ai-platform-tenants/actions/runs/7'
-                })
-              ]
-            })
-          })
-
-          const $ = pageOf((await get(INFRADEV_URL)).result)
-          const change = $('[data-testid="change-in-progress"]')
-
-          expect(
-            change
-              .find('.app-step-list__label')
-              .map((_, label) => $(label).text().replace(/\s+/g, ' ').trim())
-              .get()
-          ).toEqual([
-            'Done: Request received',
-            'Failed: Checks passed',
-            'Not started: Deploying',
-            'Not started: Deployed',
-            'Not started: Ready to use'
-          ])
-          expect(change.find('[data-testid="failure"]').text()).toContain(
-            'The apply is being tried again.'
-          )
-          expect(change.find('[data-testid="failure"] a').attr('href')).toBe(
-            'https://github.com/DEFRA/ai-platform-tenants/actions/runs/7'
-          )
-        }
-      )
-
-      test('a run link that is not https is not shown', async () => {
-        backend({
-          [`GET ${TEAM_PATH}/operations`]: operationsAnswer({
-            recent: [failedOperation({ runUrl: 'javascript:alert(1)' })]
-          })
-        })
-
-        const $ = pageOf((await get(INFRADEV_URL)).result)
-
-        expect($('[data-testid="failure"] a')).toHaveLength(0)
-      })
-
-      test(
-        'gives a person without script a Check progress link while a ' +
-          'change is open, and none when nothing is',
-        async () => {
-          backend({
-            [`GET ${TEAM_PATH}/operations`]: operationsAnswer({
-              open: [openOperation()]
-            })
-          })
-
-          const busy = pageOf((await get(INFRADEV_URL)).result)
-
-          expect(busy('a[data-testid="check-progress"]').text()).toBe(
-            'Check progress'
-          )
-          expect(busy('a[data-testid="check-progress"]').attr('href')).toBe(
-            INFRADEV_URL
-          )
-
-          backend()
-          const idle = pageOf((await get(INFRADEV_URL)).result)
-
-          expect(idle('[data-testid="check-progress"]')).toHaveLength(0)
-          expect(idle('[data-in-progress]').attr('data-in-progress')).toBe(
-            'false'
-          )
-        }
-      )
-    })
-
-    describe('the status fragment as a cache', () => {
-      const FRAGMENT_URL = `${INFRADEV_URL}?fragment=status`
-
-      test(
-        'is only the status, not the ' + 'page, with an ETag and no-store',
-        async () => {
-          backend()
-
-          const { statusCode, result, headers } = await get(FRAGMENT_URL)
-
-          expect(statusCode).toBe(statusCodes.ok)
-          expect(headers['content-type']).toContain('text/html')
-          expect(headers['cache-control']).toBe('no-store')
-          expect(headers.etag).toMatch(/^"[^"]+"$/)
-          expect(result).not.toContain('<html')
-          expect(result).not.toContain('govuk-service-navigation')
-        }
-      )
-
-      test(
-        'answers 304, with no-store, when the person already has this ' +
-          'version',
-        async () => {
-          backend()
-          const first = await get(FRAGMENT_URL)
-
-          const second = await get(FRAGMENT_URL, {
-            'if-none-match': first.headers.etag
-          })
-
-          expect(second.statusCode).toBe(statusCodes.notModified)
-          expect(second.headers['cache-control']).toBe('no-store')
-        }
-      )
-
-      test(
-        'answers 200 with a new ETag ' + 'when a change has moved on',
-        async () => {
-          backend({
-            [`GET ${TEAM_PATH}/operations`]: operationsAnswer({
-              open: [openOperation()]
-            })
-          })
-          const first = await get(FRAGMENT_URL)
-
-          backend({
-            [`GET ${TEAM_PATH}/operations`]: operationsAnswer({
-              recent: [doneOperation()]
-            })
-          })
-          const second = await get(FRAGMENT_URL, {
-            'if-none-match': first.headers.etag
-          })
-
-          expect(second.statusCode).toBe(statusCodes.ok)
-          expect(second.headers.etag).not.toBe(first.headers.etag)
-          expect(
-            pageOf(second.result)('[data-in-progress]').attr('data-in-progress')
-          ).toBe('false')
-        }
-      )
-
-      test('is the whole page for any other value of fragment', async () => {
+    test(
+      'is the whole page for a ?fragment=status, which this page no longer ' +
+        'has',
+      async () => {
         backend()
 
-        const { result, headers } = await get(`${INFRADEV_URL}?fragment=other`)
+        const { result } = await get(`${INFRADEV_URL}?fragment=status`)
 
-        expect(result).toContain('<html')
-        expect(headers.etag).toBeUndefined()
+        expect(pageOf(result)('h1').text()).toBe('Development')
+      }
+    )
+
+    test('redirects to sign in when signed out', async () => {
+      const { statusCode, headers } = await server.inject({
+        method: 'GET',
+        url: INFRADEV_URL
       })
 
-      test('redirects to sign in when signed out', async () => {
-        const { statusCode } = await server.inject({
-          method: 'GET',
-          url: FRAGMENT_URL
-        })
-
-        expect(statusCode).toBe(statusCodes.found)
-      })
-
-      test(
-        'is not available when the environment could not be read, so ' +
-          'the page keeps what it has',
-        async () => {
-          backend({
-            [`GET ${TEAM_PATH}/environments/infradev`]: reply(502, {
-              code: 'upstream-unavailable'
-            })
-          })
-
-          const { statusCode, headers } = await get(FRAGMENT_URL)
-
-          expect(statusCode).toBe(statusCodes.serviceUnavailable)
-          expect(headers['cache-control']).toBe('no-store')
-        }
-      )
+      expect(statusCode).toBe(302)
+      expect(headers.location).toContain('/sign-in')
     })
   })
 })

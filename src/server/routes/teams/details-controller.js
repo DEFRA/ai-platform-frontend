@@ -180,13 +180,12 @@ const detailsController = {
 
       return h.view('teams/details', {
         pageTitle: 'Details',
-        heading: team.name,
+        heading: 'Details',
         team,
         teamMenu: teamTabs(team, 'details'),
         notification: takeAccountNotification(request),
         ...lockContext(lock),
         isAdmin,
-        serviceCodeChecked: Boolean(team.verified),
         serviceCodeUrl: `${detailsUrl(team)}/${CHANGES.serviceCode.path}`,
         descriptionUrl: `${detailsUrl(team)}/${CHANGES.description.path}`
       })

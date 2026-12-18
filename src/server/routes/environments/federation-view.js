@@ -16,6 +16,16 @@ const JSON_TYPE = 'Content-Type: application/json'
 const JSON_INDENT = 2
 
 const HOSTS = { cdp: 'CDP service', azure: 'Azure managed identity' }
+// What a team's environment page calls where an application runs (spec 04).
+const TEAM_HOSTS = { cdp: 'CDP service', azure: 'Azure service' }
+
+// What an application that is not ready says: failed gets a red tag (a
+// failure is an exception), the rest is plain text.
+const STATES = {
+  'setting-up': { text: 'Setting up', failed: false },
+  removing: { text: 'Removing', failed: false },
+  [FAILED]: { text: 'Failed', failed: true }
+}
 
 const STATUS_TAGS = {
   'setting-up': { text: 'Setting up', tagClass: 'govuk-tag--yellow' },
@@ -91,12 +101,20 @@ function canRemove (isAdmin, status) {
   return isAdmin && (status === READY || status === FAILED)
 }
 
+function applicationState (status) {
+  if (status === READY) {
+    return null
+  }
+
+  return STATES[status] ?? { text: status, failed: false }
+}
+
 function applicationRow (application, context) {
   return {
     id: application.id,
     name: application.name,
-    kind: federationKind(application.host),
-    tag: federationTag(application.status),
+    kind: TEAM_HOSTS[application.host] ?? application.host,
+    state: applicationState(application.status),
     reason:
       application.status === FAILED
         ? (application.failureReason ?? null)
@@ -154,7 +172,6 @@ function buildApplications ({
   return {
     used,
     limit,
-    countText: `${used} of ${limit} used`,
     full,
     fullMessage: full
       ? `${environmentLabel} holds ${limit} applications, the most one ` +
@@ -228,7 +245,8 @@ const ROWS = [
     id: 'gateway',
     key: 'Gateway address',
     label: 'gateway address',
-    field: 'gatewayUrl'
+    field: 'gatewayUrl',
+    featured: true
   },
   {
     id: 'token-endpoint',
@@ -236,7 +254,13 @@ const ROWS = [
     label: 'token endpoint',
     field: 'tokenEndpoint'
   },
-  { id: 'client-id', key: 'Client ID', label: 'client ID', field: 'clientId' },
+  {
+    id: 'client-id',
+    key: 'Client ID',
+    label: 'client ID',
+    field: 'clientId',
+    featured: true
+  },
   { id: 'tenant-id', key: 'Tenant ID', label: 'tenant ID', field: 'tenantId' },
   { id: 'scope', key: 'Scope', label: 'scope', field: 'scope' },
   {
@@ -272,17 +296,21 @@ function buildConnection ({ detail, catalogue }) {
   return {
     placeholder: Boolean(connection.placeholder),
     rows: [
-      ...ROWS.map(({ id, key, label, hint, field }) => ({
+      ...ROWS.map(({ id, key, label, hint, field, featured }) => ({
         id: `connection-${id}`,
         key,
         label,
         hint,
+        // The two values every application needs sit on the page; the rest
+        // are under "See all connection details".
+        featured: Boolean(featured),
         value: connection[field]
       })),
       {
         id: 'connection-whoami',
         key: 'First test call',
         label: 'first test call',
+        featured: false,
         value: whoami
       }
     ],

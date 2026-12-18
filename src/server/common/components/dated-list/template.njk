@@ -5,8 +5,8 @@
   included, is left out when there are no items.
   params.heading: the h2 text (optional)
   params.id: the id of the list, to name it for a test or a link (optional)
-  params.items: [{ date, text, href, context? }]; `date` is already in words
-    ("Today", "This week", "10 Dec")
+  params.items: [{ date?, text, href?, context? }]; `date` is already in words
+    ("Today", "This week", "10 Dec"); an item with no `href` is plain text
 #}
 {% if params.items and params.items.length %}
   <div class="govuk-grid-row app-dated-list-section" data-testid="dated-list">
@@ -17,8 +17,14 @@
       <ul class="app-dated-list"{% if params.id %} id="{{ params.id }}"{% endif %}>
         {% for item in params.items %}
           <li class="app-dated-list__item">
-            <span class="app-dated-list__date">{{ item.date }}</span>
-            <a class="govuk-link app-dated-list__link" href="{{ item.href }}">{{ item.text }}</a>
+            {% if item.date %}
+              <span class="app-dated-list__date">{{ item.date }}</span>
+            {% endif %}
+            {% if item.href %}
+              <a class="govuk-link app-dated-list__link" href="{{ item.href }}">{{ item.text }}</a>
+            {% else %}
+              <span class="app-dated-list__link">{{ item.text }}</span>
+            {% endif %}
             {% if item.context %}
               <span class="app-dated-list__context">{{ item.context }}</span>
             {% endif %}

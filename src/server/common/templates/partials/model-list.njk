@@ -1,0 +1,20 @@
+{#
+  A team's models in a table cell, one a line: a model that is not ready says
+  what it is after its name ("setting up", "being removed"), and one that
+  failed says so in bold. Nothing is said of a ready model. "None yet" when
+  there are none, and "Not available" when the page could not read them.
+  `models` is from `summariseModels` (teams/team-list.js), or null.
+#}
+{% macro modelList(models) %}
+  {% if models === null %}
+    Not available
+  {% elif models.length == 0 %}
+    None yet
+  {% else %}
+    <ul class="govuk-list app-table-list">
+      {% for model in models %}
+        <li>{{ model.name }}{% if model.suffix %}{% if model.failed %}<strong>, {{ model.suffix }}</strong>{% else %}, {{ model.suffix }}{% endif %}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endmacro %}

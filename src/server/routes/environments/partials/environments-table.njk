@@ -1,0 +1,33 @@
+{#
+  The Environments table of Overview and of the Environments list (spec 03):
+  Environment (linked), Models and Ways to connect, a row for each environment
+  the team can use, then in grey the sentence for those it cannot yet.
+  Context: rows, notAvailable (from `buildEnvironmentsTable`).
+#}
+{% from "partials/model-list.njk" import modelList %}
+
+<h2 class="govuk-heading-m">Environments</h2>
+<div class="app-table-scroll" role="region" tabindex="0" aria-label="Environments">
+  <table class="govuk-table" data-testid="environments-table">
+    <caption class="govuk-table__caption govuk-visually-hidden">Environments</caption>
+    <thead class="govuk-table__head">
+      <tr class="govuk-table__row">
+        <th class="govuk-table__header" scope="col">Environment</th>
+        <th class="govuk-table__header" scope="col">Models</th>
+        <th class="govuk-table__header" scope="col">Ways to connect</th>
+      </tr>
+    </thead>
+    <tbody class="govuk-table__body">
+      {% for row in rows %}
+        <tr class="govuk-table__row" data-testid="overview-environment">
+          <td class="govuk-table__cell"><a class="govuk-link" href="{{ row.href }}" data-testid="card-link">{{ row.name }}</a></td>
+          <td class="govuk-table__cell">{{ modelList(row.models) }}</td>
+          <td class="govuk-table__cell">{{ row.ways }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if notAvailable %}
+  <p class="govuk-body app-secondary-text" data-testid="environments-not-available">{{ notAvailable }}</p>
+{% endif %}

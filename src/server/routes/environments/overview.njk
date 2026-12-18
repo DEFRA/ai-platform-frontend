@@ -1,41 +1,17 @@
 {% extends 'layouts/page.njk' %}
 
-{% from "govuk/components/button/macro.njk" import govukButton %}
-
 {% block content %}
   {% include "partials/team-notification.njk" %}
   {% include "partials/team-lock-banner.njk" %}
 
   {{ appHeading({
-    text: heading,
-    caption: team.name,
-    captionAbove: true
+    text: heading
   }) }}
   {% include "partials/team-status-tag.njk" %}
 
-  <p class="govuk-body-l">Where {{ team.name }}’s models are deployed, and what is changing now.</p>
-
-  <div class="app-actions--end" data-testid="page-actions">
-    {% if connectUrl or connectLocked %}
-      {{ govukButton({
-        text: "Connect an application",
-        href: none if connectLocked else connectUrl,
-        disabled: connectLocked,
-        classes: "govuk-!-margin-bottom-0",
-        attributes: { "data-testid": "federate-an-application" }
-      }) }}
-    {% endif %}
-    {{ govukButton({
-      text: "Add a model",
-      href: none if deployLocked else deployUrl,
-      disabled: deployLocked,
-      classes: "govuk-!-margin-bottom-0",
-      attributes: { "data-testid": "deploy-a-model" }
-    }) }}
-  </div>
-
-  {# Checked again by progress-refresh.js while a change is open; without script, "Check progress" does it. #}
-  <div aria-live="polite" data-progress-refresh="{{ statusUrl }}">
-    {% include "environments/partials/overview-status.njk" %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-full">
+      {% include "environments/partials/environments-table.njk" %}
+    </div>
   </div>
 {% endblock %}

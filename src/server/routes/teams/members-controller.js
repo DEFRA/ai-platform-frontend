@@ -143,7 +143,7 @@ const membersController = {
 
       return h.view('teams/members', {
         pageTitle: 'Members',
-        heading: team.name,
+        heading: 'Members',
         team,
         teamMenu: teamTabs(team, 'members'),
         notification: takeAccountNotification(request),

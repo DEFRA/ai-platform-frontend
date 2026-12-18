@@ -1,0 +1,25 @@
+{#
+  The band at the top of Home (spec 01): the page's h1, a lead line and one
+  start button, white on Defra green. It runs the full width of the window, so
+  a page puts it outside the width container; its inner box has the width and
+  the side gutters of the content under it.
+  params.heading: the h1 text
+  params.lead: one line under it
+  params.buttonText, params.buttonHref: the one button (inverse: white on the
+    green band)
+  params.buttonTestId: data-testid of the button (optional)
+#}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+
+<section class="app-hero" data-testid="home-hero">
+  <div class="app-hero__inner">
+    <h1 class="govuk-heading-xl app-hero__heading" data-testid="app-heading-title">{{ params.heading }}</h1>
+    <p class="govuk-body-l app-hero__lead">{{ params.lead }}</p>
+    {{ govukButton({
+      text: params.buttonText,
+      href: params.buttonHref,
+      classes: "govuk-button--inverse govuk-!-margin-bottom-0",
+      attributes: { "data-testid": params.buttonTestId } if params.buttonTestId else {}
+    }) }}
+  </div>
+</section>

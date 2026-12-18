@@ -1,55 +1,43 @@
 {% extends 'layouts/page.njk' %}
 
-{% from "section-card/macro.njk" import appSectionCard %}
 {% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "dated-list/macro.njk" import appDatedList %}
 
 {% block content %}
   {% include "partials/team-notification.njk" %}
   {% include "partials/team-lock-banner.njk" %}
 
   {{ appHeading({
-    text: heading,
-    caption: "Team",
-    captionAbove: true
+    text: heading
   }) }}
   {% include "partials/team-status-tag.njk" %}
 
-  <div class="govuk-grid-row">
-    <div class="govuk-grid-column-full">
-      {% call appSectionCard({ title: "Models your team uses", collapsible: false, attributes: { "data-testid": "section-team-models" } }) %}
-      {% if unavailable %}
-        <p class="govuk-body" data-testid="overview-unavailable">We could not read this team’s environments just now. <a class="govuk-link" href="{{ teamUrl }}">Try again</a>.</p>
-      {% elif models.length %}
-        <ul class="govuk-list govuk-list--bullet" data-testid="team-models">
-          {% for model in models %}
-            <li>{{ model.name }}{% if model.suffix %}{% if model.failed %}<strong>, {{ model.suffix }}</strong>{% else %}, {{ model.suffix }}{% endif %}{% endif %}</li>
-          {% endfor %}
-        </ul>
-      {% else %}
-        <p class="govuk-body" data-testid="team-models-none">No models yet.</p>
-      {% endif %}
-      {% endcall %}
+  {% if unavailable %}
+    <p class="govuk-body" data-testid="overview-unavailable">We could not read this team’s environments just now. <a class="govuk-link" href="{{ teamUrl }}">Try again</a>.</p>
+  {% elif not hasModels %}
+    <p class="govuk-body" data-testid="team-models-none">Your team has no models yet.</p>
+  {% endif %}
 
-      {% set environmentsActionHtml %}
-        {{ govukButton({
-          text: "View environments and credentials",
-          href: environmentsUrl,
-          classes: "govuk-!-margin-bottom-0",
-          attributes: { "data-testid": "view-environments" }
-        }) }}
-      {% endset %}
-      {% call appSectionCard({ title: "Environments", collapsible: false, actionsHtml: environmentsActionHtml, attributes: { "data-testid": "section-team-environments" } }) %}
-      {% if not unavailable %}
-        <dl class="govuk-summary-list app-summary-list--table">
-          {% for environment in environments %}
-            <div class="govuk-summary-list__row govuk-summary-list__row--no-actions" data-testid="overview-environment">
-              <dt class="govuk-summary-list__key">{{ environment.name }}</dt>
-              <dd class="govuk-summary-list__value">{{ environment.text }}</dd>
-            </div>
-          {% endfor %}
-        </dl>
-      {% endif %}
-      {% endcall %}
+  {{ govukButton({
+    text: "Add a model",
+    href: none if deployLocked else deployUrl,
+    disabled: deployLocked,
+    attributes: { "data-testid": "deploy-a-model" }
+  }) }}
+
+  {% if not unavailable %}
+    {% if hasModels %}
+      {{ appDatedList({ heading: "Needs your attention", id: "overview-attention", items: attention }) }}
+    {% endif %}
+
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-full">
+        {% include "environments/partials/environments-table.njk" %}
+      </div>
     </div>
-  </div>
+
+    {% if hasModels %}
+      {{ appDatedList({ heading: "Recent changes", id: "recent-changes", items: recent }) }}
+    {% endif %}
+  {% endif %}
 {% endblock %}

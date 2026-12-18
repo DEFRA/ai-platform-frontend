@@ -1,0 +1,15 @@
+{#
+  Home, signed out (spec 01): the hero alone. Its one start button leads to
+  sign-in, then on to the models.
+#}
+{% from "hero/macro.njk" import appHero %}
+
+<main class="app-main--banded" id="main-content">
+  {{ appHero({
+    heading: heading,
+    lead: "Use approved AI models in your Defra service.",
+    buttonText: "Get started",
+    buttonHref: "/sign-in?returnTo=%2Fmodels",
+    buttonTestId: "home-sign-in"
+  }) }}
+</main>

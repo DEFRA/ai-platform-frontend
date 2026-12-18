@@ -1,7 +1,7 @@
 {% extends 'layouts/page.njk' %}
 
-{% from "govuk/components/tag/macro.njk" import govukTag %}
-{% from "environment-strip/macro.njk" import appEnvironmentStrip %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
 
 {% block content %}
   {% include "partials/team-notification.njk" %}
@@ -9,26 +9,243 @@
 
   {{ appHeading({
     text: heading,
-    caption: caption,
+    caption: "Environment",
     captionAbove: true
   }) }}
-
-  <div class="app-environment-title">
-    <p class="govuk-body-l">
-      {{ govukTag({ text: tag.text, classes: tag.tagClass, attributes: { "data-testid": "environment-tag" } }) }}
-    </p>
-    <a class="govuk-link govuk-body-s" href="{{ usageUrl }}" data-testid="usage-link">See what your team has used in {{ heading }}</a>
-  </div>
+  {% if tag %}
+    <p class="govuk-body"><strong class="govuk-tag {{ tag.tagClass }}" data-testid="environment-tag">{{ tag.text }}</strong></p>
+  {% endif %}
   {% if pausedNote %}
     <p class="govuk-body govuk-hint" data-testid="paused-note">{{ pausedNote }}</p>
   {% endif %}
 
-  {{ appEnvironmentStrip({ items: strip }) }}
+  {# A change in progress: named, with where it has got to and, for a model
+     being added, the page that follows it. Nothing when none is. #}
+  {% if progress.length %}
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-two-thirds">
+        {% set progressHtml %}
+          {% for item in progress %}
+            <h3 class="govuk-notification-banner__heading" data-testid="change-in-progress">
+              {% if item.href %}<a class="govuk-notification-banner__link" href="{{ item.href }}">{{ item.heading }}</a>{% else %}{{ item.heading }}{% endif %}
+            </h3>
+            {% if item.stepText %}<p class="govuk-body">{{ item.stepText }}</p>{% endif %}
+          {% endfor %}
+        {% endset %}
+        {{ govukNotificationBanner({
+          html: progressHtml,
+          titleId: "environment-progress-title",
+          attributes: { "data-testid": "environment-progress" }
+        }) }}
+      </div>
+    </div>
+  {% elif changesUnavailable %}
+    <p class="govuk-body" data-testid="changes-unavailable">We could not read the changes just now. <a class="govuk-link" href="{{ pageUrl }}">Try again</a>.</p>
+  {% endif %}
 
-  {# Checked again by progress-refresh.js while a change is open; without script, "Check progress" does it. #}
-  <div aria-live="polite" data-progress-refresh="{{ statusUrl }}">
-    {% include "environments/partials/environment-status.njk" %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-full">
+
+      <section data-testid="section-models" aria-labelledby="models-heading">
+        <h2 class="govuk-heading-m" id="models-heading">Models</h2>
+        {% if models.length %}
+          <div class="app-table-scroll" role="region" tabindex="0" aria-label="Models in {{ heading }}">
+            <table class="govuk-table app-table--rows">
+              <caption class="govuk-table__caption govuk-visually-hidden">Models in {{ heading }}</caption>
+              <tbody class="govuk-table__body">
+                {% for model in models %}
+                  <tr class="govuk-table__row" data-testid="model-row">
+                    <th class="govuk-table__header" scope="row">{{ model.name }}</th>
+                    <td class="govuk-table__cell">
+                      {% if model.failed %}
+                        <strong class="govuk-tag govuk-tag--red">{{ model.statusText }}</strong>
+                        <a class="govuk-link govuk-!-margin-left-2" href="{{ model.whatHappenedUrl }}">See what happened<span class="govuk-visually-hidden"> for {{ model.name }}</span></a>
+                      {% else %}
+                        {{ model.statusText }}
+                      {% endif %}
+                      {% if model.reason %}
+                        <p class="govuk-hint govuk-!-margin-top-1 govuk-!-margin-bottom-0" data-testid="model-reason">{{ model.reason }}</p>
+                      {% endif %}
+                    </td>
+                    <td class="govuk-table__cell govuk-table__cell--numeric">
+                      {% if model.removeUrl %}
+                        <a class="govuk-link" href="{{ model.removeUrl }}" data-testid="model-remove">Remove<span class="govuk-visually-hidden"> {{ model.name }} from {{ heading }}</span></a>
+                      {% elif model.removeLocked %}
+                        <span class="app-secondary-text" data-testid="model-remove-locked">Remove<span class="govuk-visually-hidden"> {{ model.name }} from {{ heading }}</span></span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="govuk-body" data-testid="no-models">None yet.</p>
+          {% if setUpUrl %}
+            <p class="govuk-body"><a class="govuk-link" href="{{ setUpUrl }}" data-testid="set-up-environment">Set up {{ heading }}</a></p>
+          {% endif %}
+        {% endif %}
+        {{ govukButton({
+          text: "Add a model",
+          href: none if deployLocked else deployUrl,
+          disabled: deployLocked,
+          classes: "govuk-button--secondary" if models.length else "",
+          attributes: { "data-testid": "deploy-a-model" }
+        }) }}
+      </section>
+
+      <section id="client-secrets" data-testid="section-client-secrets" aria-labelledby="client-secrets-heading">
+          <h2 class="govuk-heading-m" id="client-secrets-heading">Client secrets</h2>
+          {% if not clientSecrets %}
+            <p class="govuk-body" data-testid="no-client-secrets">None yet.</p>
+          {% elif clientSecrets.state == "allowed" %}
+            <p class="govuk-body" data-testid="client-secrets-intro">{{ clientSecrets.intro }}</p>
+            {% if clientSecrets.fullMessage %}
+              <p class="govuk-body" data-testid="client-secrets-full">{{ clientSecrets.fullMessage }}</p>
+            {% endif %}
+
+            {% if clientSecrets.items.length %}
+              <div class="app-table-scroll" role="region" tabindex="0" aria-label="Client secrets in {{ heading }}">
+                <table class="govuk-table app-table--rows">
+                  <caption class="govuk-table__caption govuk-visually-hidden">Client secrets in {{ heading }}</caption>
+                  <tbody class="govuk-table__body">
+                    {% for secret in clientSecrets.items %}
+                      <tr class="govuk-table__row" data-testid="client-secret-row">
+                        <th class="govuk-table__header" scope="row">{{ secret.name }}</th>
+                        <td class="govuk-table__cell">
+                          {% if secret.expiryText %}
+                            <span data-testid="client-secret-expiry">{{ secret.expiryText }}</span>
+                          {% endif %}
+                        </td>
+                        <td class="govuk-table__cell govuk-table__cell--numeric">
+                          {% if secret.actions.length %}
+                            <span class="app-button-group govuk-!-margin-bottom-0">
+                              {% for action in secret.actions %}
+                                {% if action.href %}
+                                  <a class="govuk-link" href="{{ action.href }}" data-testid="client-secret-{{ action.text | lower }}">{{ action.text }}<span class="govuk-visually-hidden"> the client secret ending {{ secret.keyHint }} in {{ heading }}</span></a>
+                                {% else %}
+                                  <span class="app-secondary-text" data-testid="client-secret-{{ action.text | lower }}-locked">{{ action.text }}<span class="govuk-visually-hidden"> the client secret ending {{ secret.keyHint }} in {{ heading }}</span></span>
+                                {% endif %}
+                              {% endfor %}
+                            </span>
+                          {% elif secret.askAnAdmin %}
+                            <span data-testid="ask-an-admin">Ask an admin to view, rotate or revoke it</span>
+                          {% endif %}
+                        </td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <p class="govuk-body" data-testid="no-client-secrets">None yet.</p>
+            {% endif %}
+            {% if clientSecrets.addUrl or clientSecrets.addLocked %}
+              {{ govukButton({
+                html: 'Create a client secret<span class="govuk-visually-hidden"> in ' + (heading | escape) + '</span>',
+                href: none if clientSecrets.addLocked else clientSecrets.addUrl,
+                disabled: clientSecrets.addLocked,
+                classes: "govuk-button--secondary",
+                attributes: { "data-testid": "add-client-secret" }
+              }) }}
+            {% endif %}
+          {% else %}
+            <p class="govuk-body" data-testid="client-secrets-unavailable">{{ clientSecrets.message }}{% if clientSecrets.applicationsHref %} Connect an application under <a class="govuk-link" href="{{ clientSecrets.applicationsHref }}">Connected applications</a>.{% endif %}</p>
+          {% endif %}
+        </section>
+
+      {# Every environment has the five sections, set up or not: one that has
+         nothing says "None yet." #}
+        <section id="applications" data-testid="section-applications" aria-labelledby="applications-heading">
+          <h2 class="govuk-heading-m" id="applications-heading">Connected applications</h2>
+          <p class="govuk-body" data-testid="applications-count">For services on CDP or Azure. There is no secret to store.</p>
+          {% if applications.fullMessage and not applications.connectUrl %}
+            <p class="govuk-body" data-testid="applications-full">{{ applications.fullMessage }}</p>
+          {% endif %}
+
+          {% if applications.items.length %}
+            <div class="app-table-scroll" role="region" tabindex="0" aria-label="Connected applications in {{ heading }}">
+              <table class="govuk-table app-table--rows">
+                <caption class="govuk-table__caption govuk-visually-hidden">Connected applications in {{ heading }}</caption>
+                <tbody class="govuk-table__body">
+                  {% for application in applications.items %}
+                    <tr class="govuk-table__row" data-testid="application-row">
+                      <th class="govuk-table__header" scope="row">{{ application.name }}</th>
+                      <td class="govuk-table__cell">
+                        {{ application.kind }}
+                        {% if application.state %}
+                          {% if application.state.failed %}
+                            <strong class="govuk-tag govuk-tag--red">{{ application.state.text }}</strong>
+                          {% else %}
+                            , {{ application.state.text | lower }}
+                          {% endif %}
+                        {% endif %}
+                        {% if application.reason %}
+                          <p class="govuk-hint govuk-!-margin-top-1 govuk-!-margin-bottom-0" data-testid="application-reason">{{ application.reason }}</p>
+                        {% endif %}
+                      </td>
+                      <td class="govuk-table__cell govuk-table__cell--numeric">
+                        {% if application.lockedActions.length or application.changeUrl or application.removeUrl %}
+                          <span class="app-button-group govuk-!-margin-bottom-0">
+                            {% if application.changeUrl %}
+                              <a class="govuk-link" href="{{ application.changeUrl }}" data-testid="application-change">Change<span class="govuk-visually-hidden"> {{ application.name }} in {{ heading }}</span></a>
+                            {% elif "Change" in application.lockedActions %}
+                              <span class="app-secondary-text" data-testid="application-change-locked">Change<span class="govuk-visually-hidden"> {{ application.name }} in {{ heading }}</span></span>
+                            {% endif %}
+                            {% if application.removeUrl %}
+                              <a class="govuk-link" href="{{ application.removeUrl }}" data-testid="application-remove">Remove<span class="govuk-visually-hidden"> {{ application.name }} from {{ heading }}</span></a>
+                            {% elif "Remove" in application.lockedActions %}
+                              <span class="app-secondary-text" data-testid="application-remove-locked">Remove<span class="govuk-visually-hidden"> {{ application.name }} from {{ heading }}</span></span>
+                            {% endif %}
+                          </span>
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="govuk-body" data-testid="no-applications">None yet.</p>
+          {% endif %}
+          {% if applications.connectUrl or applications.connectLocked %}
+            {{ govukButton({
+              html: 'Connect an application<span class="govuk-visually-hidden"> in ' + (heading | escape) + '</span>',
+              href: none if applications.connectLocked else applications.connectUrl,
+              disabled: applications.connectLocked,
+              classes: "govuk-button--secondary",
+              attributes: { "data-testid": "federate-an-application" }
+            }) }}
+          {% endif %}
+        </section>
+
+        <section data-testid="section-limits" aria-labelledby="limits-heading">
+          <h2 class="govuk-heading-m" id="limits-heading">Limits</h2>
+          {% if not limits %}
+            <p class="govuk-body" data-testid="no-limits">None yet.</p>
+          {% else %}
+          <dl class="govuk-summary-list">
+            <div class="govuk-summary-list__row{{ ' govuk-summary-list__row--no-actions' if not (limits.changeUrl or limits.changeLocked) }}" data-testid="limits-row">
+              <dt class="govuk-summary-list__key">Each minute</dt>
+              <dd class="govuk-summary-list__value">{{ limits.eachMinute }}</dd>
+              {% if limits.changeUrl or limits.changeLocked %}
+                <dd class="govuk-summary-list__actions">
+                  {% if limits.changeLocked %}
+                    <span class="app-secondary-text" data-testid="change-limits-locked">Change<span class="govuk-visually-hidden"> the limits in {{ heading }}</span></span>
+                  {% else %}
+                    <a class="govuk-link" href="{{ limits.changeUrl }}" data-testid="change-limits">Change<span class="govuk-visually-hidden"> the limits in {{ heading }}</span></a>
+                  {% endif %}
+                </dd>
+              {% endif %}
+            </div>
+          </dl>
+          {% if limits.pending %}
+            <p class="govuk-body govuk-hint" data-testid="limits-pending">{{ limits.pending }}</p>
+          {% endif %}
+          {% endif %}
+        </section>
+
+      {% include "environments/partials/connection.njk" %}
+    </div>
   </div>
-
-  {% include "environments/partials/connection.njk" %}
 {% endblock %}

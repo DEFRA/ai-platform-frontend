@@ -18,6 +18,11 @@
   overflow-wrap: anywhere;
 }
 
+// An address or an ID, in the font code uses.
+.app-copy-value__text--monospace {
+  font-family: monospace;
+}
+
 .app-copy-value__button {
   @include govuk-font($size: 19);
 

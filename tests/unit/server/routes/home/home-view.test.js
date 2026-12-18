@@ -1,6 +1,5 @@
 import {
   buildAttention,
-  buildKeysSummary,
   buildTeamRow
 } from '../../../../../src/server/routes/home/home-view.js'
 
@@ -23,6 +22,7 @@ function deployment (overrides = {}) {
     modelSlug: 'gpt-4o',
     environment: 'infradev',
     status: 'active',
+    createdAt: new Date(Date.now() - DAY_MS).toISOString(),
     ...overrides
   }
 }
@@ -38,65 +38,54 @@ function key (daysLeft, overrides = {}) {
 }
 
 describe('building a team row', () => {
-  test('reads an admin of a team with a ready model', () => {
+  test('reads an admin of a team with a ready model and its tokens', () => {
     expect(
-      buildTeamRow({ team: adminTeam, deployments: [deployment()] }, modelNames)
+      buildTeamRow(
+        { team: adminTeam, deployments: [deployment()] },
+        modelNames,
+        '515,000'
+      )
     ).toEqual({
       name: 'Flood Risk Team',
       href: '/teams/flood-risk-team',
-      summary: 'Admin. GPT-4o in Development.'
+      role: 'Admin',
+      models: [{ name: 'GPT-4o', suffix: null, failed: false }],
+      tokens: '515,000'
     })
   })
 
-  test(
-    'reads a member, and puts environments in the order a team meets ' + 'them',
-    () => {
-      const { summary } = buildTeamRow(
-        {
-          team: memberTeam,
-          deployments: [
-            deployment({ environment: 'prod' }),
-            deployment({ environment: 'qa', modelSlug: 'gpt-4-1-nano' }),
-            deployment({ _id: 'deployment-3' }),
-            deployment({ _id: 'deployment-4', environment: 'elsewhere' })
-          ]
-        },
-        modelNames
-      )
+  test('reads a member, and says what a model that is not ready is', () => {
+    const row = buildTeamRow(
+      {
+        team: memberTeam,
+        deployments: [
+          deployment({ modelSlug: 'gpt-4-1-nano', status: 'deploying' }),
+          deployment({ _id: 'deployment-2', status: 'deploy-failed' })
+        ]
+      },
+      modelNames,
+      null
+    )
 
-      expect(summary).toBe(
-        'Member. GPT-4o in Development. GPT-4.1 nano in Test. GPT-4o ' +
-          'in Production. GPT-4o in elsewhere.'
-      )
-    }
-  )
-
-  test(
-    'lists a model only once when it has two deployments in an ' +
-      'environment',
-    () => {
-      const { summary } = buildTeamRow(
-        {
-          team: adminTeam,
-          deployments: [deployment(), deployment({ _id: 'deployment-2' })]
-        },
-        modelNames
-      )
-
-      expect(summary).toBe('Admin. GPT-4o in Development.')
-    }
-  )
-
-  test('says a team with nothing to show has no models yet', () => {
-    expect(
-      buildTeamRow({ team: adminTeam, deployments: [] }, modelNames).summary
-    ).toBe('Admin. No models yet.')
+    expect(row.role).toBe('Member')
+    expect(row.models).toEqual([
+      { name: 'GPT-4.1 nano', suffix: 'setting up', failed: false },
+      { name: 'GPT-4o', suffix: 'could not be set up', failed: true }
+    ])
+    expect(row.tokens).toBeNull()
   })
 
-  test('says it could not check when the deployments were not read', () => {
+  test('has no models, not an empty list, when they were not read', () => {
     expect(
-      buildTeamRow({ team: memberTeam, deployments: null }, modelNames).summary
-    ).toBe('Member. We could not check its models just now.')
+      buildTeamRow({ team: memberTeam, deployments: null }, modelNames, null)
+        .models
+    ).toBeNull()
+  })
+
+  test('has an empty list for a team with no models', () => {
+    expect(
+      buildTeamRow({ team: adminTeam, deployments: [] }, modelNames, '0').models
+    ).toEqual([])
   })
 })
 
@@ -111,33 +100,88 @@ describe('building what needs attention', () => {
     ).toEqual([])
   })
 
-  test('puts failures first, then set-ups in progress, then keys', () => {
+  test(
+    'names a failed model, its team and environment, and links the fix',
+    () => {
+      const [item] = buildAttention(
+        [
+          {
+            team: adminTeam,
+            deployments: [deployment({ status: 'deploy-failed' })]
+          }
+        ],
+        [],
+        modelNames
+      )
+
+      expect(item).toEqual({
+        date: 'This week',
+        text: 'GPT-4o could not be set up',
+        href:
+          '/teams/flood-risk-team/environments/development/' +
+          'add-model/progress/deployment-1',
+        context: 'Flood Risk Team, Development'
+      })
+    }
+  )
+
+  test('does not call out a model that is only being set up', () => {
+    expect(
+      buildAttention(
+        [
+          {
+            team: memberTeam,
+            deployments: [deployment({ status: 'committed' })]
+          }
+        ],
+        [],
+        modelNames
+      )
+    ).toEqual([])
+  })
+
+  test('puts failures first, then refused calls, then keys', () => {
+    const refused = [
+      {
+        date: 'This week',
+        text: '3 calls refused for going over the limit',
+        href: '/usage/flood-risk-team',
+        context: 'Flood Risk Team, Development'
+      }
+    ]
     const items = buildAttention(
       [
-        {
-          team: memberTeam,
-          deployments: [
-            deployment({ _id: 'deployment-2', status: 'committed' })
-          ]
-        },
         {
           team: adminTeam,
           deployments: [deployment({ status: 'deploy-failed' })]
         }
       ],
       [key(3)],
+      modelNames,
+      refused
+    )
+
+    expect(items.map(({ text }) => text)).toEqual([
+      'GPT-4o could not be set up',
+      '3 calls refused for going over the limit',
+      'Your GPT-4o key expires'
+    ])
+  })
+
+  test('calls out a key that expires within 7 days, not one later', () => {
+    const items = buildAttention(
+      [],
+      [key(7), key(8, { _id: 'cred-2' })],
       modelNames
     )
 
-    expect(items.map(({ linkText }) => linkText)).toEqual([
-      'See what happened',
-      'Check progress',
-      'Renew it'
-    ])
-    expect(items[0].href).toBe(
-      '/teams/flood-risk-team/environments/development/' +
-        'add-model/progress/deployment-1'
-    )
+    expect(items).toHaveLength(1)
+    expect(items[0]).toEqual({
+      date: expect.stringMatching(/^\d{1,2} [A-Z][a-z]{2}$/),
+      text: 'Your GPT-4o key expires',
+      href: '/keys',
+      context: 'Renew it to keep using it'
+    })
   })
 
   test('leaves out an expired key and one with no expiry', () => {
@@ -148,36 +192,5 @@ describe('building what needs attention', () => {
         modelNames
       )
     ).toEqual([])
-  })
-})
-
-describe('building the keys summary', () => {
-  test(
-    'says there are no keys when there ' + 'are none, or only expired ones',
-    () => {
-      const none = { text: 'You have no keys of your own.', hasKeys: false }
-
-      expect(buildKeysSummary([])).toEqual(none)
-      expect(buildKeysSummary([key(1, { expired: true })])).toEqual(none)
-    }
-  )
-
-  test('says how many, for which models, once each', () => {
-    const { text, hasKeys } = buildKeysSummary([
-      key(8),
-      key(9, { _id: 'cred-2' }),
-      key(10, { _id: 'cred-3', modelDisplayName: 'GPT-4.1 nano' })
-    ])
-
-    expect(hasKeys).toBe(true)
-    expect(text).toMatch(
-      /^You have 3 keys, for GPT-4\.1 nano and GPT-4o\. The first expires on /
-    )
-  })
-
-  test('leaves the date out when no key says when it expires', () => {
-    expect(buildKeysSummary([key(1, { expiresAt: null })]).text).toBe(
-      'You have 1 key, for GPT-4o.'
-    )
   })
 })

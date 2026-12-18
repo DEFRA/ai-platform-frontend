@@ -1,0 +1,21 @@
+@use 'govuk-frontend' as *;
+
+// A table of rows with no header row (an environment's models, client secrets
+// and connected applications): the first column is a third of the width, so
+// the sections line up, and the last cell has no right padding, so the row
+// links share one right edge (spec 6.5, 6.6).
+.app-table--rows {
+  .govuk-table__header:first-child,
+  .govuk-table__cell:first-child {
+    @include govuk-media-query($from: tablet) {
+      width: 30%;
+    }
+  }
+
+  // No right padding, so a row link sits on the right edge of the page. A
+  // link's hidden text is a 1px box at the end of it, which at the edge would
+  // make the scrolling box 1px wider than its table, so 2px stay.
+  .govuk-table__cell:last-child {
+    padding-right: 2px;
+  }
+}

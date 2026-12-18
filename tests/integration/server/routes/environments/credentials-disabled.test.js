@@ -67,7 +67,6 @@ const fetchMock = createFetchMock(vi)
 fetchMock.enableMocks()
 
 const HEADING = 'Credentials are disabled'
-const TOP_ACTIONS = '[data-testid="page-actions"]'
 const CREDENTIALS_BANNER = '[data-testid="credentials-disabled-banner"]'
 const REMOVE_URL = `${INFRADEV_JOURNEY_URL}/applications/app-1/remove`
 const CHANGE_URL = `${INFRADEV_URL}/applications/app-1/change`
@@ -150,15 +149,15 @@ describe('environments with the team’s credentials disabled', () => {
 
   describe('an environment’s page', () => {
     test(
-      'says credentials are disabled, leaves the environment Available ' +
-        'and does not say why',
+      'says credentials are disabled, tags nothing and does not say why',
       async () => {
         backend()
 
         const { response, $ } = await get(INFRADEV_URL)
 
         expect(response.statusCode).toBe(statusCodes.ok)
-        expect(text($, '[data-testid="environment-tag"]')).toBe('Available')
+        expect($('[data-testid="environment-tag"]')).toHaveLength(0)
+        expect($('.govuk-tag')).toHaveLength(0)
         expect(text($, CREDENTIALS_BANNER)).toContain(HEADING)
         expect(text($, CREDENTIALS_BANNER)).not.toMatch(/reason|because/i)
         expect($('[data-testid="team-lock-banner"]')).toHaveLength(0)
@@ -234,24 +233,6 @@ describe('environments with the team’s credentials disabled', () => {
       expect($('a[href$="/view"]')).toHaveLength(1)
       expect($('a[data-testid="application-change"]')).toHaveLength(1)
     })
-  })
-
-  describe('the overview', () => {
-    test(
-      'greys Connect an application when every environment ' +
-        'with room has its credentials disabled',
-      async () => {
-        backend()
-
-        const { $ } = await get(OVERVIEW_URL)
-        const federate = $(
-          `${TOP_ACTIONS} [data-testid="federate-an-application"]`
-        )
-
-        expect(federate.is('button')).toBe(true)
-        expect(federate.attr('disabled')).toBeDefined()
-      }
-    )
   })
 
   describe('an action on an application', () => {

@@ -41,6 +41,27 @@ describe('Dated list component', () => {
     expect($list(rows[1]).find('.app-dated-list__context')).toHaveLength(0)
   })
 
+  test(
+    'shows an item with no link as plain text, and one with no date ' +
+      'without one',
+    () => {
+      const $list = renderComponent('dated-list', {
+        items: [
+          { date: '10 Dec', text: 'Team disabled', context: 'Development' },
+          { text: 'No date given', href: '/x' }
+        ]
+      })
+      const rows = $list('ul.app-dated-list > li')
+
+      expect($list(rows[0]).find('a')).toHaveLength(0)
+      expect($list(rows[0]).find('.app-dated-list__link').text()).toBe(
+        'Team disabled'
+      )
+      expect($list(rows[1]).find('.app-dated-list__date')).toHaveLength(0)
+      expect($list(rows[1]).find('a').attr('href')).toBe('/x')
+    }
+  )
+
   test('has the heading as an h2, above the list', () => {
     const $list = renderComponent('dated-list', { heading, items })
 

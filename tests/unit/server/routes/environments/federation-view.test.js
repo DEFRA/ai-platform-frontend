@@ -59,12 +59,13 @@ describe('building the applications', () => {
   })
 
   test(
-    'counts the applications used out of the limit and links to ' +
-      'Connect while there is room',
+    'links to Connect while there is room, and says nothing of how many ' +
+      'are used',
     () => {
       const view = applications([application()], { used: 3 })
 
-      expect(view.countText).toBe('3 of 20 used')
+      expect(view).not.toHaveProperty('countText')
+      expect(view.used).toBe(3)
       expect(view.full).toBe(false)
       expect(view.connectUrl).toBe(
         '/teams/flood-risk-team/environments/development/connect'
@@ -87,7 +88,7 @@ describe('building the applications', () => {
     expect(applications([application()]).fullMessage).toBeNull()
   })
 
-  test('names where each application runs and tags its state', () => {
+  test('names where each application runs and its state, if not ready', () => {
     const view = applications([
       application(),
       application({
@@ -103,16 +104,15 @@ describe('building the applications', () => {
 
     expect(view.items.map((item) => item.kind)).toEqual([
       'CDP service',
-      'Azure managed identity',
+      'Azure service',
       'CDP service'
     ])
-    expect(view.items.map((item) => item.tag.text)).toEqual([
-      'Ready to use',
-      'Setting up',
-      'Removing'
+    expect(view.items.map((item) => item.state)).toEqual([
+      null,
+      { text: 'Setting up', failed: false },
+      { text: 'Removing', failed: false }
     ])
-    expect(view.items[0].tag.tagClass).toBe('govuk-tag--green')
-    expect(view.items[1].tag.tagClass).toBe('govuk-tag--yellow')
+    expect(view.items.some((item) => 'tag' in item)).toBe(false)
   })
 
   test('gives an admin Change and Remove for a ready application', () => {
@@ -160,7 +160,7 @@ describe('building the applications', () => {
         })
       ]).items
 
-      expect(item.tag).toEqual({ text: 'Failed', tagClass: 'govuk-tag--red' })
+      expect(item.state).toEqual({ text: 'Failed', failed: true })
       expect(item.reason).toBe('The platform checks refused the change.')
       expect(item.changeUrl).toBeNull()
       expect(item.removeUrl).toContain('/remove')
@@ -172,11 +172,11 @@ describe('building the applications', () => {
   })
 
   test(
-    'shows a state it does not know ' + 'as a grey tag with its own words',
+    'shows a state it does not know as plain text with its own words',
     () => {
       const [item] = applications([application({ status: 'paused' })]).items
 
-      expect(item.tag).toEqual({ text: 'paused', tagClass: 'govuk-tag--grey' })
+      expect(item.state).toEqual({ text: 'paused', failed: false })
     }
   )
 
@@ -270,6 +270,15 @@ describe('building the connection', () => {
       expect(view.rows[5].hint).toBe('For a CDP token')
     }
   )
+
+  test('puts the gateway address and client ID first, the rest apart', () => {
+    const view = build()
+
+    expect(
+      view.rows.filter((row) => row.featured).map((row) => row.key)
+    ).toEqual(['Gateway address', 'Client ID'])
+    expect(view.rows.filter((row) => !row.featured)).toHaveLength(5)
+  })
 
   test(
     'says the values are examples while the backend flags them a ' +
