@@ -142,10 +142,10 @@ const membersController = {
       const locked = lock.teamDisabled
 
       return h.view('teams/members', {
-        pageTitle: `${team.name} members`,
+        pageTitle: 'Members',
         heading: team.name,
         team,
-        tabs: teamTabs(team, 'members'),
+        teamMenu: teamTabs(team, 'members'),
         notification: takeAccountNotification(request),
         ...lockContext(lock),
         isAdmin,

@@ -3,11 +3,6 @@
 {% from "govuk/components/tag/macro.njk" import govukTag %}
 {% from "environment-strip/macro.njk" import appEnvironmentStrip %}
 
-{% block beforeContent %}
-  {{ super() }}
-  <a class="govuk-back-link" href="{{ overviewUrl }}">Back to all environments</a>
-{% endblock %}
-
 {% block content %}
   {% include "partials/team-notification.njk" %}
   {% include "partials/team-lock-banner.njk" %}
@@ -22,7 +17,7 @@
     <p class="govuk-body-l">
       {{ govukTag({ text: tag.text, classes: tag.tagClass, attributes: { "data-testid": "environment-tag" } }) }}
     </p>
-    <a class="govuk-link govuk-body-s" href="{{ pageUrl }}/usage" data-testid="usage-link">See what your team has used in {{ heading }}</a>
+    <a class="govuk-link govuk-body-s" href="{{ usageUrl }}" data-testid="usage-link">See what your team has used in {{ heading }}</a>
   </div>
   {% if pausedNote %}
     <p class="govuk-body govuk-hint" data-testid="paused-note">{{ pausedNote }}</p>

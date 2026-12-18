@@ -38,7 +38,7 @@ describe('building the overview tab', () => {
         modelNames
       )
 
-      expect(environmentsUrl).toBe('/environments/flood-risk-team')
+      expect(environmentsUrl).toBe('/teams/flood-risk-team/environments')
       expect(environments[0]).toEqual({
         code: 'infradev',
         name: 'Development',

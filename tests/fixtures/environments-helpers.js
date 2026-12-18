@@ -8,8 +8,14 @@ import { sampleTeam } from './team-connect-helpers.js'
  */
 
 const TEAM_PATH = `/v1/teams/${sampleTeam.slug}`
-const OVERVIEW_URL = `/environments/${sampleTeam.slug}`
-const INFRADEV_URL = `${OVERVIEW_URL}/infradev`
+// The pages of a team's environments, by the slug of the environment.
+const OVERVIEW_URL = `/teams/${sampleTeam.slug}/environments`
+const INFRADEV_URL = `${OVERVIEW_URL}/development`
+const QA_URL = `${OVERVIEW_URL}/test`
+// The journeys that have not moved under the team yet, by the registry code.
+const OLD_OVERVIEW_URL = `/environments/${sampleTeam.slug}`
+const INFRADEV_JOURNEY_URL = `${OLD_OVERVIEW_URL}/infradev`
+const QA_JOURNEY_URL = `${OLD_OVERVIEW_URL}/qa`
 
 const STEP_LABELS = [
   'Request received',
@@ -239,6 +245,10 @@ export {
   TEAM_PATH,
   OVERVIEW_URL,
   INFRADEV_URL,
+  QA_URL,
+  OLD_OVERVIEW_URL,
+  INFRADEV_JOURNEY_URL,
+  QA_JOURNEY_URL,
   steps,
   openOperation,
   doneOperation,

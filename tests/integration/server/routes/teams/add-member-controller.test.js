@@ -18,6 +18,7 @@ import {
   signInViaOidc,
   cookieHeader
 } from '../../../../fixtures/oidc-session-helpers.js'
+import { expectTeamBar } from '../../../../fixtures/team-bar-helpers.js'
 import { sampleTeam } from '../../../../fixtures/team-connect-helpers.js'
 
 vi.mock('../../../../../src/server/common/helpers/oidc-client.js', () => ({
@@ -162,6 +163,7 @@ describe('adding a member', () => {
           'Flood Risk Team'
         )
         expect($('h1').text()).toBe('Add a member')
+        expectTeamBar($)
         expect($('label[for="search"]').text().trim()).toBe(
           'Name or email address'
         )

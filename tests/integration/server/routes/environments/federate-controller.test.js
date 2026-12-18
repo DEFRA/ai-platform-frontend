@@ -7,6 +7,7 @@ import { statusCodes } from
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
+  INFRADEV_JOURNEY_URL,
   OVERVIEW_URL,
   INFRADEV_URL,
   TEAM_PATH,
@@ -29,6 +30,7 @@ import {
   mergeCookies,
   cookieHeader
 } from '../../../../fixtures/oidc-session-helpers.js'
+import { expectTeamBar } from '../../../../fixtures/team-bar-helpers.js'
 import {
   sampleModel,
   sampleTeam,
@@ -202,6 +204,7 @@ describe('the Federate journey', () => {
         )
         expect(text($, 'legend h1')).toBe('Where does your application run?')
         expect($('title').text()).toContain('Where does your application run?')
+        expectTeamBar($)
         expect(
           $('input[name="host"]')
             .map((_, el) => $(el).val())
@@ -289,7 +292,7 @@ describe('the Federate journey', () => {
         const { response, $ } = await get(FEDERATE_URL)
 
         expect(response.statusCode).toBe(statusCodes.notFound)
-        expect(text($, 'h1')).toBe('Team not found')
+        expect(text($, 'h1')).toBe('Page not found')
       }
     )
 
@@ -446,6 +449,7 @@ describe('the Federate journey', () => {
 
         const principal = await get(PRINCIPAL_URL)
 
+        expectTeamBar(principal.$)
         expect(text(principal.$, 'h1 label')).toBe(
           'What is the managed identity’s principal ID?'
         )
@@ -565,6 +569,7 @@ describe('the Federate journey', () => {
         const { response, $ } = await get(ENVIRONMENTS_URL)
 
         expect(response.statusCode).toBe(statusCodes.ok)
+        expectTeamBar($)
         expect(text($, 'legend h1')).toBe(
           'Which environments should trust your application?'
         )
@@ -958,6 +963,7 @@ describe('the Federate journey', () => {
 
         expect(response.statusCode).toBe(statusCodes.ok)
         expect(text($, 'h1')).toBe('Check your answers')
+        expectTeamBar($)
         expect(text($, rows.eq(0))).toContain('Runs on CDP')
         expect(text($, rows.eq(1).find('dt'))).toBe('Environments')
         expect(
@@ -1379,7 +1385,7 @@ describe('the Federate journey', () => {
         const { response, $ } = await send
 
         expect(response.statusCode).toBe(statusCodes.notFound)
-        expect(text($, 'h1')).toBe('Team not found')
+        expect(text($, 'h1')).toBe('Page not found')
         expect(calls('POST', FEDERATIONS_PATH)).toHaveLength(0)
         expect(calls('POST', CHECK_PATH)).toHaveLength(0)
       }
@@ -1440,7 +1446,7 @@ describe('the Federate journey', () => {
           })
         })
 
-        await get(`${INFRADEV_URL}/applications/app-1/change`)
+        await get(`${INFRADEV_JOURNEY_URL}/applications/app-1/change`)
         const { $ } = await get(FEDERATE_URL)
 
         expect($('input[name="host"][checked]')).toHaveLength(0)
@@ -1530,7 +1536,7 @@ describe('the Federate journey', () => {
         )
 
         expect(response.statusCode).toBe(statusCodes.notFound)
-        expect(text($, 'h1')).toBe('Environment not found')
+        expect(text($, 'h1')).toBe('Page not found')
       }
     )
 

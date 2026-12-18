@@ -1,6 +1,7 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   environmentFromAddress,
+  environmentJourneyUrl,
   environmentPageUrl
 } from '../../common/helpers/environment-names.js'
 import { filterBarOf, periodSelectOf } from '../../common/helpers/filter-bar.js'
@@ -14,7 +15,7 @@ const ENVIRONMENT_NOT_AVAILABLE = 'environment-not-available'
 const USAGE_NOT_AVAILABLE = 'usage-not-available'
 
 function usageUrl (slug, environment, days) {
-  return `${environmentPageUrl(slug, environment)}/usage?days=${days}`
+  return `${environmentJourneyUrl(slug, environment)}/usage?days=${days}`
 }
 
 function back (slug, environment) {
@@ -30,7 +31,7 @@ function back (slug, environment) {
 function refusalPage (request, h, error, { slug, environment, days }) {
   if (isNotFound(error)) {
     if (error.code === ENVIRONMENT_NOT_AVAILABLE) {
-      return environmentNotFound(h, slug)
+      return environmentNotFound(h)
     }
 
     return error.code === USAGE_NOT_AVAILABLE
@@ -65,7 +66,7 @@ async function showUsage (request, h) {
   const environment = environmentFromAddress(request.params.environment)
 
   if (!environment) {
-    return environmentNotFound(h, slug)
+    return environmentNotFound(h)
   }
 
   const days = usageDaysOf(request.query.days)
@@ -90,11 +91,12 @@ async function showUsage (request, h) {
   return h.view('environments/usage', {
     pageTitle: heading,
     heading,
+    team: loaded.team,
     teamName: loaded.team.name,
     backLink: environmentPageUrl(slug, environment.environment),
     environmentName: environment.name,
     filterBar: filterBarOf({
-      action: `${environmentPageUrl(slug, environment.environment)}/usage`,
+      action: `${environmentJourneyUrl(slug, environment.environment)}/usage`,
       selects: [periodSelectOf(days)],
       hint:
         'Choosing a period updates the page. With a keyboard, press ' +

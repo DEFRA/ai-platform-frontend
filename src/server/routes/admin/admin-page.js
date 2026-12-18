@@ -74,11 +74,15 @@ function adminOperationUrl (teamId, environment, operationId, action) {
 
 /**
  * The Admin area's sub navigation: Teams, Team deployments, Platform
- * deployments, Usage and Audit log, with the current one marked.
+ * deployments, Usage and Audit log, with the item for the page marked. A page
+ * inside an item's section (one team, one deployment) passes `within`: the
+ * item is then `active` (aria-current "true"), not `current` ("page").
  * @param {'teams'|'deployments'|'platform'|'usage'|'audit'} current
- * @returns {Array<{text: string, href: string, current: boolean}>}
+ * @param {{within?: boolean}} [options]
+ * @returns {Array<{text: string, href: string, current: boolean, active:
+ *   boolean}>}
  */
-function adminTabs (current) {
+function adminTabs (current, { within = false } = {}) {
   return [
     { key: 'teams', text: 'Teams', href: ADMIN_TEAMS_URL },
     {
@@ -89,7 +93,12 @@ function adminTabs (current) {
     { key: 'platform', text: 'Platform deployments', href: ADMIN_PLATFORM_URL },
     { key: 'usage', text: 'Usage', href: ADMIN_USAGE_URL },
     { key: 'audit', text: 'Audit log', href: ADMIN_AUDIT_URL }
-  ].map(({ key, text, href }) => ({ text, href, current: key === current }))
+  ].map(({ key, text, href }) => ({
+    text,
+    href,
+    current: key === current && !within,
+    active: key === current && within
+  }))
 }
 
 /**

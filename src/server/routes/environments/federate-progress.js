@@ -159,6 +159,7 @@ const federateProgress = {
         ...status,
         pageTitle: heading,
         heading,
+        team,
         caption: team.name,
         applicationName: requested.name,
         allReady,

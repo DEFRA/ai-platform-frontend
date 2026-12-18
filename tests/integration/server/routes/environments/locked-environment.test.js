@@ -7,8 +7,10 @@ import { statusCodes } from
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
+  INFRADEV_JOURNEY_URL,
   INFRADEV_URL,
   OVERVIEW_URL,
+  QA_URL,
   TEAM_PATH,
   applicationsOf,
   clientSecretItem,
@@ -73,7 +75,7 @@ const TEAM_DISABLED = reply(409, {
   message: 'This team is disabled. You can view it but not change it.'
 })
 const LIMITS_URL = `${INFRADEV_URL}/limits`
-const QA_SET_UP_URL = `${OVERVIEW_URL}/qa/set-up`
+const QA_SET_UP_URL = `${QA_URL}/set-up`
 const TOP_ACTIONS = '[data-testid="page-actions"]'
 
 function teamRead (team, role = 'admin') {
@@ -626,7 +628,7 @@ describe('environments of a disabled team', () => {
       async () => {
         backend(teamRead({ status: 'active', disabledEnvironments: ['qa'] }))
 
-        expectCannotChange(await get(QA_SET_UP_URL), `${OVERVIEW_URL}/qa`)
+        expectCannotChange(await get(QA_SET_UP_URL), QA_URL)
       }
     )
 
@@ -643,7 +645,7 @@ describe('environments of a disabled team', () => {
           })
         })
 
-        const url = `${INFRADEV_URL}/applications/app-1/${action}`
+        const url = `${INFRADEV_JOURNEY_URL}/applications/app-1/${action}`
         const result = method === 'GET' ? await get(url) : await post(url)
 
         expectCannotChange(result, INFRADEV_URL)
@@ -664,7 +666,7 @@ describe('environments of a disabled team', () => {
         })
 
         const { response, $ } = await post(
-          `${INFRADEV_URL}/applications/app-1/remove`
+          `${INFRADEV_JOURNEY_URL}/applications/app-1/remove`
         )
 
         expect(response.statusCode).toBe(statusCodes.conflict)

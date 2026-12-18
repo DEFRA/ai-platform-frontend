@@ -57,6 +57,20 @@ describe('the page layout', () => {
           .filter(Boolean)
       ).toEqual(['Teams', 'Help', 'Sign in'])
     })
+    test('marks the page "page" and the section it is in "true"', () => {
+      const $ = page({
+        navigation: [
+          { text: 'Teams', href: '/teams', current: false, active: true },
+          { text: 'Help', href: '/help', current: true, active: false },
+          { text: 'Usage', href: '/usage', current: false, active: false }
+        ]
+      })
+      const $nav = $('.govuk-service-navigation')
+
+      expect($nav.find('a[aria-current="true"]').text().trim()).toBe('Teams')
+      expect($nav.find('a[aria-current="page"]').text().trim()).toBe('Help')
+      expect($nav.find('a[aria-current]')).toHaveLength(2)
+    })
   })
 
   describe('body', () => {
@@ -148,17 +162,6 @@ describe('the page layout', () => {
       expect($('[data-testid="team-bar-change"]')).toHaveLength(1)
     })
 
-    test('leaves out "Change team" on a page with its own selector', () => {
-      const $ = page({
-        team: { name: 'Flood risk mapping' },
-        teamCount: 3,
-        teamSwitcher: { action: '/environments', items: [] }
-      })
-
-      expect($('[data-testid="team-bar"]')).toHaveLength(1)
-      expect($('[data-testid="team-bar-change"]')).toHaveLength(0)
-    })
-
     test('is not shown on an admin page, which only holds a team', () => {
       const $ = page({
         team: { name: 'Flood risk mapping' },
@@ -166,6 +169,103 @@ describe('the page layout', () => {
       })
 
       expect($('[data-testid="team-bar"]')).toHaveLength(0)
+    })
+  })
+
+  describe('page title on a team page (spec 6.14)', () => {
+    test('reads "{h1}, {team} | AI Platform Portal"', () => {
+      const $ = page({
+        pageTitle: 'Members',
+        team: { name: 'Flood risk mapping' }
+      })
+
+      expect(text($('title'))).toBe(
+        'Members, Flood risk mapping | AI Platform Portal'
+      )
+    })
+
+    test('keeps "Error: " first when the page has an error', () => {
+      const $ = page({
+        pageTitle: 'Error: Add a member',
+        team: { name: 'Flood risk mapping' }
+      })
+
+      expect(text($('title'))).toBe(
+        'Error: Add a member, Flood risk mapping | AI Platform Portal'
+      )
+    })
+
+    test('is "{h1} | AI Platform Portal" when the page has no team', () => {
+      expect(text(page({ pageTitle: 'Your keys' })('title'))).toBe(
+        'Your keys | AI Platform Portal'
+      )
+    })
+
+    test('does not add the team on an admin page', () => {
+      const $ = page({
+        pageTitle: 'Flood risk mapping - Admin',
+        team: { name: 'Flood risk mapping' },
+        currentPath: '/admin/teams/team-1'
+      })
+
+      expect(text($('title'))).toBe(
+        'Flood risk mapping - Admin | AI Platform Portal'
+      )
+    })
+  })
+
+  describe('team menu (spec 6.4)', () => {
+    const teamMenu = [
+      { text: 'Overview', href: '/teams/flood-risk-mapping', current: false },
+      {
+        text: 'Environments',
+        href: '/teams/flood-risk-mapping/environments',
+        current: true
+      },
+      {
+        text: 'Members',
+        href: '/teams/flood-risk-mapping/members',
+        current: false
+      }
+    ]
+    const team = { name: 'Flood risk mapping' }
+
+    test('shows after the team bar, labelled "Team", before the main', () => {
+      const $ = page({ team, teamMenu })
+      const $menu = $('.govuk-width-container > nav[aria-label="Team"]')
+
+      expect($menu).toHaveLength(1)
+      expect($menu.next().is('main#main-content')).toBe(true)
+      expect($menu.prev().length).toBe(0)
+      expect(
+        $menu
+          .find('a')
+          .map((_, link) => text($(link)))
+          .get()
+      ).toEqual(['Overview', 'Environments', 'Members'])
+    })
+
+    test('marks only the current item, with aria-current', () => {
+      const $ = page({ team, teamMenu })
+      const $current = $('nav[aria-label="Team"] [aria-current="page"]')
+
+      expect($current).toHaveLength(1)
+      expect(text($current)).toBe('Environments')
+    })
+
+    test('is not there when the page has no menu', () => {
+      expect(page({ team })('nav[aria-label="Team"]')).toHaveLength(0)
+    })
+
+    test('is replaced by what a question page puts above its main', () => {
+      const $ = page(
+        { team, teamMenu },
+        '{% block beforeContent %}<a class="govuk-back-link" href="/b">' +
+          'Back</a>{% endblock %}'
+      )
+
+      expect($('nav[aria-label="Team"]')).toHaveLength(0)
+      expect($('.govuk-back-link')).toHaveLength(1)
     })
   })
 

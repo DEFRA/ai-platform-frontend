@@ -17,6 +17,7 @@ import {
   mergeCookies,
   cookieHeader
 } from '../../../../fixtures/oidc-session-helpers.js'
+import { expectTeamBar } from '../../../../fixtures/team-bar-helpers.js'
 import { sampleTeam } from '../../../../fixtures/team-connect-helpers.js'
 
 vi.mock('../../../../../src/server/common/helpers/oidc-client.js', () => ({
@@ -129,6 +130,13 @@ describe('team members', () => {
         expect(
           $('[data-testid="sub-navigation"] [aria-current="page"]').text()
         ).toBe('Members')
+        expect($('main [data-testid="sub-navigation"]')).toHaveLength(0)
+        expect($('[data-testid="team-bar-name"]').text()).toBe(
+          'Flood Risk Team'
+        )
+        expect($('title').text()).toContain(
+          'Members, Flood Risk Team | AI Platform Portal'
+        )
 
         const rows = $('[data-testid="member-row"]')
           .map((_, row) =>
@@ -354,6 +362,7 @@ describe('team members', () => {
           'Flood Risk Team'
         )
         expect($('h1').text()).toBe('Change Priya Raman’s role')
+        expectTeamBar($)
         expect($('input[name="role"]:checked').attr('value')).toBe('admin')
         expect($('[data-testid="save-role"]').text().trim()).toBe('Save role')
         expect($('[data-testid="remove-member-link"]').text()).toBe(
@@ -585,6 +594,7 @@ describe('team members', () => {
 
         expect(statusCode).toBe(statusCodes.ok)
         expect($('h1').text()).toBe('Remove Priya Raman from Flood Risk Team?')
+        expectTeamBar($)
         expect($('.govuk-back-link').attr('href')).toBe(roleUrl('member-2'))
         expect($('.govuk-warning-text__text').text()).toContain(
           'Removing someone does not change the client secret. Rotate ' +

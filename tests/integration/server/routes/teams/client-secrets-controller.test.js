@@ -6,6 +6,8 @@ import { statusCodes } from
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
+  INFRADEV_URL,
+  OVERVIEW_URL,
   detail,
   operationsAnswer
 } from '../../../../fixtures/environments-helpers.js'
@@ -54,7 +56,7 @@ fetchMock.enableMocks()
 const TEAM_PATH = `/v1/teams/${sampleTeam.slug}`
 const TEAM_URL = `/teams/${sampleTeam.slug}`
 // Where a client secret's pages go back to: the page of its environment.
-const ENVIRONMENT_URL = `/environments/${sampleTeam.slug}/infradev`
+const ENVIRONMENT_URL = INFRADEV_URL
 const CREDENTIAL_ID = '64b7f0a1c2d3e4f5a6b7c8d1'
 // A personal key's id: real ones are 24 hexadecimal characters.
 const KEY_ID = '64b7f0a1c2d3e4f5a6b7c8e1'
@@ -509,7 +511,7 @@ describe('client secrets', () => {
 
         expect(statusCode).toBe(statusCodes.conflict)
         expect(result).toContain('Credentials are disabled')
-        expect(result).toContain('href="/environments/flood-risk-team"')
+        expect(result).toContain(`href="${OVERVIEW_URL}"`)
       }
     )
 

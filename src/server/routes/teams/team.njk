@@ -1,6 +1,5 @@
 {% extends 'layouts/page.njk' %}
 
-{% from "sub-navigation/macro.njk" import appSubNavigation %}
 {% from "section-card/macro.njk" import appSectionCard %}
 {% from "govuk/components/button/macro.njk" import govukButton %}
 
@@ -17,8 +16,6 @@
 
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
-      {{ appSubNavigation({ items: tabs, label: "Team" }) }}
-
       {% call appSectionCard({ title: "Models your team uses", collapsible: false, attributes: { "data-testid": "section-team-models" } }) %}
       {% if unavailable %}
         <p class="govuk-body" data-testid="overview-unavailable">We could not read this team’s environments just now. <a class="govuk-link" href="{{ teamUrl }}">Try again</a>.</p>

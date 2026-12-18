@@ -7,6 +7,7 @@ import { statusCodes } from
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
+  INFRADEV_JOURNEY_URL,
   INFRADEV_URL,
   TEAM_PATH,
   applicationsOf,
@@ -24,6 +25,7 @@ import {
   mergeCookies,
   cookieHeader
 } from '../../../../fixtures/oidc-session-helpers.js'
+import { expectTeamBar } from '../../../../fixtures/team-bar-helpers.js'
 import {
   sampleModel,
   sampleTeam,
@@ -62,8 +64,8 @@ fetchMock.enableMocks()
 
 const ENVIRONMENT_PATH = `${TEAM_PATH}/environments/infradev`
 const APPLICATION_PATH = `${ENVIRONMENT_PATH}/federations/app-1`
-const CHANGE_URL = `${INFRADEV_URL}/applications/app-1/change`
-const REMOVE_URL = `${INFRADEV_URL}/applications/app-1/remove`
+const CHANGE_URL = `${INFRADEV_JOURNEY_URL}/applications/app-1/change`
+const REMOVE_URL = `${INFRADEV_JOURNEY_URL}/applications/app-1/remove`
 const SERVICE_URL = `${FEDERATE_URL}/service`
 const PRINCIPAL_URL = `${FEDERATE_URL}/principal-id`
 const NAME_URL = `${FEDERATE_URL}/name`
@@ -412,12 +414,12 @@ describe('changing and removing an application', () => {
 
         const offered = await send(
           'GET',
-          `${INFRADEV_URL.replace('infradev', 'prod')}/applications/` +
+          `${INFRADEV_JOURNEY_URL.replace('infradev', 'prod')}/applications/` +
             'app-1/change'
         )
 
         expect(offered.response.statusCode).toBe(statusCodes.notFound)
-        expect(text(offered.$, 'h1')).toBe('Environment not found')
+        expect(text(offered.$, 'h1')).toBe('Page not found')
 
         backend({
           [`GET ${TEAM_PATH}`]: reply(404, {
@@ -444,7 +446,7 @@ describe('changing and removing an application', () => {
         const { response, $ } = await send('GET', CHANGE_URL)
 
         expect(response.statusCode).toBe(statusCodes.notFound)
-        expect(text($, 'h1')).toBe('Environment not found')
+        expect(text($, 'h1')).toBe('Page not found')
       }
     )
 
@@ -474,7 +476,7 @@ describe('changing and removing an application', () => {
         const refused = await send('GET', CHANGE_URL)
 
         expect(refused.response.statusCode).toBe(statusCodes.notFound)
-        expect(text(refused.$, 'h1')).toBe('Team not found')
+        expect(text(refused.$, 'h1')).toBe('Page not found')
 
         backend({
           [`GET ${ENVIRONMENT_PATH}`]: reply(400, { code: 'something-new' })
@@ -498,6 +500,7 @@ describe('changing and removing an application', () => {
 
         expect(response.statusCode).toBe(statusCodes.ok)
         expect(text($, 'h1')).toBe('Remove flood-api from Development?')
+        expectTeamBar($)
         expect(text($, '[data-testid="remove-warning"]')).toContain(
           'flood-api will stop getting new tokens in Development. Tokens ' +
             'it already has work until they expire, up to 2 hours after ' +

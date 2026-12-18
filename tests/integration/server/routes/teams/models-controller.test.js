@@ -5,6 +5,7 @@ import { statusCodes } from
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
+  INFRADEV_URL,
   detail,
   operationsAnswer
 } from '../../../../fixtures/environments-helpers.js'
@@ -51,7 +52,7 @@ fetchMock.enableMocks()
 
 const TEAM_PATH = `/v1/teams/${sampleTeam.slug}`
 const TEAM_URL = `/teams/${sampleTeam.slug}`
-const ENVIRONMENT_URL = `/environments/${sampleTeam.slug}/infradev`
+const ENVIRONMENT_URL = INFRADEV_URL
 const REMOVE_URL = `${TEAM_URL}/models/deployment-1/remove`
 const DEPLOYMENT_PATH = `${TEAM_PATH}/deployments/deployment-1`
 const NOT_FOUND = reply(404, { code: 'not-found', message: 'Not Found' })
@@ -138,6 +139,9 @@ describe('removing a model from a team', () => {
         const { statusCode, result } = await get(REMOVE_URL)
 
         expect(statusCode).toBe(statusCodes.ok)
+        expect(result).toContain(
+          'data-testid="team-bar-name">Flood Risk Team</strong>'
+        )
         expect(result).toMatch(
           new RegExp(
             /govuk-caption-xl[^>]*>Flood Risk Team<\/span>\s*<h1[^>]*>/

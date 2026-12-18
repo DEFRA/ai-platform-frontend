@@ -210,13 +210,12 @@ describe('the home page', () => {
             .filter((linkText) => linkText && linkText !== 'Sign out')
         ).toEqual([
           'Teams',
-          'Environments',
           'Usage',
           'Model catalogue',
           'Your keys',
           'Help'
         ])
-        expect($('a[href="/environments"]').text()).toContain('Environments')
+        expect($('a[href="/environments"]')).toHaveLength(0)
         expect($('a.defra-header__svc').attr('href')).toBe('/')
         expect(result).not.toMatch(/your access/i)
       }
@@ -791,7 +790,7 @@ describe('the home page', () => {
           'Flood Risk Team: Test had 37 calls refused in the last 7 days'
         )
         expect($('[data-testid="home-attention"] a').attr('href')).toBe(
-          '/environments/flood-risk-team/qa'
+          '/teams/flood-risk-team/environments/test'
         )
       }
     )

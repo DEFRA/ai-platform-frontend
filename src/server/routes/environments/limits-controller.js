@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 
 import { statusCodes } from '../../common/constants/status-codes.js'
 import {
-  environmentFromAddress,
+  environmentFromSlug,
   environmentPageUrl
 } from '../../common/helpers/environment-names.js'
 import {
@@ -94,10 +94,10 @@ function unavailable (h, { slug, environment }) {
  */
 async function load (request, h) {
   const { slug } = request.params
-  const environment = environmentFromAddress(request.params.environment)
+  const environment = environmentFromSlug(request.params.environment)
 
   if (!environment) {
-    return { page: environmentNotFound(h, slug) }
+    return { page: environmentNotFound(h) }
   }
 
   let detail
@@ -111,7 +111,7 @@ async function load (request, h) {
       return {
         page:
           error.code === ENVIRONMENT_NOT_AVAILABLE
-            ? environmentNotFound(h, slug)
+            ? environmentNotFound(h)
             : teamNotFound(h)
       }
     }
@@ -214,6 +214,7 @@ function questionView (h, { team, environment, detail, pending, problems }) {
   return h.view('environments/limits', {
     pageTitle: `${problems ? 'Error: ' : ''}${heading}`,
     heading,
+    team,
     teamName: team.name,
     backLink: environmentPageUrl(team.slug, environment.environment),
     // Always the question's own address, so answers corrected after the check
@@ -235,6 +236,7 @@ function checkView (h, { team, environment, pending, errorMessage }) {
   return h.view('environments/limits-check', {
     pageTitle: `${errorMessage ? 'Error: ' : ''}Check your answers`,
     heading: 'Check your answers',
+    team,
     teamName: team.name,
     backLink: url,
     // The key of the answers shown, posted back with the confirmation.
@@ -546,7 +548,7 @@ const limitsController = {
 function failed (request, h, error, context) {
   if (isNotFound(error)) {
     return error.code === ENVIRONMENT_NOT_AVAILABLE
-      ? environmentNotFound(h, context.team.slug)
+      ? environmentNotFound(h)
       : teamNotFound(h)
   }
 

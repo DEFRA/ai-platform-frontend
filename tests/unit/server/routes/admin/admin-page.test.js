@@ -34,22 +34,42 @@ describe('the admin tabs', () => {
       'Audit log, in that order',
     () => {
       expect(adminTabs('teams')).toEqual([
-        { text: 'Teams', href: '/admin/teams', current: true },
+        { text: 'Teams', href: '/admin/teams', current: true, active: false },
         {
           text: 'Team deployments',
           href: '/admin/deployments',
-          current: false
+          current: false,
+          active: false
         },
         {
           text: 'Platform deployments',
           href: '/admin/platform',
-          current: false
+          current: false,
+          active: false
         },
-        { text: 'Usage', href: '/admin/usage', current: false },
-        { text: 'Audit log', href: '/admin/audit', current: false }
+        { text: 'Usage', href: '/admin/usage', current: false, active: false },
+        {
+          text: 'Audit log',
+          href: '/admin/audit',
+          current: false,
+          active: false
+        }
       ])
     }
   )
+
+  test('marks the section active, not current, for a page inside it', () => {
+    const tabs = adminTabs('teams', { within: true })
+
+    expect(tabs.map(({ current }) => current)).toEqual(Array(5).fill(false))
+    expect(tabs.map(({ active }) => active)).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false
+    ])
+  })
 
   test('marks Team deployments as the current one on its pages', () => {
     expect(adminTabs('deployments').map(({ current }) => current)).toEqual([
