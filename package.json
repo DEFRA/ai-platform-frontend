@@ -85,7 +85,8 @@
   },
   "overrides": {
     "joi": "$joi",
-    "minimatch": "11.0.1",
+    "css-what": "8.1.0",
+    "minimatch": "11.0.12",
     "blankie": {
       "@hapi/joi": "npm:joi@18.3.1"
     },
