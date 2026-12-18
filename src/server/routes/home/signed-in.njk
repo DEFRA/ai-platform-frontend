@@ -1,0 +1,75 @@
+{#
+  Home, signed in (spec 01): the hero, Needs your attention (left out when it
+  has nothing), Your teams and the support box. The hero's band runs the full
+  width of the window, outside the width container, so this is the page's
+  whole container: main holds the band, then the usual container.
+#}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "dated-list/macro.njk" import appDatedList %}
+{% from "hero/macro.njk" import appHero %}
+{% from "partials/model-list.njk" import modelList %}
+
+<main class="app-main--banded" id="main-content">
+  {{ appHero({
+    heading: heading,
+    lead: "Use approved AI models in your Defra service.",
+    buttonText: "Get started",
+    buttonHref: "/start",
+    buttonTestId: "home-add-to-team"
+  }) }}
+
+  <div class="govuk-width-container app-main-container">
+    <div class="app-main-wrapper govuk-main-wrapper">
+      {{ appDatedList({ heading: "Needs your attention", id: "home-attention", items: attention }) }}
+
+      <h2 class="govuk-heading-m" id="your-teams">Your teams</h2>
+      {% if teams === null %}
+        <p class="govuk-body" data-testid="home-teams-unavailable">We could not check your teams just now.</p>
+      {% elif teams.length == 0 %}
+        <p class="govuk-body" data-testid="home-teams-empty">You’re not in a team yet. Ask a team admin to add you, or create a team.</p>
+        {{ govukButton({
+          text: "Create a team",
+          href: "/teams/new",
+          classes: "govuk-button--secondary",
+          attributes: { "data-testid": "home-create-team" }
+        }) }}
+      {% else %}
+        <div class="app-table-scroll" role="region" tabindex="0" aria-label="Your teams">
+          <table class="govuk-table" data-testid="home-teams">
+            <caption class="govuk-table__caption govuk-visually-hidden">Your teams</caption>
+            <thead class="govuk-table__head">
+              <tr class="govuk-table__row">
+                <th class="govuk-table__header" scope="col">Team</th>
+                <th class="govuk-table__header" scope="col">Your role</th>
+                <th class="govuk-table__header" scope="col">Models</th>
+                <th class="govuk-table__header govuk-table__header--numeric" scope="col">Tokens this month</th>
+              </tr>
+            </thead>
+            <tbody class="govuk-table__body">
+              {% for team in teams %}
+                <tr class="govuk-table__row" data-testid="home-team">
+                  <td class="govuk-table__cell"><a class="govuk-link" href="{{ team.href }}">{{ team.name }}</a></td>
+                  <td class="govuk-table__cell">{{ team.role }}</td>
+                  <td class="govuk-table__cell">{{ modelList(team.models) }}</td>
+                  <td class="govuk-table__cell govuk-table__cell--numeric">{{ team.tokens if team.tokens !== null else "Not available" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% set tablePage = teamsPage %}
+        {% set tableNoun = "teams" %}
+        {% include "partials/table-pagination.njk" %}
+      {% endif %}
+
+      <div class="govuk-grid-row">
+        <div class="govuk-grid-column-two-thirds">
+          <div class="app-support-box" data-testid="home-support">
+            <h2 class="govuk-heading-m">Need help?</h2>
+            <p class="govuk-body"><a class="govuk-link" href="/help">Read the guides</a> or email <a class="govuk-link" href="mailto:{{ supportEmail }}">{{ supportEmail }}</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>

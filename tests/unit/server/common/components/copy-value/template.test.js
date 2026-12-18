@@ -45,6 +45,23 @@ describe('Copy value component', () => {
     )
   })
 
+  test('shows the value in a monospace font only when asked to', () => {
+    const plain = renderComponent('copy-value', {
+      id: 'a',
+      value: 'x',
+      label: 'x'
+    })
+    const code = renderComponent('copy-value', {
+      id: 'a',
+      value: 'x',
+      label: 'x',
+      monospace: true
+    })
+
+    expect(plain('#a').hasClass('app-copy-value__text--monospace')).toBe(false)
+    expect(code('#a').hasClass('app-copy-value__text--monospace')).toBe(true)
+  })
+
   test('escapes the value', () => {
     const $copy = renderComponent('copy-value', {
       id: 'x',

@@ -91,8 +91,8 @@ const teamsController = {
         const { rows, listing } = await loadTeamRows(request)
 
         return h.view('teams/index', {
-          pageTitle: 'Teams',
-          heading: 'Teams',
+          pageTitle: 'Your teams',
+          heading: 'Your teams',
           notification: takeAccountNotification(request),
           teams: rows,
           teamsPage: listing
@@ -242,13 +242,13 @@ const teamsController = {
 
         return h.view('teams/team', {
           pageTitle: 'Overview',
-          heading: team.name,
+          heading: 'Overview',
           teamMenu: teamTabs(team, 'overview'),
           notification: takeAccountNotification(request),
           ...lockContext(loaded.lock),
           team,
           teamUrl: teamUrl(team),
-          ...(await loadOverviewTab(request, team))
+          ...(await loadOverviewTab(request, team, loaded.lock))
         })
       }
     }

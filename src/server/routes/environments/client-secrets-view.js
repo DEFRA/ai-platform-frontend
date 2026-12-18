@@ -14,11 +14,6 @@ const ACTIVE = 'active'
 const EXPIRED = 'expired'
 const DATE_FORMAT = 'd MMMM yyyy'
 
-const TAGS = {
-  [ACTIVE]: { text: 'Active', tagClass: 'govuk-tag--green' },
-  [EXPIRED]: { text: 'Expired', tagClass: 'govuk-tag--grey' }
-}
-
 const SECRET_STATE = {
   allowed: 'allowed',
   notAllowed: 'not-allowed',
@@ -85,7 +80,6 @@ function secretRow (secret, context) {
       ? `${secret.name}, secret ending ${secret.keyHint}`
       : `Secret ending ${secret.keyHint}`,
     keyHint: secret.keyHint,
-    tag: TAGS[secret.status] ?? TAGS[EXPIRED],
     expiryText: expiryText(secret),
     actions,
     askAnAdmin: !context.isAdmin && secret.status === ACTIVE
@@ -147,9 +141,8 @@ function allowedSecrets ({
     state: SECRET_STATE.allowed,
     ...count,
     intro:
-      `${count.countText}. Each lasts at most three months. Use one ` +
-      'for local development; your deployed applications should use a ' +
-      'connected application.',
+      'For code on your own computer. Each lasts up to 3 months.' +
+      (summary.used > 0 ? ` ${summary.used} of ${summary.limit} in use.` : ''),
     fullMessage: count.full
       ? `${environmentLabel} holds ${summary.limit} client secrets, the ` +
         'most one environment can. Revoke one, or wait for one to ' +

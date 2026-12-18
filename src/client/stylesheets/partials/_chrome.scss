@@ -137,6 +137,19 @@
   }
 }
 
+// A page with a band above its width container (the Home hero): the main
+// element takes the spare height, and the container fills it, so the footer
+// still sits at the bottom of the window.
+.app-main--banded {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+
+  > .app-main-container {
+    flex: 1 0 auto;
+  }
+}
+
 // Footer: 10px Defra green top border in place of the GOV.UK crown footer.
 .defra-footer {
   flex-shrink: 0;

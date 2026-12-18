@@ -1,21 +1,18 @@
-// What the Environments and deployments pages show, built from what the
-// backend's team routes return: the cards of the overview, the strip, and an
-// environment's own sections. Nothing here reads the backend or the request.
+// What an environment's page shows (spec 04), built from what the backend's
+// team routes return: its models, client secrets, connected applications,
+// limits and connection details, and the change in progress. Nothing here
+// reads the backend or the request.
 import { isSameDay, parseISO } from 'date-fns'
 
 import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
 import {
   DEPLOYMENT_FAILURE_STATUSES,
-  DEPLOYMENT_REMOVING_STATUS,
-  deploymentStatusText,
-  deploymentTagClass,
-  isDeploymentInProgress
+  deploymentStatusText
 } from '../../common/helpers/deployment-status.js'
 import {
   defaultTeamEnvironment,
   environmentPageUrl,
-  environmentSetUpUrl,
-  teamEnvironmentList
+  environmentSetUpUrl
 } from '../../common/helpers/environment-names.js'
 import {
   credentialsBanner,
@@ -37,13 +34,7 @@ const ACTIVE_STATUS = 'active'
 
 const numberFormat = new Intl.NumberFormat('en-GB')
 
-const TAG_AVAILABLE = { text: 'Available', tagClass: 'govuk-tag--green' }
 const TAG_DISABLED = { text: 'Disabled', tagClass: 'govuk-tag--grey' }
-const TAG_PAUSED = { text: 'Paused', tagClass: 'govuk-tag--yellow' }
-const TAG_NOT_AVAILABLE = {
-  text: 'Not available yet',
-  tagClass: 'govuk-tag--grey'
-}
 
 const NO_LOCK = { teamDisabled: false, disabledEnvironments: [] }
 
@@ -58,15 +49,6 @@ const NO_LOCK = { teamDisabled: false, disabledEnvironments: [] }
  */
 function isDisabled (lock, environment, summary) {
   return Boolean(summary?.disabled) || isEnvironmentLocked(lock, environment)
-}
-
-// What an environment says it is: a lock is ahead of a pause.
-function statusTag ({ disabled, paused }) {
-  if (disabled) {
-    return TAG_DISABLED
-  }
-
-  return paused ? TAG_PAUSED : TAG_AVAILABLE
 }
 
 /**
@@ -91,10 +73,6 @@ function deployUrl (team, environment = defaultTeamEnvironment()) {
   return addModelUrl(team.slug, environment)
 }
 
-function lowerFirst (text) {
-  return text.charAt(0).toLowerCase() + text.slice(1)
-}
-
 /**
  * When a change happened: "Today at 10:20" or the date.
  * @param {string | null | undefined} at
@@ -111,172 +89,36 @@ function formatWhen (at, now = new Date()) {
     : formatDate(at, 'd MMMM')
 }
 
-function slots () {
-  return teamEnvironmentList().map((item) => ({
-    code: item.environment,
-    name: item.name,
-    available: item.available
-  }))
-}
-
-/**
- * The environments as a strip, in the order a team meets them. The current
- * one is marked; one the team cannot use yet has no link.
- * @param {string} teamSlug
- * @param {string} [current] - The environment code of the page.
- * @returns {Array<{code: string, name: string, available: boolean, current:
- *   boolean, href: string | null}>}
- */
-function buildStrip (teamSlug, current) {
-  return slots().map((slot) => ({
-    ...slot,
-    current: slot.code === current,
-    href: slot.available ? environmentPageUrl(teamSlug, slot.code) : null
-  }))
-}
-
-function latestChangeText (operation, { modelNames, now }) {
-  if (!operation) {
-    return 'None yet'
-  }
-
-  const { change, result } = buildOperationItem(operation, { modelNames })
-  const when = formatWhen(operation.createdAt, now)
-  const whenText = when ? `, ${lowerFirst(when)}` : ''
-
-  return `${change}: ${result.text}${whenText}`
-}
-
-function tokensText (limits) {
-  return typeof limits?.tokensPerMinute === 'number'
-    ? numberFormat.format(limits.tokensPerMinute)
-    : 'Not set up yet'
-}
-
-function availableCard (slot, summary, { team, modelNames, now, lock }) {
-  const disabled = isDisabled(lock, slot.code, summary)
-  const card = {
-    ...slot,
-    tag: statusTag({ disabled, paused: summary?.paused }),
-    href: environmentPageUrl(team.slug, slot.code),
-    linkText: `View ${slot.name}`,
-    setUp: Boolean(summary?.setUp),
-    setUpUrl: null,
-    setUpText: null,
-    notSetUp: null,
-    pausedNote: summary?.paused
-      ? `Changes wait here until the platform team resumes ${slot.name}.`
-      : null,
-    unreadable: !summary,
-    rows: null
-  }
-
-  if (!summary) {
-    return card
-  }
-
-  if (!summary.setUp) {
-    const isFirst = slot.code === defaultTeamEnvironment()
-
-    return {
-      ...card,
-      notSetUp: isFirst
-        ? `Not set up yet. Add a model to set up ${slot.name}.`
-        : 'Not set up yet.',
-      // A disabled team can still set up an environment.
-      setUpUrl: isFirst ? null : environmentSetUpUrl(team.slug, slot.code),
-      setUpText: isFirst ? null : `Set up ${slot.name}`
-    }
+// What a model says it is: "Ready" or "Setting up" in plain words, and a
+// failure as a red tag (spec 6.8). Other states keep the words they have
+// everywhere.
+function modelStatus (status) {
+  if (DEPLOYMENT_FAILURE_STATUSES.includes(status)) {
+    return { text: 'Could not be set up', failed: true }
   }
 
   return {
-    ...card,
-    rows: [
-      { key: 'Models', value: String(summary.models.count) },
-      {
-        key: 'Applications',
-        value: `${summary.applications.used} of ${summary.applications.limit}`
-      },
-      { key: 'Tokens a minute', value: tokensText(summary.limits) },
-      {
-        key: 'Latest change',
-        value: latestChangeText(summary.latestOperation, { modelNames, now })
-      }
-    ]
+    text: status === ACTIVE_STATUS ? 'Ready' : deploymentStatusText(status),
+    failed: false
   }
 }
 
-/**
- * The overview's card for each environment slot: an available one with its
- * models, applications, token limit and latest change; one the team cannot
- * use yet greyed, with no actions.
- * @param {object} params
- * @param {{slug: string}} params.team
- * @param {object[]} params.summaries - The backend's environments, by code.
- * @param {Record<string, string>} params.modelNames
- * @param {{teamDisabled: boolean, disabledEnvironments: string[]}}
- *   [params.lock] - What is locked for the team.
- * @param {Date} [params.now]
- * @returns {object[]}
- */
-function buildCards ({
-  team,
-  summaries,
-  modelNames,
-  lock = NO_LOCK,
-  now = new Date()
-}) {
-  return slots().map((slot) => {
-    if (!slot.available) {
-      return {
-        ...slot,
-        tag: TAG_NOT_AVAILABLE,
-        href: null,
-        setUpUrl: null,
-        message:
-          `You cannot use ${slot.name} yet. It opens to teams here ` +
-          'when it is ready.'
-      }
-    }
-
-    const summary = summaries.find(
-      ({ environment }) => environment === slot.code
-    )
-
-    return availableCard(slot, summary, { team, modelNames, now, lock })
-  })
-}
-
-function modelDetailLink (deployment, team, { failed, inProgress }) {
-  if (failed) {
-    return { text: 'See what happened', href: requestUrl(team, deployment) }
-  }
-
-  if (inProgress && deployment.status !== DEPLOYMENT_REMOVING_STATUS) {
-    return { text: 'See progress', href: requestUrl(team, deployment) }
-  }
-
-  return null
-}
-
-// One model in the environment: its state, what a person can do about it and,
-// for an admin, the way to remove it, which only a ready model has. In a
-// disabled environment the way to remove it is plain text.
+// One model in the environment: its state, the way to see what happened to
+// one that failed and, for an admin, the way to remove it, which only a ready
+// model has. In a disabled environment the way to remove it is plain text.
 function modelRow (deployment, { team, isAdmin, modelNames, locked }) {
   const { status } = deployment
-  const failed = DEPLOYMENT_FAILURE_STATUSES.includes(status)
-  const inProgress = isDeploymentInProgress(status)
+  const state = modelStatus(status)
   const removable = isAdmin && status === ACTIVE_STATUS
 
   return {
     name: modelNames[deployment.modelSlug] ?? deployment.modelSlug,
-    statusText: deploymentStatusText(status),
-    tagClass: deploymentTagClass(status),
-    inProgress,
+    statusText: state.text,
+    failed: state.failed,
     // A removal that failed returns the model as ready, with the reason.
     reason:
       status === ACTIVE_STATUS ? (deployment.failureReason ?? null) : null,
-    detail: modelDetailLink(deployment, team, { failed, inProgress }),
+    whatHappenedUrl: state.failed ? requestUrl(team, deployment) : null,
     removeUrl:
       removable && !locked
         ? `${teamUrl(team)}/models/${encodeURIComponent(deployment._id)}/remove`
@@ -285,9 +127,20 @@ function modelRow (deployment, { team, isAdmin, modelNames, locked }) {
   }
 }
 
-// A limit the team file does not hold is null, which reads "Not set", not 0.
+// A limit the team file does not hold is null, which is not a number.
 function limitText (value) {
-  return typeof value === 'number' ? numberFormat.format(value) : 'Not set'
+  return typeof value === 'number' ? numberFormat.format(value) : null
+}
+
+// "1,200 requests and 200,000 tokens", the limit a team has each minute; one
+// the file does not hold reads "Not set", not 0.
+function eachMinuteText ({ requestsPerMinute, tokensPerMinute }) {
+  const requests = limitText(requestsPerMinute)
+  const tokens = limitText(tokensPerMinute)
+
+  return requests && tokens
+    ? `${requests} requests and ${tokens} tokens`
+    : 'Not set'
 }
 
 function limitsView ({ team, environment, detail, isAdmin, locked }) {
@@ -299,8 +152,7 @@ function limitsView ({ team, environment, detail, isAdmin, locked }) {
   const changeable = isAdmin && Boolean(detail.limitBounds)
 
   return {
-    tokensPerMinute: limitText(detail.limits.tokensPerMinute),
-    requestsPerMinute: limitText(detail.limits.requestsPerMinute),
+    eachMinute: eachMinuteText(detail.limits),
     pending: pendingLimits
       ? 'Changing to ' +
         `${numberFormat.format(pendingLimits.tokensPerMinute)} tokens ` +
@@ -315,24 +167,41 @@ function limitsView ({ team, environment, detail, isAdmin, locked }) {
   }
 }
 
+// A change in progress, as the banner names it: what it does, where it has
+// got to and, for a model being added, the page that follows it. The set-up
+// page of a model reads the backend, so anyone in the team can open it; an
+// application's progress page is the session of the person who asked, so a
+// change to one has no link.
+function progressItem (operation, { team, detail, modelNames }) {
+  const item = buildOperationItem(operation, { modelNames })
+  const deployment = detail.models.find(
+    ({ operationId }) => operationId === operation.id
+  )
+
+  return {
+    id: item.id,
+    heading: item.heading,
+    stepText: item.stepText,
+    href: deployment ? requestUrl(team, deployment) : null
+  }
+}
+
 /**
- * An environment's own page: the strip with this one selected, then what is
- * changing here, its models, limits, client secrets, applications and recent
- * changes.
+ * An environment's own page: what is changing here, its models, client
+ * secrets, connected applications, limits and connection details.
  * @param {object} params
  * @param {{_id: string, slug: string, name: string}} params.team
  * @param {boolean} params.isAdmin
  * @param {{environment: string, name: string}}
  *   params.environment - The environment from `environmentFromAddress`.
  * @param {object} params.detail - The backend's environment read.
- * @param {{open: object[], recent: object[]}} params.operations - This
- *   environment's changes.
+ * @param {{open: object[]}} params.operations - This environment's changes in
+ *   progress.
  * @param {Record<string, string>} params.modelNames
  * @param {Record<string, object>} [params.catalogue] - The catalogue's models
  *   by slug, for the call a model takes.
  * @param {{teamDisabled: boolean, disabledEnvironments: string[]}}
  *   [params.lock] - What is locked for the team.
- * @param {Date} [params.now]
  * @returns {object}
  */
 function buildEnvironmentPage ({
@@ -343,8 +212,7 @@ function buildEnvironmentPage ({
   operations,
   modelNames,
   catalogue = {},
-  lock = NO_LOCK,
-  now = new Date()
+  lock = NO_LOCK
 }) {
   const locked = isDisabled(lock, environment, detail)
   // The page's lock, with this environment in it when the backend says so on
@@ -359,9 +227,8 @@ function buildEnvironmentPage ({
 
   return {
     heading: name,
-    caption: team.name,
-    strip: buildStrip(team.slug, environment),
-    tag: statusTag({ disabled: locked, paused: detail.paused }),
+    // Only a disabled environment is tagged: the tag is for exceptions.
+    tag: locked ? TAG_DISABLED : null,
     ...lockState,
     // Disabled credentials are what disable an environment, so one banner says
     // it, the more specific one, rather than two saying the same thing.
@@ -377,10 +244,9 @@ function buildEnvironmentPage ({
       !detail.setUp && environment !== defaultTeamEnvironment()
         ? environmentSetUpUrl(team.slug, environment)
         : null,
-    changes: operations.open.map((operation) =>
-      buildOperationItem(operation, { modelNames })
+    progress: operations.open.map((operation) =>
+      progressItem(operation, { team, detail, modelNames })
     ),
-    recent: buildRecent(operations.recent, { modelNames, now }),
     models,
     limits: limitsView({ team, environment, detail, isAdmin, locked }),
     clientSecrets: buildClientSecrets({
@@ -399,26 +265,8 @@ function buildEnvironmentPage ({
       isAdmin,
       locked
     }),
-    connection: buildConnection({ detail, catalogue }),
-    inProgress:
-      operations.open.length > 0 ||
-      Boolean(detail.inProgress) ||
-      models.some(({ inProgress }) => inProgress)
+    connection: buildConnection({ detail, catalogue })
   }
-}
-
-/**
- * Recent changes as a table's rows: when, where, what and how it went, and
- * for one that failed, why.
- * @param {object[]} operations
- * @param {{modelNames: Record<string, string>, now?: Date}} context
- * @returns {object[]}
- */
-function buildRecent (operations, { modelNames, now = new Date() }) {
-  return operations.map((operation) => ({
-    ...buildOperationItem(operation, { modelNames }),
-    when: formatWhen(operation.createdAt, now)
-  }))
 }
 
 export {
@@ -426,8 +274,5 @@ export {
   requestUrl,
   deployUrl,
   formatWhen,
-  buildStrip,
-  buildCards,
-  buildEnvironmentPage,
-  buildRecent
+  buildEnvironmentPage
 }

@@ -1,142 +1,90 @@
 import { homeUsageOf } from
   '../../../../../src/server/routes/usage/home-usage.js'
 
-describe('the usage on the home page', () => {
+describe('what Home takes from usage', () => {
   function item (overrides = {}) {
     return {
       slug: 'flood-risk-team',
       name: 'Flood Risk Team',
       available: true,
-      source: 'log-analytics',
-      month: { key: '2026-11', daysElapsed: 10, daysInMonth: 30 },
-      costBasis: { currency: 'USD' },
-      carbonBasis: { enabled: true },
-      totals: { tokens: 10_000_000, cost: 40, carbonKg: 8 },
-      forecast: { tokens: 30_000_000, cost: 120, carbonKg: 24 },
+      totals: { tokens: 515_000, cost: 40, carbonKg: 8 },
       attention: [],
       ...overrides
     }
   }
 
-  test('is null when the person is in no team', () => {
-    expect(homeUsageOf({ items: [] })).toBeNull()
+  const refused = (count) => ({
+    kind: 'calls-refused',
+    environment: 'infradev',
+    count,
+    days: 7
   })
 
-  test('has cards for one team, with the carbon card when carbon is on', () => {
-    const usage = homeUsageOf({ items: [item()] })
+  test('has nothing for a person in no team', () => {
+    const usage = homeUsageOf({ items: [] })
 
-    expect(usage.cards.map(({ label }) => label)).toEqual([
-      'Tokens used',
-      'Estimated cost',
-      'Carbon (CO₂e), estimated'
+    expect(usage.attention).toEqual([])
+    expect(usage.tokensBySlug.size).toBe(0)
+  })
+
+  test('gives each team’s tokens this month, with commas', () => {
+    const { tokensBySlug } = homeUsageOf({
+      items: [item(), item({ slug: 'b-team', totals: { tokens: 12 } })]
+    })
+
+    expect(tokensBySlug.get('flood-risk-team')).toBe('515,000')
+    expect(tokensBySlug.get('b-team')).toBe('12')
+  })
+
+  test('gives no tokens for a team that could not be read', () => {
+    const { tokensBySlug, attention } = homeUsageOf({
+      items: [item({ available: false, attention: [refused(3)] })]
+    })
+
+    expect(tokensBySlug.has('flood-risk-team')).toBe(false)
+    expect(attention).toEqual([])
+  })
+
+  test('has an item for refused calls: this week, linked to Usage', () => {
+    const { attention } = homeUsageOf({
+      items: [item({ attention: [refused(1200)] })]
+    })
+
+    expect(attention).toEqual([
+      {
+        date: 'This week',
+        text: '1,200 calls refused for going over the limit',
+        href: '/usage/flood-risk-team',
+        context: 'Flood Risk Team, Development'
+      }
     ])
-    expect(usage.link).toEqual({
-      href: '/usage/flood-risk-team',
-      text: 'See everything on the Usage page for Flood Risk Team'
-    })
   })
 
-  test(
-    'has no forecast notes when there is no forecast, and no carbon ' +
-      'card when it is off',
-    () => {
-      const usage = homeUsageOf({
-        items: [
-          item({
-            carbonBasis: { enabled: false },
-            forecast: { tokens: 0, cost: null, carbonKg: null }
-          })
-        ]
-      })
-
-      expect(usage.cards).toHaveLength(2)
-      expect(usage.cards[1].note).toBeNull()
-    }
-  )
-
-  test('has no forecast note on the carbon card when there is none', () => {
-    const usage = homeUsageOf({
-      items: [item({ forecast: { tokens: 0, cost: 0, carbonKg: null } })]
+  test('says one call, not one calls', () => {
+    const { attention } = homeUsageOf({
+      items: [item({ attention: [refused(1)] })]
     })
 
-    expect(usage.cards[2].note).toBeNull()
+    expect(attention[0].text).toBe('1 call refused for going over the limit')
   })
 
-  test(
-    'has a box for each team that can be read, busiest first, and none ' +
-      'for one it cannot',
-    () => {
-      const usage = homeUsageOf({
-        items: [
-          item(),
-          item({
-            slug: 'b-team',
-            name: 'B Team',
-            totals: { tokens: 20_000_000, cost: 80, carbonKg: 1 }
-          }),
-          item({ slug: 'c-team', name: 'C Team', available: false })
-        ]
-      })
+  test('ignores an attention item of a kind it has no words for', () => {
+    const { attention } = homeUsageOf({
+      items: [
+        item({
+          attention: [{ kind: 'something-new', environment: 'infradev' }]
+        })
+      ]
+    })
 
-      expect(usage.cards.map(({ label }) => label)).toEqual([
-        'B Team',
-        'Flood Risk Team'
-      ])
-      expect(usage.cards[0]).toEqual({
-        value: '20.0m',
-        label: 'B Team',
-        href: '/usage/b-team',
-        note: 'Estimated cost $80.00, forecast $120'
-      })
-      expect(usage.link).toEqual({
-        href: '/usage',
-        text: 'See the rest of your teams and all the detail on the Usage page'
-      })
-      expect(usage.unavailable).toEqual(['C Team'])
-    }
-  )
-
-  test('keeps four boxes, the busiest, and breaks a tie by name', () => {
-    const items = ['e', 'd', 'c', 'b', 'a'].map((slug) =>
-      item({ slug: `${slug}-team`, name: slug.toUpperCase() })
-    )
-
-    const usage = homeUsageOf({ items })
-
-    expect(usage.cards.map(({ label }) => label)).toEqual(['A', 'B', 'C', 'D'])
-    expect(usage.intro).toBe(
-      'A short overview of your top four teams by tokens used so far ' +
-        'in November 2026.'
-    )
-    expect(usage.link.text).toBe(
-      'See the rest of your teams and all the detail on the Usage page'
-    )
+    expect(attention).toEqual([])
   })
 
-  test(
-    'says the cost is not available, and gives no forecast, for a team ' +
-      'with no price',
-    () => {
-      const usage = homeUsageOf({
-        items: [
-          item(),
-          item({
-            slug: 'b-team',
-            name: 'B Team',
-            totals: { tokens: 1, cost: null, carbonKg: null },
-            forecast: { tokens: 1, cost: null, carbonKg: null }
-          })
-        ]
-      })
+  test('encodes the team in the link', () => {
+    const { attention } = homeUsageOf({
+      items: [item({ slug: 'a/b?c', attention: [refused(2)] })]
+    })
 
-      expect(usage.cards[1].note).toBe('Estimated cost Not available')
-    }
-  )
-
-  test('has no month when no team can be read', () => {
-    const usage = homeUsageOf({ items: [item({ available: false })] })
-
-    expect(usage.monthName).toBeNull()
-    expect(usage.unavailable).toEqual(['Flood Risk Team'])
+    expect(attention[0].href).toBe('/usage/a%2Fb%3Fc')
   })
 })

@@ -942,9 +942,7 @@ describe('the limits page', () => {
 
         const page = load((await get(INFRADEV_URL)).result)
 
-        expect(text(page, '[data-testid="limits-row-tokens"]')).toContain(
-          'Not set'
-        )
+        expect(text(page, '[data-testid="limits-row"]')).toContain('Not set')
       }
     )
 

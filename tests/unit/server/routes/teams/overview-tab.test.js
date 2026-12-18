@@ -1,145 +1,227 @@
-import { config } from '../../../../../src/config/config.js'
-import { buildOverviewTab } from
+import { buildOverviewTab, buildRecentItems } from
   '../../../../../src/server/routes/teams/overview-tab.js'
 
+const NOW = new Date('2026-12-15T12:00:00.000Z')
 const team = { slug: 'flood-risk-team', name: 'Flood Risk Team' }
 const modelNames = { 'gpt-4o': 'GPT-4o', 'gpt-4-1-nano': 'GPT-4.1 nano' }
 
-function summary (overrides = {}) {
+function operation (overrides = {}) {
   return {
+    id: 'op-1',
     environment: 'infradev',
-    setUp: true,
-    models: {
-      count: 2,
-      items: [
-        { id: 'd-1', modelSlug: 'gpt-4o', status: 'active' },
-        { id: 'd-2', modelSlug: 'gpt-4-1-nano', status: 'deploying' }
-      ]
-    },
-    applications: { used: 3, limit: 20 },
+    open: false,
+    createdAt: '2026-12-15T09:00:00.000Z',
+    requestedBy: { name: 'Team Admin' },
+    changes: [{ kind: 'model', change: 'add', modelSlug: 'gpt-4o' }],
+    steps: [{ status: 'done' }],
     ...overrides
   }
 }
 
-describe('building the overview tab', () => {
-  const configured = config.get('teamEnvironments')
+describe('building Recent changes', () => {
+  const build = (operations, statusChanges = []) =>
+    buildRecentItems({ team, operations, statusChanges, modelNames, now: NOW })
 
-  afterEach(() => {
-    config.set('teamEnvironments', configured)
+  test('names a model added, with its environment and who asked', () => {
+    expect(build([operation()])).toEqual([
+      {
+        date: 'Today',
+        text: 'GPT-4o added',
+        href: '/teams/flood-risk-team/environments/development',
+        context: 'Development, by Team Admin'
+      }
+    ])
+  })
+
+  test('groups the models of one change under one verb', () => {
+    const [item] = build([
+      operation({
+        changes: [
+          { kind: 'model', change: 'add', modelSlug: 'gpt-4o' },
+          { kind: 'model', change: 'add', modelSlug: 'gpt-4-1-nano' },
+          { kind: 'model', change: 'remove', modelSlug: 'gpt-5' }
+        ]
+      })
+    ])
+
+    expect(item.text).toBe(
+      'GPT-4o and GPT-4.1 nano added and gpt-5 removed'
+    )
+  })
+
+  test('names an application connected, changed or removed', () => {
+    const titles = ['add', 'change', 'remove'].map(
+      (change) =>
+        build([
+          operation({
+            changes: [
+              {
+                kind: 'federation',
+                change,
+                application: { name: 'flood-risk-api', host: 'cdp' }
+              }
+            ]
+          })
+        ])[0].text
+    )
+
+    expect(titles).toEqual([
+      'flood-risk-api connected',
+      'flood-risk-api changed',
+      'flood-risk-api removed'
+    ])
+  })
+
+  test('says limits changed, and falls back for a change with no words', () => {
+    expect(
+      build([operation({ changes: [{ kind: 'limits', change: 'set' }] })])[0]
+        .text
+    ).toBe('Limits changed')
+    expect(build([operation({ changes: [] })])[0].text).toBe(
+      'Environment changed'
+    )
+    expect(
+      build([
+        operation({ changes: [{ kind: 'federation', change: 'add' }] })
+      ])[0].text
+    ).toBe('Applications changed')
   })
 
   test(
-    'counts the models and applications in each available environment ' +
-      'and links to its page',
+    'leaves "by" out when the list gives no name, and masks an address',
     () => {
-      const { environments, environmentsUrl } = buildOverviewTab(
-        team,
-        [summary()],
-        modelNames
+      expect(build([operation({ requestedBy: null })])[0].context).toBe(
+        'Development'
       )
+      const masked = build([
+        operation({ requestedBy: { name: 'jo.smith@example.gov.uk' } })
+      ])
 
-      expect(environmentsUrl).toBe('/teams/flood-risk-team/environments')
-      expect(environments[0]).toEqual({
-        code: 'infradev',
-        name: 'Development',
-        text: '2 models, 3 applications'
-      })
+      expect(masked[0].context).toBe('Development, by j*******@example.gov.uk')
     }
   )
 
-  test('says one model or one application in the singular', () => {
-    const [infradev] = buildOverviewTab(
-      team,
-      [
-        summary({
-          models: { count: 1, items: [] },
-          applications: { used: 1, limit: 20 }
-        })
-      ],
-      modelNames
-    ).environments
+  test('says a change failed or is in progress, in words', () => {
+    const failed = build([
+      operation({ steps: [{ status: 'done' }, { status: 'failed' }] })
+    ])
 
-    expect(infradev.text).toBe('1 model, 1 application')
+    expect(failed[0].context).toBe('Development, by Team Admin. Failed')
+    expect(build([operation({ open: true })])[0].context).toBe(
+      'Development, by Team Admin. In progress'
+    )
+  })
+
+  test('adds the platform team’s status changes, as text with no link', () => {
+    const items = build([], [
+      {
+        change: 'disabled',
+        environments: ['infradev'],
+        at: '2026-12-10T10:00:00.000Z'
+      }
+    ])
+
+    expect(items).toEqual([
+      {
+        date: 'This week',
+        text: 'Team disabled by the platform team',
+        context: 'Development'
+      }
+    ])
+    expect(items[0]).not.toHaveProperty('href')
   })
 
   test(
-    'says an environment that is not available yet is not, and keeps ' +
-      'its slot',
+    'puts operations and status changes in one list, newest first, 10 at ' +
+      'most',
     () => {
-      const { environments } = buildOverviewTab(team, [summary()], modelNames)
+      const operations = Array.from({ length: 10 }, (_, index) => {
+        const day = String(index + 1).padStart(2, '0')
 
-      expect(environments.slice(1)).toEqual([
+        return operation({
+          id: `op-${index}`,
+          createdAt: `2026-12-${day}T09:00:00.000Z`
+        })
+      })
+      const items = build(operations, [
         {
-          code: 'qa',
-          name: 'Test',
-          text: 'Not available yet'
-        },
-        {
-          code: 'preprod',
-          name: 'Pre-production',
-          text: 'Not available yet'
-        },
-        {
-          code: 'prod',
-          name: 'Production',
-          text: 'Not available yet'
+          change: 'enabled',
+          environments: [],
+          at: '2026-12-14T09:00:00.000Z'
         }
       ])
+
+      expect(items).toHaveLength(10)
+      expect(items[0].text).toBe('Team enabled by the platform team')
+      expect(items.at(-1).date).toBe('2 Dec')
     }
   )
 
+  test('is empty with nothing to show', () => {
+    expect(build([])).toEqual([])
+  })
+})
+
+describe('building the Overview', () => {
+  const summaries = [
+    {
+      environment: 'infradev',
+      setUp: true,
+      models: {
+        count: 1,
+        items: [{ id: 'd-1', modelSlug: 'gpt-4o', status: 'active' }]
+      },
+      clientSecrets: { allowed: true, used: 1, limit: 3 },
+      applications: { used: 0, limit: 20 }
+    }
+  ]
+
+  test('has the Environments table, attention and recent changes', () => {
+    const overview = buildOverviewTab({
+      team,
+      summaries,
+      modelNames,
+      deployments: [
+        {
+          _id: 'd-9',
+          modelSlug: 'gpt-4-1-nano',
+          environment: 'infradev',
+          status: 'deploy-failed',
+          createdAt: '2026-12-15T08:00:00.000Z'
+        }
+      ],
+      operations: [operation()],
+      statusChanges: [],
+      now: NOW
+    })
+
+    expect(overview.rows[0].ways).toBe('1 client secret')
+    expect(overview.hasModels).toBe(true)
+    expect(overview.environmentsUrl).toBe('/teams/flood-risk-team/environments')
+    expect(overview.attention).toEqual([
+      expect.objectContaining({
+        text: 'GPT-4.1 nano could not be set up',
+        context: 'Development'
+      })
+    ])
+    expect(overview.recent).toHaveLength(1)
+  })
+
   test(
-    'says an available environment is not set up when the team has not ' +
-      'set it up',
+    'leaves attention and recent changes empty when they were not read',
     () => {
-      const { environments } = buildOverviewTab(
+      const overview = buildOverviewTab({
         team,
-        [summary({ setUp: false })],
-        modelNames
-      )
+        summaries,
+        modelNames,
+        deployments: null,
+        operations: null,
+        statusChanges: null
+      })
 
-      expect(environments[0].text).toBe('Not set up yet')
-    }
-  )
-
-  test(
-    'says an available environment the backend sent nothing for is not ' +
-      'available just now',
-    () => {
-      config.set('teamEnvironments', ['infradev', 'qa'])
-
-      const { environments } = buildOverviewTab(team, [summary()], modelNames)
-
-      expect(environments[1].text).toBe('Not available just now')
-    }
-  )
-
-  test(
-    'lists the models the team uses by name, once, with what is ' +
-      'happening to each',
-    () => {
-      const { models } = buildOverviewTab(
-        team,
-        [
-          summary(),
-          summary({
-            environment: 'qa',
-            models: {
-              count: 1,
-              items: [
-                { id: 'd-3', modelSlug: 'gpt-4o', status: 'active' },
-                { id: 'd-4', modelSlug: 'gpt-5-mini', status: 'removed' }
-              ]
-            }
-          })
-        ],
-        modelNames
-      )
-
-      expect(models).toEqual([
-        { name: 'GPT-4.1 nano', suffix: 'setting up', failed: false },
-        { name: 'GPT-4o', suffix: null, failed: false }
-      ])
+      expect(overview.attention).toEqual([])
+      expect(overview.recent).toEqual([])
+      expect(overview.rows).toHaveLength(1)
     }
   )
 })

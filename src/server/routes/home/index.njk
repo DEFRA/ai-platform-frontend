@@ -2,6 +2,17 @@
 
 {% from "govuk/components/button/macro.njk" import govukButton %}
 
+{# Signed in, Home has a hero band the full width of the window above its
+   content, so it takes the page's container block (the band cannot sit inside
+   the width container). Signed out keeps the usual container. #}
+{% block container %}
+  {% if signedIn %}
+    {% include "home/signed-in.njk" %}
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
+
 {% block content %}
   {{ appHeading({
     text: heading
@@ -9,112 +20,35 @@
 
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
-      {% if signedIn %}
-        <p class="govuk-body-l">Use approved AI models in your Defra service.</p>
+      <p class="govuk-body-l">Use approved AI models in your Defra service. You do not need a cloud account.</p>
 
-        <div class="govuk-button-group">
-          {{ govukButton({
-            text: "Get started",
-            href: "/start",
-            attributes: { "data-testid": "home-add-to-team" }
-          }) }}
-          <a class="govuk-link" href="/keys/new" data-testid="home-try-on-your-own">Try a model on your own</a>
-        </div>
+      {{ govukButton({
+        text: "Start now",
+        href: "/sign-in?returnTo=%2Fmodels",
+        isStartButton: true
+      }) }}
 
-        {% if attention.length %}
-          <h2 class="govuk-heading-m">Needs your attention</h2>
-          <ul class="govuk-list govuk-list--bullet" data-testid="home-attention">
-            {% for item in attention %}
-              <li>{{ item.text }} <a class="govuk-link" href="{{ item.href }}">{{ item.linkText }}</a></li>
-            {% endfor %}
-          </ul>
-        {% endif %}
+      <h2 class="govuk-heading-m">Who it is for</h2>
+      <p class="govuk-body">
+        Anyone at Defra building a service or trying an idea out. Sign in with your Defra account.
+      </p>
 
-        {% if usage and (usage.cards.length or usage.unavailable.length) %}
-          <h2 class="govuk-heading-m" id="home-usage" data-testid="home-usage-heading">Usage{% if usage.monthName %} in {{ usage.monthName }}{% endif %}</h2>
-          {% if usage.isMock %}
-            <p class="govuk-body" data-testid="home-usage-example">These figures are examples, not real use.</p>
-          {% endif %}
-          {% if usage.cards.length %}
-            <p class="govuk-body" data-testid="home-usage-intro">{{ usage.intro }} <a class="govuk-link" href="{{ usage.link.href }}" data-testid="home-usage-link">{{ usage.link.text }}</a></p>
-            {% set cards = usage.cards %}
-            {% include "usage/partials/cards.njk" %}
-          {% endif %}
-          {% if usage.unavailable.length %}
-            <p class="govuk-body" data-testid="home-usage-unavailable">We could not check usage for {{ usage.unavailable | join(', ') }} just now.</p>
-          {% endif %}
-        {% endif %}
+      <h2 class="govuk-heading-m">Two ways to get access</h2>
 
-        <h2 class="govuk-heading-m" id="your-teams">Your teams</h2>
-        {% if teams === null %}
-          <p class="govuk-body" data-testid="home-teams-unavailable">We could not check your teams just now.</p>
-        {% elif teams.length == 0 %}
-          <p class="govuk-body" data-testid="home-teams-empty">You are not a member of a team yet.</p>
-        {% else %}
-          <table class="govuk-table" data-testid="home-teams">
-            <caption class="govuk-table__caption govuk-visually-hidden">Your teams</caption>
-            <thead class="govuk-table__head govuk-visually-hidden">
-              <tr class="govuk-table__row">
-                <th class="govuk-table__header" scope="col">Team</th>
-                <th class="govuk-table__header govuk-table__header--numeric" scope="col">Your role and its models</th>
-              </tr>
-            </thead>
-            <tbody class="govuk-table__body">
-              {% for team in teams %}
-                <tr class="govuk-table__row" data-testid="home-team">
-                  <td class="govuk-table__cell"><a class="govuk-link" href="{{ team.href }}">{{ team.name }}</a></td>
-                  <td class="govuk-table__cell govuk-table__cell--numeric">{{ team.summary }}</td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-          {% set tablePage = teamsPage %}
-          {% set tableNoun = "teams" %}
-          {% include "partials/table-pagination.njk" %}
-        {% endif %}
+      <h3 class="govuk-heading-s">For your team’s service</h3>
+      <p class="govuk-body">
+        Your team gets its own deployment of a model in the UK or EU, set up in Development first. Everyone in the team uses it through one client secret.
+      </p>
 
-        <h2 class="govuk-heading-m">Your own keys</h2>
-        {% if keys === null %}
-          <p class="govuk-body" data-testid="home-keys-unavailable">We could not check your keys just now.</p>
-        {% else %}
-          <p class="govuk-body" data-testid="home-keys">
-            {{ keys.text }}
-            {% if keys.hasKeys %}
-              <a class="govuk-link" href="/keys">Go to your keys</a>
-            {% endif %}
-          </p>
-        {% endif %}
-      {% else %}
-        <p class="govuk-body-l">Use approved AI models in your Defra service. You do not need a cloud account.</p>
+      <h3 class="govuk-heading-s">To try a model on your own</h3>
+      <p class="govuk-body">
+        A personal key that works for {{ researchDays }} days, with 60 requests a minute and 100,000 tokens a day. Do not put OFFICIAL-SENSITIVE data through it.
+      </p>
 
-        {{ govukButton({
-          text: "Start now",
-          href: "/sign-in?returnTo=%2Fmodels",
-          isStartButton: true
-        }) }}
-
-        <h2 class="govuk-heading-m">Who it is for</h2>
-        <p class="govuk-body">
-          Anyone at Defra building a service or trying an idea out. Sign in with your Defra account.
-        </p>
-
-        <h2 class="govuk-heading-m">Two ways to get access</h2>
-
-        <h3 class="govuk-heading-s">For your team’s service</h3>
-        <p class="govuk-body">
-          Your team gets its own deployment of a model in the UK or EU, set up in Development first. Everyone in the team uses it through one client secret.
-        </p>
-
-        <h3 class="govuk-heading-s">To try a model on your own</h3>
-        <p class="govuk-body">
-          A personal key that works for {{ researchDays }} days, with 60 requests a minute and 100,000 tokens a day. Do not put OFFICIAL-SENSITIVE data through it.
-        </p>
-
-        <h2 class="govuk-heading-m">Browse without signing in</h2>
-        <p class="govuk-body">
-          <a class="govuk-link" href="/models">See the models you can use</a>
-        </p>
-      {% endif %}
+      <h2 class="govuk-heading-m">Browse without signing in</h2>
+      <p class="govuk-body">
+        <a class="govuk-link" href="/models">See the models you can use</a>
+      </p>
     </div>
   </div>
 {% endblock %}

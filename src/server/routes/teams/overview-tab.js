@@ -1,87 +1,232 @@
 import { apiClient } from '../../common/helpers/api-client.js'
+import { datedListDate } from '../../common/helpers/dated-list-date.js'
 import {
-  teamEnvironmentList,
+  defaultTeamEnvironment,
+  environmentName,
+  environmentPageUrl,
   teamEnvironmentsUrl
 } from '../../common/helpers/environment-names.js'
-import { readTeamEnvironments } from '../environments/environments-api.js'
-import { summariseModels } from './team-list.js'
+import { isDeployLocked } from '../../common/helpers/team-lock.js'
+import { joinNames } from '../connect/team-model-choices.js'
+import { deployUrl } from '../environments/environment-view.js'
+import {
+  readTeamEnvironments,
+  readTeamOperations,
+  readTeamStatusChanges
+} from '../environments/environments-api.js'
+import { buildEnvironmentsTable } from '../environments/environments-table.js'
+import {
+  RECENT_CHANGES,
+  buildStatusChangeRows
+} from '../environments/recent-changes.js'
+import { failedModelItems } from './attention.js'
+import { maskIfAddress } from './team-view.js'
 
-function plural (count, noun) {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`
+// A change's words (spec 03): "{model} added", "{application} connected".
+const NO_LOCK = { teamDisabled: false, disabledEnvironments: [] }
+const MODEL_CHANGES = { add: 'added', remove: 'removed' }
+const APPLICATION_CHANGES = {
+  add: 'connected',
+  change: 'changed',
+  remove: 'removed'
 }
 
-function environmentLine (slot, summary) {
-  if (!slot.available) {
-    return 'Not available yet'
+function changePhrase (change) {
+  if (change.kind === 'limits') {
+    return 'Limits changed'
   }
 
-  if (!summary) {
-    return 'Not available just now'
-  }
+  const verb = APPLICATION_CHANGES[change.change] ?? 'changed'
 
-  if (!summary.setUp) {
-    return 'Not set up yet'
-  }
-
-  return (
-    `${plural(summary.models.count, 'model')}, ` +
-    `${plural(summary.applications.used, 'application')}`
-  )
+  return change.application?.name
+    ? `${change.application.name} ${verb}`
+    : 'Applications changed'
 }
 
-/**
- * What the Overview tab says of a team's environments, from the backend's read
- * of them: for each environment slot the team's models and applications, or
- * that
- * it is not available yet, and the models the team uses by name.
- * @param {{slug: string}} team
- * @param {object[]} summaries - The backend's environments.
- * @param {Record<string, string>} modelNames - Display names by slug.
- * @returns {{environments: object[], models: object[], environmentsUrl:
- *   string}}
- */
-function buildOverviewTab (team, summaries, modelNames) {
-  return {
-    environments: teamEnvironmentList().map((slot) => {
-      const summary = summaries.find(
-        ({ environment }) => environment === slot.environment
-      )
+// What an operation did, named: "GPT-4o added", "flood-risk-api connected".
+// The models it added or removed are grouped, "GPT-4o and GPT-4.1 nano
+// added"; a name is never changed in case, so a phrase after another keeps
+// its capital.
+function changeTitle (operation, modelNames) {
+  const changes = operation.changes ?? []
+  const modelsByVerb = new Map()
 
-      return {
-        code: slot.environment,
-        name: slot.name,
-        text: environmentLine(slot, summary)
-      }
-    }),
-    models: summariseModels(
-      summaries.flatMap(({ models }) => models.items),
-      modelNames
+  for (const change of changes.filter(({ kind }) => kind === 'model')) {
+    const verb = MODEL_CHANGES[change.change] ?? 'changed'
+
+    modelsByVerb.set(verb, [
+      ...(modelsByVerb.get(verb) ?? []),
+      modelNames[change.modelSlug] ?? change.modelSlug
+    ])
+  }
+
+  const phrases = [
+    ...[...modelsByVerb].map(
+      ([verb, names]) => `${joinNames(names)} ${verb}`
     ),
-    environmentsUrl: teamEnvironmentsUrl(team.slug)
+    ...changes
+      .filter(({ kind }) => kind !== 'model')
+      .map((change) => changePhrase(change))
+  ]
+
+  return phrases.length > 0 ? joinNames(phrases) : 'Environment changed'
+}
+
+function stateWords (operation) {
+  if (operation.steps?.some(({ status }) => status === 'failed')) {
+    return '. Failed'
+  }
+
+  return operation.open ? '. In progress' : ''
+}
+
+function operationItem (team, operation, modelNames, now) {
+  const by = maskIfAddress(operation.requestedBy?.name)
+
+  return {
+    at: operation.createdAt,
+    date: datedListDate(operation.createdAt, now),
+    text: changeTitle(operation, modelNames),
+    href: environmentPageUrl(team.slug, operation.environment),
+    context:
+      `${environmentName(operation.environment)}` +
+      `${by ? `, by ${by}` : ''}${stateWords(operation)}`
+  }
+}
+
+function statusChangeItem (row, now) {
+  return {
+    at: row.createdAt,
+    date: datedListDate(row.createdAt, now),
+    text: row.change,
+    context: row.environmentName ?? undefined
   }
 }
 
 /**
- * The Overview tab of a team: what it has in each environment. The
- * environments are what the tab is about, so a failure to read them is said
- * on the tab rather than shown as a team with nothing; the model names only
- * add to it, so a failure to read them leaves the slugs.
+ * Recent changes as a dated list (spec 03), newest first: the team's changes
+ * to its files, named, with the environment and who asked, and the platform
+ * team's disable and enable of it. A status change has no link and no name:
+ * the team is never told by whom.
+ * @param {object} params
+ * @param {{slug: string}} params.team
+ * @param {object[]} params.operations - The team's recent operations.
+ * @param {object[]} params.statusChanges - The team's status changes.
+ * @param {Record<string, string>} params.modelNames
+ * @param {Date} [params.now]
+ * @returns {Array<{date: string, text: string, href?: string, context?:
+ *   string}>}
+ */
+function buildRecentItems ({
+  team,
+  operations,
+  statusChanges,
+  modelNames,
+  now = new Date()
+}) {
+  return [
+    ...operations.map((operation) =>
+      operationItem(team, operation, modelNames, now)
+    ),
+    ...buildStatusChangeRows(statusChanges).map((row) =>
+      statusChangeItem(row, now)
+    )
+  ]
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    .slice(0, RECENT_CHANGES)
+    .map(({ at, ...item }) => item)
+}
+
+/**
+ * What Overview shows of a team (spec 03): the Environments table, what needs
+ * attention (models that could not be set up) and the recent changes. A list
+ * whose read failed is left out, as an empty one is.
+ * @param {object} params
+ * @param {{slug: string, name: string}} params.team
+ * @param {object[]} params.summaries - The backend's environments.
+ * @param {Record<string, string>} params.modelNames
+ * @param {object[] | null} params.deployments - The team's deployments.
+ * @param {object[] | null} params.operations - Its recent operations.
+ * @param {object[] | null} params.statusChanges
+ * @param {Date} [params.now]
+ * @returns {object}
+ */
+function buildOverviewTab ({
+  team,
+  summaries,
+  modelNames,
+  deployments,
+  operations,
+  statusChanges,
+  lock = NO_LOCK,
+  now
+}) {
+  const environment = defaultTeamEnvironment()
+
+  return {
+    ...buildEnvironmentsTable({ team, summaries, modelNames }),
+    environmentsUrl: teamEnvironmentsUrl(team.slug),
+    deployUrl: deployUrl(team),
+    deployLocked: isDeployLocked(
+      lock,
+      environment,
+      summaries.find((summary) => summary.environment === environment)
+    ),
+    attention: failedModelItems(
+      team,
+      deployments ?? [],
+      modelNames,
+      (environment) => environment
+    ),
+    recent: buildRecentItems({
+      team,
+      operations: operations ?? [],
+      statusChanges: statusChanges ?? [],
+      modelNames,
+      now
+    })
+  }
+}
+
+function valueOf (outcome) {
+  return outcome.status === 'fulfilled' ? outcome.value : null
+}
+
+/**
+ * Overview of a team: what it has in each environment, what needs attention
+ * and what changed lately. The environments are what the page is about, so a
+ * failure to read them is said on the page rather than shown as a team with
+ * nothing; the other reads only add to it, so a failure leaves that part out.
  * @param {import('@hapi/hapi').Request} request
  * @param {{slug: string}} team
- * @returns {Promise<{unavailable: boolean, environmentsUrl: string,
- *   environments?: object[], models?: object[]}>}
+ * @returns {Promise<{unavailable: boolean, environmentsUrl: string} &
+ *   Partial<ReturnType<typeof buildOverviewTab>>>}
  */
-async function loadOverviewTab (request, team) {
-  const [environments, catalogue] = await Promise.allSettled([
-    readTeamEnvironments(request, team.slug),
-    apiClient(request).get('/v1/models?includeIneligible=true')
-  ])
+async function loadOverviewTab (request, team, lock) {
+  const client = apiClient(request)
+  const [environments, catalogue, deployments, operations, statusChanges] =
+    await Promise.allSettled([
+      readTeamEnvironments(request, team.slug),
+      client.get('/v1/models?includeIneligible=true'),
+      client.get(`/v1/teams/${encodeURIComponent(team.slug)}/deployments`),
+      readTeamOperations(request, team.slug, {
+        status: 'recent',
+        limit: RECENT_CHANGES
+      }),
+      readTeamStatusChanges(request, team.slug, { limit: RECENT_CHANGES })
+    ])
 
-  for (const failed of [environments, catalogue]) {
+  for (const failed of [
+    environments,
+    catalogue,
+    deployments,
+    operations,
+    statusChanges
+  ]) {
     if (failed.status === 'rejected') {
       request.logger.warn(
         { err: failed.reason },
-        'Could not read part of the team Overview tab'
+        'Could not read part of the team Overview'
       )
     }
   }
@@ -89,26 +234,33 @@ async function loadOverviewTab (request, team) {
   if (environments.status === 'rejected') {
     return {
       unavailable: true,
-      environmentsUrl: teamEnvironmentsUrl(team.slug)
+      environmentsUrl: teamEnvironmentsUrl(team.slug),
+      deployUrl: deployUrl(team),
+      deployLocked: isDeployLocked(lock ?? NO_LOCK, defaultTeamEnvironment())
     }
   }
 
   return {
     unavailable: false,
-    ...buildOverviewTab(
+    ...buildOverviewTab({
       team,
-      environments.value.environments,
-      Object.fromEntries(
-        (catalogue.value?.items ?? []).map((model) => [
+      summaries: environments.value.environments,
+      modelNames: Object.fromEntries(
+        (valueOf(catalogue)?.items ?? []).map((model) => [
           model.slug,
           model.displayName
         ])
-      )
-    )
+      ),
+      deployments: valueOf(deployments)?.items ?? null,
+      operations: valueOf(operations)?.items ?? null,
+      statusChanges: valueOf(statusChanges)?.items ?? null,
+      lock
+    })
   }
 }
 
 export {
   buildOverviewTab,
+  buildRecentItems,
   loadOverviewTab
 }

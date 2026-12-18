@@ -125,16 +125,24 @@ describe('the teams page', () => {
         const { statusCode, result } = await get('/teams')
 
         expect(statusCode).toBe(statusCodes.ok)
-        expect(result).toContain('<h1 class="govuk-heading-xl')
-        expect(result).toContain('>Teams<')
-        expect(result).toContain(
-          'A team shares its models, and has one client secret for ' +
-            'each environment.'
+        const $ = load(result)
+
+        expect($('h1').text().trim()).toBe('Your teams')
+        expect($('title').text().trim()).toBe(
+          'Your teams | AI Platform Portal'
         )
-        expect(result).toMatch(
-          /<a href="\/teams\/new"[^>]*>\s*Create a team\s*<\/a>/
+        expect(result).not.toContain('one client secret for each environment')
+        expect($('[data-testid="teams-empty"]').text().trim()).toBe(
+          'You’re not in a team yet. Ask a team admin to add you, or ' +
+            'create a team.'
         )
-        expect(result).toContain('You are not a member of a team yet')
+        // A grey button: the one way on from here.
+        const create = $('a[data-testid="teams-create"]')
+
+        expect(create.text().trim()).toBe('Create a team')
+        expect(create.attr('href')).toBe('/teams/new')
+        expect(create.hasClass('govuk-button--secondary')).toBe(true)
+        expect(create.hasClass('govuk-button--warning')).toBe(false)
         expect(result).not.toContain('data-testid="teams-table"')
         expect(
           fetchMock.mock.calls.filter(([url]) => url.includes('/deployments'))
@@ -193,7 +201,17 @@ describe('the teams page', () => {
         expect(rows[0]).toContain(`href="${TEAM_URL}"`)
         expect(rows[0]).toContain('Flood Risk Team')
         expect(rows[0]).toContain('>Admin<')
-        expect(result).toContain('govuk-!-width-one-third" scope="col">Models')
+        const $ = load(result)
+
+        expect(
+          $('[data-testid="teams-table"] th')
+            .map((_, cell) => $(cell).text().trim())
+            .get()
+        ).toEqual(['Team', 'Your role', 'Members', 'Models'])
+        // The grey button sits under the table, after the last row.
+        expect(result.indexOf('data-testid="teams-create"')).toBeGreaterThan(
+          result.lastIndexOf('data-testid="team-row"')
+        )
         // The removed member is not counted.
         expect(rows[0]).toMatch(/>2<\/td>/)
         expect(rows[0]).toContain('GPT-4.1 nano, setting up')
@@ -318,6 +336,49 @@ describe('the teams page', () => {
 
       expect(result).toContain('None yet')
     })
+
+    test(
+      'does not skip the list for a person in one team (D26): it lists ' +
+        'the team and still offers to create another',
+      async () => {
+        mockApi(fetchMock, {
+          'GET /v1/teams': { items: [sampleTeam] },
+          'GET /v1/models': { items: catalogue },
+          [`GET ${TEAM_PATH}`]: teamWithMembers('admin'),
+          [`GET ${TEAM_PATH}/deployments`]: { items: [] }
+        })
+
+        const { statusCode, headers, result } = await get('/teams')
+        const $ = load(result)
+
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(headers.location).toBeUndefined()
+        expect($('[data-testid="team-row"]')).toHaveLength(1)
+        expect($('a[data-testid="teams-create"]').attr('href')).toBe(
+          '/teams/new'
+        )
+      }
+    )
+
+    test(
+      'keeps the table in a named, focusable scrolling region, so it ' +
+        'reflows at 320px with no sideways scroll of the page (T1c.7)',
+      async () => {
+        mockApi(fetchMock, {
+          'GET /v1/teams': { items: [sampleTeam] },
+          'GET /v1/models': { items: catalogue },
+          [`GET ${TEAM_PATH}`]: teamWithMembers('admin'),
+          [`GET ${TEAM_PATH}/deployments`]: { items: [] }
+        })
+
+        const $ = load((await get('/teams')).result)
+        const region = $('.app-table-scroll[role="region"]')
+
+        expect(region.attr('aria-label')).toBe('Your teams')
+        expect(region.attr('tabindex')).toBe('0')
+        expect(region.find('[data-testid="teams-table"]')).toHaveLength(1)
+      }
+    )
   })
 
   describe('creating a team', () => {
@@ -622,132 +683,101 @@ describe('the teams page', () => {
       )
     })
 
-    test('names the team, with its menu and Overview current', async () => {
-      backend()
+    test(
+      'names the page Overview, with its menu and Overview current',
+      async () => {
+        backend()
 
-      const { statusCode, result } = await get(TEAM_URL)
-      const $ = load(result)
+        const { statusCode, result } = await get(TEAM_URL)
+        const $ = load(result)
 
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toMatch(
-        /govuk-caption-xl[^>]*>Team<\/span>\s*<h1[^>]*>Flood Risk Team<\/h1>/
-      )
-      expect(result).toContain('aria-current="page">Overview</a>')
-      expect(result).not.toContain('>Models</a>')
-      expect(result).toContain(
-        `href="${TEAM_URL}/environments">Environments</a>`
-      )
-      expect(result).toContain(`href="${TEAM_URL}/members">Members</a>`)
-      expect(result).toContain(`href="${TEAM_URL}/details">Details</a>`)
-      expect($('nav[aria-label="Team"] a')).toHaveLength(4)
-      expect($('main [data-testid="sub-navigation"]')).toHaveLength(0)
-      expect($('[data-testid="team-bar-name"]').text()).toBe('Flood Risk Team')
-      expect($('title').text()).toContain(
-        'Overview, Flood Risk Team | AI Platform Portal'
-      )
-      // The tab replaces the stacked summary, resource rows and forms.
-      expect(result).not.toContain('Change the service code')
-      expect(result).not.toContain('What was set up for')
-    })
+        expect(statusCode).toBe(statusCodes.ok)
+        // The team name is in the team bar, not the h1 (AC1c.3, F50).
+        expect($('h1').text()).toBe('Overview')
+        expect($('[data-testid="app-heading-caption"]')).toHaveLength(0)
+        expect($('main').text()).not.toContain('Flood Risk Team')
+        expect(result).toContain('aria-current="page">Overview</a>')
+        expect(result).not.toContain('>Models</a>')
+        expect(result).toContain(
+          `href="${TEAM_URL}/environments">Environments</a>`
+        )
+        expect(result).toContain(`href="${TEAM_URL}/members">Members</a>`)
+        expect(result).toContain(`href="${TEAM_URL}/details">Details</a>`)
+        expect($('nav[aria-label="Team"] a')).toHaveLength(4)
+        expect($('main [data-testid="sub-navigation"]')).toHaveLength(0)
+        expect(
+          $('[data-testid="team-bar-name"]').text()
+        ).toBe('Flood Risk Team')
+        expect($('title').text()).toContain(
+          'Overview, Flood Risk Team | AI Platform Portal'
+        )
+        // The tab replaces the stacked summary, resource rows and forms.
+        expect(result).not.toContain('Change the service code')
+        expect(result).not.toContain('What was set up for')
+      }
+    )
 
     test(
-      'counts what is deployed and federated in each environment, says ' +
-        'which are not available yet, and links to the section',
+      'has one green "Add a model" to the add-model journey of the first ' +
+        'environment, and no other button',
+      async () => {
+        backend()
+
+        const $ = load((await get(TEAM_URL)).result)
+        const add = $('main a.govuk-button')
+
+        expect(add).toHaveLength(1)
+        expect(add.text().trim()).toBe('Add a model')
+        expect(add.attr('href')).toBe(
+          `${TEAM_URL}/environments/development/add-model`
+        )
+        expect(add.hasClass('govuk-button--secondary')).toBe(false)
+        expect($('[data-testid="view-environments"]')).toHaveLength(0)
+      }
+    )
+
+    test(
+      'has the Environments table: each available environment linked, ' +
+        'with its models and the ways to connect, and says which are not ' +
+        'available yet, in grey',
       async () => {
         backend()
 
         const { result } = await get(TEAM_URL)
         const $ = load(result)
 
+        expect($('h2').first().text()).toBe('Environments')
         expect(
           $('[data-testid="overview-environment"]')
             .map((_, row) => $(row).text().replace(/\s+/g, ' ').trim())
             .get()
-        ).toEqual([
-          'Development 2 models, 0 applications',
-          'Test Not available yet',
-          'Pre-production Not available yet',
-          'Production Not available yet'
-        ])
-        expect($('a[data-testid="view-environments"]').text().trim()).toBe(
-          'View environments and credentials'
+        ).toEqual(['Development GPT-4.1 nano GPT-4o 1 client secret'])
+        expect($('[data-testid="overview-environment"] a').attr('href')).toBe(
+          `${TEAM_URL}/environments/development`
         )
-        expect($('a[data-testid="view-environments"]').attr('href')).toBe(
-          `${TEAM_URL}/environments`
-        )
+        expect(
+          $('[data-testid="environments-not-available"]').text().trim()
+        ).toBe('Test, pre-production and production are not available yet.')
+        expect(result).not.toContain('Not available yet')
       }
     )
 
     test(
-      'has the View environments and credentials button as a green ' +
-        'button in the Environments card, ' +
-        'ahead of its rows, and nowhere else',
-      async () => {
-        backend()
-
-        const $ = load((await get(TEAM_URL)).result)
-        const card = $('[data-testid="section-team-environments"]')
-        const button = card.find(
-          '.app-section-card__actions a[data-testid="view-environments"]'
-        )
-
-        expect($('[data-testid="view-environments"]')).toHaveLength(1)
-        expect(button).toHaveLength(1)
-        expect(button.attr('class')).toContain('govuk-button')
-        expect(button.attr('class')).not.toContain('govuk-button--secondary')
-        expect(button.attr('class')).not.toContain('govuk-button--warning')
-        expect(
-          card.find('.app-section-card__actions').nextAll().first()[0].name
-        ).toBe('dl')
-        expect(
-          $(
-            '[data-testid="section-team-models"] ' +
-              '[data-testid="view-environments"]'
-          )
-        ).toHaveLength(0)
-        expect(card.find('p a[data-testid="view-environments"]')).toHaveLength(
-          0
-        )
-      }
-    )
-
-    test(
-      'puts the models and the environments each in a summary card ' +
-        'under its heading',
+      'has no cards, and no section called "Models your team uses"',
       async () => {
         backend()
 
         const $ = load((await get(TEAM_URL)).result)
 
-        for (const [title, inside] of [
-          ['Models your team uses', '[data-testid="team-models"]'],
-          [
-            'Environments',
-            '[data-testid="overview-environment"]'
-          ]
-        ]) {
-          const card = $('.govuk-summary-card.app-section-card').filter(
-            (_, element) =>
-              $(element)
-                .find('.govuk-summary-card__title-wrapper > h2')
-                .text()
-                .trim() === title
-          )
-
-          expect(card).toHaveLength(1)
-          expect(card.find(inside).length).toBeGreaterThan(0)
-        }
-
-        expect($('main h2.govuk-heading-m')).toHaveLength(0)
-        expect($('a[data-testid="view-environments"]').attr('href')).toBe(
-          `${TEAM_URL}/environments`
-        )
+        expect($('.govuk-summary-card')).toHaveLength(0)
+        expect($('main').text()).not.toContain('Models your team uses')
+        expect($('[data-testid="team-models"]')).toHaveLength(0)
       }
     )
 
     test(
-      'lists the models the team uses, by name, with what is happening ' +
-        'to each',
+      'lists the models of each environment, with what is happening to ' +
+        'each, and leaves out one that was removed',
       async () => {
         backend({
           [`GET ${ENVIRONMENTS_PATH}`]: environmentsRead([
@@ -768,24 +798,232 @@ describe('the teams page', () => {
         const $ = load(result)
 
         expect(
-          $('[data-testid="team-models"] li')
+          $('[data-testid="overview-environment"] li')
             .map((_, item) => $(item).text().replace(/\s+/g, ' ').trim())
             .get()
         ).toEqual(['GPT-4.1 nano, setting up', 'GPT-4o'])
       }
     )
 
-    test('says there are no models yet when the team has none', async () => {
-      backend({
-        [`GET ${ENVIRONMENTS_PATH}`]: environmentsRead([
-          summary({ models: { count: 0, items: [] } })
-        ])
+    test(
+      'says the team has no models yet, with the green button, None yet ' +
+        'in the cells, and no attention or recent changes',
+      async () => {
+        backend({
+          [`GET ${ENVIRONMENTS_PATH}`]: environmentsRead([
+            summary({
+              models: { count: 0, items: [] },
+              clientSecrets: undefined
+            })
+          ]),
+          [`GET ${TEAM_PATH}/operations`]: {
+            items: [
+              {
+                id: 'op-1',
+                environment: 'infradev',
+                open: false,
+                createdAt: '2026-12-10T10:00:00.000Z',
+                changes: [
+                  { kind: 'model', change: 'remove', modelSlug: 'gpt-4o' }
+                ],
+                steps: []
+              }
+            ]
+          }
+        })
+
+        const { result } = await get(TEAM_URL)
+        const $ = load(result)
+
+        expect($('[data-testid="team-models-none"]').text()).toBe(
+          'Your team has no models yet.'
+        )
+        expect($('a[data-testid="deploy-a-model"]')).toHaveLength(1)
+        expect(
+          $('[data-testid="overview-environment"] td')
+            .map((_, cell) => $(cell).text().replace(/\s+/g, ' ').trim())
+            .get()
+        ).toEqual(['Development', 'None yet', 'None yet'])
+        expect($('h2').text()).not.toContain('Needs your attention')
+        expect($('h2').text()).not.toContain('Recent changes')
+      }
+    )
+
+    describe('Needs your attention', () => {
+      const failed = {
+        _id: 'deployment-9',
+        modelSlug: 'gpt-4o',
+        environment: 'infradev',
+        status: 'deploy-failed',
+        createdAt: '2026-12-10T10:00:00.000Z'
+      }
+
+      test(
+        'names a model that could not be set up, with its environment, ' +
+          'linked to what happened',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/deployments`]: { items: [failed, deployment()] }
+          })
+
+          const $ = load((await get(TEAM_URL)).result)
+          const item = $('#overview-attention .app-dated-list__item')
+
+          expect($('h2').first().text()).toBe('Needs your attention')
+          expect(item).toHaveLength(1)
+          expect(item.find('a').text()).toBe('GPT-4o could not be set up')
+          expect(item.find('a').attr('href')).toBe(
+            `${TEAM_URL}/environments/development/add-model/progress/` +
+              'deployment-9'
+          )
+          expect(
+            item.find('.app-dated-list__context').text()
+          ).toBe('Development')
+          expect(item.find('.app-dated-list__date').text()).not.toBe('')
+        }
+      )
+
+      test(
+        'is left out, heading and all, when nothing needs attention or the ' +
+          'deployments could not be read',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/deployments`]: { items: [deployment()] }
+          })
+
+          const none = load((await get(TEAM_URL)).result)
+
+          expect(none('h2').text()).not.toContain('Needs your attention')
+
+          backend({
+            [`GET ${TEAM_PATH}/deployments`]: reply(502, {
+              code: 'upstream-unavailable'
+            })
+          })
+
+          const unread = await get(TEAM_URL)
+
+          expect(unread.statusCode).toBe(statusCodes.ok)
+          expect(load(unread.result)('h2').text()).not.toContain(
+            'Needs your attention'
+          )
+        }
+      )
+    })
+
+    describe('Recent changes', () => {
+      const operation = (overrides = {}) => ({
+        id: 'op-1',
+        environment: 'infradev',
+        open: false,
+        createdAt: new Date().toISOString(),
+        requestedBy: { name: 'Team Admin' },
+        changes: [{ kind: 'model', change: 'add', modelSlug: 'gpt-4o' }],
+        steps: [{ status: 'done' }],
+        ...overrides
       })
 
-      const { result } = await get(TEAM_URL)
+      test(
+        'is a dated list: the date, a link naming the change, then the ' +
+          'environment and who asked',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/operations`]: { items: [operation()] }
+          })
 
-      expect(load(result)('[data-testid="team-models-none"]').text()).toContain(
-        'No models yet'
+          const $ = load((await get(TEAM_URL)).result)
+          const item = $('#recent-changes .app-dated-list__item')
+
+          expect($('main h2').last().text()).toBe('Recent changes')
+          expect(item).toHaveLength(1)
+          expect(item.find('.app-dated-list__date').text()).toBe('Today')
+          expect(item.find('a').text()).toBe('GPT-4o added')
+          expect(item.find('a').attr('href')).toBe(
+            `${TEAM_URL}/environments/development`
+          )
+          expect(item.find('.app-dated-list__context').text()).toBe(
+            'Development, by Team Admin'
+          )
+          expect(
+            $('#recent-changes .govuk-tag, #recent-changes svg')
+          ).toHaveLength(0)
+        }
+      )
+
+      test('names an application connected', async () => {
+        backend({
+          [`GET ${TEAM_PATH}/operations`]: {
+            items: [
+              operation({
+                changes: [
+                  {
+                    kind: 'federation',
+                    change: 'add',
+                    application: { name: 'flood-risk-api', host: 'cdp' }
+                  }
+                ]
+              })
+            ]
+          }
+        })
+
+        const $ = load((await get(TEAM_URL)).result)
+
+        expect($('#recent-changes a').text()).toBe('flood-risk-api connected')
+      })
+
+      test(
+        'leaves "by" out when the operation gives no name, and masks an ' +
+          'address',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/operations`]: {
+              items: [
+                operation({ requestedBy: null }),
+                operation({
+                  id: 'op-2',
+                  requestedBy: { name: 'jo.smith@example.gov.uk' }
+                })
+              ]
+            }
+          })
+
+          const { result } = await get(TEAM_URL)
+          const $ = load(result)
+
+          expect(
+            $('#recent-changes .app-dated-list__context')
+              .map((_, line) => $(line).text())
+              .get()
+          ).toEqual(['Development', 'Development, by j*******@example.gov.uk'])
+          expect(result).not.toContain('jo.smith@example.gov.uk')
+        }
+      )
+
+      test(
+        'is left out, heading and all, when there are none or they could ' +
+          'not be read',
+        async () => {
+          backend()
+
+          const none = load((await get(TEAM_URL)).result)
+
+          expect(none('#recent-changes')).toHaveLength(0)
+          expect(none('h2').text()).not.toContain('Recent changes')
+
+          backend({
+            [`GET ${TEAM_PATH}/operations`]: reply(502, {
+              code: 'upstream-unavailable'
+            })
+          })
+
+          const unread = await get(TEAM_URL)
+
+          expect(unread.statusCode).toBe(statusCodes.ok)
+          expect(
+            load(unread.result)('h2').text()
+          ).not.toContain('Recent changes')
+        }
       )
     })
 
@@ -795,7 +1033,9 @@ describe('the teams page', () => {
       const { statusCode, result } = await get(TEAM_URL)
 
       expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('2 models, 0 applications')
+      expect(
+        load(result)('[data-testid="overview-environment"]')
+      ).toHaveLength(1)
     })
 
     test(
@@ -886,8 +1126,8 @@ describe('the teams page', () => {
     )
 
     test(
-      'says so, with a link to the section, when the environments ' +
-        'cannot be read, and still shows the team',
+      'says so when the environments cannot be read, and still shows the ' +
+        'team and the way to add a model',
       async () => {
         backend({
           [`GET ${ENVIRONMENTS_PATH}`]: reply(502, {
@@ -899,13 +1139,12 @@ describe('the teams page', () => {
         const $ = load(result)
 
         expect(statusCode).toBe(statusCodes.ok)
-        expect($('h1').text()).toBe('Flood Risk Team')
+        expect($('h1').text()).toBe('Overview')
         expect($('[data-testid="overview-unavailable"]').text()).toContain(
           'We could not read this team’s environments just now'
         )
-        expect($('a[data-testid="view-environments"]').attr('href')).toBe(
-          `${TEAM_URL}/environments`
-        )
+        expect($('a[data-testid="deploy-a-model"]')).toHaveLength(1)
+        expect($('[data-testid="environments-table"]')).toHaveLength(0)
       }
     )
 
@@ -949,8 +1188,8 @@ describe('the teams page', () => {
     )
 
     test(
-      'counts each environment, and says nothing is not available, ' +
-        'when all four are available',
+      'lists every environment, and says nothing is not available, when ' +
+        'all four are available',
       async () => {
         config.set('teamEnvironments', ['infradev', 'qa', 'preprod', 'prod'])
         backend({
@@ -964,7 +1203,8 @@ describe('the teams page', () => {
         const { result } = await get(TEAM_URL)
         const $ = load(result)
 
-        expect(result).not.toContain('Not available yet')
+        expect(result).not.toContain('not available yet')
+        expect($('[data-testid="environments-not-available"]')).toHaveLength(0)
         expect($('[data-testid="overview-environment"]')).toHaveLength(4)
       }
     )
