@@ -2,6 +2,7 @@ import {
   environmentJourneyUrl,
   environmentPageUrl
 } from '../../common/helpers/environment-names.js'
+import { stepUrl } from '../../common/helpers/journey-routes.js'
 
 /**
  * The address of a step of connecting an application, in the environment's own
@@ -15,22 +16,11 @@ import {
  * @returns {string}
  */
 function connectUrl (teamSlug, environment, step = '', options = {}) {
-  const query = new URLSearchParams()
-
-  if (options.change) {
-    query.set('change', 'check')
-  }
-
-  if (options.id) {
-    query.set('id', options.id)
-  }
-
-  const stepPath = step ? `/${step}` : ''
-  const path = `${environmentPageUrl(teamSlug, environment)}/connect${stepPath}`
-
-  return query.size > 0 ? `${path}?${query}` : path
+  return stepUrl(`${environmentPageUrl(teamSlug, environment)}/connect`, step, {
+    change: options.change && 'check',
+    id: options.id
+  })
 }
-
 /**
  * The address of the page that follows one connection just made: each one has
  * its own, so two made in one session do not show each other's operations.

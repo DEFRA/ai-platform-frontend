@@ -1,3 +1,4 @@
+import { stepRoutes } from '../../common/helpers/journey-routes.js'
 import { applicationController } from './application-controller.js'
 import { clientSecretAddController } from './client-secret-add.js'
 import { environmentsController } from './controller.js'
@@ -21,24 +22,6 @@ const clientSecrets = '/environments/{slug}/{environment}/client-secrets'
 const application = '/environments/{slug}/{environment}/applications/{id}'
 const oldEnvironment = '/environments/{slug}/{environment}'
 const oldConnect = '/environments/{slug}/federate'
-
-// A step of the connect journey: the page, and the form it posts.
-function stepRoutes (path, step) {
-  return [
-    {
-      method: 'GET',
-      path,
-      options: step.get.options,
-      handler: step.get.handler
-    },
-    {
-      method: 'POST',
-      path,
-      options: step.post.options,
-      handler: step.post.handler
-    }
-  ]
-}
 
 // Where each of these used to be: GETs only, which move permanently.
 const movedRoutes = [

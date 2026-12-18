@@ -1,4 +1,5 @@
 import { environmentPageUrl } from '../../common/helpers/environment-names.js'
+import { stepUrl } from '../../common/helpers/journey-routes.js'
 
 const ADD_MODEL = 'add-model'
 
@@ -16,27 +17,16 @@ const ADD_MODEL = 'add-model'
  * @returns {string}
  */
 function addModelUrl (teamSlug, environment, step = '', options = {}) {
-  const query = new URLSearchParams()
-
-  if (options.change) {
-    query.set('change', 'check')
-  }
-
-  if (options.model) {
-    query.set('model', options.model)
-  }
-
-  if (options.deployment) {
-    query.set('deployment', options.deployment)
-  }
-
-  const path =
-    `${environmentPageUrl(teamSlug, environment)}/${ADD_MODEL}` +
-    `${step ? `/${step}` : ''}`
-
-  return query.size > 0 ? `${path}?${query}` : path
+  return stepUrl(
+    `${environmentPageUrl(teamSlug, environment)}/${ADD_MODEL}`,
+    step,
+    {
+      change: options.change && 'check',
+      model: options.model,
+      deployment: options.deployment
+    }
+  )
 }
-
 /**
  * The page that follows one model request while it is set up.
  * @param {string} teamSlug

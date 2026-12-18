@@ -4,6 +4,7 @@ import {
   buildErrorSummary,
   buildFieldErrors
 } from '../../common/helpers/govuk-errors.js'
+import { seeOther } from '../../common/helpers/redirects.js'
 import { changeQuerySchema, isChange } from '../connect/team-journey.js'
 import { blockedPage } from './federate-environments.js'
 import {
@@ -61,10 +62,6 @@ const TEXT_STEPS = {
       'For example, flood-reports.',
     inputClass: 'govuk-!-width-full'
   }
-}
-
-function redirectTo (h, url) {
-  return h.redirect(url).code(statusCodes.seeOther)
 }
 
 // Where the person goes after answering: back to the check page when they came
@@ -151,7 +148,7 @@ function misplaced (h, context, pending, step) {
 
   return fits
     ? null
-    : redirectTo(h, connectUrl(context.team.slug, context.environment))
+    : seeOther(h, connectUrl(context.team.slug, context.environment))
 }
 
 function textStep (step) {
@@ -221,7 +218,7 @@ function textStep (step) {
           [field]: request.payload[field]
         })
 
-        return redirectTo(h, nextUrl(request, context, saved, step))
+        return seeOther(h, nextUrl(request, context, saved, step))
       }
     }
   }
@@ -298,7 +295,7 @@ const where = {
         (await blockedPage(request, h, { ...context, pending }))
 
       return (
-        blocked || redirectTo(h, nextUrl(request, context, pending, STEP.where))
+        blocked || seeOther(h, nextUrl(request, context, pending, STEP.where))
       )
     }
   }

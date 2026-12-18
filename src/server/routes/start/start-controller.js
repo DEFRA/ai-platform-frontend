@@ -25,10 +25,11 @@ const NEW_KEY_URL = '/keys/new'
 const WHAT = { team: 'team', own: 'own' }
 
 // The model a person came from on a model's page, carried to the models
-// question so it comes up ticked. A badly formed one is refused.
+// question so it comes up ticked. A badly formed one is refused. Any other key
+// (an old link's, a campaign's) is ignored, not an error.
 const teamQuerySchema = Joi.object({
   model: Joi.string().pattern(/^[a-z0-9-]+$/).optional()
-}).unknown(false)
+}).unknown(true)
 
 const whatSchema = Joi.object({
   what: Joi.string().valid(WHAT.team, WHAT.own).required().messages({

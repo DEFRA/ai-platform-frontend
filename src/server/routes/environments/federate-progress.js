@@ -6,6 +6,7 @@ import {
   environmentPageUrl,
   teamEnvironmentsUrl
 } from '../../common/helpers/environment-names.js'
+import { seeOther } from '../../common/helpers/redirects.js'
 import {
   getRequestedFederation,
   getSessionUser
@@ -16,6 +17,7 @@ import {
   statusFragmentUrl,
   wantsStatusFragment
 } from '../../common/helpers/status-fragment.js'
+import { buildApplicationStepItems } from '../connect/team-request-view.js'
 import { isNotFound } from '../teams/team-view.js'
 import { isUnavailable, readTeamOperation } from './environments-api.js'
 import { teamNotFound } from './error-views.js'
@@ -46,7 +48,8 @@ function environmentView (item, operation) {
   return {
     environment: item.environment,
     name: environmentName(item.environment),
-    steps: view.steps,
+    // Three steps, as when a model is set up; `ready` reads all five.
+    steps: buildApplicationStepItems(operation.steps),
     failure: view.failure,
     open: view.open,
     ready:
@@ -101,9 +104,11 @@ function refusal (error, request, h, { team, environment, id }) {
  * environment has got on; or the `page` to show instead.
  * @param {import('@hapi/hapi').Request} request
  * @param {import('@hapi/hapi').ResponseToolkit} h
- * @param {string} id - The id of the request, from the address.
+ * @param {{id: string, where: (team: string, environment: string, id:
+ *   string) => string}} options - `id` is the id of the request, from the
+ *   address; `where` gives the address of the page in an environment.
  */
-async function loadConnection (request, h, id) {
+async function loadConnection (request, h, { id, where }) {
   const context = await loadConnectContext(request, h)
 
   if (context.page) {
@@ -119,6 +124,14 @@ async function loadConnection (request, h, id) {
         .redirect(teamEnvironmentsUrl(team.slug))
         .code(statusCodes.seeOther)
     }
+  }
+
+  // The address names an environment the request was not for: the page is
+  // at the request's own.
+  const asked = requested.items.map((item) => item.environment)
+
+  if (!asked.includes(environment)) {
+    return { page: seeOther(h, where(team.slug, asked[0], id)) }
   }
 
   let operations
@@ -147,12 +160,17 @@ async function loadConnection (request, h, id) {
  * The page that follows a connection: each environment's progress, one step
  * list for each, refreshing itself as the model request pages do; where one
  * failed, why. Once every environment is ready the person goes on to the page
- * that says the application is connected. Any member of the team can see it.
+ * that says the application is connected. Only the person who asked sees it:
+ * the session remembers what each person asked for.
  */
 const federateProgress = {
   get: {
     async handler (request, h) {
-      const loaded = await loadConnection(request, h, request.params.id)
+      const loaded = await loadConnection(request, h, {
+        id: request.params.id,
+        where: (slug, code, id) =>
+          `${connectProgressUrl(slug, code, id)}${request.url.search}`
+      })
 
       if (loaded.page) {
         return loaded.page
@@ -199,7 +217,10 @@ const federateDone = {
   get: {
     options: { validate: { query: doneQuerySchema } },
     async handler (request, h) {
-      const loaded = await loadConnection(request, h, request.query.id)
+      const loaded = await loadConnection(request, h, {
+        id: request.query.id,
+        where: connectDoneUrl
+      })
 
       if (loaded.page) {
         return loaded.page

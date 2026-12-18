@@ -270,6 +270,41 @@ describe('adding a model to a team', () => {
       }
     )
 
+    test.each(['checks-failed', 'deploy-failed', 'timed-out'])(
+      'does not say the environment has a model that is %s, nor offer it',
+      async (status) => {
+        const { $ } = await modelsPage({
+          models: [sampleModel, nanoModel],
+          deployments: [
+            { modelSlug: 'gpt-4o', status: 'active', environment: 'infradev' },
+            { modelSlug: 'gpt-4-1-nano', status, environment: 'infradev' }
+          ]
+        })
+
+        expect(offeredValues($)).toEqual([])
+        expect($('[data-testid="every-model-added"]')).toHaveLength(0)
+        expect($('main').text()).not.toContain('GPT-4.1 nano')
+      }
+    )
+
+    test('names the models it has, not one that failed', async () => {
+      const { $ } = await modelsPage({
+        models: [sampleModel, nanoModel, swedenModel],
+        deployments: [
+          { modelSlug: 'gpt-4o', status: 'active', environment: 'infradev' },
+          {
+            modelSlug: 'gpt-4-1-nano',
+            status: 'deploy-failed',
+            environment: 'infradev'
+          }
+        ]
+      })
+
+      expect(text($, '[data-testid="already-has"]')).toBe(
+        'Development already has GPT-4o.'
+      )
+      expect(offeredValues($)).toEqual(['gpt-4-1-mini'])
+    })
     test('names every model the environment has, in one line', async () => {
       const { $ } = await modelsPage({
         models: [sampleModel, nanoModel, swedenModel],
@@ -352,6 +387,48 @@ describe('adding a model to a team', () => {
       })
     })
 
+    describe('when it has a model that is no longer on offer', () => {
+      test(
+        'does not say it has every model: only the models on offer count',
+        async () => {
+          const { response, $ } = await modelsPage({
+            models: [sampleModel],
+            catalogue: [sampleModel, nanoModel],
+            deployments: [
+              {
+                modelSlug: 'gpt-4-1-nano',
+                status: 'active',
+                environment: 'infradev'
+              }
+            ]
+          })
+
+          // GPT-4o is on offer and not had, so it is chosen.
+          expect(response.statusCode).toBe(statusCodes.ok)
+          expect(offeredValues($)).toEqual(['gpt-4o'])
+          expect($('[data-testid="every-model-added"]')).toHaveLength(0)
+        }
+      )
+
+      test('does not say it either when nothing is on offer', async () => {
+        const { $ } = await modelsPage({
+          models: [],
+          catalogue: [nanoModel],
+          deployments: [
+            {
+              modelSlug: 'gpt-4-1-nano',
+              status: 'active',
+              environment: 'infradev'
+            }
+          ]
+        })
+
+        expect($('input[name="modelSlugs"]')).toHaveLength(0)
+        expect($('main button, main .govuk-button')).toHaveLength(0)
+        expect($('[data-testid="every-model-added"]')).toHaveLength(0)
+        expect($('main a:contains("Go to Development")')).toHaveLength(1)
+      })
+    })
     describe('when the environment has no model on offer and none held', () => {
       test(
         'has no checkbox and no button, does not say it has every model, ' +

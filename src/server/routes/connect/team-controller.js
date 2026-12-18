@@ -10,6 +10,7 @@ import {
   limitsExt,
   validateWithLimits
 } from '../../common/helpers/limits-validation.js'
+import { seeOther } from '../../common/helpers/redirects.js'
 import {
   clearPendingAccess,
   getSessionUser,
@@ -69,13 +70,59 @@ function problemOf (error) {
   }
 }
 
-function redirectTo (h, url) {
-  return h.redirect(url).code(statusCodes.seeOther)
-}
-
 // The address of a step, in the team and environment of the page.
 function stepUrl (context, step, options) {
   return addModelUrl(context.team.slug, context.environment, step, options)
+}
+
+// Asks for the models, then for the CDP services confirmed with them, and ends
+// the journey. Returns the id of the first deployment, whose page follows it.
+async function requestModels (request, { team, environment, journey }) {
+  const { modelSlugs, purpose, requestKey } = journey
+  const { deployments } = await apiClient(request).post(
+    `/v1/teams/${encodeURIComponent(team.slug)}/deployments`,
+    // The purpose is not stored: the backend only lets the mock
+    // orchestrator read a marker in it.
+    { modelSlugs, environment, ...(purpose && { purpose }) },
+    { idempotencyKey: requestKey }
+  )
+  const ids = deployments.map(({ _id }) => _id)
+
+  // Made: the journey is over, and its answers must not seed the next.
+  setRequestedDeployments(request, { teamSlug: team.slug, ids })
+
+  // The CDP services confirmed for the environment just requested
+  // (choice B) are asked for as that environment's own changes, after
+  // the request. A refusal is said on the page that follows; it never
+  // undoes the request. It goes with the request it belongs to, so
+  // only that request's page shows it, whether it is waiting, ready
+  // or failed.
+  const { notification: followUp, unresolved } = await federateAfterRequest(
+    request,
+    {
+      teamSlug: team.slug,
+      environment,
+      services: journey.federateServices ?? []
+    }
+  )
+
+  if (followUp) {
+    setRequestedDeployments(request, {
+      teamSlug: team.slug,
+      ids,
+      followUp
+    })
+  }
+
+  // An add whose outcome is not known may be queued already: the
+  // answers and the keys stay, so asking again from the check page
+  // is the same request, replayed, not a second one. They go once
+  // every outcome is known, or when another journey starts.
+  if (!unresolved) {
+    clearPendingAccess(request)
+  }
+
+  return deployments[0]._id
 }
 
 /**
@@ -171,7 +218,7 @@ const teamConnectController = {
           ...(change && { requestKey: randomUUID() })
         })
 
-        return redirectTo(
+        return seeOther(
           h,
           change ? stepUrl(context, CHECK) : stepUrl(context, DETAILS)
         )
@@ -246,7 +293,7 @@ const teamConnectController = {
           requestKey: randomUUID()
         })
 
-        return redirectTo(h, stepUrl(context, CHECK))
+        return seeOther(h, stepUrl(context, CHECK))
       }
     }
   },
@@ -289,54 +336,10 @@ const teamConnectController = {
           return redirectToServices(h, context)
         }
 
-        const { modelSlugs, purpose, requestKey } = journey
-
         try {
-          const { deployments } = await apiClient(request).post(
-            `/v1/teams/${encodeURIComponent(team.slug)}/deployments`,
-            // The purpose is not stored: the backend only lets the mock
-            // orchestrator read a marker in it.
-            { modelSlugs, environment, ...(purpose && { purpose }) },
-            { idempotencyKey: requestKey }
-          )
-          const ids = deployments.map(({ _id }) => _id)
+          const id = await requestModels(request, context)
 
-          // Made: the journey is over, and its answers must not seed the next.
-          setRequestedDeployments(request, { teamSlug: team.slug, ids })
-
-          // The CDP services confirmed for the environment just requested
-          // (choice B) are asked for as that environment's own changes, after
-          // the request. A refusal is said on the page that follows; it never
-          // undoes the request. It goes with the request it belongs to, so
-          // only that request's page shows it, whether it is waiting, ready
-          // or failed.
-          const { notification: followUp, unresolved } =
-            await federateAfterRequest(request, {
-              teamSlug: team.slug,
-              environment,
-              services: journey.federateServices ?? []
-            })
-
-          if (followUp) {
-            setRequestedDeployments(request, {
-              teamSlug: team.slug,
-              ids,
-              followUp
-            })
-          }
-
-          // An add whose outcome is not known may be queued already: the
-          // answers and the keys stay, so asking again from the check page
-          // is the same request, replayed, not a second one. They go once
-          // every outcome is known, or when another journey starts.
-          if (!unresolved) {
-            clearPendingAccess(request)
-          }
-
-          return redirectTo(
-            h,
-            addModelProgressUrl(team.slug, environment, deployments[0]._id)
-          )
+          return seeOther(h, addModelProgressUrl(team.slug, environment, id))
         } catch (error) {
           // A disabled team has a page of its own (the error handler's).
           if (error instanceof ApiError && !isTeamDisabledError(error)) {

@@ -5,6 +5,7 @@ import {
   teamEnvironmentList,
   teamEnvironmentsUrl
 } from '../../common/helpers/environment-names.js'
+import { seeOther } from '../../common/helpers/redirects.js'
 import {
   CREDENTIALS_DISABLED,
   TEAM_DISABLED,
@@ -49,10 +50,6 @@ const NOT_OFFERED = new Set([
   'federation-limit-reached',
   TEAM_DISABLED
 ])
-
-function redirectTo (h, url) {
-  return h.redirect(url).code(statusCodes.seeOther)
-}
 
 function applicationNameOf (pending) {
   return pending.host === HOSTS.cdp ? pending.service : pending.name
@@ -396,7 +393,7 @@ async function loadStep (request, h) {
 
   if (!isStarted(pending)) {
     return {
-      page: redirectTo(
+      page: seeOther(
         h,
         connectUrl(context.team.slug, context.environment)
       )
@@ -414,7 +411,7 @@ async function loadStep (request, h) {
   // cannot take the application, the page says so.
   if (!asksEnvironments() && choices.offered.length > 0) {
     return {
-      page: redirectTo(
+      page: seeOther(
         h,
         connectUrl(
           context.team.slug,
@@ -455,9 +452,9 @@ async function blockedPage (request, h, context) {
  * Which environments should trust the application, asked straight after where
  * it runs: the team's available environments with room for another
  * application, the one the journey started from ticked. Asked only when the
- * team has more than one. Once the application is named (the question asked
- * again) each environment is checked for it, and one that refuses it says why,
- * naming that environment and never another team.
+ * platform offers teams more than one. Once the application is named (the
+ * question asked again) each environment is checked for it, and one that
+ * refuses it says why, naming that environment and never another team.
  */
 const federateEnvironments = {
   get: {
@@ -550,7 +547,7 @@ const federateEnvironments = {
 
       const saved = savePending(request, team.slug, { environments })
 
-      return redirectTo(
+      return seeOther(
         h,
         connectUrl(team.slug, environment, stepAfter(saved, STEP.environments))
       )

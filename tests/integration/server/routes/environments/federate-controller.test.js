@@ -1739,6 +1739,51 @@ describe('connecting an application', () => {
     )
   })
 
+  describe('the answers of another environment', () => {
+    test.each([
+      ['the check page', 'GET', 'check', undefined],
+      ['a question', 'GET', 'service', undefined],
+      ['a confirmation', 'POST', 'check', { key: 'k' }]
+    ])(
+      'are not used at %s of another environment: it asks again from the ' +
+        'first question',
+      async (_name, method, step, payload) => {
+        backend()
+        await toCdpService('flood-api', ['infradev', 'qa'])
+
+        const answered = await get(CHECK_URL)
+        const other = await (method === 'GET'
+          ? get(`${QA_URL}/connect/${step}`)
+          : post(`${QA_URL}/connect/${step}`, payload))
+
+        expect(answered.response.statusCode).toBe(statusCodes.ok)
+        expect(other.response.statusCode).toBe(statusCodes.seeOther)
+        expect(other.response.headers.location).toBe(`${QA_URL}/connect`)
+        expect(calls('POST', FEDERATIONS_PATH)).toHaveLength(0)
+      }
+    )
+
+    test('are forgotten: a journey is for one environment', async () => {
+      backend()
+      await toCdpService('flood-api', ['infradev', 'qa'])
+
+      await get(`${QA_URL}/connect/check`)
+      const { response } = await get(CHECK_URL)
+
+      expect(response.statusCode).toBe(statusCodes.seeOther)
+      expect(response.headers.location).toBe(CONNECT_URL)
+    })
+
+    test('are used again in the environment they were given in', async () => {
+      backend()
+      await toCdpService('flood-api', ['infradev', 'qa'])
+
+      const { response } = await get(CHECK_URL)
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+    })
+  })
+
   describe('a question reached without its journey', () => {
     test.each([
       ['a valid answer', SERVICE_URL, { service: 'flood-api' }],

@@ -1,3 +1,4 @@
+import { stepRoutes } from '../../common/helpers/journey-routes.js'
 import { connectMovedAddresses } from './address-redirects.js'
 import { teamConnectController } from './team-controller.js'
 import { teamRequestController } from './team-request-controller.js'
@@ -45,31 +46,14 @@ function movedRoutes () {
   }))
 }
 
-// A step of the journey: the page, and the form it posts when it has one.
-function step (path, { get, post }) {
-  return [
-    { method: 'GET', path, options: get.options, handler: get.handler },
-    ...(post
-      ? [
-          {
-            method: 'POST',
-            path,
-            options: post.options,
-            handler: post.handler
-          }
-        ]
-      : [])
-  ]
-}
-
 function teamRoutes () {
   return [
-    ...step(addModel, teamConnectController.selectModels),
-    ...step(`${addModel}/details`, teamConnectController.details),
-    ...step(`${addModel}/check`, teamConnectController.check),
-    ...step(`${addModel}/progress/{id}`, teamRequestController.progress),
-    ...step(`${addModel}/ready`, teamRequestController.ready),
-    ...step(`${addModel}/failed`, teamRequestController.failed)
+    ...stepRoutes(addModel, teamConnectController.selectModels),
+    ...stepRoutes(`${addModel}/details`, teamConnectController.details),
+    ...stepRoutes(`${addModel}/check`, teamConnectController.check),
+    ...stepRoutes(`${addModel}/progress/{id}`, teamRequestController.progress),
+    ...stepRoutes(`${addModel}/ready`, teamRequestController.ready),
+    ...stepRoutes(`${addModel}/failed`, teamRequestController.failed)
   ]
 }
 

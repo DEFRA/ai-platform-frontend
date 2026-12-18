@@ -42,23 +42,36 @@ function stepHint (state, at) {
     return undefined
   }
 
+  if (state === 'failed') {
+    return `Failed at ${time}`
+  }
+
   return state === 'current' ? `Started at ${time}` : time
 }
 
 // What the person sees is three steps (D20 keeps the markers: a tick, a
-// spinning ring, a grey ring). The backend has five: its request recorded and
-// change committed are one "Request received", its setting up is "Setting up
-// the model", and its resource check and last step (a secret a model does not
-// give a team, so not shown, D15) are "Checking it works".
-const STEP_LABELS = [
+// spinning ring, a grey ring). The backend has five, for a model and for an
+// application alike: its request recorded and change committed are the first,
+// its deploying is the second, and its resource check and last step (for a
+// model, a secret a team is not told of, D15) are the third.
+const MODEL_STEP_LABELS = [
   'Request received',
   'Setting up the model',
   'Checking it works'
 ]
+const APPLICATION_STEP_LABELS = [
+  'Request received',
+  'Setting up the application',
+  'Checking it works'
+]
 const STEP_GROUPS = [0, 0, 1, 2, 2]
 
-// A group is done when every step in it is, waiting when none has started, and
-// in progress in between.
+// The step list's states for the backend's operation step statuses; one it
+// does not know has not started.
+const OPERATION_STATES = { done: 'done', current: 'current', failed: 'failed' }
+
+// A group is done when every step in it is, failed when one is, waiting when
+// none has started, and in progress in between.
 function groupState (steps) {
   if (steps.every(({ state }) => state === 'done')) {
     return 'done'
@@ -68,26 +81,22 @@ function groupState (steps) {
     return 'failed'
   }
 
-  return steps.every(({ state }) => state === 'pending') ? 'waiting' : 'current'
+  return steps.every(({ state }) => state === 'pending' || state === 'waiting')
+    ? 'waiting'
+    : 'current'
 }
 
-/**
- * The backend's progress steps as the three step list items of the page: each
- * with its time as its hint ("10:41", or "Started at 10:42" for the one in
- * progress), from the first step in its group that has one.
- * @param {Array<{label: string, state: string, at?: string | null}> | null |
- *   undefined} progressSteps
- * @returns {Array<{text: string, state: string, hint?: string}>}
- */
-function buildStepItems (progressSteps) {
-  const steps = progressSteps ?? []
-
-  return STEP_LABELS.map((text, group) => ({
-    text,
-    members: steps.filter(
-      (_, index) => (STEP_GROUPS[index] ?? STEP_LABELS.length - 1) === group
-    )
-  }))
+// The steps, as `{state, at}`, folded into the labels: each with its time as
+// its hint ("10:41", "Started at 10:42" for the one in progress), from the
+// first step in its group that has one.
+function foldSteps (steps, labels) {
+  return labels
+    .map((text, group) => ({
+      text,
+      members: steps.filter(
+        (_, index) => (STEP_GROUPS[index] ?? labels.length - 1) === group
+      )
+    }))
     .filter(({ members }) => members.length > 0)
     .map(({ text, members }) => {
       const state = groupState(members)
@@ -100,6 +109,33 @@ function buildStepItems (progressSteps) {
     })
 }
 
+/**
+ * The backend's progress steps of a model as the three step list items of the
+ * page.
+ * @param {Array<{label: string, state: string, at?: string | null}> | null |
+ *   undefined} progressSteps
+ * @returns {Array<{text: string, state: string, hint?: string}>}
+ */
+function buildStepItems (progressSteps) {
+  return foldSteps(progressSteps ?? [], MODEL_STEP_LABELS)
+}
+
+/**
+ * The steps of an operation (connecting an application) as the three step
+ * list items of the page, folded the same way.
+ * @param {Array<{label: string, status: string, at?: string | null}> |
+ *   null | undefined} operationSteps
+ * @returns {Array<{text: string, state: string, hint?: string}>}
+ */
+function buildApplicationStepItems (operationSteps) {
+  return foldSteps(
+    (operationSteps ?? []).map(({ status, at }) => ({
+      state: OPERATION_STATES[status] ?? 'pending',
+      at
+    })),
+    APPLICATION_STEP_LABELS
+  )
+}
 /**
  * The GitOps links worth showing for a failure, labelled and https only.
  * @param {Record<string, unknown>} [links]
@@ -122,5 +158,6 @@ export {
 export {
   supportReference,
   buildStepItems,
+  buildApplicationStepItems,
   buildPipelineLinks
 }

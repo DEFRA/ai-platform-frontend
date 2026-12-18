@@ -97,10 +97,12 @@ function modelStepView (
       environmentPageUrl(team.slug, environment)
     ),
     modelItems: buildModelCheckboxes(choices, selected),
-    // Nothing to choose: no checkboxes and no button. It says so when that is
-    // because the environment already has every model.
+    // Nothing to choose: no checkboxes and no button. It says the environment
+    // has every model only when there are models on offer and it has them all.
     nothingToAdd: pickable.length === 0,
-    hasEveryModel: pickable.length === 0 && choices.held.size > 0,
+    hasEveryModel:
+      choices.models.length > 0 &&
+      choices.models.every(({ slug }) => choices.has.has(slug)),
     alreadyHasText: alreadyHasSentence(environmentName, choices.heldNames),
     environmentUrl: environmentPageUrl(team.slug, environment),
     notInRegionsText: notInRegionsSentence(choices.notInRegionsNames),

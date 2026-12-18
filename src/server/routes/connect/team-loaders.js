@@ -1,5 +1,4 @@
-import { statusCodes } from '../../common/constants/status-codes.js'
-import { apiClient, ApiError } from '../../common/helpers/api-client.js'
+import { apiClient } from '../../common/helpers/api-client.js'
 import {
   environmentFromSlug,
   environmentPageUrl
@@ -9,6 +8,7 @@ import {
   environmentNotFound,
   teamNotFound
 } from '../environments/error-views.js'
+import { isNotYours } from '../teams/team-view.js'
 import { journeyFor } from './team-journey.js'
 import { loadModelChoices } from './team-model-choices.js'
 
@@ -22,10 +22,7 @@ async function findChosenTeam (request, slug) {
 
     return team
   } catch (error) {
-    if (
-      error instanceof ApiError &&
-      [statusCodes.forbidden, statusCodes.notFound].includes(error.statusCode)
-    ) {
+    if (isNotYours(error)) {
       return null
     }
 

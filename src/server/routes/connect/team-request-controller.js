@@ -1,7 +1,7 @@
 import Joi from 'joi'
 
 import { statusCodes } from '../../common/constants/status-codes.js'
-import { apiClient, ApiError } from '../../common/helpers/api-client.js'
+import { apiClient } from '../../common/helpers/api-client.js'
 import {
   DEPLOYMENT_REMOVED_STATUS,
   DEPLOYMENT_REMOVING_STATUS
@@ -12,6 +12,7 @@ import {
   environmentPageUrl,
   environmentSlug
 } from '../../common/helpers/environment-names.js'
+import { seeOther } from '../../common/helpers/redirects.js'
 import {
   getRequestedDeployments,
   getSessionUser,
@@ -30,7 +31,7 @@ import {
   TEAM_AVAILABILITY,
   teamAvailability
 } from '../models/model-availability.js'
-import { loadTeamForView } from '../teams/team-view.js'
+import { isNotYours, loadTeamForView } from '../teams/team-view.js'
 import { addModelProgressUrl, addModelUrl } from './add-model-urls.js'
 import { joinNames } from './team-model-choices.js'
 import {
@@ -52,10 +53,6 @@ const endQuerySchema = Joi.object({
     .pattern(/^[A-Za-z0-9_-]+$/)
     .optional()
 }).unknown(true)
-
-function redirectTo (h, url) {
-  return h.redirect(url).code(statusCodes.seeOther)
-}
 
 function redirectToStart (h) {
   return h.redirect('/start').takeover()
@@ -124,10 +121,7 @@ async function loadTeamAndDeployments (request, team) {
 
     return { ...result, deployments: items }
   } catch (error) {
-    if (
-      error instanceof ApiError &&
-      [statusCodes.forbidden, statusCodes.notFound].includes(error.statusCode)
-    ) {
+    if (isNotYours(error)) {
       return null
     }
 
@@ -181,7 +175,7 @@ async function loadRequest (request, h, { id, where }) {
 
   if (!wanted) {
     return {
-      page: redirectTo(
+      page: seeOther(
         h,
         environmentPageUrl(team.slug, request.params.environment)
       )
@@ -201,7 +195,7 @@ async function loadRequest (request, h, { id, where }) {
 
   if (environmentSlug(requested.environment) !== request.params.environment) {
     return {
-      page: redirectTo(h, where(team.slug, requested.environment, wanted))
+      page: seeOther(h, where(team.slug, requested.environment, wanted))
     }
   }
 
@@ -214,7 +208,7 @@ async function loadRequest (request, h, { id, where }) {
 
   if (live.length === 0) {
     return {
-      page: redirectTo(h, environmentPageUrl(team.slug, requested.environment))
+      page: seeOther(h, environmentPageUrl(team.slug, requested.environment))
     }
   }
 
@@ -426,7 +420,7 @@ const teamRequestController = {
         // Finished, the person goes on to how it went. Asking for the status
         // alone says it is finished, and the script stops.
         if (finished && !wantsStatusFragment(request)) {
-          return redirectTo(h, whereItIs(loaded))
+          return seeOther(h, whereItIs(loaded))
         }
 
         const catalogue = await loadCatalogue(request)
@@ -468,7 +462,7 @@ const teamRequestController = {
 
         // Still on its way, or failed: that page tells it.
         if (!loaded.finished || loaded.failed.length > 0) {
-          return redirectTo(h, whereItIs(loaded))
+          return seeOther(h, whereItIs(loaded))
         }
 
         return readyView(request, h, {
@@ -496,7 +490,7 @@ const teamRequestController = {
         }
 
         if (!loaded.finished || loaded.failed.length === 0) {
-          return redirectTo(h, whereItIs(loaded))
+          return seeOther(h, whereItIs(loaded))
         }
 
         return failedView(request, h, {

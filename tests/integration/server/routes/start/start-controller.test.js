@@ -1,6 +1,7 @@
 import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
+import { config } from '../../../../../src/config/config.js'
 import { statusCodes } from
   '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
@@ -230,8 +231,7 @@ describe('Get started (01b)', () => {
 
     test.each([
       '/start/team?model=../admin',
-      '/start/team?model=',
-      '/start/team?other=1'
+      '/start/team?model='
     ])('refuses %s', async (url) => {
       const { statusCode } = await get(server, cookies, encodeURI(url))
 
@@ -293,6 +293,73 @@ describe('Get started (01b)', () => {
     })
   })
 
+  describe('when the instance offers teams no environment', () => {
+    const configured = config.get('teamEnvironments')
+
+    beforeEach(() => {
+      config.set('teamEnvironments', ['sandbox'])
+    })
+
+    afterEach(() => {
+      config.set('teamEnvironments', configured)
+    })
+
+    test('says so for one team, and offers the models', async () => {
+      mockTeamChoices({ teams: [sampleTeam] })
+
+      const { statusCode, result } = await get(server, cookies, '/start/team')
+      const $ = load(result)
+
+      expect(statusCode).toBe(statusCodes.serviceUnavailable)
+      expect($('h1').text().trim()).toBe('No environment is available yet')
+      expect($('main a[href="/models"]').text().trim()).toBe('Browse models')
+    })
+
+    test('says so when a team is chosen', async () => {
+      mockResponse({ team: sampleTeam, members: [] })
+
+      const { statusCode, result } = await post(
+        server,
+        cookies,
+        '/start/team',
+        { team: 'flood-risk-team' }
+      )
+
+      expect(statusCode).toBe(statusCodes.serviceUnavailable)
+      expect(load(result)('h1').text().trim()).toBe(
+        'No environment is available yet'
+      )
+    })
+  })
+
+  describe('an old link with keys of its own', () => {
+    test('is not refused: the keys are ignored', async () => {
+      mockTeamChoices({ teams: [sampleTeam] })
+
+      const { statusCode, headers } = await get(
+        server,
+        cookies,
+        '/start/team?model=gpt-4o&utm_source=mail&change=check'
+      )
+
+      expect(statusCode).toBe(statusCodes.seeOther)
+      expect(headers.location).toBe(`${ADD_MODEL}?model=gpt-4o`)
+    })
+
+    test('is not refused when a team is chosen either', async () => {
+      mockResponse({ team: sampleTeam, members: [] })
+
+      const { statusCode, headers } = await post(
+        server,
+        cookies,
+        '/start/team?utm_source=mail',
+        { team: 'flood-risk-team' }
+      )
+
+      expect(statusCode).toBe(statusCodes.seeOther)
+      expect(headers.location).toBe(ADD_MODEL)
+    })
+  })
   describe('POST /start/team', () => {
     function severalTeams () {
       mockTeamChoices({ teams: [sampleTeam, otherTeam] })

@@ -1,6 +1,8 @@
 import { apiClient } from '../../common/helpers/api-client.js'
-import { DEPLOYMENT_REMOVED_STATUS } from
-  '../../common/helpers/deployment-status.js'
+import {
+  DEPLOYMENT_FAILURE_STATUSES,
+  DEPLOYMENT_REMOVED_STATUS
+} from '../../common/helpers/deployment-status.js'
 import {
   TEAM_AVAILABILITY,
   isCapacityDuplicate,
@@ -18,15 +20,16 @@ function listedModels (models) {
 /**
  * What the model step offers a team: the models that run in the UK or EU and
  * that the target environment can deploy, the models the team already has there
- * (any not removed, which cannot be requested again) with their names, and the
+ * (any not removed, which cannot be requested again), those it has (not the
+ * ones that failed) with their names, and the
  * names of the models that are not in the UK or EU yet, so the page can say
  * so.
  * @param {import('@hapi/hapi').Request} request
  * @param {{teamSlug: string, environment?: string, readyIn?: string}} journey
  *   - `readyIn` is the environment a model must be ready in for the team to be
  *   offered it (setting up another environment from the first).
- * @returns {Promise<{models: object[], held: Set<string>, heldNames:
- *   string[], notInRegionsNames: string[]}>}
+ * @returns {Promise<{models: object[], held: Set<string>, has: Set<string>,
+ *   heldNames: string[], notInRegionsNames: string[]}>}
  */
 async function loadModelChoices (request, { teamSlug, environment, readyIn }) {
   const client = apiClient(request)
@@ -48,15 +51,19 @@ async function loadModelChoices (request, { teamSlug, environment, readyIn }) {
       .map(({ modelSlug }) => modelSlug)
   )
 
-  const held = new Set(
-    deployments
-      .filter(
-        ({ status, environment: deployed }) =>
-          status !== DEPLOYMENT_REMOVED_STATUS &&
-          (!environment || deployed === environment)
-      )
+  const heldDeployments = deployments.filter(
+    ({ status, environment: deployed }) =>
+      status !== DEPLOYMENT_REMOVED_STATUS &&
+      (!environment || deployed === environment)
+  )
+  // What the environment already has: not what could not be set up, which it
+  // does not have, though the model still cannot be asked for again here.
+  const has = new Set(
+    heldDeployments
+      .filter(({ status }) => !DEPLOYMENT_FAILURE_STATUSES.includes(status))
       .map(({ modelSlug }) => modelSlug)
   )
+  const held = new Set(heldDeployments.map(({ modelSlug }) => modelSlug))
   const names = new Map(
     [...catalogue, ...offered].map(({ slug, displayName }) => [
       slug,
@@ -72,7 +79,8 @@ async function loadModelChoices (request, { teamSlug, environment, readyIn }) {
         (!readyIn || ready.has(model.slug))
     ),
     held,
-    heldNames: [...held].map((slug) => names.get(slug) ?? slug),
+    has,
+    heldNames: [...has].map((slug) => names.get(slug) ?? slug),
     notInRegionsNames: listedModels(catalogue)
       .filter(
         (model) =>

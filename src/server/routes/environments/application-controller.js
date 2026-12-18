@@ -4,6 +4,7 @@ import {
   environmentFromSlug,
   environmentPageUrl
 } from '../../common/helpers/environment-names.js'
+import { seeOther } from '../../common/helpers/redirects.js'
 import { setAccountNotification } from '../../common/helpers/session.js'
 import {
   credentialsDisabledPage,
@@ -25,10 +26,6 @@ import { connectUrl } from './federation-urls.js'
 const READY = 'ready'
 const FAILED = 'failed'
 const ENVIRONMENT_NOT_AVAILABLE = 'environment-not-available'
-
-function redirectTo (h, url) {
-  return h.redirect(url).code(statusCodes.seeOther)
-}
 
 function backTo (team, environment) {
   return {
@@ -269,7 +266,7 @@ const applicationController = {
 
       const pending = startChange(request, result)
 
-      return redirectTo(
+      return seeOther(
         h,
         connectUrl(
           result.team.slug,
@@ -318,7 +315,7 @@ const applicationController = {
 
         setAccountNotification(request, removeNotification(result))
 
-        return redirectTo(h, backTo(team, environment).href)
+        return seeOther(h, backTo(team, environment).href)
       }
     }
   }

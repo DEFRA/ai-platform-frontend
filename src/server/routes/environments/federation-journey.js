@@ -6,6 +6,7 @@ import {
   teamEnvironmentsUrl
 } from '../../common/helpers/environment-names.js'
 import {
+  clearPendingFederation,
   getPendingFederation,
   getSessionUser,
   setPendingFederation
@@ -57,8 +58,8 @@ function lastQuestionOf (pending) {
 
 /**
  * Whether the team is asked which environments should trust the application:
- * only when it has more than one to choose from. With one, that environment is
- * the answer.
+ * only when the platform offers teams more than one (TEAM_ENVIRONMENTS, not
+ * what this team has set up). With one, that environment is the answer.
  * @returns {boolean}
  */
 function asksEnvironments () {
@@ -164,6 +165,24 @@ function pendingFor (request, teamSlug) {
 }
 
 /**
+ * Forgets the journey this person has under way for this team when it is for
+ * another environment than the address's: its answers are not these, so the
+ * questions start again here. An addition belongs to the environment it was
+ * started in, a change to the one its application is in.
+ * @param {import('@hapi/hapi').Request} request
+ * @param {string} teamSlug
+ * @param {string} environment - The environment code of the address.
+ */
+function forgetOtherEnvironment (request, teamSlug, environment) {
+  const pending = pendingFor(request, teamSlug)
+  const held = pending?.target?.environment ?? pending?.start
+
+  if (pending && held !== environment) {
+    clearPendingFederation(request)
+  }
+}
+
+/**
  * Keeps the answers given so far. The same answers keep their key, different
  * ones get a new one.
  * @param {import('@hapi/hapi').Request} request
@@ -240,6 +259,7 @@ export {
   STEP,
   KIND,
   asksEnvironments,
+  forgetOtherEnvironment,
   stepAfter,
   stepBefore,
   backUrl,

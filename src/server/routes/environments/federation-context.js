@@ -6,6 +6,7 @@ import {
 import { isNotFound, loadTeamForView } from '../teams/team-view.js'
 import { isUnavailable } from './environments-api.js'
 import { environmentNotFound, errorPage, teamNotFound } from './error-views.js'
+import { forgetOtherEnvironment } from './federation-journey.js'
 
 /**
  * The page that says the backend could not be reached or failed, with a way
@@ -81,13 +82,18 @@ async function loadConnectContext (request, h) {
 
   const context = await loadTeamContext(request, h)
 
-  return context.page
-    ? context
-    : {
-        ...context,
-        environment: found.environment,
-        environmentName: found.name
-      }
+  if (context.page) {
+    return context
+  }
+
+  // Answers given for another environment are not answers for this one.
+  forgetOtherEnvironment(request, context.team.slug, found.environment)
+
+  return {
+    ...context,
+    environment: found.environment,
+    environmentName: found.name
+  }
 }
 
 export {

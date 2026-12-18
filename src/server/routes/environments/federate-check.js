@@ -5,6 +5,7 @@ import {
   environmentName,
   environmentPageUrl
 } from '../../common/helpers/environment-names.js'
+import { seeOther } from '../../common/helpers/redirects.js'
 import {
   addRequestedFederation,
   clearPendingFederation,
@@ -48,18 +49,15 @@ import { connectUrl, connectProgressUrl } from './federation-urls.js'
 const CHECK_HEADING = 'Check your answers'
 const ENVIRONMENT_NOT_AVAILABLE = 'environment-not-available'
 
-function redirectTo (h, url) {
-  return h.redirect(url).code(statusCodes.seeOther)
-}
-
 function change ({ team, environment }, step) {
   return connectUrl(team.slug, environment, step, { change: true })
 }
 
 // The answers as the check page lists them: where it runs and the application
 // (each with Change), then the environment. An addition asks which
-// environments only when the team has more than one, so only then does the
-// environment have Change; a change lists its environment and the new values.
+// environments only when the platform offers more than one, so only then
+// does the environment have Change; a change lists its environment and the
+// new values.
 function answerRows (context, pending) {
   const isAdd = pending.kind === KIND.add
   const rows = []
@@ -243,7 +241,7 @@ function succeeded (request, h, { context, pending, answer }) {
   if (pending.kind === KIND.change) {
     setAccountNotification(request, changeNotification(pending))
 
-    return redirectTo(
+    return seeOther(
       h,
       environmentPageUrl(team.slug, pending.target.environment)
     )
@@ -261,7 +259,7 @@ function succeeded (request, h, { context, pending, answer }) {
     }))
   })
 
-  return redirectTo(h, connectProgressUrl(team.slug, environment, id))
+  return seeOther(h, connectProgressUrl(team.slug, environment, id))
 }
 
 function environmentBack ({ team, environment }, pending) {
@@ -414,7 +412,7 @@ const federateCheck = {
       const pending = pendingFor(request, team.slug)
 
       if (!isAnswered(pending)) {
-        return redirectTo(h, connectUrl(team.slug, environment))
+        return seeOther(h, connectUrl(team.slug, environment))
       }
 
       // The environments were chosen before the application was named, so
@@ -455,7 +453,7 @@ const federateCheck = {
                     'We could not read your answers. Check the ' +
                     'answers shown, then try again.'
               }).code(statusCodes.badRequest)
-              : redirectTo(
+              : seeOther(
                 h,
                 connectUrl(context.team.slug, context.environment)
               )
@@ -474,7 +472,7 @@ const federateCheck = {
       const pending = pendingFor(request, team.slug)
 
       if (!isAnswered(pending)) {
-        return redirectTo(h, connectUrl(team.slug, environment))
+        return seeOther(h, connectUrl(team.slug, environment))
       }
 
       // The answers are shared by every window of the session, so what is

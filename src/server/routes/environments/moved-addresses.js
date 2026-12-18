@@ -1,4 +1,3 @@
-import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   defaultTeamEnvironment,
   environmentFromAddress,
@@ -6,15 +5,9 @@ import {
   environmentSlug,
   teamEnvironmentsUrl
 } from '../../common/helpers/environment-names.js'
+import { movedPermanently } from '../../common/helpers/redirects.js'
 import { environmentNotFound } from './error-views.js'
 import { connectUrl } from './federation-urls.js'
-
-// A permanent redirect that keeps the query of the old address (spec 7.2).
-function movedTo (h, request, address) {
-  return h
-    .redirect(`${address}${request.url.search}`)
-    .code(statusCodes.movedPermanently)
-}
 
 // The old address named the environment by its registry code; the new one by
 // its slug. A code with no slug leads to Page not found.
@@ -24,7 +17,7 @@ function environmentMovedTo (suffix) {
       const { slug, environment } = request.params
 
       return environmentSlug(environment)
-        ? movedTo(
+        ? movedPermanently(
           h,
           request,
           `${environmentPageUrl(slug, environment)}${suffix}`
@@ -42,7 +35,7 @@ function applicationMovedTo (action) {
       const { slug, environment, id } = request.params
 
       return environmentSlug(environment)
-        ? movedTo(
+        ? movedPermanently(
           h,
           request,
           `${environmentPageUrl(slug, environment)}/applications/` +
@@ -62,27 +55,23 @@ function connectMovedTo (step) {
   return {
     handler (request, h) {
       const { slug, id } = request.params
-      const query = new URLSearchParams(request.url.search)
-      const code = query.get('environment')
-
-      query.delete('environment')
-
+      const code = new URLSearchParams(request.url.search).get('environment')
       const environment = code
         ? environmentFromAddress(code)?.environment
         : defaultTeamEnvironment()
 
-      if (!environment) {
-        return environmentNotFound(h)
-      }
-
-      const search = query.size > 0 ? `?${query}` : ''
-      const path = connectUrl(
-        slug,
-        environment,
-        id ? `${step}/${encodeURIComponent(id)}` : step
-      )
-
-      return h.redirect(`${path}${search}`).code(statusCodes.movedPermanently)
+      return environment
+        ? movedPermanently(
+          h,
+          request,
+          connectUrl(
+            slug,
+            environment,
+            id ? `${step}/${encodeURIComponent(id)}` : step
+          ),
+          { drop: ['environment'] }
+        )
+        : environmentNotFound(h)
     }
   }
 }
@@ -96,12 +85,12 @@ function connectMovedTo (step) {
  */
 const movedAddresses = {
   list: {
-    handler: (request, h) => movedTo(h, request, '/teams')
+    handler: (request, h) => movedPermanently(h, request, '/teams')
   },
 
   teamEnvironments: {
     handler: (request, h) =>
-      movedTo(h, request, teamEnvironmentsUrl(request.params.slug))
+      movedPermanently(h, request, teamEnvironmentsUrl(request.params.slug))
   },
 
   environment: environmentMovedTo(''),

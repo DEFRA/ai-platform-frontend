@@ -9,6 +9,7 @@ import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
   OVERVIEW_URL,
   INFRADEV_URL,
+  QA_URL,
   TEAM_PATH,
   detail,
   doneOperation,
@@ -335,10 +336,8 @@ describe('the pages that follow a connection', () => {
             .get()
         ).toEqual([
           'Done: Request received',
-          'Done: Checks passed',
-          'In progress: Adding to your team’s registration',
-          'Not started: Verified',
-          'Not started: Ready to use'
+          'In progress: Setting up the application',
+          'Not started: Checking it works'
         ])
         expect(text($, '[data-testid="check-progress"]')).toBe(
           'Check progress'
@@ -376,6 +375,103 @@ describe('the pages that follow a connection', () => {
       }
     )
 
+    test.each([
+      [
+        'the second step is in progress',
+        ['done', 'done', 'done', 'current', 'todo'],
+        [
+          'Done: Request received',
+          'Done: Setting up the application',
+          'In progress: Checking it works'
+        ]
+      ],
+      [
+        'the first step is in progress',
+        ['current', 'todo', 'todo', 'todo', 'todo'],
+        [
+          'In progress: Request received',
+          'Not started: Setting up the application',
+          'Not started: Checking it works'
+        ]
+      ],
+      [
+        'the last step is in progress',
+        ['done', 'done', 'done', 'done', 'current'],
+        [
+          'Done: Request received',
+          'Done: Setting up the application',
+          'In progress: Checking it works'
+        ]
+      ]
+    ])(
+      'shows three steps, not the backend’s five, when %s',
+      async (_name, statuses, expected) => {
+        backend(
+          operationRoutes([
+            federationOperation('infradev', statuses),
+            federationOperation('qa', OPEN)
+          ])
+        )
+        await connected()
+
+        const { $, response } = await send('GET', progressUrl)
+        const first = $('[data-testid="step-list"]').first()
+
+        expect(
+          first
+            .find('.app-step-list__label')
+            .map((_, el) => text($, el))
+            .get()
+        ).toEqual(expected)
+
+        for (const label of FEDERATION_LABELS.slice(1)) {
+          expect(response.result).not.toContain(label)
+        }
+      }
+    )
+
+    test('keeps the time of each step as its hint', async () => {
+      backend(
+        operationRoutes([
+          federationOperation('infradev', [
+            'done',
+            'done',
+            'current',
+            'todo',
+            'todo'
+          ]),
+          federationOperation('qa', OPEN)
+        ])
+      )
+      await connected()
+
+      const { $ } = await send('GET', progressUrl)
+
+      expect(
+        $('[data-testid="step-list"]')
+          .first()
+          .find('.app-step-list__hint')
+          .map((_, el) => text($, el))
+          .get()
+      ).toEqual(['10:41', 'Started at 10:42'])
+    })
+
+    test(
+      'is at the address of the environment the request was for, when the ' +
+        'address names another',
+      async () => {
+        backend(operationRoutes([federationOperation('qa', OPEN)]))
+        await connected(['qa'])
+        const id = progressUrl.split('/').at(-1)
+
+        const { response } = await send('GET', `${progressUrl}?x=1`)
+
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(response.headers.location).toBe(
+          `${QA_URL}/connect/progress/${id}?x=1`
+        )
+      }
+    )
     test('reads each environment’s own operation, in the team', async () => {
       backend(
         operationRoutes([
@@ -690,6 +786,28 @@ describe('the pages that follow a connection', () => {
             new URL(url).pathname.startsWith('/v1/credentials')
           )
         ).toHaveLength(0)
+      }
+    )
+
+    test(
+      'is at the address of the environment the request was for, and links ' +
+        'to that environment, when the address names another',
+      async () => {
+        backend(operationRoutes([readyOperation('qa')]))
+        await connected(['qa'])
+
+        const { response } = await send('GET', doneUrl)
+        const id = doneUrl.split('=').at(-1)
+
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(response.headers.location).toBe(
+          `${QA_URL}/connect/done?id=${id}`
+        )
+
+        const { $ } = await send('GET', response.headers.location)
+
+        expect($('[data-testid="go-to-environment"]').attr('href')).toBe(QA_URL)
+        expect(text($, '[data-testid="connected-panel"]')).toContain('to Test')
       }
     )
 

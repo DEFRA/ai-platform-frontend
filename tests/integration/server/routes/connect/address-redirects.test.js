@@ -176,7 +176,6 @@ describe('the old addresses of adding a model', () => {
       '/connect/team/start?modelSlug=../admin',
       '/connect/team/start?modelSlug=',
       '/connect/team/start?modelSlug=GPT%204o',
-      '/connect/team/start?nonsense=team-1',
       '/connect/team/start?environment=infradev',
       '/connect/team/start?teamId=',
       '/connect/team/start?teamId=flood-risk-team&environment=',
@@ -189,6 +188,33 @@ describe('the old addresses of adding a model', () => {
       expect(location).toBeUndefined()
     })
 
+    test.each([
+      [
+        'with a team',
+        'teamId=flood-risk-team&modelSlug=gpt-4o&utm_source=mail',
+        `${ADD_MODEL}?utm_source=mail&model=gpt-4o`
+      ],
+      [
+        'with no team',
+        'modelSlug=gpt-4o&utm_source=mail&x=1',
+        '/start/team?utm_source=mail&x=1&model=gpt-4o'
+      ],
+      [
+        'with the environment, which becomes the address',
+        'teamId=flood-risk-team&environment=infradev&utm_source=mail',
+        `${ADD_MODEL}?utm_source=mail`
+      ]
+    ])(
+      'keeps a key it does not know, rather than refusing it, %s',
+      async (_name, query, to) => {
+        const { statusCode, location } = await moved(
+          `/connect/team/start?${query}`
+        )
+
+        expect(statusCode).toBe(statusCodes.movedPermanently)
+        expect(location).toBe(to)
+      }
+    )
     test('sends a signed-out person to sign in, keeping the page', async () => {
       const { statusCode, headers } = await server.inject({
         method: 'GET',
@@ -216,11 +242,16 @@ describe('the old addresses of adding a model', () => {
       }
     )
 
-    test('moves them whatever the address carries after them', async () => {
-      const { location } = await moved('/connect/team/select?change=check')
+    test.each(['select', 'model', 'details', 'check'])(
+      'keeps the query of /connect/team/%s, whatever it holds',
+      async (step) => {
+        const { location } = await moved(
+          `/connect/team/${step}?change=check&utm_source=mail`
+        )
 
-      expect(location).toBe('/start/team')
-    })
+        expect(location).toBe('/start/team?change=check&utm_source=mail')
+      }
+    )
   })
 
   describe('a request\u2019s page (/connect/team/request/{team}/{id})', () => {

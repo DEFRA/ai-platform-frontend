@@ -1,4 +1,5 @@
 import {
+  buildApplicationStepItems,
   buildPipelineLinks,
   buildStepItems,
   supportReference
@@ -142,7 +143,7 @@ describe('team-request-view', () => {
       ).toEqual(['10:42', undefined, '10:45'])
     })
 
-    test('says a step failed, with its time, and not that it started', () => {
+    test('says a step failed, with when, and not that it started', () => {
       expect(
         buildStepItems(
           backendSteps(['done', 'done', 'failed', 'pending', 'pending'], TIMES)
@@ -150,7 +151,7 @@ describe('team-request-view', () => {
       ).toEqual({
         text: 'Setting up the model',
         state: 'failed',
-        hint: '10:43'
+        hint: 'Failed at 10:43'
       })
     })
 
@@ -245,6 +246,94 @@ describe('team-request-view', () => {
 
     test('has none by default', () => {
       expect(buildPipelineLinks()).toEqual([])
+    })
+  })
+  describe('the step items of connecting an application', () => {
+    // The five steps of an operation, in order, with the backend's own status
+    // names and times.
+    function operationSteps (statuses, times = {}) {
+      return statuses.map((status, index) => ({
+        label: `Backend step ${index}`,
+        status,
+        at: times[index] ?? null
+      }))
+    }
+
+    const TIMES = {
+      0: '2026-10-21T10:41:00Z',
+      1: '2026-10-21T10:42:00Z',
+      2: '2026-10-21T10:43:00Z',
+      3: '2026-10-21T10:44:00Z',
+      4: '2026-10-21T10:45:00Z'
+    }
+
+    test('folds the five steps into three, named for people', () => {
+      expect(
+        buildApplicationStepItems(
+          operationSteps(Array(5).fill('todo'))
+        ).map(({ text }) => text)
+      ).toEqual([
+        'Request received',
+        'Setting up the application',
+        'Checking it works'
+      ])
+    })
+
+    test('never shows the backend’s own step names', () => {
+      const items = buildApplicationStepItems(
+        operationSteps(Array(5).fill('done'), TIMES)
+      )
+
+      expect(JSON.stringify(items)).not.toContain('Backend step')
+    })
+
+    test.each([
+      ['current todo todo todo todo', 'current waiting waiting'],
+      ['done current todo todo todo', 'current waiting waiting'],
+      ['done done current todo todo', 'done current waiting'],
+      ['done done done current todo', 'done done current'],
+      ['done done done done current', 'done done current'],
+      ['done done done done done', 'done done done'],
+      ['done done done done failed', 'done done failed'],
+      ['done done failed todo todo', 'done failed waiting']
+    ])('gives the steps "%s" the states "%s"', (statuses, states) => {
+      expect(
+        buildApplicationStepItems(operationSteps(statuses.split(' '))).map(
+          ({ state }) => state
+        )
+      ).toEqual(states.split(' '))
+    })
+
+    test('gives each step the time it was reached, as a hint', () => {
+      expect(
+        buildApplicationStepItems(
+          operationSteps(['done', 'done', 'current', 'todo', 'todo'], TIMES)
+        ).map(({ hint }) => hint)
+      ).toEqual(['10:41', 'Started at 10:43', undefined])
+    })
+
+    test('says when the step that failed failed', () => {
+      expect(
+        buildApplicationStepItems(
+          operationSteps(['done', 'done', 'done', 'failed', 'todo'], TIMES)
+        ).at(-1)
+      ).toEqual({
+        text: 'Checking it works',
+        state: 'failed',
+        hint: 'Failed at 10:44'
+      })
+    })
+
+    test('reads a status it does not know as not started', () => {
+      expect(
+        buildApplicationStepItems(operationSteps(['weird'])).map(
+          ({ state }) => state
+        )
+      ).toEqual(['waiting'])
+    })
+
+    test.each([null, undefined, []])('has no steps for %j', (steps) => {
+      expect(buildApplicationStepItems(steps)).toEqual([])
     })
   })
 })
