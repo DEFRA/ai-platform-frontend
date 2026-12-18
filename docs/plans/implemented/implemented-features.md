@@ -35,6 +35,7 @@ Last updated: 17 Dec 2026.
 | Portal to-be design, chunk C3: Your keys, the new key journey, model catalogue, model page, Help                 | Built (16 Dec 2026); on a branch, not yet merged                                                                                                          | [01 Portal journeys](01-portal-journeys.md#portal-to-be-design-chunk-c3)           |
 | Portal to-be design, chunk C1a: a team's environments under `/teams/{team}/environments`, team bar and team menu  | Built (17 Dec 2026); on a branch, not yet merged                                                                                                          | [07 Environments and deployments](07-environments-and-deployments.md#pages-and-addresses) |
 | Portal to-be design, chunk C1b: Get started, add a model and connect an application as question journeys      | Built (17 Dec 2026); on a branch, not yet merged                                                                                                          | [07 Environments and deployments](07-environments-and-deployments.md#pages-and-addresses) |
+| Portal to-be design, chunk C1c: Home, Your teams, Overview, Environments, an environment's page, Members and Details | Built (18 Dec 2026); on a branch, not yet merged                                                                                                       | [03 Team tier](03-team-tier.md#teams-and-roles)                                    |
 
 ## What it runs on
 

@@ -16,6 +16,7 @@ deployed to Infradev: G3 is not approved.
 | Service navigation: Home, Model catalogue, Personal access, Teams, Environments, Help                                | 16 Nov 2026 |
 | Team environments under `/teams/{team}/environments`, by slug; old addresses redirect; team bar and team menu (C1a)  | 17 Dec 2026 (on a branch) |
 | Add a model and connect an application as question journeys in the environment's address, with Get started (C1b)     | 17 Dec 2026 (on a branch) |
+| Home, Your teams, Overview, Environments list, an environment's page, Members and Details redesigned (C1c)           | 18 Dec 2026 (on a branch) |
 | `/environments` opens the team's overview; a team selector that switches on choosing (`?team=`)                      | 16 Nov 2026 |
 | Progress runs across the page from tablet width; each operation in its own panel                                     | 16 Nov 2026 |
 | Section and environment cards collapse (native details); state kept across refreshes                                 | 16 Nov 2026 |
@@ -34,8 +35,8 @@ deployed to Infradev: G3 is not approved.
 
 | Address                                               | What it is                                                                                                                                                       |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/teams/{team}/environments`                          | Overview, under the team's bar and menu: "Deploy a model", "Create Passwordless Credential" while an environment has room, a card per slot, Changes in progress, Recent. |
-| `/teams/{team}/environments/{env}`                    | One environment, by slug (`development`, `test`, `pre-production`, `production`): the strip, changes here, Models, Limits, Applications, Recent changes, Connection details. An unknown or unavailable slug is Page not found. |
+| `/teams/{team}/environments`                          | The Environments list (C1c), under the team's bar and menu: a table of each available environment (linked), its models and its ways to connect ("2 client secrets, 1 connected application"), and in grey the environments not available yet. |
+| `/teams/{team}/environments/{env}`                    | One environment, by slug (`development`, `test`, `pre-production`, `production`), as five sections (C1c): Models, Client secrets, Connected applications, Limits, Connection details, with a banner when a change is in progress. An unknown or unavailable slug is Page not found. |
 | `.../{env}/limits` and `/check`                       | An Admin's question page and check answers; a Member gets 403.                                                                                                   |
 | `.../{env}/set-up`                                    | Set up another environment from the models ready in the first (`/teams/{slug}/{name}` redirects here, 301).                                                      |
 | `.../set-up/applications`                             | Which CDP services federated in the first environment this one should trust (choice B), each ticked; asked only when there are some; the check lists the answer. |
@@ -70,31 +71,43 @@ deployed to Infradev: G3 is not approved.
   active (`team-credential-ensure.js`). The add-a-model pages show none (D15), but the environment page lists it under
   its client secrets until the backend stops making it (decision 17 Dec 2026: keep for now; no backend change). The error
   "No CDP service is called {name}" waits for a backend check.
-- The Teams page shows Overview (the models the team uses, a count of models and applications per environment, a link to
-  the section), Members and Details, now as the team menu (Overview, Environments, Members, Details) under the team bar,
+- **18 Dec 2026 (branch `feat/ui-c1c-team-pages`, to-be chunk C1c)**: the Environments list is the Environments table
+  alone (no cards, no changes in progress, no recent changes), and the environment page is five sections with
+  plain-text states: "Ready" and "Setting up", and a red tag only for "Could not be set up" or "Failed". Rows have View,
+  Rotate, Revoke, Remove and Change links with hidden text naming the row; the buttons to add are grey, and "Add a
+  model" is green only when there are no models. The environment page no longer polls (`?fragment=status` returns the
+  whole page): a change in progress is a banner, linked to its set-up page for a model being added. Connection details
+  keep the gateway address and the client ID on the page; the rest and the first call are under "See all connection
+  details". "Create a client secret" still goes to `.../client-secrets/add` and "Remove" of an application to
+  `/environments/{team}/{code}/applications/{id}/remove` until C1d moves them. Open: "connected {date}" on an
+  application's row is left out, because the backend's application view has no date; and the strip, cards and
+  `environment-strip` component are gone (admin still uses `section-card` and the environment cards).
+- The Teams page shows Overview (Environments table, Needs your attention, Recent changes), Members and Details, as the
+  team menu (Overview, Environments, Members, Details) under the team bar,
   not tabs in the page. `/teams/{slug}/models` redirects to `/teams/{team}/environments`. Remove a model and the
   client secret pages (view, rotate, revoke) go back and return to the environment's page.
 
 ## How it works
 
 - Pages: `src/server/routes/environments/` (`controller.js`, `limits-controller.js`, `set-up-controller.js`, views in
-  `environment-view.js` and `operation-view.js`, backend calls in `environments-api.js`); the strip is the
-  `environment-strip` component; the step list gains a `failed` state.
-- Overview reads `GET /v1/teams/{team}/environments` first (the gate), then the open and recent changes, the catalogue
-  names and the person's team list; an environment page reads `.../environments/{env}`, then the team (for the role), the
-  environment's changes, the catalogue and the person's credentials (read after the environment, which is what grants a
-  model that just turned active its team secret). A failed read of changes, names or credentials leaves the page up and says so.
-- Progress: the status (changes, models, limits, client secrets, applications, recent) is `?fragment=status`, swapped into a polite live
-  region by `progress-refresh.js` every 5 s while a change is open, with an ETag and `no-store`; "Check progress" reloads it
-  without script. Steps are the backend's, with their times; a failed step shows the reason, an https run link and the
-  `AIP-` reference.
+  `environment-view.js`, `environments-table.js` and `operation-view.js`, backend calls in `environments-api.js`); the
+  step list gains a `failed` state.
+- The Environments list reads `GET /v1/teams/{team}/environments` first (the gate), then the catalogue names and the
+  team (for its lock). Overview (`teams/overview-tab.js`) reads the same, then the team's deployments (for the date of
+  a model that could not be set up) and its recent operations and status changes (for Recent changes). An environment
+  page reads `.../environments/{env}`, then the team (for the role), the environment's open changes and the catalogue. A
+  failed read of changes or names leaves the page up and, for the open changes, says so.
+- Progress: the add-a-model and connect pages (and the admin platform pages) keep `?fragment=status`, swapped into a
+  polite live region by `progress-refresh.js` every 5 s while a change is open, with an ETag and `no-store`; "Check
+  progress" reloads it without script. Steps are the backend's, with their times; a failed step shows the reason, an
+  https run link and the `AIP-` reference.
 - Limits: the answers are checked against the bounds the backend sends for the environment (D5: the catalogue's
   `capacityPolicy`) to say what is wrong in words, and again by the backend (`400 limits-out-of-bounds`, `409
 limits-unchanged`, `409 environment-not-set-up`, `403 admin-required`, `409 idempotency-key-reused`). Each set of
   answers gets one `Idempotency-Key`, kept in the session until the change is made, so asking again is the same request.
 - Applications (`federation-view.js`, `federation-urls.js`): from `Detail.applications` (used of 20 and each
-  application's state); a full registration says why and offers no Federate link, and the overview's button stays while
-  any environment has room. Only an Admin sees Change (a ready application) and Remove (ready or failed); the backend
+  application's state); a full registration says why and offers no Connect link. Only an Admin sees Change (a ready
+  application) and Remove (ready or failed); the backend
   refuses a Member with 403 and another team's application with 404.
 - Federate journey (`federate-*.js`, `federation-journey.js`, `federation-answers.js`): one question to a page, with the
   name rules checked as the backend and `validate` check them. The answers wait in the session with one
@@ -106,23 +119,24 @@ limits-unchanged`, `409 environment-not-set-up`, `403 admin-required`, `409 idem
 .../federations`), which makes one operation for each environment, so one can fail alone; the progress page reads each
   operation. A Change is one `PATCH` and a Remove one `DELETE` (`409 federation-in-progress` while it settles).
 - Connection details (`partials/connection.njk`): every value is text in the page; "Copy" is a button the script reveals
-  (`copy-value` component, `application.js`). The placeholder notice shows while the backend flags the values an
-  example. "Using a passwordless credential" shows the client credentials request, `GET {gateway}/whoami` and the model call
+  (`copy-value` component, `application.js`), the values in a monospace font. The gateway address and the client ID are
+  on the page; the other values and the first call are under "See all connection details" (a native `details`). The
+  placeholder notice shows while the backend flags the values an
+  example. "Using a connected application" shows the client credentials request, `GET {gateway}/whoami` and the model call
   (`POST {gateway}/openai/v1/chat/completions`, or `/responses` by the model's `apiProfile`, with no key and no
-  `api-version`: plan D8). It sits outside the live region so the Copy buttons are not swapped out.
+  `api-version`: plan D8).
 - Choices B and C: setting up another environment asks which CDP services to add (any federated in the first
   environment that the new one does not hold, ticked), and the confirmed ones are asked for after the request, one request
   each with a key of its own; a refusal is said on the page that follows and never undoes the request. The request's ready
   page recommends federating each CDP service that will call the model.
 
 - Look: the step list runs across the page from tablet width (stacked below it) and each operation is set apart by a thin
-  rule. The environment page's cards are native `details` (open by default; `progress-refresh.js` keeps the person's open
-  or closed choice by `data-collapse-key`); the Teams page's two cards do not collapse (`collapsible: false`). The
-  environments page no longer has a team selector (C1a: the team is chosen on Your teams). A selector form on the Usage
+  rule. The environment page's sections are headings with a table or a summary list (no cards: C1c); tables sit in a
+  scrolling region (`app-table-scroll`) so the page reflows at 320px. The Teams page and the environments page have no
+  team selector (C1a: the team is chosen on Your teams). A selector form on the Usage
   pages (`data-auto-submit`) works with script (`team-switcher.js`): choosing applies it, and after an arrow key it
   waits for Enter so a keyboard moving through the list does not change the page (WCAG 3.2.2); without script a button in a
-  `noscript` submits it. The environment page's cards are titled Passwordless Credentials and Client
-  Secrets.
+  `noscript` submits it.
 - Client secrets (`client-secret-add.js`, `client-secrets-view.js`): from `Detail.clientSecrets` (allowed, used of 3 and
   each secret's hint, expiry and state). An Admin adds one (`POST .../client-secrets` with the confirmation page's
   `Idempotency-Key`), sees it once on `/added`, and views, rotates or revokes through the existing client secret pages; a
