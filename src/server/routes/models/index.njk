@@ -1,7 +1,5 @@
 {% extends 'layouts/page.njk' %}
 
-{% from "govuk/components/select/macro.njk" import govukSelect %}
-{% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
 {% from "model-table/macro.njk" import appModelTable %}
 
@@ -11,37 +9,21 @@
   }) }}
 
   <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <p class="govuk-body-l">Models approved for use at Defra.</p>
+    </div>
+  </div>
+
+  <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
-      <p class="govuk-body-l">Add a model to your team, or try one on your own first.</p>
-
-      <div class="govuk-button-group">
-        {{ govukButton({
-          text: "Add models to a team",
-          href: "/connect/team/start",
-          attributes: { "data-testid": "models-add-to-team" }
-        }) }}
-        <a class="govuk-link" href="/connect/shared/start" data-testid="models-try-on-your-own">Try a model on your own for {{ researchDays }} days</a>
-      </div>
-
-      <form method="get" novalidate>
-        <div class="app-filter-row">
-          {{ govukSelect({
-            id: "show",
-            name: "show",
-            label: { text: "Show", classes: "govuk-label--s" },
-            items: showItems
-          }) }}
-          {{ govukButton({ text: "Apply", classes: "govuk-button--secondary" }) }}
-          <a class="govuk-link" href="/models" data-testid="models-clear-filters">Clear</a>
-        </div>
-      </form>
-
       <div id="models-table">
         {{ appModelTable({ models: models }) }}
       </div>
       {% set tablePage = modelsPage %}
       {% set tableNoun = "models" %}
       {% include "partials/table-pagination.njk" %}
+
+      <p class="govuk-body app-secondary-text" data-testid="models-region-note">Every model runs in the UK or the EU.</p>
 
       {% if notAvailableRows.length > 0 %}
         <h2 class="govuk-heading-l" id="models-not-available-heading" data-testid="models-not-available-heading">Not available yet</h2>

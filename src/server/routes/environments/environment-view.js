@@ -14,7 +14,6 @@ import {
 import {
   defaultTeamEnvironment,
   environmentPageUrl,
-  environmentRegistryName,
   environmentSetUpUrl,
   teamEnvironmentList
 } from '../../common/helpers/environment-names.js'
@@ -81,7 +80,7 @@ function requestUrl (team, deployment) {
 }
 
 /**
- * Where "Deploy a model" starts the request journey with the team (and the
+ * Where "Add a model" starts the request journey with the team (and the
  * environment, from an environment's own page) already chosen.
  * @param {{slug: string}} team
  * @param {string} [environment]
@@ -120,8 +119,7 @@ function formatWhen (at, now = new Date()) {
 function slots () {
   return teamEnvironmentList().map((item) => ({
     code: item.environment,
-    name: environmentRegistryName(item.environment),
-    displayName: item.name,
+    name: item.name,
     available: item.available
   }))
 }
@@ -131,8 +129,8 @@ function slots () {
  * one is marked; one the team cannot use yet has no link.
  * @param {string} teamSlug
  * @param {string} [current] - The environment code of the page.
- * @returns {Array<{code: string, name: string, displayName: string,
- *   available: boolean, current: boolean, href: string | null}>}
+ * @returns {Array<{code: string, name: string, available: boolean, current:
+ *   boolean, href: string | null}>}
  */
 function buildStrip (teamSlug, current) {
   return slots().map((slot) => ({
@@ -188,7 +186,7 @@ function availableCard (slot, summary, { team, modelNames, now, lock }) {
     return {
       ...card,
       notSetUp: isFirst
-        ? `Not set up yet. Deploy a model to set up ${slot.name}.`
+        ? `Not set up yet. Add a model to set up ${slot.name}.`
         : 'Not set up yet.',
       // A disabled team can still set up an environment.
       setUpUrl: isFirst ? null : environmentSetUpUrl(team.slug, slot.code),
@@ -329,7 +327,7 @@ function limitsView ({ team, environment, detail, isAdmin, locked }) {
  * @param {object} params
  * @param {{_id: string, slug: string, name: string}} params.team
  * @param {boolean} params.isAdmin
- * @param {{environment: string, registryName: string, name: string}}
+ * @param {{environment: string, name: string}}
  *   params.environment - The environment from `environmentFromAddress`.
  * @param {object} params.detail - The backend's environment read.
  * @param {{open: object[], recent: object[]}} params.operations - This
@@ -345,7 +343,7 @@ function limitsView ({ team, environment, detail, isAdmin, locked }) {
 function buildEnvironmentPage ({
   team,
   isAdmin,
-  environment: { environment, registryName, name },
+  environment: { environment, name },
   detail,
   operations,
   modelNames,
@@ -365,9 +363,8 @@ function buildEnvironmentPage ({
   const lockState = lockContext(pageLock, environment)
 
   return {
-    heading: registryName,
+    heading: name,
     caption: team.name,
-    displayName: name,
     strip: buildStrip(team.slug, environment),
     tag: statusTag({ disabled: locked, paused: detail.paused }),
     ...lockState,
@@ -376,7 +373,7 @@ function buildEnvironmentPage ({
     lockBanner: credentials ? null : lockState.lockBanner,
     credentialsBanner: credentials,
     pausedNote: detail.paused
-      ? `Changes wait here until the platform team resumes ${registryName}.`
+      ? `Changes wait here until the platform team resumes ${name}.`
       : null,
     deployUrl: deployUrl(team, environment),
     deployLocked: isDeployLocked(pageLock, environment, detail),
@@ -394,7 +391,7 @@ function buildEnvironmentPage ({
     clientSecrets: buildClientSecrets({
       team,
       environment,
-      registryName,
+      environmentLabel: name,
       detail,
       isAdmin,
       locked
@@ -402,7 +399,7 @@ function buildEnvironmentPage ({
     applications: buildApplications({
       team,
       environment,
-      registryName,
+      environmentLabel: name,
       detail,
       isAdmin,
       locked

@@ -1,13 +1,15 @@
 import Joi from 'joi'
 
+const selectTeamMessage = 'Select a team'
+
 const selectTeamSchema = Joi.object({
   team: Joi.string()
     .pattern(/^([a-z0-9-]+|\+create)$/)
     .required()
     .messages({
-      'any.required': 'Select a team',
-      'string.empty': 'Select a team',
-      'string.pattern.base': 'Select a team from the list'
+      'any.required': selectTeamMessage,
+      'string.empty': selectTeamMessage,
+      'string.pattern.base': selectTeamMessage
     })
 })
 
@@ -26,7 +28,7 @@ function selectModelsSchema ({ modelsPerRequest }) {
         'array.min': 'Select at least one model',
         'array.max': `Select no more than ${modelsPerRequest} models`,
         'array.unique': 'Select each model only once',
-        'string.pattern.base': 'Select models from the list'
+        'string.pattern.base': 'Select models'
       })
   })
 }

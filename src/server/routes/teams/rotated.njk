@@ -9,6 +9,7 @@
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
       {{ govukPanel({
+        classes: "app-panel--blue",
         titleText: "Client secret rotated",
         text: "The old secret for " + modelNamesText + " no longer works"
       }) }}
@@ -22,18 +23,19 @@
         {{ appPlaceholderCredentialNotice() }}
       {% endif %}
 
-      {{ govukSummaryList({
-        rows: [
-          {
-            key: { text: "Client secret" },
-            value: { text: secret }
-          },
-          {
-            key: { text: "Runs out" },
-            value: { text: credential.expiresAt | formatDate or "Does not expire" }
-          }
-        ]
-      }) }}
+      {% set secretRows = [
+        {
+          key: { text: "Client secret" },
+          value: { text: secret }
+        }
+      ] %}
+      {% if credential.expiresAt %}
+        {% set _ = secretRows.push({
+          key: { text: "Expires" },
+          value: { text: credential.expiresAt | formatDate }
+        }) %}
+      {% endif %}
+      {{ govukSummaryList({ rows: secretRows }) }}
 
       <p class="govuk-body">
         <a class="govuk-link" href="{{ backUrl }}">{{ backText }}</a>

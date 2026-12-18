@@ -161,7 +161,7 @@ const teamConnectController = {
         const team = await findChosenTeam(request, request.payload.team)
 
         if (!team) {
-          const text = 'Select a team from the list'
+          const text = 'Select a team'
           const teams = await loadTeamChoices(request, defaultTeamEnvironment())
 
           return selectView(h, {
@@ -286,7 +286,7 @@ const teamConnectController = {
         // The form only posts what it offered; anything else is a stale page
         // (a model the team has since been given) or a forged request.
         if (unavailableSlugs(choices, modelSlugs).length > 0) {
-          const text = 'Select models from the list'
+          const text = 'Select models'
 
           return modelStepView(h, {
             choices,
@@ -382,7 +382,7 @@ const teamConnectController = {
         }
 
         // A fresh key for each time the answers are confirmed from here: a
-        // double click on "Request access" replays one request, a changed
+        // double click on "Add model" replays one request, a changed
         // answer makes a new one.
         setPendingAccess(request, {
           ...pendingAccess,

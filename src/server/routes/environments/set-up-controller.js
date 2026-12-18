@@ -176,7 +176,7 @@ async function loadSetUp (request, h) {
   // cannot be changed at all.
   const back = {
     href: environmentPageUrl(loaded.team.slug, target.environment),
-    text: `Back to ${target.registryName}`
+    text: `Back to ${target.name}`
   }
   const locked = lockedPage(h, loaded.lock, {
     environment: target.environment,
@@ -256,7 +256,7 @@ const environmentSetUpController = {
       // The form only posts what it offered; anything else is a stale page or
       // a forged request.
       if (!modelSlugs.every((slug) => onOffer.has(slug))) {
-        const text = 'Select models from the list'
+        const text = 'Select models'
 
         return setUpView(h, {
           ...result,

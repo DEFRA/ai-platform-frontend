@@ -1,0 +1,82 @@
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
+{% from "credential-actions/macro.njk" import appCredentialActions %}
+
+{% block content %}
+  {% if notificationBanner %}
+    {{ govukNotificationBanner(notificationBanner) }}
+  {% endif %}
+
+  {{ appHeading({
+    text: heading
+  }) }}
+
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <p class="govuk-body-l" data-testid="access-lead">Keys for trying models on your own. A key works for {{ researchDays }} days. You can renew it {{ renewalCap }} times.</p>
+    </div>
+  </div>
+
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-full">
+      {% if keysPage.total == 0 %}
+        <p class="govuk-body" data-testid="keys-empty">You have no keys.</p>
+        {{ govukButton({
+          text: "Try a model on your own",
+          href: "/keys/new",
+          attributes: { "data-testid": "access-try-another" }
+        }) }}
+      {% else %}
+        <div class="app-table-scroll" role="region" tabindex="0" aria-label="Your keys">
+        <table class="govuk-table app-credentials-table" data-testid="keys-table">
+          <caption class="govuk-table__caption govuk-visually-hidden">Your keys</caption>
+          <thead class="govuk-table__head">
+            <tr class="govuk-table__row">
+              <th class="govuk-table__header" scope="col">Model</th>
+              <th class="govuk-table__header" scope="col">Expires</th>
+              <th class="govuk-table__header" scope="col">Renewals left</th>
+              <th class="govuk-table__header govuk-table__header--numeric" scope="col"><span class="govuk-visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody class="govuk-table__body">
+            {% for row in keysPage.rows %}
+              <tr class="govuk-table__row" data-testid="keys-table-row">
+                <th class="govuk-table__header" scope="row">{{ row.modelDisplayName }}</th>
+                <td class="govuk-table__cell">{{ row.expiresText }}</td>
+                <td class="govuk-table__cell">{{ row.renewalsRemaining }}</td>
+                <td class="govuk-table__cell govuk-table__cell--numeric">
+                  {{ appCredentialActions({
+                    credential: row,
+                    crumb: crumb,
+                    showRenewRevoke: true,
+                    label: row.modelDisplayName + " key"
+                  }) }}
+                  {% if row.contactSupport %}
+                    <a class="govuk-link" href="mailto:{{ supportEmail }}" data-testid="key-contact">Contact the AI Platform team<span class="govuk-visually-hidden"> about your {{ row.modelDisplayName }} key</span></a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+        {% set tablePage = keysPage %}
+        {% set tableNoun = "keys" %}
+        {% include "partials/table-pagination.njk" %}
+
+        {{ govukButton({
+          text: "Try another model",
+          href: "/keys/new",
+          classes: "govuk-button--secondary",
+          attributes: { "data-testid": "access-try-another" }
+        }) }}
+
+        {% if keyUsage %}
+          {% include "keys/partials/key-usage.njk" %}
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

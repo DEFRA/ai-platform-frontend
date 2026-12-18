@@ -43,13 +43,14 @@ function clientSecretAddedUrl (teamSlug, environment) {
 }
 
 function expiryText (secret) {
+  // No expiry: the row is left out, never "Does not expire" or "Never" (D11).
   if (!secret.expiresAt) {
-    return secret.status === EXPIRED ? null : 'Does not expire'
+    return null
   }
 
   const date = formatDate(secret.expiresAt, DATE_FORMAT)
 
-  return secret.status === EXPIRED ? `Expired ${date}` : `Expires ${date}`
+  return secret.status === EXPIRED ? `Expired on ${date}` : `Expires ${date}`
 }
 
 // Only a secret still working can be viewed, rotated or revoked, and only by
@@ -78,8 +79,8 @@ function secretRow (secret, context) {
     // The row's title: the name an admin gave it with the end of the secret to
     // tell it from another of the same name, or the end alone.
     name: secret.name
-      ? `${secret.name}, ends ${secret.keyHint}`
-      : `Ends ${secret.keyHint}`,
+      ? `${secret.name}, secret ending ${secret.keyHint}`
+      : `Secret ending ${secret.keyHint}`,
     keyHint: secret.keyHint,
     tag: TAGS[secret.status] ?? TAGS[EXPIRED],
     expiryText: expiryText(secret),
@@ -103,12 +104,12 @@ function secretCount ({ used, limit }) {
   }
 }
 
-function notAllowedSecrets (registryName, detail) {
+function notAllowedSecrets (environmentLabel, detail) {
   return {
     state: SECRET_STATE.notAllowed,
     message:
-      `Client secrets are not available in ${registryName}. ` +
-      'Applications there use a passwordless credential.',
+      `Client secrets are not available in ${environmentLabel}. ` +
+      'Applications there use a connected application.',
     applicationsHref:
       detail.setUp && detail.applications ? '#applications' : null,
     addUrl: null,
@@ -116,11 +117,11 @@ function notAllowedSecrets (registryName, detail) {
   }
 }
 
-function notSetUpSecrets (registryName) {
+function notSetUpSecrets (environmentLabel) {
   return {
     state: SECRET_STATE.notSetUp,
     message:
-      `Deploy a model in ${registryName} first. You can add a client ` +
+      `Add a model in ${environmentLabel} first. You can add a client ` +
       'secret once it is set up.',
     addUrl: null,
     items: []
@@ -130,7 +131,7 @@ function notSetUpSecrets (registryName) {
 function allowedSecrets ({
   team,
   environment,
-  registryName,
+  environmentLabel,
   summary,
   isAdmin,
   locked
@@ -145,9 +146,9 @@ function allowedSecrets ({
     intro:
       `${count.countText}. Each lasts at most three months. Use one ` +
       'for local development; your deployed applications should use a ' +
-      'passwordless credential.',
+      'connected application.',
     fullMessage: count.full
-      ? `${registryName} holds ${summary.limit} client secrets, the ` +
+      ? `${environmentLabel} holds ${summary.limit} client secrets, the ` +
         'most one environment can. Revoke one, or wait for one to ' +
         'expire, to add another.'
       : null,
@@ -166,7 +167,7 @@ function allowedSecrets ({
  * @param {object} params
  * @param {{slug: string}} params.team
  * @param {string} params.environment - The environment code.
- * @param {string} params.registryName
+ * @param {string} params.environmentLabel - The environment's display name.
  * @param {object} params.detail - The backend's environment read.
  * @param {boolean} params.isAdmin
  * @param {boolean} [params.locked] - The environment is disabled: nothing can
@@ -176,7 +177,7 @@ function allowedSecrets ({
 function buildClientSecrets ({
   team,
   environment,
-  registryName,
+  environmentLabel,
   detail,
   isAdmin,
   locked = false
@@ -188,17 +189,17 @@ function buildClientSecrets ({
   }
 
   if (!summary.allowed) {
-    return notAllowedSecrets(registryName, detail)
+    return notAllowedSecrets(environmentLabel, detail)
   }
 
   if (!detail.setUp) {
-    return notSetUpSecrets(registryName)
+    return notSetUpSecrets(environmentLabel)
   }
 
   return allowedSecrets({
     team,
     environment,
-    registryName,
+    environmentLabel,
     summary,
     isAdmin,
     // Adding, viewing and rotating stop with the environment or its
@@ -240,7 +241,7 @@ function addableSecret (detail) {
  * when it stops working and what to do next.
  * @param {object} params
  * @param {{slug: string, name: string}} params.team
- * @param {{environment: string, registryName: string}} params.environment
+ * @param {{environment: string, name: string}} params.environment
  * @param {{secret: string, credential: {keyHint: string, name?: string |
  *   null, expiresAt: string | null}}} params.issued
  * @param {boolean} params.placeholderCredential
@@ -260,17 +261,18 @@ function buildAddedSecret ({
     caption: team.name,
     secret,
     placeholderCredential,
-    environmentName: environment.registryName,
+    environmentName: environment.name,
     name: credential.name ?? null,
     keyHint: credential.keyHint,
+    // No expiry: the line is left out, never "Does not expire" (D11).
     expiresText: credential.expiresAt
       ? formatDate(credential.expiresAt, DATE_FORMAT)
-      : 'Does not expire',
+      : null,
     expires: Boolean(credential.expiresAt),
     guidanceHref: `${returnHref}#client-secret-token`,
     applicationsHref: `${returnHref}#applications`,
     returnHref,
-    returnText: `Back to ${environment.registryName}`
+    returnText: `Back to ${environment.name}`
   }
 }
 

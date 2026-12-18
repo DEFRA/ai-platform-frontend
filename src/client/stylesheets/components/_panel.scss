@@ -1,0 +1,8 @@
+@use 'variables/colours' as *;
+
+// The confirmation panel is blue, not GOV.UK green (D7). White text on it is
+// 5.2 to 1. An `app-*` class on `govukPanel` rather than an override of
+// `.govuk-panel--confirmation`, as the javascript-design-language skill asks.
+.app-panel--blue {
+  background: $app-panel-blue;
+}

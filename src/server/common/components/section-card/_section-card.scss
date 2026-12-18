@@ -64,12 +64,11 @@ $app-chevron-size: 10px;
   transform: rotate(45deg);
 }
 
-// The card's actions sit at the right, above its content.
+// The card's actions start at the left, above its content.
 .app-section-card__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
   gap: govuk-spacing(3);
   margin-bottom: govuk-spacing(3);
 }

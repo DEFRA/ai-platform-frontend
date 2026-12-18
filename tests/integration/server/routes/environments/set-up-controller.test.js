@@ -269,7 +269,8 @@ describe('setting up an environment', () => {
         const { statusCode, result } = await get(TEST_URL)
 
         expect(statusCode).toBe(statusCodes.notFound)
-        expect(result).toContain('Team not found')
+        expect(result).toContain('Page not found')
+        expect(result).not.toContain('Team not found')
         expect(
           fetchMock.mock.calls.map(
             ([request]) => new URL(request.url ?? request).pathname
@@ -450,7 +451,7 @@ describe('setting up an environment', () => {
       })
 
       expect(statusCode).toBe(statusCodes.badRequest)
-      expect(result).toContain('Select models from the list')
+      expect(result).toContain('Select models')
       expect(result).toMatch(/value="gpt-4o"[^>]*checked/)
     })
 
@@ -593,7 +594,7 @@ describe('setting up an environment', () => {
         })
 
         expect(statusCode).toBe(statusCodes.badRequest)
-        expect(result).toContain('Select models from the list')
+        expect(result).toContain('Select models')
       }
     )
   })

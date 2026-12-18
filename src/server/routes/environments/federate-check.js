@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { cdpTrustText } from '../../common/helpers/cdp-environments.js'
 import {
-  environmentPageUrl,
-  environmentRegistryName
+  environmentName,
+  environmentPageUrl
 } from '../../common/helpers/environment-names.js'
 import {
   addRequestedFederation,
@@ -57,7 +57,7 @@ function change (team, step) {
 }
 
 function environmentLine (pending, environment) {
-  const name = environmentRegistryName(environment)
+  const name = environmentName(environment)
   const trust = cdpTrustText(environment)
 
   return pending.host === HOSTS.cdp && trust
@@ -95,7 +95,7 @@ function answerRows (team, pending) {
   } else {
     rows.push({
       key: 'Environment',
-      value: environmentRegistryName(pending.target.environment)
+      value: environmentName(pending.target.environment)
     })
   }
 
@@ -131,7 +131,7 @@ function answerRows (team, pending) {
 
 function environmentNames (pending) {
   return pending.environments
-    .map((environment) => environmentRegistryName(environment))
+    .map((environment) => environmentName(environment))
     .join(' and ')
 }
 
@@ -156,16 +156,16 @@ function checkView (h, { team, pending, errorMessage }) {
       : null,
     isAdd,
     nowHeading: isAdd
-      ? `Now create a passwordless credential for ${name}`
+      ? `Now create a connected application for ${name}`
       : `Now change ${target.name}`,
     nowText: isAdd
       ? `${name} will get ${team.name}’s access to every model in ` +
         `${environments}.`
-      : `This replaces ${target.name}’s passwordless credential in ` +
+      : `This replaces ${target.name}’s connected application in ` +
         `${environments}. Its client ID and your team’s access stay ` +
         'the same.',
     buttonText: isAdd
-      ? 'Create Passwordless Credential'
+      ? 'Connect an application'
       : `Change ${target.name}`
   })
 }
@@ -198,7 +198,7 @@ async function makeRequest (request, { team, pending }) {
 }
 
 function changeNotification (pending) {
-  const environment = environmentRegistryName(pending.target.environment)
+  const environment = environmentName(pending.target.environment)
 
   return {
     type: 'success',
@@ -244,23 +244,26 @@ function environmentBack (team, pending) {
   return environment
     ? {
         href: environmentPageUrl(team.slug, environment),
-        text: `Back to ${environmentRegistryName(environment)}`
+        text: `Back to ${environmentName(environment)}`
       }
     : { href: federateUrl(team.slug), text: 'Start again' }
 }
 
 // Refusals that leave the answers to be corrected, said on the check page.
 function refusedChange (h, error, { team, pending }) {
-  const environmentName = environmentRegistryName(pending.target.environment)
+  const environmentLabel = environmentName(pending.target.environment)
   const name = applicationNameOf(pending)
   const messages = {
     'federation-unchanged':
       `These are the same as ${pending.target.name} has now. Change ` +
       'them, or go back.',
-    'federation-exists': refusalText(error.code, { name, environmentName }),
+    'federation-exists': refusalText(error.code, {
+      name,
+      environmentName: environmentLabel
+    }),
     'federation-trusted-elsewhere': refusalText(error.code, {
       name,
-      environmentName
+      environmentName: environmentLabel
     })
   }
 
@@ -351,7 +354,7 @@ function otherRefusal (request, h, error, { team, pending }) {
       status: statusCodes.conflict,
       heading: 'This environment is not set up yet',
       message:
-        'Deploy a model in the environment first, so it has a ' +
+        'Add a model in the environment first, so it has a ' +
         'registration to add the application to.'
     }
   }

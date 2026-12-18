@@ -1,5 +1,6 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient, ApiError } from '../../common/helpers/api-client.js'
+import { notFoundPage } from '../../common/helpers/not-found-page.js'
 import { getSessionUser } from '../../common/helpers/session.js'
 import { teamLockOf } from '../../common/helpers/team-lock.js'
 
@@ -30,20 +31,13 @@ function teamTabs (team, current) {
 }
 
 /**
- * The page for a team that does not exist or is not the person's to see.
+ * The page for a team that does not exist or is not the person's to see: the
+ * shared Page not found page, which does not say whether the team exists.
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @returns {import('@hapi/hapi').ResponseObject}
  */
 function teamNotFoundView (h) {
-  return h
-    .view('error/index', {
-      pageTitle: 'Team not found',
-      heading: 'Team not found',
-      message: 'This team does not exist, or you are not a member.',
-      actionHref: '/teams',
-      actionText: 'Go to your teams'
-    })
-    .code(statusCodes.notFound)
+  return h.view('error/index', notFoundPage()).code(statusCodes.notFound)
 }
 
 /**

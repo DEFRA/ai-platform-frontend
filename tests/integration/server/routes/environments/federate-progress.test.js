@@ -241,14 +241,14 @@ describe('the page that follows a federation', () => {
 
       expect(second).not.toBe(first)
       expect(text(firstPage.$, 'h1')).toBe(
-        'Creating a passwordless credential for flood-api'
+        'Creating a connected application for flood-api'
       )
       expect(firstRead).toEqual([
         `${TEAM_PATH}/operations/op-infradev`,
         `${TEAM_PATH}/operations/op-qa`
       ])
       expect(text(secondPage.$, 'h1')).toBe(
-        'flood-worker has a passwordless credential'
+        'flood-worker has a connected application'
       )
     }
   )
@@ -275,7 +275,7 @@ describe('the page that follows a federation', () => {
 
       expect(response.statusCode).toBe(statusCodes.ok)
       expect(text($, 'h1')).toBe(
-        'Creating a passwordless credential for flood-api'
+        'Creating a connected application for flood-api'
       )
       expect($('[data-testid="app-heading-caption"]').text()).toBe(
         'Flood Risk Team'
@@ -290,7 +290,7 @@ describe('the page that follows a federation', () => {
         $('[data-testid="federate-environment"] h2')
           .map((_, el) => $(el).text())
           .get()
-      ).toEqual(['Infradev', 'QA'])
+      ).toEqual(['Development', 'Test'])
       expect($('[data-testid="step-list"]')).toHaveLength(2)
       expect(
         $('[data-testid="step-list"]')
@@ -379,7 +379,7 @@ describe('the page that follows a federation', () => {
 
   test(
     'confirms every environment is ready with a link to each one’s ' +
-      'connection details and how to use the passwordless credential ' +
+      'connection details and how to use the connected application ' +
       '(AC13)',
     async () => {
       const done = ['done', 'done', 'done', 'done', 'done']
@@ -398,7 +398,7 @@ describe('the page that follows a federation', () => {
       const { $ } = await send('GET', progressUrl)
 
       expect(text($, '[data-testid="federated-panel"]')).toBe(
-        'flood-api has a passwordless credential in Infradev and QA'
+        'flood-api has a connected application in Development and Test'
       )
       expect(text($, 'main h2')).toBe('Connect flood-api')
       expect(
@@ -407,16 +407,19 @@ describe('the page that follows a federation', () => {
           .get()
       ).toEqual([
         [
-          'Connection details for Infradev',
+          'Connection details for Development',
           `${INFRADEV_URL}#connection-details`
         ],
         [
-          'How flood-api uses its passwordless credential in Infradev',
+          'How flood-api uses its connected application in Development',
           `${INFRADEV_URL}#how-to-get-a-token`
         ],
-        ['Connection details for QA', `${OVERVIEW_URL}/qa#connection-details`],
         [
-          'How flood-api uses its passwordless credential in QA',
+          'Connection details for Test',
+          `${OVERVIEW_URL}/qa#connection-details`
+        ],
+        [
+          'How flood-api uses its connected application in Test',
           `${OVERVIEW_URL}/qa#how-to-get-a-token`
         ]
       ])
@@ -452,7 +455,7 @@ describe('the page that follows a federation', () => {
       const { $ } = await send('GET', progressUrl)
 
       expect(text($, 'h1')).toBe(
-        'We could not create a passwordless credential for flood-api everywhere'
+        'We could not create a connected application for flood-api everywhere'
       )
       expect($('[data-in-progress]').attr('data-in-progress')).toBe('false')
       expect(text($, '[data-testid="failure"]')).toContain(

@@ -1,0 +1,74 @@
+{#
+  The one page for a new, rotated or viewed client secret or key (spec 6.12,
+  sheets 16 and 26). In the one-half column, in order: the h1 (or a blue panel
+  that is the h1), a warning, the secret in a monospace block, a copy control,
+  the expiry line, anything more to show, and one green button. The secret is
+  never in a URL, a log or the page title; the response that renders this
+  carries `Cache-Control: no-store`.
+  params.secret: the secret
+  params.buttonText: the green button, "Go to Development"
+  params.buttonHref: where the button goes
+  params.heading: default "Your client secret"
+  params.panel: { title, text } to open with a blue confirmation panel (its
+    title is the h1) in place of the heading, "Your key is ready"
+  params.warningText: default "Copy it now. To see it again, you’ll need to
+    give a reason."
+  params.copyText: the copy control, default "Copy secret"
+  params.expiresOn: the date in words, "9 March 2027". Leave it out when there
+    is no expiry, and the line goes
+  params.afterHtml: more to show between the expiry line and the button (the
+    page's own, already safe HTML)
+#}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/panel/macro.njk" import govukPanel %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+
+<div class="govuk-grid-row" data-testid="show-secret">
+  <div class="govuk-grid-column-one-half">
+    {% if params.panel %}
+      {{ govukPanel({
+        classes: "app-panel--blue",
+        titleText: params.panel.title,
+        text: params.panel.text,
+        attributes: { "data-testid": "show-secret-panel" }
+      }) }}
+    {% else %}
+      <h1 class="govuk-heading-l" data-testid="show-secret-heading">{{ params.heading or "Your client secret" }}</h1>
+    {% endif %}
+    {{ govukWarningText({
+      text: params.warningText or "Copy it now. To see it again, you’ll need to give a reason.",
+      iconFallbackText: "Warning"
+    }) }}
+
+    <pre class="app-show-secret__value" id="show-secret-value" tabindex="0" data-testid="show-secret-value">{{ params.secret }}</pre>
+
+    <p class="govuk-body">
+      {{ govukButton({
+        text: params.copyText or "Copy secret",
+        type: "button",
+        classes: "govuk-button--secondary app-show-secret__copy",
+        attributes: {
+          "data-copy-target": "show-secret-value",
+          "data-copy-status": "show-secret-status",
+          "data-testid": "show-secret-copy",
+          "hidden": "hidden"
+        }
+      }) }}
+      <span class="govuk-visually-hidden" id="show-secret-status" role="status" aria-live="polite" data-testid="show-secret-status"></span>
+    </p>
+
+    {% if params.expiresOn %}
+      <p class="govuk-body" data-testid="show-secret-expiry">It expires on {{ params.expiresOn }}.</p>
+    {% endif %}
+
+    {% if params.afterHtml %}
+      {{ params.afterHtml | safe }}
+    {% endif %}
+
+    {{ govukButton({
+      text: params.buttonText,
+      href: params.buttonHref,
+      attributes: { "data-testid": "show-secret-continue" }
+    }) }}
+  </div>
+</div>

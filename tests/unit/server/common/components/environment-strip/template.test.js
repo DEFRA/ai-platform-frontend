@@ -2,22 +2,19 @@ import { renderComponent } from '../../../../../fixtures/component-helpers.js'
 
 const items = [
   {
-    name: 'Infradev',
-    displayName: 'Development',
+    name: 'Development',
     available: true,
     current: true,
     href: '/environments/flood/infradev'
   },
   {
-    name: 'QA',
-    displayName: 'Test',
+    name: 'Test',
     available: false,
     current: false,
     href: null
   },
   {
-    name: 'PROD',
-    displayName: 'Production',
+    name: 'Production',
     available: true,
     current: false,
     href: '/environments/flood/prod'
@@ -37,7 +34,7 @@ describe('Environment strip component', () => {
         $strip('.app-environment-strip__name')
           .map((_, name) => $strip(name).text())
           .get()
-      ).toEqual(['Infradev', 'QA', 'PROD'])
+      ).toEqual(['Development', 'Test', 'Production'])
     }
   )
 
@@ -72,10 +69,11 @@ describe('Environment strip component', () => {
     }
   )
 
-  test('shows the portal name under the registry name', () => {
+  test('shows the one name of each environment and no second line', () => {
     const $strip = renderComponent('environment-strip', { items })
 
-    expect($strip('.app-environment-strip__display').first().text()).toBe(
+    expect($strip('.app-environment-strip__display')).toHaveLength(0)
+    expect($strip('li').first().text().replace(/\s+/g, ' ').trim()).toBe(
       'Development'
     )
   })
@@ -96,7 +94,6 @@ describe('Environment strip component', () => {
       items: [
         {
           name: '<b>x</b>',
-          displayName: 'y',
           available: true,
           href: '/x'
         }

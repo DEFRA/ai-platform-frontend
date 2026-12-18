@@ -10,12 +10,13 @@
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
       {{ govukPanel({
+        classes: "app-panel--blue",
         titleText: heading,
         text: "for " + teamName + ", in " + environmentName,
         attributes: { "data-testid": "ready-panel" }
       }) }}
 
-      {% set federateHtml %}Federate each CDP service that will call {{ modelNames }}, so it needs no stored secret. <a class="govuk-link" href="{{ federateUrl }}">Create Passwordless Credential</a>{% endset %}
+      {% set federateHtml %}Federate each CDP service that will call {{ modelNames }}, so it needs no stored secret. <a class="govuk-link" href="{{ federateUrl }}">Connect an application</a>{% endset %}
       {{ govukInsetText({
         html: federateHtml,
         attributes: { "data-testid": "federate-recommendation" }

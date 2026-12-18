@@ -1,3 +1,4 @@
+import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
 import { statusCodes } from
@@ -54,12 +55,15 @@ const TEAM_PATH = `/v1/teams/${sampleTeam.slug}`
 const TEAM_URL = `/teams/${sampleTeam.slug}`
 // Where a client secret's pages go back to: the page of its environment.
 const ENVIRONMENT_URL = `/environments/${sampleTeam.slug}/infradev`
-const SECRET_URL = `${TEAM_URL}/client-secrets/cred-1`
-const CREDENTIAL_PATH = '/v1/credentials/cred-1'
+const CREDENTIAL_ID = '64b7f0a1c2d3e4f5a6b7c8d1'
+// A personal key's id: real ones are 24 hexadecimal characters.
+const KEY_ID = '64b7f0a1c2d3e4f5a6b7c8e1'
+const SECRET_URL = `${TEAM_URL}/client-secrets/${CREDENTIAL_ID}`
+const CREDENTIAL_PATH = `/v1/credentials/${CREDENTIAL_ID}`
 const NOT_FOUND = reply(404, { code: 'not-found', message: 'Not Found' })
 
 const credential = {
-  _id: 'cred-1',
+  _id: CREDENTIAL_ID,
   tier: 'team',
   teamId: 'team-1',
   environment: 'infradev',
@@ -283,7 +287,7 @@ describe('client secrets', () => {
         expect(page.result).toContain('full_client_secret')
         expect(page.result).toContain('Your client secret')
         expect(page.result).toContain(
-          `href="${ENVIRONMENT_URL}">Back to the Infradev page`
+          `href="${ENVIRONMENT_URL}">Back to the Development page`
         )
 
         const again = await get(
@@ -454,9 +458,10 @@ describe('client secrets', () => {
       expect(page.result).toContain(
         'The old secret for GPT-4o and GPT-4.1 nano no longer works'
       )
-      expect(page.result).toContain('Does not expire')
+      expect(page.result).not.toContain('Does not expire')
+      expect(page.result).not.toContain('Expires')
       expect(page.result).toContain(
-        `href="${ENVIRONMENT_URL}">Back to the Infradev page`
+        `href="${ENVIRONMENT_URL}">Back to the Development page`
       )
 
       const again = await get(`${SECRET_URL}/rotated`, mergeCookies(jar, page))
@@ -588,7 +593,7 @@ describe('client secrets', () => {
         })
 
         const page = await get(
-          '/teams/coastal-team/client-secrets/cred-1/' + step,
+          `/teams/coastal-team/client-secrets/${CREDENTIAL_ID}/${step}`,
           mergeCookies(cookies, issued)
         )
 
@@ -621,25 +626,25 @@ describe('client secrets', () => {
       'a personal key just shown is not shown on the %s page of a team',
       async (step) => {
         const key = {
-          _id: 'cred-key',
+          _id: KEY_ID,
           tier: 'research',
           modelSlug: 'gpt-4o',
           status: 'active'
         }
 
         backend({
-          'GET /v1/credentials/cred-key': key,
-          'POST /v1/credentials/cred-key/reveal': { secret: 'personal_key' }
+          [`GET /v1/credentials/${KEY_ID}`]: key,
+          [`POST /v1/credentials/${KEY_ID}/reveal`]: { secret: 'personal_key' }
         })
 
-        const issued = await post('/manage/credentials/cred-key/view', {
+        const issued = await post(`/keys/${KEY_ID}/view`, {
           reason: 'Testing'
         })
 
         expect(issued.statusCode).toBe(statusCodes.seeOther)
 
         const page = await get(
-          `${TEAM_URL}/client-secrets/cred-key/${step}`,
+          `${TEAM_URL}/client-secrets/${KEY_ID}/${step}`,
           mergeCookies(cookies, issued)
         )
 
@@ -648,7 +653,7 @@ describe('client secrets', () => {
 
         // The refusal leaves the personal key for the person's own page.
         const own = await get(
-          '/manage/credentials/cred-key/revealed',
+          `/keys/${KEY_ID}/revealed`,
           mergeCookies(cookies, page)
         )
 
@@ -710,22 +715,22 @@ describe('client secrets', () => {
         'secret’s result page is opened, and the other way round',
       async () => {
         const key = {
-          _id: 'cred-key',
+          _id: KEY_ID,
           tier: 'research',
           modelSlug: 'gpt-4o',
           status: 'active'
         }
 
         backend({
-          'GET /v1/credentials/cred-key': key,
-          'POST /v1/credentials/cred-key/reveal': { secret: 'personal_key' },
+          [`GET /v1/credentials/${KEY_ID}`]: key,
+          [`POST /v1/credentials/${KEY_ID}/reveal`]: { secret: 'personal_key' },
           ...secrets.revealed.routes
         })
 
         // A personal key is pending; the team secret's page does not take it.
         let jar = mergeCookies(
           cookies,
-          await post('/manage/credentials/cred-key/view', { reason: 'Testing' })
+          await post(`/keys/${KEY_ID}/view`, { reason: 'Testing' })
         )
         const teamPage = await get(`${SECRET_URL}/revealed`, jar)
 
@@ -733,7 +738,7 @@ describe('client secrets', () => {
 
         jar = mergeCookies(jar, teamPage)
 
-        const keyPage = await get('/manage/credentials/cred-key/revealed', jar)
+        const keyPage = await get(`/keys/${KEY_ID}/revealed`, jar)
 
         expect(keyPage.statusCode).toBe(statusCodes.ok)
         expect(keyPage.result).toContain('personal_key')
@@ -745,10 +750,7 @@ describe('client secrets', () => {
           await post(`${SECRET_URL}/view`, { reason: 'Testing' })
         )
 
-        const wrongKeyPage = await get(
-          '/manage/credentials/cred-key/revealed',
-          jar
-        )
+        const wrongKeyPage = await get(`/keys/${KEY_ID}/revealed`, jar)
 
         expect(wrongKeyPage.statusCode).toBe(statusCodes.seeOther)
         expect(wrongKeyPage.result).not.toContain('team_secret')
@@ -770,12 +772,12 @@ describe('client secrets', () => {
 
         const issued = await secrets.revealed.issue()
         const page = await get(
-          '/manage/credentials/cred-1/revealed',
+          `/keys/${CREDENTIAL_ID}/revealed`,
           mergeCookies(cookies, issued)
         )
 
         expect(page.statusCode).toBe(statusCodes.seeOther)
-        expect(page.headers.location).toBe('/manage')
+        expect(page.headers.location).toBe('/keys')
         expect(page.result).not.toContain('team_secret')
       }
     )
@@ -903,5 +905,88 @@ describe('client secrets', () => {
 
       expect(page.result).toContain('This client secret could not be revoked.')
     })
+  })
+
+  describe('the team bar', () => {
+    const TEAMS_PATH = 'GET /v1/teams'
+    const teams = (count) => ({
+      items: Array.from({ length: count }, (_, index) => ({
+        _id: `team-${index + 1}`
+      }))
+    })
+
+    // Each page of a team's client secret, as the person reaches it.
+    const pages = {
+      'the view form': {
+        routes: {},
+        open: () => get(`${SECRET_URL}/view`)
+      },
+      'the view form with an error': {
+        routes: {},
+        open: () => post(`${SECRET_URL}/view`, { reason: '   ' })
+      },
+      'the revoke form': {
+        routes: {},
+        open: () => get(`${SECRET_URL}/revoke`)
+      },
+      'the revoke form with an error': {
+        routes: {},
+        open: () => post(`${SECRET_URL}/revoke`)
+      },
+      'the rotate confirmation': {
+        routes: {},
+        open: () => get(`${SECRET_URL}/rotate`)
+      },
+      'the revealed secret': {
+        routes: {
+          [`POST ${CREDENTIAL_PATH}/reveal`]: { secret: 'team_secret' }
+        },
+        open: async () => {
+          const issued = await post(`${SECRET_URL}/view`, { reason: 'Testing' })
+
+          return get(`${SECRET_URL}/revealed`, mergeCookies(cookies, issued))
+        }
+      },
+      'the rotated secret': {
+        routes: {
+          [`POST ${CREDENTIAL_PATH}/rotate`]: {
+            credential,
+            secret: 'team_secret'
+          }
+        },
+        open: async () => {
+          const issued = await post(`${SECRET_URL}/rotate`)
+
+          return get(`${SECRET_URL}/rotated`, mergeCookies(cookies, issued))
+        }
+      }
+    }
+
+    test.each(Object.keys(pages))(
+      '%s names the team and offers Change team to a person in several teams',
+      async (name) => {
+        backend({ ...pages[name].routes, [TEAMS_PATH]: teams(2) })
+
+        const response = await pages[name].open()
+        const $ = load(response.result)
+
+        expect(response.statusCode).toBeLessThan(statusCodes.notFound)
+        expect($('[data-testid="team-bar-name"]').text()).toBe(sampleTeam.name)
+        expect($('[data-testid="team-bar-change"]').attr('href')).toBe('/teams')
+      }
+    )
+
+    test.each(Object.keys(pages))(
+      '%s leaves out Change team for a person in one team',
+      async (name) => {
+        backend({ ...pages[name].routes, [TEAMS_PATH]: teams(1) })
+
+        const response = await pages[name].open()
+        const $ = load(response.result)
+
+        expect($('[data-testid="team-bar-name"]').text()).toBe(sampleTeam.name)
+        expect($('[data-testid="team-bar-change"]')).toHaveLength(0)
+      }
+    )
   })
 })

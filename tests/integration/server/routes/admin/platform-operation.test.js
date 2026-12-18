@@ -219,23 +219,13 @@ describe('the admin Platform deployment page', () => {
     })
 
     test(
-      'has Home, Admin, Platform deployments and the page as its ' +
-        'breadcrumbs, and no Try again or Choose another release',
+      'has no breadcrumbs, and no Try again or Choose another release',
       async () => {
         backend()
 
         const { $ } = await get()
 
-        expect(
-          $('.govuk-breadcrumbs__list-item')
-            .map((_, el) => $(el).text().trim())
-            .get()
-        ).toEqual([
-          'Home',
-          'Admin',
-          'Platform deployments',
-          'Deploying v0.15.0 to Infradev'
-        ])
+        expect($('.govuk-breadcrumbs')).toHaveLength(0)
         expect($('[data-testid="try-again"]')).toHaveLength(0)
         expect($('[data-testid="choose-another-release"]')).toHaveLength(0)
         expect(text($, '[data-testid="back-to-platform"]')).toBe(

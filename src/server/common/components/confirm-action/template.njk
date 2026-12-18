@@ -1,0 +1,56 @@
+{#
+  The one page for an action that cannot be undone: every rotate, revoke and
+  remove (spec 6.11, sheet 25). In the one-half column, in order: Back link,
+  caption, an h1 that asks the question and names the thing, one optional
+  line on what happens next, a warning on what stops working, one red button
+  whose text is the action, and a Cancel link. No Yes and No, no summary list.
+  params.heading: the question, "Revoke the client secret ending 6e14?"
+  params.warningText: what stops working
+  params.buttonText: the action, "Revoke client secret"
+  params.cancelHref: where Cancel goes, and where the person came from
+  params.crumb: the CSRF token, which a macro cannot read from the page
+  params.backHref: the Back link (optional; default is the Cancel address)
+  params.caption: the environment or section name (optional)
+  params.line: what happens next (optional)
+  params.action: where the form posts (default: this page's address)
+  params.hiddenFields: [{ name, value }] posted with the form (optional)
+#}
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+
+<div class="govuk-grid-row" data-testid="confirm-action">
+  <div class="govuk-grid-column-one-half">
+    {{ govukBackLink({ text: "Back", href: params.backHref or params.cancelHref }) }}
+
+    {% if params.caption %}
+      <span class="govuk-caption-l" data-testid="confirm-action-caption">{{ params.caption }}</span>
+    {% endif %}
+    <h1 class="govuk-heading-l" data-testid="confirm-action-heading">{{ params.heading }}</h1>
+
+    {% if params.line %}
+      <p class="govuk-body" data-testid="confirm-action-line">{{ params.line }}</p>
+    {% endif %}
+
+    {{ govukWarningText({
+      text: params.warningText,
+      iconFallbackText: "Warning"
+    }) }}
+
+    <form method="post"{% if params.action %} action="{{ params.action }}"{% endif %} novalidate>
+      <input type="hidden" name="crumb" value="{{ params.crumb }}">
+      {% for field in params.hiddenFields %}
+        <input type="hidden" name="{{ field.name }}" value="{{ field.value }}">
+      {% endfor %}
+
+      <div class="govuk-button-group">
+        {{ govukButton({
+          text: params.buttonText,
+          classes: "govuk-button--warning",
+          attributes: { "data-testid": "confirm-action-button" }
+        }) }}
+        <a class="govuk-link" href="{{ params.cancelHref }}" data-testid="confirm-action-cancel">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>

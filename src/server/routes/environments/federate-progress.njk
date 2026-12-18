@@ -7,6 +7,7 @@
     <div class="govuk-grid-row">
       <div class="govuk-grid-column-two-thirds">
         {{ govukPanel({
+          classes: "app-panel--blue",
           titleText: heading,
           text: "in " + environmentNames,
           attributes: { "data-testid": "federated-panel" }
@@ -17,7 +18,7 @@
         <ul class="govuk-list" data-testid="connect-links">
           {% for link in readyLinks %}
             <li><a class="govuk-link" href="{{ link.connectionUrl }}">Connection details for {{ link.name }}</a></li>
-            <li><a class="govuk-link" href="{{ link.tokenUrl }}">How {{ applicationName }} uses its passwordless credential in {{ link.name }}</a></li>
+            <li><a class="govuk-link" href="{{ link.tokenUrl }}">How {{ applicationName }} uses its connected application in {{ link.name }}</a></li>
           {% endfor %}
         </ul>
         <p class="govuk-body"><a class="govuk-link" href="{{ overviewUrl }}">Back to all environments</a></p>

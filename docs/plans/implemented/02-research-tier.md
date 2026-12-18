@@ -14,11 +14,16 @@ to CDP dev on 20 Oct 2026.
 | Federated backend-to-Azure sign-in (no client secret in CDP)           | 13 Oct 2026 |
 | Research tier as Terraform: `research.json`, `research` API            | 20 Oct 2026 |
 | Environment-aware backend and portal (`RESEARCH_ENVIRONMENT`)          | 20 Oct 2026 |
+| Your keys, the new key journey and key ready, in the to-be design      | 16 Dec 2026 (on a branch) |
 
 ## How it works
 
 - A key is an API Management subscription scoped to the `research` API, created through the ARM management plane
   (`src/adapters/azure/`). The backend never calls APIM's own APIs for this.
+- **16 Dec 2026 (branch `feat/ui-c3-keys-catalogue-help`)**: the portal's pages for a key moved to `/keys` (list and
+  key), `/keys/new` (get one) and `/keys/{id}/view` (see it again with a reason), with the old `/manage` and
+  `/connect/shared/*` addresses redirecting. The key is no longer described as shown once: it is shown on the page it
+  is issued on and can be seen again with a reason. The purpose given when a key is issued is still sent and stored.
 - The secret is shown once at issue, kept in the tenants Key Vault, and can be revealed again through
   `POST /v1/credentials/{id}/reveal` with a required reason (audited, `Cache-Control: no-store`). Only the last four
   characters (`keyHint`) are stored in MongoDB.

@@ -27,7 +27,7 @@ function applications (items, options = {}) {
   return buildApplications({
     team,
     environment: 'infradev',
-    registryName: 'Infradev',
+    environmentLabel: 'Development',
     detail: detail(items, options.used),
     isAdmin: options.isAdmin ?? true
   })
@@ -39,7 +39,7 @@ describe('building the applications', () => {
       buildApplications({
         team,
         environment: 'qa',
-        registryName: 'QA',
+        environmentLabel: 'Test',
         detail: { setUp: false, applications: { used: 0, limit: 20 } },
         isAdmin: true
       })
@@ -51,7 +51,7 @@ describe('building the applications', () => {
       buildApplications({
         team,
         environment: 'infradev',
-        registryName: 'Infradev',
+        environmentLabel: 'Development',
         detail: { setUp: true },
         isAdmin: true
       })
@@ -78,8 +78,8 @@ describe('building the applications', () => {
     expect(view.full).toBe(true)
     expect(view.federateUrl).toBeNull()
     expect(view.fullMessage).toBe(
-      'Infradev holds 20 applications, the most one environment can. ' +
-        'Remove one to create another passwordless credential here.'
+      'Development holds 20 applications, the most one environment can. ' +
+        'Remove one to create another connected application here.'
     )
   })
 

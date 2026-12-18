@@ -1,6 +1,5 @@
 import { apiClient } from '../../common/helpers/api-client.js'
 import {
-  environmentRegistryName,
   teamEnvironmentList,
   teamEnvironmentsUrl
 } from '../../common/helpers/environment-names.js'
@@ -50,8 +49,7 @@ function buildOverviewTab (team, summaries, modelNames) {
 
       return {
         code: slot.environment,
-        name: environmentRegistryName(slot.environment),
-        displayName: slot.name,
+        name: slot.name,
         text: environmentLine(slot, summary)
       }
     }),

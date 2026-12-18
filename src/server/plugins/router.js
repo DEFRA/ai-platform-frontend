@@ -1,14 +1,14 @@
 import inert from '@hapi/inert'
 
 import { config } from '../../config/config.js'
-import { about } from '../routes/about/index.js'
 import { admin } from '../routes/admin/index.js'
 import { auth } from '../routes/auth/index.js'
 import { connect } from '../routes/connect/index.js'
 import { environments } from '../routes/environments/index.js'
 import { health } from '../routes/health/index.js'
+import { help } from '../routes/help/index.js'
 import { home } from '../routes/home/index.js'
-import { manage } from '../routes/manage/index.js'
+import { keys } from '../routes/keys/index.js'
 import { models } from '../routes/models/index.js'
 import { session } from '../routes/session/index.js'
 import { signIn } from '../routes/sign-in/index.js'
@@ -32,7 +32,7 @@ const router = {
       // Application specific routes, add your own routes here
       await server.register([
         home,
-        about,
+        help,
         signIn,
         signOut,
         signedOut,
@@ -40,7 +40,7 @@ const router = {
         auth,
         models,
         connect,
-        manage,
+        keys,
         teams,
         environments,
         usage,

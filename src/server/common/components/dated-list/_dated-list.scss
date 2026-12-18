@@ -1,0 +1,29 @@
+@use 'govuk-frontend' as *;
+
+// A plain list: each item is a date, a link and one line of context.
+.app-dated-list {
+  @include govuk-font($size: 19);
+
+  margin: 0 0 govuk-spacing(6);
+  padding: 0;
+  list-style: none;
+}
+
+.app-dated-list__item {
+  margin-bottom: govuk-spacing(3);
+}
+
+.app-dated-list__date {
+  @include govuk-font($size: 19, $weight: bold);
+
+  display: block;
+}
+
+.app-dated-list__link {
+  display: inline-block;
+}
+
+.app-dated-list__context {
+  display: block;
+  color: $govuk-secondary-text-colour;
+}

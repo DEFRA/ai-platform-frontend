@@ -55,7 +55,6 @@ $app-environment-strip-bar: 4px;
   @include govuk-typography-weight-bold;
 }
 
-.app-environment-strip__display,
 .app-environment-strip__status {
   @include govuk-font($size: 16);
 }

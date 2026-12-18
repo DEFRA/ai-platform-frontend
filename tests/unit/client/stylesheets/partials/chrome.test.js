@@ -1,9 +1,10 @@
-import { compile } from 'sass-embedded'
+import { compile, NodePackageImporter } from 'sass-embedded'
 
 const STYLESHEETS = 'src/client/stylesheets'
 
 function compileChrome () {
   return compile(`${STYLESHEETS}/partials/_chrome.scss`, {
+    importers: [new NodePackageImporter()],
     loadPaths: [STYLESHEETS],
     quietDeps: true
   }).css
@@ -23,6 +24,8 @@ describe('Defra primary navigation', () => {
 
       expect(rule).not.toBeNull()
       expect(rule[1]).toMatch(/color:\s*#fff(fff)?\b/)
-    }
+    },
+    // Compiling the whole GOV.UK Frontend Sass is slow on a loaded machine.
+    30000
   )
 })

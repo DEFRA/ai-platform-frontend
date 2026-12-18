@@ -13,7 +13,7 @@ const ENVIRONMENT_PATTERN = /^[a-z0-9-]+$/
 
 const HOSTS = { cdp: 'cdp', azure: 'azure' }
 
-const SELECT_HOST = 'Select where your application runs'
+const SELECT_HOST = 'Select where your code will run'
 const SERVICE_PATTERN_TEXT =
   'The CDP service name must use only lower-case letters, numbers ' +
   'and single hyphens'
@@ -36,8 +36,8 @@ const serviceSchema = Joi.object({
     .pattern(SERVICE_PATTERN)
     .required()
     .messages({
-      'any.required': 'Enter your CDP service name',
-      'string.empty': 'Enter your CDP service name',
+      'any.required': 'Enter the name of your CDP service',
+      'string.empty': 'Enter the name of your CDP service',
       'string.max':
         `The CDP service name must be ${MAX_SERVICE_LENGTH} characters ` +
         'or fewer',
@@ -86,7 +86,7 @@ const environmentsSchema = Joi.object({
       'array.min': 'Select at least one environment',
       'array.max': `Select no more than ${MAX_ENVIRONMENTS} environments`,
       'array.unique': 'Select each environment only once',
-      'string.pattern.base': 'Select environments from the list'
+      'string.pattern.base': 'Select environments'
     })
 })
 
@@ -118,21 +118,21 @@ function applicationBody (answers, environments) {
 
 const REFUSALS = {
   'federation-exists': ({ name, environmentName }) =>
-    `${environmentName}: your team already has a passwordless ` +
-    `credential for ${name} there`,
+    `${environmentName}: your team already has a connected ` +
+    `application for ${name} there`,
   'federation-trusted-elsewhere': ({ name, environmentName }) =>
     `${environmentName}: another team already uses ${name} there`,
   'federation-limit-reached': ({ environmentName }) =>
     `${environmentName} already holds 20 applications`,
   'environment-not-set-up': ({ environmentName }) =>
-    `${environmentName} is not set up yet. Deploy a model there first`,
+    `${environmentName} is not set up yet. Add a model there first`,
   'environment-not-available': ({ environmentName }) =>
     `${environmentName} is not available yet`,
   'team-disabled': ({ environmentName }) =>
     `${environmentName} is disabled. You can view it but not change it`,
   'credentials-disabled': ({ environmentName }) =>
     `${environmentName}: credentials are disabled, so you cannot ` +
-    'create a passwordless credential there'
+    'connect an application there'
 }
 
 /**
@@ -146,7 +146,7 @@ function refusalText (code, context) {
   return (
     REFUSALS[code]?.(context) ??
     `${context.environmentName}: ${context.name} cannot get a ` +
-      'passwordless credential there'
+      'connected application there'
   )
 }
 

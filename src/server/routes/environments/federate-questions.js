@@ -1,7 +1,7 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   environmentFromAddress,
-  environmentRegistryName
+  environmentName
 } from '../../common/helpers/environment-names.js'
 import {
   buildErrorSummary,
@@ -100,7 +100,7 @@ function captionOf (team, pending) {
 
   return (
     `${team.name} · ${target.name} in ` +
-    `${environmentRegistryName(target.environment)}`
+    `${environmentName(target.environment)}`
   )
 }
 

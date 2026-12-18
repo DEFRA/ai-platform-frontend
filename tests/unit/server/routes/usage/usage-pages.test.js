@@ -65,10 +65,10 @@ describe('what needs attention', () => {
       attentionOf({ environment: 'qa', count: 1, days: 7 }, 'a-team')
     ).toEqual({
       text:
-        'QA had 1 call refused in the last 7 days, because it went ' +
+        'Test had 1 call refused in the last 7 days, because it went ' +
         'over the limit.',
       href: '/environments/a-team/qa',
-      linkText: 'View QA'
+      linkText: 'View Test'
     })
   })
 })

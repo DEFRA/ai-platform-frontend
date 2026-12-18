@@ -1,15 +1,22 @@
 {% extends "govuk/template.njk" %}
 
 {# Import GOVUK components globally #}
-{% from "govuk/components/breadcrumbs/macro.njk" import govukBreadcrumbs %}
 {% from "govuk/components/service-navigation/macro.njk" import govukServiceNavigation %}
-{% from "govuk/components/phase-banner/macro.njk" import govukPhaseBanner %}
 
 {# Import custom components globally #}
 {% from "heading/macro.njk" import appHeading %}
 {% from "session-timeout/macro.njk" import appSessionTimeout %}
+{% from "team-bar/macro.njk" import appTeamBar %}
 
+{# Bands, top to bottom: header, top menu, team bar (team pages), main, footer.
+   A page with a `team` in its view context gets the team bar. `teamCount`
+   (team-count.js) is how many teams the person is in; at 1 the bar leaves out
+   "Change team".
+   A question page puts its Back link in `{% block beforeContent %}`. #}
 {% set mainClasses = "app-main-wrapper" %}
+{% set bodyClasses = "app-body" %}
+{% set containerClasses = "app-main-container" %}
+{% set showTeamBar = team and team.name and not (currentPath or "").startsWith("/admin") %}
 
 {% set navigationEndHtml %}
   <li class="govuk-service-navigation__item app-sign-in-out">
@@ -54,23 +61,15 @@
       navigationEnd: navigationEndHtml
     }
   }) }}
+
+  {% if showTeamBar %}
+    {# A page with its own team selector (`teamSwitcher`) keeps that as the one way to change team. #}
+    {{ appTeamBar({ name: team.name, changeTeam: teamCount != 1 and not teamSwitcher }) }}
+  {% endif %}
 {% endblock %}
 
 {% block pageTitle %}
   {{ pageTitle }} | {{ serviceName }}
-{% endblock %}
-
-{% block beforeContent %}
-  {{ govukPhaseBanner({
-    tag: { text: "Alpha" },
-    html: 'This is a new service. <a class="govuk-link" href="#">Give feedback</a> to help us improve it.'
-  }) }}
-
-  {% if currentPath != "/" %}
-    {{ govukBreadcrumbs({
-      items: breadcrumbs if breadcrumbs.length > 1 else [{ text: "Home", href: "/" }, { text: heading or pageTitle }]
-    }) }}
-  {% endif %}
 {% endblock %}
 
 {% block content %}{% endblock %}
@@ -82,10 +81,11 @@
         <li><a class="defra-footer__link" href="https://www.gov.uk/help/privacy-notice">Privacy</a></li>
         <li><a class="defra-footer__link" href="https://www.gov.uk/help/cookies">Cookies</a></li>
         <li><a class="defra-footer__link" href="https://www.gov.uk/help/accessibility-statement">Accessibility statement</a></li>
+        <li><a class="defra-footer__link" href="mailto:{{ supportEmail }}">Give feedback</a></li>
       </ul>
       <p class="govuk-body">
-        Maintained by the AI Capability and Enablement team at Defra.
-        If you've got a question or want to feed back, <a class="defra-footer__link" href="mailto:AICapabilityAndEnablement@defra.gov.uk">get in touch</a>.
+        Maintained by the AI Capability and Enablement team.
+        Email <a class="defra-footer__link" href="mailto:{{ supportEmail }}">{{ supportEmail }}</a>
       </p>
       <p class="govuk-body">
         All content is available under the

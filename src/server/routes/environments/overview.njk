@@ -25,7 +25,7 @@
       }) }}
       <noscript>
         {{ govukButton({
-          text: "Switch team",
+          text: "Change team",
           classes: "govuk-button--secondary",
           attributes: { "data-testid": "switch-team" }
         }) }}
@@ -38,7 +38,7 @@
   <div class="app-actions--end" data-testid="page-actions">
     {% if federateUrl or federateLocked %}
       {{ govukButton({
-        text: "Create Passwordless Credential",
+        text: "Connect an application",
         href: none if federateLocked else federateUrl,
         disabled: federateLocked,
         classes: "govuk-!-margin-bottom-0",
@@ -46,7 +46,7 @@
       }) }}
     {% endif %}
     {{ govukButton({
-      text: "Deploy a model",
+      text: "Add a model",
       href: none if deployLocked else deployUrl,
       disabled: deployLocked,
       classes: "govuk-!-margin-bottom-0",

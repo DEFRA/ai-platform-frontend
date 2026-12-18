@@ -33,7 +33,7 @@ describe('building the status change rows', () => {
           createdAt: '2026-11-16T10:00:00.000Z',
           when: 'Today at 10:00',
           change: 'Team disabled by the platform team',
-          environmentName: 'Infradev and QA',
+          environmentName: 'Development and Test',
           result: { text: 'Done', tagClass: 'govuk-tag--green' },
           failure: null
         },
@@ -60,7 +60,7 @@ describe('building the status change rows', () => {
       }
     ])
 
-    expect(row.environmentName).toBe('Infradev, QA and PROD')
+    expect(row.environmentName).toBe('Development, Test and Production')
   })
 
   test(

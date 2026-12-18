@@ -14,6 +14,15 @@ describe('Code examples component', () => {
     expect($codeExamples('[data-testid="code-examples"]')).toHaveLength(1)
   })
 
+  test('lets a keyboard reach each code block, which can scroll', () => {
+    const $blocks = $codeExamples('pre.app-code-examples__pre')
+
+    expect($blocks).toHaveLength(3)
+    $blocks.each((_, block) => {
+      expect($codeExamples(block).attr('tabindex')).toBe('0')
+    })
+  })
+
   test(
     'includes a curl example with the ' + 'endpoint and a placeholder key',
     () => {

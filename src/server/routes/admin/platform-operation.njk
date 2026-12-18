@@ -34,6 +34,7 @@
       <div class="govuk-grid-column-two-thirds">
         {% if result == 'deployed' %}
           {{ govukPanel({
+            classes: "app-panel--blue",
             titleText: panelTitle,
             text: panelText,
             attributes: { "data-testid": "deployed-panel" }

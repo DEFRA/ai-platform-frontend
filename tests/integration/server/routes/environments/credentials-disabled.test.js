@@ -236,7 +236,7 @@ describe('environments with the team’s credentials disabled', () => {
 
   describe('the overview', () => {
     test(
-      'greys Create Passwordless Credential when every environment ' +
+      'greys Connect an application when every environment ' +
         'with room has its credentials disabled',
       async () => {
         backend()
@@ -319,7 +319,7 @@ describe('environments with the team’s credentials disabled', () => {
 
           expect(posted.response.statusCode).toBe(statusCodes.badRequest)
           expect(text(posted.$, '.govuk-error-summary')).toContain(
-            'Select environments from the list'
+            'Select environments'
           )
         }
       )
@@ -369,8 +369,8 @@ describe('environments with the team’s credentials disabled', () => {
 
         expect(response.statusCode).toBe(statusCodes.conflict)
         expect(text($, '.govuk-error-summary')).toContain(
-          'Infradev: credentials are disabled, so you cannot create a ' +
-            'passwordless credential there'
+          'Development: credentials are disabled, so you cannot connect an ' +
+            'application there'
         )
       }
     )

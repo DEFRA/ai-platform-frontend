@@ -627,11 +627,7 @@ describe('admin teams', () => {
         expect($('title').text()).toContain('Flood Risk Team - Admin')
         expect($('h1').text()).toBe('Flood Risk Team')
         expect($('[data-testid="app-heading-caption"]').text()).toBe('Team')
-        expect(
-          $('.govuk-breadcrumbs__list-item')
-            .map((_, item) => $(item).text().trim())
-            .get()
-        ).toEqual(['Home', 'Admin', 'Teams', 'Flood Risk Team'])
+        expect($('.govuk-breadcrumbs')).toHaveLength(0)
 
         const summary = $(
           '[data-testid="team-summary"] .govuk-summary-list__row'

@@ -141,7 +141,7 @@ describe('the usage page', () => {
     const $ = load(response.result)
 
     expect(response.statusCode).toBe(statusCodes.ok)
-    expect($('h1').text().trim()).toBe('Usage in Infradev')
+    expect($('h1').text().trim()).toBe('Usage in Development')
     expect(text($, '[data-testid="usage-period"]')).toBe(
       '28 October 2026 to 26 November 2026.'
     )
@@ -371,7 +371,7 @@ describe('the usage page', () => {
 
       expect(response.statusCode).toBe(statusCodes.notFound)
       expect(load(response.result)('h1').text()).toContain(
-        'Usage is not available in Infradev yet'
+        'Usage is not available in Development yet'
       )
     }
   )
@@ -410,6 +410,24 @@ describe('the usage page', () => {
       expect(response.statusCode).toBe(statusCodes.serviceUnavailable)
       expect($('h1').text()).toContain('not available just now')
       expect($('a.govuk-button').attr('href')).toBe(`${USAGE_URL}?days=30`)
+    }
+  )
+
+  test(
+    'shows the service problem page, not a refusal, for a fault the page ' +
+      'cannot explain',
+    async () => {
+      backend({
+        [`GET ${USAGE_PATH}?days=30`]: reply(400, { code: 'bad-request' })
+      })
+
+      const response = await get()
+      const $ = load(response.result)
+
+      expect(response.statusCode).toBe(statusCodes.internalServerError)
+      expect($('h1').text()).toContain(
+        'Sorry, there is a problem with the service'
+      )
     }
   )
 

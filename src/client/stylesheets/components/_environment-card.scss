@@ -208,12 +208,11 @@ $app-stage-colours: (
   }
 }
 
-// Page-level actions, kept to the right of the page.
+// Page-level actions start at the left of the page.
 .app-actions--end {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
   gap: govuk-spacing(3);
   margin-bottom: govuk-spacing(4);
 }

@@ -1,7 +1,7 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   environmentPageUrl,
-  environmentRegistryName,
+  environmentName,
   teamEnvironmentsUrl
 } from '../../common/helpers/environment-names.js'
 import {
@@ -40,7 +40,7 @@ function environmentView (item, operation) {
 
   return {
     environment: item.environment,
-    name: environmentRegistryName(item.environment),
+    name: environmentName(item.environment),
     steps: view.steps,
     failure: view.failure,
     open: view.open,
@@ -53,12 +53,12 @@ function environmentView (item, operation) {
 
 function headingOf ({ name, inProgress, allReady }) {
   if (allReady) {
-    return `${name} has a passwordless credential`
+    return `${name} has a connected application`
   }
 
   return inProgress
-    ? `Creating a passwordless credential for ${name}`
-    : `We could not create a passwordless credential for ${name} everywhere`
+    ? `Creating a connected application for ${name}`
+    : `We could not create a connected application for ${name} everywhere`
 }
 
 function readyList (team, environments) {

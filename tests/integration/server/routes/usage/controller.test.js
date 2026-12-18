@@ -253,8 +253,7 @@ describe('the usage section', () => {
     })
 
     test(
-      'says so when the person is in no team, and points to Personal ' +
-        'access',
+      'says so when the person is in no team, and points to Your keys',
       async () => {
         backend({ 'GET /v1/teams': { items: [] } })
 
@@ -264,8 +263,9 @@ describe('the usage section', () => {
           'not a member of a team'
         )
         expect($('[data-testid="usage-no-teams"] a').attr('href')).toBe(
-          '/manage'
+          '/keys'
         )
+        expect($('[data-testid="usage-no-teams"] a').text()).toBe('Your keys')
       }
     )
   })
@@ -441,7 +441,12 @@ describe('the usage section', () => {
           .map((_, cell) => $(cell).text().trim())
           .get()
 
-        expect(headings).toEqual(['Day', 'Infradev', 'QA', 'All environments'])
+        expect(headings).toEqual([
+          'Day',
+          'Development',
+          'Test',
+          'All environments'
+        ])
         expect(firstDay).toEqual([
           '1 Nov',
           '8,000,000',
@@ -508,7 +513,7 @@ describe('the usage section', () => {
         const $ = load((await get(`/usage/${SLUG}`)).result)
 
         expect(text($, '[data-testid="usage-attention"]')).toContain(
-          'QA had 37 calls refused in the last 7 days'
+          'Test had 37 calls refused in the last 7 days'
         )
         expect($('[data-testid="usage-attention"] a').attr('href')).toBe(
           `/environments/${SLUG}/qa`
@@ -530,7 +535,7 @@ describe('the usage section', () => {
         const $ = load((await get(`/usage/${SLUG}`)).result)
 
         expect($('[data-testid="usage-mock-notice"]')).toHaveLength(1)
-        expect(text($, '[data-testid="usage-unavailable"]')).toContain('QA')
+        expect(text($, '[data-testid="usage-unavailable"]')).toContain('Test')
       }
     )
 

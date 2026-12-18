@@ -32,7 +32,7 @@ function redirectTo (h, url) {
 function backTo (team, environment) {
   return {
     href: environmentPageUrl(team.slug, environment.environment),
-    text: `Back to ${environment.registryName}`
+    text: `Back to ${environment.name}`
   }
 }
 
@@ -41,7 +41,7 @@ function applicationNotFound (h, { team, environment }) {
     status: statusCodes.notFound,
     heading: 'Application not found',
     message:
-      `This application is not in ${environment.registryName}, or it ` +
+      `This application is not in ${environment.name}, or it ` +
       'has been removed.',
     back: backTo(team, environment)
   })
@@ -53,7 +53,7 @@ function adminRequired (h, { team, environment }) {
     heading: 'You cannot change this application',
     message:
       'Only a team admin can change or remove an application in ' +
-      `${environment.registryName}.`,
+      `${environment.name}.`,
     back: backTo(team, environment)
   })
 }
@@ -185,7 +185,7 @@ function startChange (request, { team, environment, application }) {
 }
 
 function removeView (h, { team, environment, application, errorMessage }) {
-  const heading = `Remove ${application.name} from ${environment.registryName}?`
+  const heading = `Remove ${application.name} from ${environment.name}?`
 
   return h.view('environments/application-remove', {
     pageTitle: `${errorMessage ? 'Error: ' : ''}${heading}`,
@@ -194,7 +194,7 @@ function removeView (h, { team, environment, application, errorMessage }) {
     backLink: backTo(team, environment).href,
     cancelUrl: backTo(team, environment).href,
     applicationName: application.name,
-    environmentName: environment.registryName,
+    environmentName: environment.name,
     errorSummary: errorMessage ? [{ text: errorMessage }] : null
   })
 }
@@ -204,7 +204,7 @@ function removeNotification ({ environment, application }) {
     type: 'success',
     heading:
       `${application.name} is being removed from ` +
-      `${environment.registryName}`,
+      `${environment.name}`,
     message:
       'This usually takes a few minutes. You can follow it under ' +
       'Changes in progress.'

@@ -96,32 +96,28 @@ describe('environment-view', () => {
         expect(buildStrip('flood-risk-team', 'infradev')).toEqual([
           {
             code: 'infradev',
-            name: 'Infradev',
-            displayName: 'Development',
+            name: 'Development',
             available: true,
             current: true,
             href: '/environments/flood-risk-team/infradev'
           },
           {
             code: 'qa',
-            name: 'QA',
-            displayName: 'Test',
+            name: 'Test',
             available: false,
             current: false,
             href: null
           },
           {
             code: 'preprod',
-            name: 'PREPROD',
-            displayName: 'Pre-production',
+            name: 'Pre-production',
             available: false,
             current: false,
             href: null
           },
           {
             code: 'prod',
-            name: 'PROD',
-            displayName: 'Production',
+            name: 'Production',
             available: false,
             current: false,
             href: null
@@ -162,12 +158,11 @@ describe('environment-view', () => {
 
         expect(infradev).toMatchObject({
           code: 'infradev',
-          name: 'Infradev',
-          displayName: 'Development',
+          name: 'Development',
           available: true,
           tag: { text: 'Available', tagClass: 'govuk-tag--green' },
           href: '/environments/flood-risk-team/infradev',
-          linkText: 'View Infradev',
+          linkText: 'View Development',
           setUp: true
         })
         expect(infradev.rows).toEqual([
@@ -243,11 +238,11 @@ describe('environment-view', () => {
         expect(infradev.setUp).toBe(false)
         expect(infradev.setUpUrl).toBeNull()
         expect(infradev.notSetUp).toBe(
-          'Not set up yet. Deploy a model to set up Infradev.'
+          'Not set up yet. Add a model to set up Development.'
         )
         expect(qa.setUpUrl).toBe('/environments/flood-risk-team/qa/set-up')
         expect(qa.notSetUp).toBe('Not set up yet.')
-        expect(qa.setUpText).toBe('Set up QA')
+        expect(qa.setUpText).toBe('Set up Test')
       }
     )
 
@@ -259,7 +254,7 @@ describe('environment-view', () => {
         tagClass: 'govuk-tag--yellow'
       })
       expect(infradev.pausedNote).toBe(
-        'Changes wait here until the platform team resumes Infradev.'
+        'Changes wait here until the platform team resumes Development.'
       )
     })
 
@@ -280,11 +275,7 @@ describe('environment-view', () => {
       return buildEnvironmentPage({
         team,
         isAdmin: true,
-        environment: {
-          environment: 'infradev',
-          registryName: 'Infradev',
-          name: 'Development'
-        },
+        environment: { environment: 'infradev', name: 'Development' },
         detail: {
           ...summary(),
           models: [deployment()],
@@ -307,9 +298,9 @@ describe('environment-view', () => {
       () => {
         const view = page()
 
-        expect(view.heading).toBe('Infradev')
+        expect(view.heading).toBe('Development')
         expect(view.caption).toBe('Flood Risk Team')
-        expect(view.displayName).toBe('Development')
+        expect(view).not.toHaveProperty('displayName')
         expect(view.deployUrl).toBe(
           '/connect/team/start?teamId=flood-risk-team&environment=infradev'
         )
@@ -436,7 +427,7 @@ describe('environment-view', () => {
           expect.objectContaining({
             when: 'Today at 10:20',
             change: 'Deploy GPT-4o',
-            environmentName: 'Infradev',
+            environmentName: 'Development',
             result: { text: 'Done', tagClass: 'govuk-tag--green' }
           })
         ])
@@ -478,11 +469,7 @@ describe('environment-view', () => {
       return buildEnvironmentPage({
         team,
         isAdmin: true,
-        environment: {
-          environment: 'infradev',
-          registryName: 'Infradev',
-          name: 'Development'
-        },
+        environment: { environment: 'infradev', name: 'Development' },
         detail: {
           ...summary(),
           credentialsDisabled: true,
@@ -636,11 +623,7 @@ describe('environment-view', () => {
       return buildEnvironmentPage({
         team,
         isAdmin: true,
-        environment: {
-          environment: 'infradev',
-          registryName: 'Infradev',
-          name: 'Development'
-        },
+        environment: { environment: 'infradev', name: 'Development' },
         detail: {
           ...summary(),
           applications: federated,
@@ -803,7 +786,7 @@ describe('environment-view', () => {
         const view = buildEnvironmentPage({
           team,
           isAdmin: true,
-          environment: { environment: 'qa', registryName: 'QA', name: 'Test' },
+          environment: { environment: 'qa', name: 'Test' },
           detail: {
             ...summary({ environment: 'qa', setUp: false }),
             models: []
@@ -869,7 +852,7 @@ describe('environment-view', () => {
         expect(infradev).not.toHaveProperty('setUpLocked')
         expect(qa).toMatchObject({
           setUpUrl: '/environments/flood-risk-team/qa/set-up',
-          setUpText: 'Set up QA'
+          setUpText: 'Set up Test'
         })
         expect(qa).not.toHaveProperty('setUpLocked')
         expect(qa.tag.text).toBe('Available')
@@ -903,7 +886,6 @@ describe('environment-view', () => {
             isAdmin: true,
             environment: {
               environment,
-              registryName: environment.toUpperCase(),
               name: environment
             },
             detail: {
@@ -930,11 +912,7 @@ describe('environment-view', () => {
         const view = buildEnvironmentPage({
           team,
           isAdmin: true,
-          environment: {
-            environment: 'infradev',
-            registryName: 'Infradev',
-            name: 'Development'
-          },
+          environment: { environment: 'infradev', name: 'Development' },
           detail: {
             ...summary({
               limits: { tokensPerMinute: null, requestsPerMinute: null }

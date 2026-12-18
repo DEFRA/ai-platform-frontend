@@ -197,9 +197,11 @@ describe('environment-names', () => {
       expect(environmentFromAddress('infradev')).toEqual({
         environment: 'infradev',
         name: 'Development',
-        registryName: 'Infradev',
         available: true
       })
+      expect(environmentFromAddress('infradev')).not.toHaveProperty(
+        'registryName'
+      )
     })
 
     test.each(['qa', 'prod', 'nowhere', 'Infradev', ''])(

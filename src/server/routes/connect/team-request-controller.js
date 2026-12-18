@@ -8,7 +8,6 @@ import {
   defaultTeamEnvironment,
   environmentName,
   environmentPageUrl,
-  environmentRegistryName,
   environmentSetUpUrl,
   teamEnvironmentList
 } from '../../common/helpers/environment-names.js'
@@ -24,6 +23,7 @@ import {
   wantsStatusFragment
 } from '../../common/helpers/status-fragment.js'
 import { federateUrl } from '../environments/federation-urls.js'
+import { KEYS_URL } from '../keys/key-urls.js'
 import {
   TEAM_AVAILABILITY,
   teamAvailability
@@ -54,8 +54,8 @@ function notFoundView (h) {
       heading: 'Request not found',
       message:
         'This request does not exist, or you are not a member of this team.',
-      actionHref: '/manage',
-      actionText: 'Go to personal access'
+      actionHref: KEYS_URL,
+      actionText: 'Go to your keys'
     })
     .code(statusCodes.notFound)
 }
@@ -167,7 +167,7 @@ function waitView (request, h, { team, live, catalogue, followUp }) {
     teamName: team.name,
     notification: followUp ?? takeAccountNotification(request),
     environmentUrl: environmentPageUrl(team.slug, environment),
-    environmentLabel: environmentRegistryName(environment),
+    environmentLabel: environmentName(environment),
     lead: queued
       ? 'Your request starts when the one before it finishes. You can ' +
         'leave this page and come back.'
@@ -223,7 +223,7 @@ async function readyView (
     notification: followUp ?? takeAccountNotification(request),
     federateUrl: federateUrl(team.slug, '', { environment }),
     environmentUrl: environmentPageUrl(team.slug, environment),
-    environmentLabel: environmentRegistryName(environment),
+    environmentLabel: environmentName(environment),
     environmentName: environmentName(environment),
     modelNames: joinNames(names),
     isAdmin,

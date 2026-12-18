@@ -1,5 +1,10 @@
 # Build plan: UI flow v2 and v3
 
+> **Routes changed by the to-be build (v4).** Chunk C3 (16 Dec 2026) moved the person's own keys: `/manage` and
+> `/manage/credentials/{id}...` are now `/keys` and `/keys/{id}...`,
+> `/connect/shared/*` is `/keys/new/*`, and `/about` is `/help`. The old addresses redirect for one release. Read
+> `/manage`, `/connect/shared/*` and `/about` below as their new addresses; the later chunks add their own notes here.
+
 How to rebuild the portal to the v2 screens ([../v2/](../v2/)) as amended by v3 ([what changed](./what%20changed%20in%20V3.png)).
 v3 wins wherever the two differ. v1 is superseded: do not read it or build from it. Every screen is written out below, so
 the images are needed only to check look and feel. What this plan leaves out on purpose is listed under step 13; once
