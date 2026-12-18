@@ -87,4 +87,9 @@
       }) }}
     {% endif %}
   </section>
+{% else %}
+  <section id="connection-details" data-testid="section-connection" aria-labelledby="connection-details-heading">
+    <h2 class="govuk-heading-m" id="connection-details-heading">Connection details</h2>
+    <p class="govuk-body" data-testid="no-connection-details">None yet.</p>
+  </section>
 {% endif %}

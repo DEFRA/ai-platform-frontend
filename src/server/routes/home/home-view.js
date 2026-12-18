@@ -5,7 +5,7 @@ import { datedListDate } from '../../common/helpers/dated-list-date.js'
 import { pageOfRows } from '../../common/helpers/pagination.js'
 import { buildKeyRows } from '../keys/access-view.js'
 import { failedModelItems } from '../teams/attention.js'
-import { summariseModels } from '../teams/team-list.js'
+import { sortTeamsByName, summariseModels } from '../teams/team-list.js'
 import { teamUrl } from '../teams/team-view.js'
 import { homeUsageOf } from '../usage/home-usage.js'
 import { readUsageSummary } from '../usage/usage-api.js'
@@ -127,15 +127,15 @@ async function readHomeBasics (request, client) {
 // Every team is read (what needs attention looks across all of them); the
 // table shows 10 to a page, A to Z.
 function teamsPageOf (request, teamReads, modelNames, tokensBySlug) {
-  const rows = teamReads
-    .map((teamRead) =>
+  const rows = sortTeamsByName(
+    teamReads.map((teamRead) =>
       buildTeamRow(
         teamRead,
         modelNames,
         tokensBySlug.get(teamRead.team.slug) ?? null
       )
     )
-    .sort((a, b) => a.name.localeCompare(b.name))
+  )
 
   return pageOfRows(rows, {
     page: request.query?.page,

@@ -298,7 +298,8 @@ describe('an environment’s applications and connection details', () => {
     })
 
     test(
-      'has no Applications section for an environment that is not set ' + 'up',
+      'says None yet in the Applications section of an environment that is ' +
+        'not set up',
       async () => {
         backend({
           environment: {
@@ -312,7 +313,9 @@ describe('an environment’s applications and connection details', () => {
 
         const { $ } = await page()
 
-        expect($('#applications')).toHaveLength(0)
+        expect($('#applications')).toHaveLength(1)
+        expect(text($, '[data-testid="no-applications"]')).toBe('None yet.')
+        expect($('[data-testid="federate-an-application"]')).toHaveLength(0)
       }
     )
   })
@@ -551,13 +554,16 @@ describe('an environment’s applications and connection details', () => {
     })
 
     test(
-      'has no Connection details section ' + 'when the backend gives none',
+      'says None yet in Connection details ' + 'when the backend gives none',
       async () => {
         backend({ environment: { connection: null } })
 
         const { $ } = await page()
 
-        expect($('#connection-details')).toHaveLength(0)
+        expect($('#connection-details')).toHaveLength(1)
+        expect(text($, '[data-testid="no-connection-details"]')).toBe(
+          'None yet.'
+        )
         expect($('details#how-to-get-a-token')).toHaveLength(0)
       }
     )

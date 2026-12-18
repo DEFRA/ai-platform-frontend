@@ -197,10 +197,13 @@ describe('the teams page', () => {
         const { result } = await get('/teams')
         const rows = result.split('data-testid="team-row"').slice(1)
 
+        // A to Z: Coastal Team, then Flood Risk Team.
+        const [coastalRow, floodRow] = rows
+
         expect(rows).toHaveLength(2)
-        expect(rows[0]).toContain(`href="${TEAM_URL}"`)
-        expect(rows[0]).toContain('Flood Risk Team')
-        expect(rows[0]).toContain('>Admin<')
+        expect(floodRow).toContain(`href="${TEAM_URL}"`)
+        expect(floodRow).toContain('Flood Risk Team')
+        expect(floodRow).toContain('>Admin<')
         const $ = load(result)
 
         expect(
@@ -213,16 +216,16 @@ describe('the teams page', () => {
           result.lastIndexOf('data-testid="team-row"')
         )
         // The removed member is not counted.
-        expect(rows[0]).toMatch(/>2<\/td>/)
-        expect(rows[0]).toContain('GPT-4.1 nano, setting up')
+        expect(floodRow).toMatch(/>2<\/td>/)
+        expect(floodRow).toContain('GPT-4.1 nano, setting up')
         // A ready model needs no words, and a removed one is not listed.
-        expect(rows[0]).toMatch(/<li>GPT-4o<\/li>/)
-        expect(rows[0].match(/GPT-4o/g)).toHaveLength(1)
-        expect(rows[1]).toContain('href="/teams/coastal-team"')
-        expect(rows[1]).toContain('>Member<')
-        expect(rows[1]).toMatch(/>1<\/td>/)
+        expect(floodRow).toMatch(/<li>GPT-4o<\/li>/)
+        expect(floodRow.match(/GPT-4o/g)).toHaveLength(1)
+        expect(coastalRow).toContain('href="/teams/coastal-team"')
+        expect(coastalRow).toContain('>Member<')
+        expect(coastalRow).toMatch(/>1<\/td>/)
         // The worse state of a model in more than one place wins, in bold.
-        expect(rows[1]).toContain(
+        expect(coastalRow).toContain(
           'GPT-4o<strong>, could not be set up</strong>'
         )
       }
@@ -301,6 +304,50 @@ describe('the teams page', () => {
         expect(names($)).toHaveLength(10)
         expect($('.govuk-pagination')).toHaveLength(0)
       })
+
+      test(
+        'sorts A to Z by team name before paging, ignoring case (F71): ' +
+          'the backend’s order does not decide which team is on which page',
+        async () => {
+          // 12 teams in no order, one with a lower-case name ("team i").
+          const letters = 'LKJIHGFEDCBA'.split('')
+          const scrambled = letters.map((letter, index) => ({
+            _id: `t-${letter}`,
+            slug: `team-${letter.toLowerCase()}`,
+            name:
+              index === 3 ? `team ${letter.toLowerCase()}` : `Team ${letter}`,
+            role: 'user'
+          }))
+
+          mockApi(fetchMock, {
+            'GET /v1/teams': { items: scrambled },
+            'GET /v1/models': { items: catalogue },
+            ...Object.fromEntries(
+              scrambled.flatMap(({ slug }) => [
+                [`GET /v1/teams/${slug}`, { team: {}, members: [] }],
+                [`GET /v1/teams/${slug}/deployments`, { items: [] }]
+              ])
+            )
+          })
+
+          const first = load((await get('/teams')).result)
+          const second = load((await get('/teams?page=2')).result)
+
+          expect(names(first)).toEqual([
+            'Team A',
+            'Team B',
+            'Team C',
+            'Team D',
+            'Team E',
+            'Team F',
+            'Team G',
+            'Team H',
+            'team i',
+            'Team J'
+          ])
+          expect(names(second)).toEqual(['Team K', 'Team L'])
+        }
+      )
     })
 
     test(
@@ -912,11 +959,16 @@ describe('the teams page', () => {
     })
 
     describe('Recent changes', () => {
+      // Fixed, distinct times, taken once: each is later than the next, so the
+      // newest-first order is the order of the list, whatever the load.
+      const BASE = Date.now()
+      const at = (secondsAgo) =>
+        new Date(BASE - secondsAgo * 1000).toISOString()
       const operation = (overrides = {}) => ({
         id: 'op-1',
         environment: 'infradev',
         open: false,
-        createdAt: new Date().toISOString(),
+        createdAt: at(10),
         requestedBy: { name: 'Team Admin' },
         changes: [{ kind: 'model', change: 'add', modelSlug: 'gpt-4o' }],
         steps: [{ status: 'done' }],
@@ -979,10 +1031,11 @@ describe('the teams page', () => {
           backend({
             [`GET ${TEAM_PATH}/operations`]: {
               items: [
-                operation({ requestedBy: null }),
+                operation({ requestedBy: null, createdAt: at(10) }),
                 operation({
                   id: 'op-2',
-                  requestedBy: { name: 'jo.smith@example.gov.uk' }
+                  createdAt: at(20),
+                  requestedBy: { name: 'team.admin@example.gov.uk' }
                 })
               ]
             }
@@ -995,8 +1048,11 @@ describe('the teams page', () => {
             $('#recent-changes .app-dated-list__context')
               .map((_, line) => $(line).text())
               .get()
-          ).toEqual(['Development', 'Development, by j*******@example.gov.uk'])
-          expect(result).not.toContain('jo.smith@example.gov.uk')
+          ).toEqual([
+            'Development',
+            'Development, by t*********@example.gov.uk'
+          ])
+          expect(result).not.toContain('team.admin@example.gov.uk')
         }
       )
 

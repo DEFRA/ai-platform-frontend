@@ -786,7 +786,68 @@ describe('the environments page', () => {
           expect($('[data-testid="set-up-environment"]').attr('href')).toBe(
             `${QA_URL}/set-up`
           )
-          expect($('[data-testid="section-limits"]')).toHaveLength(0)
+          expect($('[data-testid="no-limits"]').text()).toBe('None yet.')
+          expect($('[data-testid="limits-row"]')).toHaveLength(0)
+        }
+      )
+
+      test(
+        'shows all five sections for an environment not set up yet, a ' +
+          'team’s first visit, with "None yet." where empty (F70)',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+              setUp: false,
+              models: [],
+              limits: null,
+              limitBounds: null,
+              applications: undefined,
+              clientSecrets: undefined,
+              connection: null
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+
+          expect(sections($)).toEqual([
+            'Models',
+            'Client secrets',
+            'Connected applications',
+            'Limits',
+            'Connection details'
+          ])
+          expect(
+            $('main h2')
+              .map((_, heading) =>
+                $(heading)
+                  .closest('section')
+                  .find('p')
+                  .first()
+                  .text()
+                  .replace(/\s+/g, ' ')
+                  .trim()
+              )
+              .get()
+          ).toEqual([
+            'None yet.',
+            'None yet.',
+            'For services on CDP or Azure. There is no secret to store.',
+            'None yet.',
+            'None yet.'
+          ])
+          expect(text($, '#applications [data-testid="no-applications"]')).toBe(
+            'None yet.'
+          )
+          // Nothing can be connected, changed or created before a model is
+          // added: the one way on is to add a model, in green.
+          expect($('[data-testid="federate-an-application"]')).toHaveLength(0)
+          expect($('[data-testid="add-client-secret"]')).toHaveLength(0)
+          expect($('[data-testid="change-limits"]')).toHaveLength(0)
+          expect(
+            $('a[data-testid="deploy-a-model"]').hasClass(
+              'govuk-button--secondary'
+            )
+          ).toBe(false)
         }
       )
     })
@@ -1102,7 +1163,7 @@ describe('the environments page', () => {
       )
 
       test(
-        'leaves the section out for an environment that is not set up',
+        'says None yet in the section of an environment that is not set up',
         async () => {
           backend({
             [`GET ${TEAM_PATH}/environments/infradev`]: detail({
@@ -1114,7 +1175,8 @@ describe('the environments page', () => {
 
           const $ = pageOf((await get(INFRADEV_URL)).result)
 
-          expect(apps($)).toHaveLength(0)
+          expect(apps($)).toHaveLength(1)
+          expect(text($, '[data-testid="no-applications"]')).toBe('None yet.')
         }
       )
     })
@@ -1258,13 +1320,18 @@ describe('the environments page', () => {
       )
 
       test(
-        'is left out when the backend has no connection details',
+        'says None yet when the backend has no connection details',
         async () => {
           backend()
 
           const $ = pageOf((await get(INFRADEV_URL)).result)
 
-          expect($('[data-testid="section-connection"]')).toHaveLength(0)
+          expect($('[data-testid="section-connection"] h2').text()).toBe(
+            'Connection details'
+          )
+          expect(text($, '[data-testid="no-connection-details"]')).toBe(
+            'None yet.'
+          )
         }
       )
     })

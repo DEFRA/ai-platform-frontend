@@ -94,10 +94,11 @@
         }) }}
       </section>
 
-      {% if clientSecrets %}
-        <section id="client-secrets" data-testid="section-client-secrets" aria-labelledby="client-secrets-heading">
+      <section id="client-secrets" data-testid="section-client-secrets" aria-labelledby="client-secrets-heading">
           <h2 class="govuk-heading-m" id="client-secrets-heading">Client secrets</h2>
-          {% if clientSecrets.state == "allowed" %}
+          {% if not clientSecrets %}
+            <p class="govuk-body" data-testid="no-client-secrets">None yet.</p>
+          {% elif clientSecrets.state == "allowed" %}
             <p class="govuk-body" data-testid="client-secrets-intro">{{ clientSecrets.intro }}</p>
             {% if clientSecrets.fullMessage %}
               <p class="govuk-body" data-testid="client-secrets-full">{{ clientSecrets.fullMessage }}</p>
@@ -152,9 +153,9 @@
             <p class="govuk-body" data-testid="client-secrets-unavailable">{{ clientSecrets.message }}{% if clientSecrets.applicationsHref %} Connect an application under <a class="govuk-link" href="{{ clientSecrets.applicationsHref }}">Connected applications</a>.{% endif %}</p>
           {% endif %}
         </section>
-      {% endif %}
 
-      {% if applications %}
+      {# Every environment has the five sections, set up or not: one that has
+         nothing says "None yet." #}
         <section id="applications" data-testid="section-applications" aria-labelledby="applications-heading">
           <h2 class="govuk-heading-m" id="applications-heading">Connected applications</h2>
           <p class="govuk-body" data-testid="applications-count">For services on CDP or Azure. There is no secret to store.</p>
@@ -217,11 +218,12 @@
             }) }}
           {% endif %}
         </section>
-      {% endif %}
 
-      {% if limits %}
         <section data-testid="section-limits" aria-labelledby="limits-heading">
           <h2 class="govuk-heading-m" id="limits-heading">Limits</h2>
+          {% if not limits %}
+            <p class="govuk-body" data-testid="no-limits">None yet.</p>
+          {% else %}
           <dl class="govuk-summary-list">
             <div class="govuk-summary-list__row{{ ' govuk-summary-list__row--no-actions' if not (limits.changeUrl or limits.changeLocked) }}" data-testid="limits-row">
               <dt class="govuk-summary-list__key">Each minute</dt>
@@ -240,8 +242,8 @@
           {% if limits.pending %}
             <p class="govuk-body govuk-hint" data-testid="limits-pending">{{ limits.pending }}</p>
           {% endif %}
+          {% endif %}
         </section>
-      {% endif %}
 
       {% include "environments/partials/connection.njk" %}
     </div>

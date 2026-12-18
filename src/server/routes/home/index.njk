@@ -1,54 +1,13 @@
 {% extends 'layouts/page.njk' %}
 
-{% from "govuk/components/button/macro.njk" import govukButton %}
-
-{# Signed in, Home has a hero band the full width of the window above its
-   content, so it takes the page's container block (the band cannot sit inside
-   the width container). Signed out keeps the usual container. #}
+{# Home is a hero band the full width of the window, so it takes the page's
+   container block (the band cannot sit inside the width container). Signed
+   out it is the band alone, with the start button leading to sign-in; signed
+   in it has what needs attention, Your teams and the support box under it. #}
 {% block container %}
   {% if signedIn %}
     {% include "home/signed-in.njk" %}
   {% else %}
-    {{ super() }}
+    {% include "home/signed-out.njk" %}
   {% endif %}
-{% endblock %}
-
-{% block content %}
-  {{ appHeading({
-    text: heading
-  }) }}
-
-  <div class="govuk-grid-row">
-    <div class="govuk-grid-column-full">
-      <p class="govuk-body-l">Use approved AI models in your Defra service. You do not need a cloud account.</p>
-
-      {{ govukButton({
-        text: "Start now",
-        href: "/sign-in?returnTo=%2Fmodels",
-        isStartButton: true
-      }) }}
-
-      <h2 class="govuk-heading-m">Who it is for</h2>
-      <p class="govuk-body">
-        Anyone at Defra building a service or trying an idea out. Sign in with your Defra account.
-      </p>
-
-      <h2 class="govuk-heading-m">Two ways to get access</h2>
-
-      <h3 class="govuk-heading-s">For your team’s service</h3>
-      <p class="govuk-body">
-        Your team gets its own deployment of a model in the UK or EU, set up in Development first. Everyone in the team uses it through one client secret.
-      </p>
-
-      <h3 class="govuk-heading-s">To try a model on your own</h3>
-      <p class="govuk-body">
-        A personal key that works for {{ researchDays }} days, with 60 requests a minute and 100,000 tokens a day. Do not put OFFICIAL-SENSITIVE data through it.
-      </p>
-
-      <h2 class="govuk-heading-m">Browse without signing in</h2>
-      <p class="govuk-body">
-        <a class="govuk-link" href="/models">See the models you can use</a>
-      </p>
-    </div>
-  </div>
 {% endblock %}

@@ -152,51 +152,42 @@ describe('the home page', () => {
 
     test('answers with the front door and calls nothing in the backend', () => {
       expect(statusCode).toBe(statusCodes.ok)
+      expect($('h1')).toHaveLength(1)
       expect($('h1').text().trim()).toBe('Get AI model access')
-      expect($('.govuk-body-l').text().trim()).toBe(
-        'Use approved AI models in your Defra service. You do not ' +
-          'need a cloud account.'
+      expect($('[data-testid="home-hero"] .govuk-body-l').text().trim()).toBe(
+        'Use approved AI models in your Defra service.'
       )
       expect(fetchMock).not.toHaveBeenCalled()
     })
 
-    test('"Start now" signs in, then goes to the models', () => {
-      const start = $('a.govuk-button--start')
-
-      expect(start.text().trim()).toBe('Start now')
-      expect(start.attr('href')).toBe('/sign-in?returnTo=%2Fmodels')
-    })
-
     test(
-      'says who it is for and the two ' + 'ways to get access, team first',
+      'has the hero alone: one start button that signs in, then goes to ' +
+        'the models (F72)',
       () => {
-        expect($('h2').text()).toContain('Who it is for')
-        expect($('main').text()).toContain(
-          'Anyone at Defra building a service or trying an idea out. ' +
-            'Sign in with your Defra account.'
-        )
-        expect($('h2').text()).toContain('Two ways to get access')
-        expect($('h3')).toHaveLength(2)
-        expect($('h3').first().text()).toBe('For your team’s service')
-        expect($('main').text()).toContain(
-          'Your team gets its own deployment of a model in the UK or ' +
-            'EU, set up in Development first. Everyone in the team uses ' +
-            'it through one client secret.'
-        )
-        expect($('h3').last().text()).toBe('To try a model on your own')
-        expect($('main').text()).toContain(
-          'A personal key that works for 7 days, with 60 requests a ' +
-            'minute and 100,000 tokens a day. Do not put ' +
-            'OFFICIAL-SENSITIVE data through it.'
-        )
+        const hero = $('[data-testid="home-hero"]')
+        const start = hero.find('a.govuk-button')
+
+        expect($('main .govuk-button')).toHaveLength(1)
+        expect(start).toHaveLength(1)
+        expect(start.text().trim()).toBe('Get started')
+        expect(start.attr('href')).toBe('/sign-in?returnTo=%2Fmodels')
+        expect($('main').find(hero)).toHaveLength(1)
       }
     )
 
-    test('offers the models without signing in', () => {
-      expect($('h2').text()).toContain('Browse without signing in')
-      expect($('a[href="/models"]').text()).toContain(
-        'See the models you can use'
-      )
+    test('has nothing under the hero: no sections, links or other copy', () => {
+      expect($('main h2, main h3')).toHaveLength(0)
+      expect($('main a:not(.govuk-button)')).toHaveLength(0)
+      expect($('main p')).toHaveLength(1)
+      expect($('main').text()).not.toContain('Who it is for')
+      expect($('main').text()).not.toContain('Two ways to get access')
+      expect($('main').text()).not.toContain('Browse without signing in')
+    })
+
+    test('still offers the models in the menu, without signing in', () => {
+      expect(
+        $('.govuk-service-navigation a[href="/models"]').text().trim()
+      ).toBe('Model catalogue')
     })
 
     test('leaves out the old how it works steps and alpha inset', () => {
