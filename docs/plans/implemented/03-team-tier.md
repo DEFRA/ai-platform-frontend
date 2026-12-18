@@ -43,7 +43,8 @@ Infradev and in CDP dev.
   team file at a time, so a later request waits as `queued`.
 - The wait page follows every model in three steps (Request received, Setting up the model, Checking it works), then the
   ready page says the model is ready and goes on to connecting code. It shows no client secret (D15), though the backend
-  still makes the team's secret when a model turns active where client secrets are allowed.
+  still makes the team's secret when a model turns active where client secrets are allowed, and the environment's page
+  lists it (decision 17 Dec 2026: keep for now).
 - **17 Dec 2026 (branch `feat/ui-c1b-add-model-connect`, to-be chunk C1b)**: the team and the environment are in the
   address, not the session (which keeps only the answers). A failed set-up says so with no Try again for anyone (D19).
   Get started (`/start`) routes by the number of teams. The old `/connect/team/*` addresses redirect, 301.

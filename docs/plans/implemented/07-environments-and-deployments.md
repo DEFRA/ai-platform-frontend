@@ -40,7 +40,7 @@ deployed to Infradev: G3 is not approved.
 | `.../{env}/set-up`                                    | Set up another environment from the models ready in the first (`/teams/{slug}/{name}` redirects here, 301).                                                      |
 | `.../set-up/applications`                             | Which CDP services federated in the first environment this one should trust (choice B), each ticked; asked only when there are some; the check lists the answer. |
 | `/environments`, `/environments/{team}`, `/environments/{team}/{env}`, `.../limits`, `.../limits/check`, `.../set-up`, `.../set-up/applications` | The old addresses, kept for one release: each GET redirects, 301, keeping its query (`/environments` goes to `/teams`; the environment is named by its registry code, so `infradev` and `dev` both go to `development`). The old POSTs are gone. |
-| `.../{env}/connect`                                   | Connect an application (C1b): where it runs (radios), then, only when the team has more than one environment, which environments (`.../connect/environments`).    |
+| `.../{env}/connect`                                   | Connect an application (C1b): where it runs (radios), then, only when the platform offers teams more than one environment, which environments (`.../connect/environments`).    |
 | `.../connect/service`, `/principal-id`, `/name`       | The CDP service, or Azure: the managed identity's principal ID, then a name. `/check` confirms, after a dry run of the named application in each environment.    |
 | `.../client-secrets/add` and `/added`                 | An Admin's confirmation (where secrets are allowed and below three), then the secret shown once (`no-store`).                                                    |
 | `.../connect/progress/{id}`, `.../connect/done?id=`   | A step list for each environment, in a polite live region (`?fragment=status`); once every environment is ready, "{application} is connected" with links to an example call and the environment. |
@@ -64,10 +64,12 @@ deployed to Infradev: G3 is not approved.
   application moved into the environment's address (`.../{env}/add-model/*`, `.../{env}/connect/*`), with the team and
   the environment in the address, checked on every request (the session keeps only the answers). Get started (`/start`,
   `/start/team`) leads to them. The "Add a model" and "Connect an application" actions, and "Add to a team" on a model's
-  page, point at them. Where a team has one environment, connecting asks no question about environments, but still says
-  at once when that environment cannot take an application. Words: "connected application", never "federate". Open:
-  the backend still makes the team's client secret when a model turns active (`team-credential-ensure.js`), though no
-  page shows it (D15); the error "No CDP service is called {name}" waits for a backend check.
+  page, point at them. While the platform offers teams one environment, connecting asks no question about environments, but still says
+  at once when that environment cannot take an application. Connecting and the add-a-model pages show three steps. Words:
+  "connected application", never "federate". Open: the backend still makes the team's client secret when a model turns
+  active (`team-credential-ensure.js`). The add-a-model pages show none (D15), but the environment page lists it under
+  its client secrets until the backend stops making it (decision 17 Dec 2026: keep for now; no backend change). The error
+  "No CDP service is called {name}" waits for a backend check.
 - The Teams page shows Overview (the models the team uses, a count of models and applications per environment, a link to
   the section), Members and Details, now as the team menu (Overview, Environments, Members, Details) under the team bar,
   not tabs in the page. `/teams/{slug}/models` redirects to `/teams/{team}/environments`. Remove a model and the

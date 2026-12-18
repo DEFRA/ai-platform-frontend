@@ -16,8 +16,8 @@
 > `/connect/team/{model,details,check}` are `/teams/{team}/environments/{slug}/add-model`, `.../add-model/details` and
 > `.../add-model/check`, `/connect/team/request/{team}/{id}` is `.../add-model/progress/{id}`, and
 > `/environments/{team}/federate` is `/teams/{team}/environments/{slug}/connect` (its `/service`, `/principal-id`,
-> `/name` and `/check` follow it, then `/progress/{id}` and `/done`). The environments question is asked only when a team
-> has more than one environment. The old addresses redirect, keeping the query.
+> `/name` and `/check` follow it, then `/progress/{id}` and `/done`). The environments question is asked only when the platform
+> offers teams more than one environment. The old addresses redirect, keeping the query.
 
 How to rebuild the portal to the v2 screens ([../v2/](../v2/)) as amended by v3 ([what changed](./what%20changed%20in%20V3.png)).
 v3 wins wherever the two differ. v1 is superseded: do not read it or build from it. Every screen is written out below, so
