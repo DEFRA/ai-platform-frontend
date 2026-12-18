@@ -292,7 +292,7 @@ describe('the Federate journey', () => {
         const { response, $ } = await get(FEDERATE_URL)
 
         expect(response.statusCode).toBe(statusCodes.notFound)
-        expect(text($, 'h1')).toBe('Team not found')
+        expect(text($, 'h1')).toBe('Page not found')
       }
     )
 
@@ -1385,7 +1385,7 @@ describe('the Federate journey', () => {
         const { response, $ } = await send
 
         expect(response.statusCode).toBe(statusCodes.notFound)
-        expect(text($, 'h1')).toBe('Team not found')
+        expect(text($, 'h1')).toBe('Page not found')
         expect(calls('POST', FEDERATIONS_PATH)).toHaveLength(0)
         expect(calls('POST', CHECK_PATH)).toHaveLength(0)
       }

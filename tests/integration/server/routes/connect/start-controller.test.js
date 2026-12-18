@@ -481,7 +481,7 @@ describe('the start page', () => {
           const response = await get(server, cookies, START)
 
           expect(response.statusCode).toBe(statusCodes.notFound)
-          expect(response.result).toContain('Team not found')
+          expect(response.result).toContain('Page not found')
 
           const model = await get(
             server,

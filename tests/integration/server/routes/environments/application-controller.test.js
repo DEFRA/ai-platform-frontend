@@ -476,7 +476,7 @@ describe('changing and removing an application', () => {
         const refused = await send('GET', CHANGE_URL)
 
         expect(refused.response.statusCode).toBe(statusCodes.notFound)
-        expect(text(refused.$, 'h1')).toBe('Team not found')
+        expect(text(refused.$, 'h1')).toBe('Page not found')
 
         backend({
           [`GET ${ENVIRONMENT_PATH}`]: reply(400, { code: 'something-new' })

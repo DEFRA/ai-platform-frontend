@@ -617,7 +617,13 @@ describe('the environments page', () => {
         const $ = pageOf(result)
 
         expect(statusCode).toBe(statusCodes.notFound)
-        expect(text($, 'h1')).toBe('Team not found')
+        expect(text($, 'h1')).toBe('Page not found')
+        expect(text($, '[data-testid="error-check-typed"]')).toContain(
+          'check it is correct'
+        )
+        expect($('[data-testid="error-contact"] a').attr('href')).toMatch(
+          /^mailto:/
+        )
         expect(text($, 'main')).not.toContain('Flood Risk Team')
         // Nothing else about the team is asked for.
         expect(calledPaths()).toEqual([`${TEAM_PATH}/environments`])
@@ -1136,7 +1142,13 @@ describe('the environments page', () => {
         const { statusCode, result } = await get(INFRADEV_URL)
 
         expect(statusCode).toBe(statusCodes.notFound)
-        expect(text(pageOf(result), 'main')).not.toContain('Flood Risk Team')
+        const $ = pageOf(result)
+
+        expect(text($, 'h1')).toBe('Page not found')
+        expect($('[data-testid="error-contact"] a').attr('href')).toMatch(
+          /^mailto:/
+        )
+        expect(text($, 'main')).not.toContain('Flood Risk Team')
         expect(calledPaths()).toEqual([`${TEAM_PATH}/environments/infradev`])
       }
     )
