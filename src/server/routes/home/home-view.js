@@ -14,7 +14,8 @@ import {
 import { pageOfRows } from '../../common/helpers/pagination.js'
 import { joinNames } from '../connect/team-model-choices.js'
 import { requestUrl } from '../environments/environment-view.js'
-import { buildKeyRows } from '../manage/access-view.js'
+import { buildKeyRows } from '../keys/access-view.js'
+import { keyUrl } from '../keys/key-urls.js'
 import { teamUrl } from '../teams/team-view.js'
 import { homeUsageOf } from '../usage/home-usage.js'
 import { readUsageSummary } from '../usage/usage-api.js'
@@ -78,10 +79,10 @@ function keyAttention (keyRows) {
     )
     .map((key) => ({
       text:
-        `Your key for ${key.modelDisplayName} runs out on ` +
+        `Your key for ${key.modelDisplayName} expires on ` +
         `${formatDate(key.expiresAt)}.`,
       linkText: 'Renew it',
-      href: `/manage/credentials/${encodeURIComponent(key._id)}`
+      href: keyUrl(key._id)
     }))
 }
 
@@ -91,7 +92,7 @@ function keyAttention (keyRows) {
  * is a sentence and the link that follows it. Empty when nothing does.
  * @param {Array<{team: object, deployments: object[]}>} teamReads - Each of
  *   the person's teams with its deployments.
- * @param {object[]} keyRows - The person's own keys, as on Personal access.
+ * @param {object[]} keyRows - The person's own keys, as on Your keys.
  * @param {Record<string, string>} modelNames - Display names by slug.
  * @returns {Array<{text: string, linkText: string, href: string}>}
  */
@@ -163,8 +164,8 @@ function buildTeamRow ({ team, deployments }, modelNames) {
 /**
  * The "Your own keys" line: how many keys the person holds themselves, for
  * which models, and when the first runs out. Expired keys are not counted:
- * Personal access still lists them.
- * @param {object[]} keyRows - The person's own keys, as on Personal access.
+ * Your keys still lists them.
+ * @param {object[]} keyRows - The person's own keys, as on Your keys.
  * @returns {{text: string, hasKeys: boolean}}
  */
 function buildKeysSummary (keyRows) {

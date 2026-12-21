@@ -1,6 +1,6 @@
 import {
-  environmentPageUrl,
-  environmentRegistryName
+  environmentName,
+  environmentPageUrl
 } from '../../common/helpers/environment-names.js'
 import { donut, stackedBars } from '../../common/helpers/usage-charts.js'
 import {
@@ -49,7 +49,7 @@ function untilToday (overview) {
  * @returns {{text: string, href: string, linkText: string}}
  */
 function attentionOf (item, slug) {
-  const name = environmentRegistryName(item.environment)
+  const name = environmentName(item.environment)
 
   return {
     text:
@@ -83,24 +83,12 @@ function frameOf (overview, current) {
     slug: overview.teamSlug,
     tabs: tabsOf(overview.teamSlug, current, overview.carbonBasis.enabled),
     isMock: overview.source === 'mock',
-    unavailable: overview.unavailable.map(environmentRegistryName),
+    unavailable: overview.unavailable.map((code) => environmentName(code)),
     unpricedModels: overview.unpricedModels,
     carbonEnabled: overview.carbonBasis.enabled,
     estimateNote: overview.carbonBasis.enabled
       ? 'Costs and carbon are estimates.'
       : 'Costs are estimates.',
-    breadcrumbs: [
-      { text: 'Home', href: '/' },
-      current === 'overview'
-        ? { text: 'Usage' }
-        : {
-            text: 'Usage',
-            href: `/usage/${encodeURIComponent(overview.teamSlug)}`
-          },
-      ...(current === 'overview'
-        ? []
-        : [{ text: current === 'costs' ? 'Costs' : 'Carbon' }])
-    ],
     period: `${untilToday(overview)} ${overview.month.key.slice(0, 4)}`
   }
 }
@@ -165,11 +153,11 @@ function overviewBreakdownOf (overview) {
   return {
     legend: environments.map((environment, index) => ({
       series: index,
-      name: environmentRegistryName(environment.environment),
+      name: environmentName(environment.environment),
       value: formatTokens(environment.tokens)
     })),
     dayEnvironments: environments.map((environment) =>
-      environmentRegistryName(environment.environment)
+      environmentName(environment.environment)
     ),
     dayTable: overview.current.byDay.map((day) => ({
       label: formatDay(day.day),
@@ -188,7 +176,7 @@ function overviewBreakdownOf (overview) {
     })),
     byEnvironment: environments.map((environment, index) => ({
       series: index,
-      name: environmentRegistryName(environment.environment),
+      name: environmentName(environment.environment),
       href: environmentLink(overview.teamSlug, environment.environment),
       tokens: formatTokens(environment.tokens),
       share: formatPercent(environment.share),
@@ -296,7 +284,7 @@ function costsBreakdownOf (overview) {
         : null,
     byEnvironment: environments.map((environment, index) => ({
       series: index,
-      name: environmentRegistryName(environment.environment),
+      name: environmentName(environment.environment),
       href: environmentLink(overview.teamSlug, environment.environment),
       cost: shortMoney(environment.cost, currency),
       share: shareText(environment.cost, totals.cost)

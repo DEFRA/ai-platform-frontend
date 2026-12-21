@@ -120,7 +120,7 @@ describe(
         expect(result.unresolved).toBe(true)
         expect(result.notification.type).toBe('warning')
         expect(result.notification.message).toContain(
-          'We could not confirm whether flood-api was added to QA'
+          'We could not confirm whether flood-api was added to Test'
         )
         expect(result.notification.message).not.toContain('cannot')
       }
@@ -140,7 +140,7 @@ describe(
 
       expect(result.unresolved).toBe(false)
       expect(result.notification.message).toContain(
-        'already has a passwordless'
+        'already has a connected application'
       )
     })
 
@@ -237,7 +237,7 @@ describe('the follow-up notification', () => {
       followUpNotification([{ service: 'flood-api', queued: true }], 'qa')
     ).toEqual({
       type: 'success',
-      heading: 'flood-api will be federated in QA',
+      heading: 'flood-api will be federated in Test',
       message:
         'This follows your models being set up. You can follow it ' +
         'under Changes in progress.'
@@ -253,7 +253,7 @@ describe('the follow-up notification', () => {
         services.map((service) => ({ service, queued: true })),
         'preprod'
       ).heading
-    ).toBe(`${expected} will be federated in PREPROD`)
+    ).toBe(`${expected} will be federated in Pre-production`)
   })
 
   test(
@@ -271,12 +271,12 @@ describe('the follow-up notification', () => {
 
       expect(notification.type).toBe('warning')
       expect(notification.heading).toBe(
-        'We could not add every CDP service to QA'
+        'We could not add every CDP service to Test'
       )
       expect(notification.message).toBe(
-        'QA: your team already has a passwordless credential for ' +
-          'flood-worker there. flood-jobs cannot be added until QA is ' +
-          'set up. Federate it from the QA page once your models are ' +
+        'Test: your team already has a connected application for ' +
+          'flood-worker there. flood-jobs cannot be added until Test is ' +
+          'set up. Federate it from the Test page once your models are ' +
           'ready.'
       )
     }
@@ -297,10 +297,10 @@ describe('the follow-up notification', () => {
 
       expect(notification.type).toBe('warning')
       expect(notification.message).toBe(
-        'QA: your team already has a passwordless credential for ' +
+        'Test: your team already has a connected application for ' +
           'flood-jobs there. We could not confirm whether flood-api and ' +
-          'flood-worker were added to QA: they may already be queued. ' +
-          'Check Changes in progress, or select Request access again on ' +
+          'flood-worker were added to Test: they may already be queued. ' +
+          'Check Changes in progress, or select Add models again on ' +
           'the Check your answers page to ask again: repeating the ' +
           'request is safe.'
       )

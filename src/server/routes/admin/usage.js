@@ -3,6 +3,7 @@ import { ApiError, apiClient } from '../../common/helpers/api-client.js'
 import {
   defaultTeamEnvironment,
   environmentFromAddress,
+  environmentRegistryName,
   teamEnvironmentList
 } from '../../common/helpers/environment-names.js'
 import { filterBarOf, periodSelectOf } from '../../common/helpers/filter-bar.js'
@@ -202,7 +203,7 @@ function usageView (h, { environment, days, usage, page }) {
       { text: 'Usage' }
     ],
     tabs: adminTabs('usage'),
-    environmentLabel: environment.registryName,
+    environmentLabel: environmentRegistryName(environment.environment),
     environmentTabs: teamEnvironmentList()
       .filter((item) => item.available)
       .map((item) => ({

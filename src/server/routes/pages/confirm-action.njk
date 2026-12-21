@@ -1,0 +1,24 @@
+{#
+  An action that cannot be undone, asked on its own page (spec 6.11, sheet 25):
+  every rotate, revoke and remove. Context: `confirmAction`, the params of the
+  confirm-action component (heading, warningText, buttonText, cancelHref and
+  the rest). The form's `crumb` comes from the page, which a macro cannot read.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% from "confirm-action/macro.njk" import appConfirmAction %}
+
+{% block content %}
+  {{ appConfirmAction({
+    heading: confirmAction.heading,
+    caption: confirmAction.caption,
+    line: confirmAction.line,
+    warningText: confirmAction.warningText,
+    buttonText: confirmAction.buttonText,
+    cancelHref: confirmAction.cancelHref,
+    backHref: confirmAction.backHref,
+    action: confirmAction.action,
+    hiddenFields: confirmAction.hiddenFields,
+    crumb: crumb
+  }) }}
+{% endblock %}

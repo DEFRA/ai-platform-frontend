@@ -261,7 +261,7 @@ describe('connecting a team', () => {
       )
 
       expect(statusCode).toBe(statusCodes.badRequest)
-      expect(result).toContain('Select a team from the list')
+      expect(result).toContain('Select a team')
     })
 
     test('refuses a team the person does not belong to', async () => {
@@ -277,7 +277,7 @@ describe('connecting a team', () => {
       )
 
       expect(statusCode).toBe(statusCodes.badRequest)
-      expect(result).toContain('Select a team from the list')
+      expect(result).toContain('Select a team')
     })
 
     test('does not hide a fault in finding the team', async () => {
@@ -854,7 +854,7 @@ describe('connecting a team', () => {
         ['gpt-4o', 'gpt-4o'],
         'Select each model only once'
       ],
-      ['a name that is not a slug', ['GPT 4o'], 'Select models from the list'],
+      ['a name that is not a slug', ['GPT 4o'], 'Select models'],
       [
         'too many models',
         Array.from({ length: 21 }, (_, index) => `model-${index}`),
@@ -894,7 +894,7 @@ describe('connecting a team', () => {
       )
 
       expect(statusCode).toBe(statusCodes.badRequest)
-      expect(result).toContain('Select models from the list')
+      expect(result).toContain('Select models')
     })
 
     test('sends someone with no team chosen back to the start', async () => {
@@ -1211,13 +1211,14 @@ describe('connecting a team', () => {
         expect(getCheck.result).toContain('GPT-4o and GPT-4.1 nano')
         expect(getCheck.result).toContain('Journey test')
         expect(getCheck.result).toContain('Development')
-        expect(getCheck.result).toContain('Now request access')
+        expect(getCheck.result).toContain('Now add the models')
         expect(getCheck.result).toContain(
           'We will set up a deployment of GPT-4o and GPT-4.1 nano for ' +
             'your team. It usually takes about 2 minutes, and you can ' +
             'leave the page while it happens.'
         )
-        expect(getCheck.result).toContain('Request access')
+        expect(getCheck.result).toContain('Add models')
+        expect(getCheck.result).not.toContain('Request access')
         expect(getCheck.result).toContain(
           'href="/connect/team/select?change=check"'
         )

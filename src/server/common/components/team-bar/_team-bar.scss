@@ -1,0 +1,21 @@
+@use 'govuk-frontend' as *;
+
+// A slim band under the top menu: "Team: Flood risk mapping  Change team".
+// Light grey fill in one declaration (D23), a 1px rule under it, and an inner
+// width that matches the header, the content and the footer. Text stays at
+// the 19px of govuk-body.
+.app-team-bar {
+  background-color: govuk-colour('light-grey');
+  border-bottom: 1px solid $govuk-border-colour;
+}
+
+.app-team-bar__inner {
+  box-sizing: content-box;
+  max-width: $govuk-page-width;
+  margin: 0 auto;
+  padding: govuk-spacing(2) govuk-spacing(3);
+}
+
+.app-team-bar__change {
+  margin-left: govuk-spacing(3);
+}

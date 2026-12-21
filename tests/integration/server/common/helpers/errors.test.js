@@ -1,4 +1,5 @@
 import Boom from '@hapi/boom'
+import { load } from 'cheerio'
 import { vi } from 'vitest'
 
 import { statusCodes } from
@@ -30,6 +31,126 @@ describe('error pages', () => {
     )
     expect(statusCode).toBe(statusCodes.notFound)
   })
+
+  test('says "Page not found" in the h1, with the GOV.UK lines', async () => {
+    const { result } = await server.inject({
+      method: 'GET',
+      url: '/non-existent-path'
+    })
+    const $ = load(result)
+    const lines = $('main p')
+      .map((_, line) => $(line).text().replace(/\s+/g, ' ').trim())
+      .get()
+
+    expect($('h1').text().trim()).toBe('Page not found')
+    expect(lines).toEqual([
+      'If you typed the web address, check it is correct.',
+      'If you pasted the web address, check you copied the entire address.',
+      'If the web address is correct or you selected a link or button, ' +
+        'contact the AI Platform team.'
+    ])
+    expect($('main p a').attr('href')).toBe(
+      'mailto:AICapabilityAndEnablement@defra.gov.uk'
+    )
+    expect($('main p a').text()).toBe('contact the AI Platform team')
+  })
+
+  test('puts the Page not found text in the two-thirds column', async () => {
+    const { result } = await server.inject({
+      method: 'GET',
+      url: '/non-existent-path'
+    })
+
+    expect(load(result)('main .govuk-grid-column-two-thirds p')).toHaveLength(3)
+  })
+
+  test('never shows a status code as the heading', async () => {
+    const { result } = await server.inject({
+      method: 'GET',
+      url: '/non-existent-path'
+    })
+
+    expect(load(result)('h1').text()).not.toMatch(/\d{3}/)
+  })
+
+  test.each([
+    ['a 400', statusCodes.badRequest],
+    ['a 500', statusCodes.internalServerError]
+  ])(
+    'says the service has a problem for %s, never "Bad Request"',
+    async (_, status) => {
+      const failing = await createServer()
+      failing.route({
+        method: 'GET',
+        path: '/test-failure',
+        options: { app: { public: true } },
+        handler () {
+          throw Boom.boomify(new Error('mock failure'), {
+            statusCode: status
+          })
+        }
+      })
+      await failing.initialize()
+
+      const { result, statusCode } = await failing.inject({
+        method: 'GET',
+        url: '/test-failure'
+      })
+      await failing.stop({ timeout: 0 })
+      const $ = load(result)
+
+      expect(statusCode).toBe(status)
+      expect($('h1').text().trim()).toBe(
+        'Sorry, there is a problem with the service'
+      )
+      expect($('main').text()).toContain('Try again later.')
+      expect($('main a').attr('href')).toBe(
+        'mailto:AICapabilityAndEnablement@defra.gov.uk'
+      )
+      expect($.root().text()).not.toContain('Bad Request')
+      expect($('title').text()).toContain(
+        'Sorry, there is a problem with the service | AI Platform Portal'
+      )
+    }
+  )
+
+  test.each([
+    ['a 401', statusCodes.unauthorized, 'Unauthorized'],
+    ['a 403', statusCodes.forbidden, 'Forbidden'],
+    ['a 409', statusCodes.conflict, 'Something went wrong'],
+    ['a 418', statusCodes.imATeapot, 'Something went wrong']
+  ])(
+    'keeps a next step and the contact link on the page for %s',
+    async (_, status, heading) => {
+      const failing = await createServer()
+      failing.route({
+        method: 'GET',
+        path: '/test-refusal',
+        options: { app: { public: true } },
+        handler () {
+          throw Boom.boomify(new Error('mock refusal'), { statusCode: status })
+        }
+      })
+      await failing.initialize()
+
+      const { result, statusCode } = await failing.inject({
+        method: 'GET',
+        url: '/test-refusal'
+      })
+      await failing.stop({ timeout: 0 })
+      const $ = load(result)
+
+      expect(statusCode).toBe(status)
+      expect($('h1').text().trim()).toBe(heading)
+      expect($('main .govuk-grid-column-two-thirds p').first().text()).toBe(
+        'Try again later.'
+      )
+      expect($('main a').attr('href')).toBe(
+        'mailto:AICapabilityAndEnablement@defra.gov.uk'
+      )
+      expect($('main a').text()).toBe('Contact the AI Platform team')
+    }
+  )
 })
 
 describe('catching an API call the backend refused as unauthorised', () => {
@@ -122,7 +243,9 @@ describe('catching an API call the backend refused as unauthorised', () => {
       expect(h.redirect).not.toHaveBeenCalled()
       expect(h.view).toHaveBeenCalledWith(
         'error/index',
-        expect.objectContaining({ message: 'Something went wrong' })
+        expect.objectContaining({
+          heading: 'Sorry, there is a problem with the service'
+        })
       )
     }
   )
@@ -323,81 +446,83 @@ describe('catching other errors', () => {
     code: mockToolkitCode.mockReturnThis()
   }
 
-  test('provides the expected "Not Found" page', () => {
+  const serviceProblem = {
+    pageTitle: 'Sorry, there is a problem with the service',
+    heading: 'Sorry, there is a problem with the service',
+    errorKind: 'service-problem'
+  }
+
+  test('provides the expected "Page not found" page', () => {
     catchAll(mockRequest(statusCodes.notFound), mockToolkit)
 
     expect(mockErrorLogger).not.toHaveBeenCalledWith(mockStack)
     expect(mockToolkitView).toHaveBeenCalledWith(errorPage, {
       pageTitle: 'Page not found',
-      heading: statusCodes.notFound,
-      message: 'Page not found'
+      heading: 'Page not found',
+      errorKind: 'not-found'
     })
     expect(mockToolkitCode).toHaveBeenCalledWith(statusCodes.notFound)
   })
 
-  test('provides the expected "Forbidden" page', () => {
+  test('provides the expected "Forbidden" page, in words', () => {
     catchAll(mockRequest(statusCodes.forbidden), mockToolkit)
 
     expect(mockErrorLogger).not.toHaveBeenCalledWith(mockStack)
     expect(mockToolkitView).toHaveBeenCalledWith(errorPage, {
       pageTitle: 'Forbidden',
-      heading: statusCodes.forbidden,
-      message: 'Forbidden'
+      heading: 'Forbidden',
+      errorKind: 'service-problem'
     })
     expect(mockToolkitCode).toHaveBeenCalledWith(statusCodes.forbidden)
   })
 
-  test('provides the expected "Unauthorized" page', () => {
+  test('provides the expected "Unauthorized" page, in words', () => {
     catchAll(mockRequest(statusCodes.unauthorized), mockToolkit)
 
     expect(mockErrorLogger).not.toHaveBeenCalledWith(mockStack)
     expect(mockToolkitView).toHaveBeenCalledWith(errorPage, {
       pageTitle: 'Unauthorized',
-      heading: statusCodes.unauthorized,
-      message: 'Unauthorized'
+      heading: 'Unauthorized',
+      errorKind: 'service-problem'
     })
     expect(mockToolkitCode).toHaveBeenCalledWith(statusCodes.unauthorized)
   })
 
-  test('provides the expected "Bad Request" page', () => {
+  test('says the service has a problem for a "Bad Request"', () => {
     catchAll(mockRequest(statusCodes.badRequest), mockToolkit)
 
     expect(mockErrorLogger).not.toHaveBeenCalledWith(mockStack)
-    expect(mockToolkitView).toHaveBeenCalledWith(errorPage, {
-      pageTitle: 'Bad Request',
-      heading: statusCodes.badRequest,
-      message: 'Bad Request'
-    })
+    expect(mockToolkitView).toHaveBeenCalledWith(errorPage, serviceProblem)
     expect(mockToolkitCode).toHaveBeenCalledWith(statusCodes.badRequest)
   })
 
-  test('provides the expected default page', () => {
+  test('provides the expected default page, in words', () => {
     catchAll(mockRequest(statusCodes.imATeapot), mockToolkit)
 
     expect(mockErrorLogger).not.toHaveBeenCalledWith(mockStack)
     expect(mockToolkitView).toHaveBeenCalledWith(errorPage, {
       pageTitle: 'Something went wrong',
-      heading: statusCodes.imATeapot,
-      message: 'Something went wrong'
+      heading: 'Something went wrong',
+      errorKind: 'service-problem'
     })
     expect(mockToolkitCode).toHaveBeenCalledWith(statusCodes.imATeapot)
   })
 
-  test(
-    'provides the expected "Something went wrong" page and logs error ' +
-      'for internalServerError',
-    () => {
-      catchAll(mockRequest(statusCodes.internalServerError), mockToolkit)
+  test.each([
+    statusCodes.internalServerError,
+    statusCodes.notImplemented,
+    statusCodes.badGateway,
+    statusCodes.serviceUnavailable
+  ])(
+    'says the service has a problem, and logs the error, for a %i',
+    (statusCode) => {
+      mockErrorLogger.mockClear()
+
+      catchAll(mockRequest(statusCode), mockToolkit)
 
       expect(mockErrorLogger).toHaveBeenCalledWith(mockStack)
-      expect(mockToolkitView).toHaveBeenCalledWith(errorPage, {
-        pageTitle: 'Something went wrong',
-        heading: statusCodes.internalServerError,
-        message: 'Something went wrong'
-      })
-      expect(mockToolkitCode).toHaveBeenCalledWith(
-        statusCodes.internalServerError
-      )
+      expect(mockToolkitView).toHaveBeenCalledWith(errorPage, serviceProblem)
+      expect(mockToolkitCode).toHaveBeenCalledWith(statusCode)
     }
   )
 })

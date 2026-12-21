@@ -24,11 +24,9 @@ describe('federation answers', () => {
     })
 
     test('asks for an answer when there is none, and refuses any other', () => {
-      expect(messageOf(hostSchema, {})).toBe(
-        'Select where your application runs'
-      )
+      expect(messageOf(hostSchema, {})).toBe('Select where your code will run')
       expect(messageOf(hostSchema, { host: 'aws' })).toBe(
-        'Select where your application runs'
+        'Select where your code will run'
       )
     })
   })
@@ -49,9 +47,11 @@ describe('federation answers', () => {
 
     test('asks for a name when there is none', () => {
       expect(messageOf(serviceSchema, { service: '' })).toBe(
-        'Enter your CDP service name'
+        'Enter the name of your CDP service'
       )
-      expect(messageOf(serviceSchema, {})).toBe('Enter your CDP service name')
+      expect(messageOf(serviceSchema, {})).toBe(
+        'Enter the name of your CDP service'
+      )
     })
 
     test.each([
@@ -151,7 +151,7 @@ describe('federation answers', () => {
           messageOf(environmentsSchema, { environments: ['qa', 'qa'] })
         ).toBe('Select each environment only once')
         expect(messageOf(environmentsSchema, { environments: ['Q A'] })).toBe(
-          'Select environments from the list'
+          'Select environments'
         )
       }
     )
@@ -199,7 +199,7 @@ describe('federation answers', () => {
     test.each([
       [
         'federation-exists',
-        'Infradev: your team already has a passwordless credential ' +
+        'Infradev: your team already has a connected application ' +
           'for flood-api there'
       ],
       [
@@ -209,7 +209,7 @@ describe('federation answers', () => {
       ['federation-limit-reached', 'Infradev already holds 20 applications'],
       [
         'environment-not-set-up',
-        'Infradev is not set up yet. Deploy a model there first'
+        'Infradev is not set up yet. Add a model there first'
       ],
       ['environment-not-available', 'Infradev is not available yet'],
       [
@@ -218,8 +218,8 @@ describe('federation answers', () => {
       ],
       [
         'credentials-disabled',
-        'Infradev: credentials are disabled, so you cannot create a ' +
-          'passwordless credential there'
+        'Infradev: credentials are disabled, so you cannot connect an ' +
+          'application there'
       ]
     ])('says what %s means for an environment', (code, expected) => {
       expect(refusalText(code, context)).toBe(expected)
@@ -227,7 +227,7 @@ describe('federation answers', () => {
 
     test('says a code it does not know plainly, naming the environment', () => {
       expect(refusalText('something-new', context)).toBe(
-        'Infradev: flood-api cannot get a passwordless credential there'
+        'Infradev: flood-api cannot get a connected application there'
       )
     })
   })

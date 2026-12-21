@@ -6,8 +6,8 @@ import {
 } from '../../common/helpers/credential-schemas.js'
 import {
   credentialEnvironmentName,
+  environmentName,
   environmentPageUrl,
-  environmentRegistryName,
   teamEnvironmentsUrl
 } from '../../common/helpers/environment-names.js'
 import {
@@ -47,7 +47,7 @@ function backUrlFor (slug, credential) {
 
 function backTextFor (credential) {
   return credential?.environment
-    ? `Back to the ${environmentRegistryName(credential.environment)} page`
+    ? `Back to the ${environmentName(credential.environment)} page`
     : 'Back to all environments'
 }
 
@@ -195,9 +195,10 @@ async function revealView (request, h, { error, values } = {}) {
     `View the ${credentialEnvironmentName(page.credential)} ` +
     `${SECRET_NAME} for ${page.team.name}`
 
-  return h.view('manage/reveal', {
+  return h.view('keys/reveal', {
     pageTitle: `${error ? 'Error: ' : ''}${heading}`,
     heading,
+    team: page.team,
     secretName: SECRET_NAME,
     backHref: backUrlFor(page.team.slug, page.credential),
     values: values ?? { reason: '' },
@@ -218,9 +219,10 @@ async function revokeView (request, h, error) {
   const heading =
     `Are you sure you want to revoke the ${page.team.name} ` + `${SECRET_NAME}?`
 
-  return h.view('manage/revoke', {
+  return h.view('teams/client-secret-revoke', {
     pageTitle: `${error ? 'Error: ' : ''}Confirm revoke`,
     heading,
+    team: page.team,
     backHref: backUrlFor(page.team.slug, page.credential),
     warning:
       `Revoking the ${environment} ${SECRET_NAME} cannot be undone. ` +
@@ -324,9 +326,10 @@ const clientSecretsController = {
         }
 
         return h
-          .view('manage/revealed', {
+          .view('teams/client-secret-revealed', {
             pageTitle: `Your ${issued.secretName}`,
             heading: `Your ${issued.secretName}`,
+            team: page.team,
             secretName: issued.secretName,
             placeholderCredential: issued.placeholderCredential,
             secret: issued.secret,
@@ -358,6 +361,7 @@ const clientSecretsController = {
           heading:
             `Are you sure you want to rotate the ${page.team.name} ` +
             'client secret?',
+          team: page.team,
           backUrl: backUrlFor(page.team.slug, page.credential),
           teamName: page.team.name,
           credential: page.credential,
@@ -430,6 +434,7 @@ const clientSecretsController = {
           .view('teams/rotated', {
             pageTitle: 'Client secret rotated',
             heading: 'Client secret rotated',
+            team: page.team,
             backUrl: backUrlFor(slug, page.credential),
             backText: backTextFor(page.credential),
             credential: issued.credential,

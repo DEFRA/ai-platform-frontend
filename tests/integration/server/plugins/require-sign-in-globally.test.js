@@ -97,12 +97,16 @@ describe('requiring sign in on every page', () => {
     }
   )
 
-  test('allows / and /about without a session', async () => {
+  test('allows / and /help without a session, /about leads on', async () => {
     const home = await server.inject({ method: 'GET', url: '/' })
     expect(home.statusCode).toBe(statusCodes.ok)
 
+    const help = await server.inject({ method: 'GET', url: '/help' })
+    expect(help.statusCode).toBe(statusCodes.ok)
+
     const about = await server.inject({ method: 'GET', url: '/about' })
-    expect(about.statusCode).toBe(statusCodes.ok)
+    expect(about.statusCode).toBe(statusCodes.movedPermanently)
+    expect(about.headers.location).toBe('/help')
   })
 
   test('allows /health without a session', async () => {
@@ -132,7 +136,7 @@ describe('requiring sign in on every page', () => {
 
     const { statusCode } = await server.inject({
       method: 'GET',
-      url: '/manage',
+      url: '/keys',
       headers: { cookie: cookieHeader(cookies) }
     })
 
@@ -350,11 +354,11 @@ describe('session limits when requiring sign in on every page', () => {
       fetchMock.resetMocks()
 
       after(31 * MINUTE)
-      // A valid CSRF token and no confirmRevoke: validation would fail, and the
-      // route's failAction would then look the credential up in the backend.
+      // A valid CSRF token and no reason: validation would fail, and the
+      // route's failAction would then look the key up in the backend.
       const { statusCode, headers } = await server.inject({
         method: 'POST',
-        url: '/manage/credentials/cred-1/revoke',
+        url: '/keys/cred-1/view',
         headers: { cookie: cookieHeader(cookies) },
         payload: { crumb: cookies.crumb }
       })

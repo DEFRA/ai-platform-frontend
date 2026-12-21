@@ -174,11 +174,7 @@ describe('the admin audit log', () => {
         expect(
           $('[data-testid="sub-navigation"] [aria-current="page"]').text()
         ).toBe('Audit log')
-        expect(
-          $('.govuk-breadcrumbs__list-item')
-            .map((_, item) => $(item).text().trim())
-            .get()
-        ).toEqual(['Home', 'Admin', 'Audit log'])
+        expect($('.govuk-breadcrumbs')).toHaveLength(0)
       }
     )
 

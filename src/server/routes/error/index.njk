@@ -9,7 +9,17 @@
 
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
-      <p>{{ message }}</p>
+      {# Page not found: the GOV.UK pattern. #}
+      {% if errorKind == "not-found" %}
+        <p class="govuk-body" data-testid="error-check-typed">If you typed the web address, check it is correct.</p>
+        <p class="govuk-body" data-testid="error-check-pasted">If you pasted the web address, check you copied the entire address.</p>
+        <p class="govuk-body" data-testid="error-contact">If the web address is correct or you selected a link or button, <a class="govuk-link" href="mailto:{{ supportEmail }}">contact the AI Platform team</a>.</p>
+      {% elif errorKind == "service-problem" %}
+        <p class="govuk-body" data-testid="error-try-again">Try again later.</p>
+        <p class="govuk-body" data-testid="error-contact"><a class="govuk-link" href="mailto:{{ supportEmail }}">Contact the AI Platform team</a></p>
+      {% elif message %}
+        <p class="govuk-body">{{ message }}</p>
+      {% endif %}
 
       {% if actionHref %}
         {{ govukButton({

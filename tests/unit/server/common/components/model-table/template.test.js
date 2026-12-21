@@ -4,39 +4,31 @@ const ukModel = {
   slug: 'gpt-4o',
   displayName: 'GPT-4o',
   goodFor: 'Chat assistants, summarising documents',
-  canTry: true,
-  tryUrl: '/connect/shared/start?modelSlug=gpt-4o',
-  teamAvailability: 'Runs in the UK or EU',
-  canAddToTeam: true,
-  addToTeamUrl: '/connect/team/start?modelSlug=gpt-4o'
+  forATeam: 'Yes',
+  onYourOwn: 'Yes'
 }
 
-const notForTeamsModel = {
+const notYetModel = {
   ...ukModel,
   slug: 'gpt-5-mini',
   displayName: 'GPT-5 mini',
-  teamAvailability: 'Not for teams yet',
-  canAddToTeam: false
+  forATeam: 'Not yet',
+  onYourOwn: 'Not yet'
 }
 
 describe('Model table component', () => {
   test('has the four columns of the design', () => {
     const $table = renderComponent('model-table', { models: [ukModel] })
-    const headings = $table('th')
+    const headings = $table('th[scope="col"]')
       .map((_, th) => $table(th).text().trim())
       .get()
 
-    expect(headings).toEqual([
-      'Model',
-      'Good for',
-      'Try on your own',
-      'Add to a team'
-    ])
+    expect(headings).toEqual(['Model', 'Good for', 'For a team', 'On your own'])
   })
 
   test('renders a row per model', () => {
     const $table = renderComponent('model-table', {
-      models: [ukModel, notForTeamsModel]
+      models: [ukModel, notYetModel]
     })
 
     expect($table('[data-testid="model-table-row"]')).toHaveLength(2)
@@ -53,66 +45,48 @@ describe('Model table component', () => {
     )
   })
 
-  test('links "Try it" into the research journey with the model', () => {
-    const $table = renderComponent('model-table', { models: [ukModel] })
-    const $try = $table('[data-testid="model-table-try"] a')
+  test('says Yes or Not yet for a team and for on your own', () => {
+    const $table = renderComponent('model-table', {
+      models: [ukModel, notYetModel]
+    })
+    const cells = (testid) =>
+      $table(`[data-testid="${testid}"]`)
+        .map((_, cell) => $table(cell).text().trim())
+        .get()
 
-    expect($try.attr('href')).toBe('/connect/shared/start?modelSlug=gpt-4o')
-    expect($try.text()).toContain('Try it')
+    expect(cells('model-table-team')).toEqual(['Yes', 'Not yet'])
+    expect(cells('model-table-own')).toEqual(['Yes', 'Not yet'])
   })
 
-  test(
-    'links "Add to a team" into the team journey with the model, with ' +
-      'the hint "Runs in the UK or EU"',
-    () => {
-      const $table = renderComponent('model-table', { models: [ukModel] })
-      const $cell = $table('[data-testid="model-table-team"]')
-
-      expect($cell.find('a').attr('href')).toBe(
-        '/connect/team/start?modelSlug=gpt-4o'
-      )
-      expect($cell.find('a').text()).toContain('Add to a team')
-      expect($cell.find('.govuk-hint').text().trim()).toBe(
-        'Runs in the UK or EU'
-      )
-      expect($cell.find('.govuk-hint').hasClass('app-table-hint')).toBe(true)
-    }
-  )
-
-  test.each(['Not for teams yet', 'Not in the UK or EU yet'])(
-    'says "%s" in plain words, with no link',
-    (teamAvailability) => {
-      const $table = renderComponent('model-table', {
-        models: [{ ...ukModel, teamAvailability, canAddToTeam: false }]
-      })
-      const $cell = $table('[data-testid="model-table-team"]')
-
-      expect($cell.text().trim()).toBe(teamAvailability)
-      expect($cell.find('a')).toHaveLength(0)
-    }
-  )
-
-  test('does not offer "Try it" for a model that cannot be tried', () => {
+  test('has the model as the only link in a row, and no button or tag', () => {
     const $table = renderComponent('model-table', {
-      models: [{ ...ukModel, canTry: false }]
-    })
-    const $cell = $table('[data-testid="model-table-try"]')
-
-    expect($cell.find('a')).toHaveLength(0)
-    expect($cell.text().trim()).toBe('Not available')
-  })
-
-  test('uses no tags', () => {
-    const $table = renderComponent('model-table', {
-      models: [ukModel, notForTeamsModel]
+      models: [ukModel, notYetModel]
     })
 
+    expect($table('[data-testid="model-table-row"] a')).toHaveLength(2)
+    expect($table('.govuk-button, button')).toHaveLength(0)
     expect($table('.govuk-tag')).toHaveLength(0)
   })
 
-  test('shows an empty state when there are no models', () => {
+  test('says no more than Yes or Not yet about where a model runs', () => {
+    const $table = renderComponent('model-table', { models: [ukModel] })
+
+    expect($table('.govuk-hint')).toHaveLength(0)
+    expect($table.root().text()).not.toMatch(/UK or EU|Runs in/)
+  })
+
+  test('has a visually hidden caption', () => {
+    const $table = renderComponent('model-table', { models: [ukModel] })
+
+    expect($table('caption').hasClass('govuk-visually-hidden')).toBe(true)
+  })
+
+  test('says "None yet." when there are no models, with no empty table', () => {
     const $table = renderComponent('model-table', { models: [] })
 
-    expect($table('[data-testid="model-table-empty"]')).toHaveLength(1)
+    expect($table('[data-testid="model-table-empty"]').text().trim()).toBe(
+      'None yet.'
+    )
+    expect($table('table')).toHaveLength(0)
   })
 })

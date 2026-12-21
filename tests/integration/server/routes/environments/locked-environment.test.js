@@ -234,7 +234,7 @@ describe('environments of a disabled team', () => {
     )
 
     test(
-      'greys Create Passwordless Credential when every environment ' +
+      'greys Connect an application when every environment ' +
         'with room is disabled, and keeps it open when one is not',
       async () => {
         backend(INFRADEV_DISABLED, {
@@ -368,8 +368,8 @@ describe('environments of a disabled team', () => {
 
         expect(rows($).map(([, change]) => change)).toEqual([
           'Team enabled by the platform team',
-          'Team disabled by the platform team in Infradev',
-          'Deploy GPT-4o in Infradev'
+          'Team disabled by the platform team in Development',
+          'Deploy GPT-4o in Development'
         ])
         expect(text($, '[data-testid="section-recent"]')).not.toMatch(
           /reason|Jo Bloggs|@/
@@ -811,7 +811,7 @@ describe('environments of a disabled team', () => {
 
             expect(posted.response.statusCode).toBe(statusCodes.badRequest)
             expect(text(posted.$, '.govuk-error-summary')).toContain(
-              'Select environments from the list'
+              'Select environments'
             )
           }
         )
@@ -860,7 +860,7 @@ describe('environments of a disabled team', () => {
 
         expect(response.statusCode).toBe(statusCodes.conflict)
         expect(text($, '.govuk-error-summary')).toContain(
-          'Infradev is disabled. You can view it but not change it'
+          'Development is disabled. You can view it but not change it'
         )
       }
     )

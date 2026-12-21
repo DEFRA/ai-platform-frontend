@@ -530,7 +530,7 @@ describe(
       expect(response.statusCode).toBe(statusCodes.badRequest)
       expect($('title').text()).toContain('Error:')
       expect(text($, '.govuk-error-summary')).toContain(
-        'Select CDP services from the list'
+        'Select CDP services'
       )
       expect($('.govuk-error-summary a').attr('href')).toBe('#services')
     })
@@ -681,7 +681,7 @@ describe(
           const again = await send('GET', REQUEST_URL)
 
           expect(text(page.$, '[data-testid="team-notification"]')).toContain(
-            'flood-api will be federated in QA'
+            'flood-api will be federated in Test'
           )
           expect(again.$('[data-testid="team-notification"]')).toHaveLength(0)
         }
@@ -712,7 +712,7 @@ describe(
 
           expect(text(page.$, 'h1')).toContain('We could not set up')
           expect(text(page.$, '[data-testid="team-notification"]')).toContain(
-            'flood-api will be federated in QA'
+            'flood-api will be federated in Test'
           )
           expect(again.$('[data-testid="team-notification"]')).toHaveLength(0)
         }
@@ -783,11 +783,11 @@ describe(
 
           expect(confirm.response.headers.location).toBe(REQUEST_URL)
           expect(text(page.$, '[data-testid="team-notification"]')).toContain(
-            'We could not add every CDP service to QA'
+            'We could not add every CDP service to Test'
           )
           expect(text(page.$, '[data-testid="team-notification"]')).toContain(
-            'flood-api cannot be added until QA is set up. Federate it ' +
-              'from the QA page once your models are ready.'
+            'flood-api cannot be added until Test is set up. Federate it ' +
+              'from the Test page once your models are ready.'
           )
         }
       )
@@ -806,7 +806,7 @@ describe(
           })
 
           expect(text(page.$, '[data-testid="team-notification"]')).toContain(
-            'QA: another team already uses flood-api there.'
+            'Test: another team already uses flood-api there.'
           )
         }
       )
@@ -823,7 +823,7 @@ describe(
 
           expect(confirm.response.statusCode).toBe(statusCodes.seeOther)
           expect(text(page.$, '[data-testid="team-notification"]')).toContain(
-            'We could not add every CDP service to QA'
+            'We could not add every CDP service to Test'
           )
         }
       )
@@ -867,7 +867,7 @@ describe(
 
               expect(confirm.response.headers.location).toBe(REQUEST_URL)
               expect(notification).toContain(
-                'We could not confirm whether flood-api was added to QA'
+                'We could not confirm whether flood-api was added to Test'
               )
               expect(notification).not.toContain('cannot be added')
               expect(notification).not.toContain('will be federated')
@@ -905,7 +905,7 @@ describe(
               expect(keyOf(deployments[1])).toBe(keyOf(deployments[0]))
               expect(
                 text(page.$, '[data-testid="team-notification"]')
-              ).toContain('flood-api will be federated in QA')
+              ).toContain('flood-api will be federated in Test')
             }
           )
 

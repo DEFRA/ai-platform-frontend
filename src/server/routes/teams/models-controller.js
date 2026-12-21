@@ -5,7 +5,6 @@ import { DEPLOYMENT_REMOVED_STATUS } from
 import {
   environmentName,
   environmentPageUrl,
-  environmentRegistryName,
   teamEnvironmentsUrl
 } from '../../common/helpers/environment-names.js'
 import { setAccountNotification } from '../../common/helpers/session.js'
@@ -140,7 +139,7 @@ const removeModelController = {
           href: environmentPageUrl(loaded.team.slug, deployment.environment),
           text:
             'Back to the ' +
-            `${environmentRegistryName(deployment.environment)} page`
+            `${environmentName(deployment.environment)} page`
         }
       })
 

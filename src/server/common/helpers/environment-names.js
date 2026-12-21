@@ -78,15 +78,13 @@ function defaultTeamEnvironment () {
  * this instance lets teams use it. Anything else (an unknown code, one that
  * is not available yet) is undefined.
  * @param {string} code
- * @returns {{environment: string, name: string, registryName: string,
- *   available: true} | undefined}
+ * @returns {{environment: string, name: string, available: true} |
+ *   undefined}
  */
 function environmentFromAddress (code) {
-  const item = teamEnvironmentList().find(
+  return teamEnvironmentList().find(
     (candidate) => candidate.available && candidate.environment === code
   )
-
-  return item && { ...item, registryName: environmentRegistryName(code) }
 }
 
 /**
@@ -102,7 +100,8 @@ function environmentFromName (name) {
 
 /**
  * The environment as the registry names it: Infradev, then QA, PREPROD and
- * PROD in capitals. The portal's own name (`environmentName`) goes under it.
+ * PROD in capitals. Only the admin platform pages show it; a team sees
+ * `environmentName`.
  * @param {string} code
  * @returns {string}
  */

@@ -202,11 +202,13 @@ describe('adding a client secret', () => {
         const $ = load(result)
 
         expect(statusCode).toBe(statusCodes.ok)
-        expect(text($, 'h1')).toBe('Add a client secret in Infradev')
+        expect(text($, 'h1')).toBe('Add a client secret in Development')
         expect(text($, '[data-testid="app-heading-caption"]')).toBe(
           'Flood Risk Team'
         )
-        expect($('title').text()).toContain('Add a client secret in Infradev')
+        expect($('title').text()).toContain(
+          'Add a client secret in Development'
+        )
         expect(text($, '[data-testid="client-secret-add-facts"]')).toContain(
           'It stops working after at most three months.'
         )
@@ -214,7 +216,7 @@ describe('adding a client secret', () => {
           'It is shown once'
         )
         expect(text($, '[data-testid="client-secret-add-facts"]')).toContain(
-          '1 of 3 client secrets in use in Infradev.'
+          '1 of 3 client secrets in use in Development.'
         )
         expect($('a.govuk-back-link').attr('href')).toBe(INFRADEV_URL)
         expect($('main a:contains("Cancel")').attr('href')).toBe(INFRADEV_URL)
@@ -268,7 +270,7 @@ describe('adding a client secret', () => {
       expect(statusCode).toBe(statusCodes.forbidden)
       expect(text($, 'h1')).toBe('You cannot add a client secret')
       expect(text($, 'main')).toContain(
-        'Only a team admin can add a client secret in Infradev.'
+        'Only a team admin can add a client secret in Development.'
       )
       expect($('main form')).toHaveLength(0)
     })
@@ -317,16 +319,16 @@ describe('adding a client secret', () => {
         'where client secrets are not allowed',
         clientSecretsOf([], { allowed: false }),
         {},
-        'You cannot add a client secret in Infradev',
-        'Client secrets are not available in Infradev. Applications ' +
-          'there use a passwordless credential.'
+        'You cannot add a client secret in Development',
+        'Client secrets are not available in Development. Applications ' +
+          'there use a connected application.'
       ],
       [
         'where the environment is not set up',
         clientSecretsOf([]),
         { setUp: false, limits: null, limitBounds: null, models: [] },
-        'Infradev is not set up yet',
-        'Deploy a model in Infradev first.'
+        'Development is not set up yet',
+        'Add a model in Development first.'
       ],
       [
         'when the limit is reached',
@@ -336,15 +338,15 @@ describe('adding a client secret', () => {
           clientSecretItem({ id: 'cred-3' })
         ]),
         {},
-        'Infradev has the most client secrets it can',
+        'Development has the most client secrets it can',
         'Revoke one, or wait for one to expire, to add another.'
       ],
       [
         'while the team’s credentials are disabled',
         clientSecretsOf([clientSecretItem()]),
         { credentialsDisabled: true },
-        'Credentials are disabled in Infradev',
-        'You cannot add a client secret in Infradev while your ' +
+        'Credentials are disabled in Development',
+        'You cannot add a client secret in Development while your ' +
           'team’s credentials are disabled there.'
       ]
     ])(
@@ -379,7 +381,7 @@ describe('adding a client secret', () => {
 
         expect(statusCode).toBe(statusCodes.serviceUnavailable)
         expect(text(load(result), 'main')).toContain(
-          'We could not read Infradev just now.'
+          'We could not read Development just now.'
         )
       }
     )
@@ -628,32 +630,32 @@ describe('adding a client secret', () => {
     test.each([
       [
         'client-secrets-not-allowed',
-        'Client secrets are not available in Infradev. Applications ' +
-          'there use a passwordless credential.'
+        'Client secrets are not available in Development. Applications ' +
+          'there use a connected application.'
       ],
       [
         'credential-limit-reached',
         'Your team already has the most client secrets it can in ' +
-          'Infradev. Revoke one, or wait for one to expire, to add ' +
+          'Development. Revoke one, or wait for one to expire, to add ' +
           'another.'
       ],
       [
         'environment-not-set-up',
-        'Deploy a model in Infradev first. You can add a client ' +
+        'Add a model in Development first. You can add a client ' +
           'secret once it is set up.'
       ],
       [
         'admin-required',
-        'Only a team admin can add a client secret in Infradev.'
+        'Only a team admin can add a client secret in Development.'
       ],
       [
         'idempotency-key-reused',
         'That request could not be used to add a client secret in ' +
-          'Infradev. Try adding it again.'
+          'Development. Try adding it again.'
       ],
       [
         'credentials-disabled',
-        'You cannot add a client secret in Infradev while your ' +
+        'You cannot add a client secret in Development while your ' +
           'team’s credentials are disabled there.'
       ]
     ])(
@@ -701,7 +703,7 @@ describe('adding a client secret', () => {
 
         expect(
           text(load(page.result), '[data-testid="team-notification"]')
-        ).toContain('Only a team admin can add a client secret in Infradev.')
+        ).toContain('Only a team admin can add a client secret in Development.')
       }
     )
 
@@ -779,7 +781,7 @@ describe('adding a client secret', () => {
 
         expect(response.statusCode).toBe(statusCodes.serviceUnavailable)
         expect(text(load(response.result), 'main')).toContain(
-          'We could not read Infradev just now.'
+          'We could not read Development just now.'
         )
       }
     )
@@ -950,13 +952,13 @@ describe('adding a client secret', () => {
             .attr('data-copy-target')
         ).toBe('client-secret-value')
         expect(text($, '[data-testid="client-secret-added"]')).toContain(
-          'Environment Infradev'
+          'Environment Development'
         )
         expect(text($, '[data-testid="client-secret-added"]')).toContain(
-          'Stops working 14 February 2027'
+          'Expires 14 February 2027'
         )
         expect(text($, '[data-testid="client-secret-next-steps"]')).toContain(
-          'It stops working on 14 February 2027. Before then, rotate ' +
+          'It expires on 14 February 2027. Before then, rotate ' +
             'it or add a new one.'
         )
         expect(
@@ -968,7 +970,7 @@ describe('adding a client secret', () => {
           `${INFRADEV_URL}#applications`
         ])
         expect($('main a[href="' + INFRADEV_URL + '"]').text()).toContain(
-          'Back to Infradev'
+          'Back to Development'
         )
         expect($('[data-testid="placeholder-credential-notice"]')).toHaveLength(
           0
@@ -994,10 +996,10 @@ describe('adding a client secret', () => {
         backend()
 
         const { jar } = await added()
-        const personal = await get('/connect/shared/credential', jar)
+        const personal = await get('/keys/new/ready', jar)
 
-        // Nothing issued for a personal key: it goes back to the catalogue,
-        // and leaves the team secret to be shown.
+        // Nothing issued for a personal key: it goes back to Your keys, and
+        // leaves the team secret to be shown.
         expect(personal.statusCode).toBe(statusCodes.found)
 
         const response = await get(
@@ -1028,7 +1030,7 @@ describe('adding a client secret', () => {
           text(namedPage, '[data-testid="client-secret-added"]')
         ).toContain('Name local-dev')
         expect(text(namedPage, '[data-testid="client-secret-added"] dt')).toBe(
-          'Client secret Name Environment Stops working'
+          'Client secret Name Environment Expires'
         )
 
         backend()
@@ -1038,7 +1040,7 @@ describe('adding a client secret', () => {
 
         expect(
           text(unnamedPage, '[data-testid="client-secret-added"] dt')
-        ).toBe('Client secret Environment Stops working')
+        ).toBe('Client secret Environment Expires')
       }
     )
 
@@ -1147,7 +1149,7 @@ describe('adding a client secret', () => {
     )
 
     test(
-      'says a secret with no expiry does not expire, and leaves out ' +
+      'leaves the expiry out for a secret with none, and leaves out ' +
         'the date step',
       async () => {
         backend({
@@ -1160,9 +1162,10 @@ describe('adding a client secret', () => {
         const { jar } = await added()
         const $ = load((await get(ADDED_URL, jar)).result)
 
-        expect(text($, '[data-testid="client-secret-added"]')).toContain(
-          'Stops working Does not expire'
+        expect(text($, '[data-testid="client-secret-added"] dt')).toBe(
+          'Client secret Environment'
         )
+        expect($('body').text()).not.toMatch(/Does not expire|Stops working/)
         expect(
           text($, '[data-testid="client-secret-next-steps"]')
         ).not.toContain('Before then')
@@ -1185,7 +1188,7 @@ describe('adding a client secret', () => {
         expect(failed.statusCode).toBe(statusCodes.serviceUnavailable)
         expect(failed.result).not.toContain(SECRET)
         expect(text(load(failed.result), 'main')).toContain(
-          'We could not read Infradev just now.'
+          'We could not read Development just now.'
         )
         expect(
           load(failed.result)('main a[href="' + ADDED_URL + '"]')

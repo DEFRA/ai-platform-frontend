@@ -162,8 +162,8 @@ describe('the limits page', () => {
         expect(text($, '[data-testid="app-heading-caption"]')).toBe(
           'Flood Risk Team'
         )
-        expect(text($, 'h1')).toBe('Change the limits in Infradev')
-        expect($('title').text()).toContain('Change the limits in Infradev')
+        expect(text($, 'h1')).toBe('Change the limits in Development')
+        expect($('title').text()).toContain('Change the limits in Development')
         expect($('label[for="tokensPerMinute"]').text().trim()).toBe(
           'Tokens a minute'
         )
@@ -227,7 +227,7 @@ describe('the limits page', () => {
         expect(statusCode).toBe(statusCodes.forbidden)
         expect(text($, 'h1')).toBe('You cannot change the limits')
         expect(text($, 'main')).toContain(
-          'Only a team admin can change the limits in Infradev.'
+          'Only a team admin can change the limits in Development.'
         )
         expect($('main form')).toHaveLength(0)
         expect(
@@ -279,7 +279,7 @@ describe('the limits page', () => {
 
         expect(statusCode).toBe(statusCodes.conflict)
         expect(text(load(result), 'main')).toContain(
-          'Infradev is not set up yet, so it has no limits to change.'
+          'Development is not set up yet, so it has no limits to change.'
         )
       }
     )
@@ -362,7 +362,7 @@ describe('the limits page', () => {
 
         expect(statusCode).toBe(statusCodes.badRequest)
         expect($('title').text()).toContain(
-          'Error: Change the limits in Infradev'
+          'Error: Change the limits in Development'
         )
         expect(text($, '.govuk-error-summary')).toContain('There is a problem')
         expect(
@@ -495,7 +495,7 @@ describe('the limits page', () => {
             ])
             .get()
         ).toEqual([
-          ['Environment', 'Infradev'],
+          ['Environment', 'Development'],
           ['Tokens a minute', '2,000'],
           ['Requests a minute', '120']
         ])
@@ -591,7 +591,7 @@ describe('the limits page', () => {
         const $ = load(page.result)
 
         expect($('[data-testid="team-notification"]').text()).toContain(
-          'The limits in Infradev are being changed'
+          'The limits in Development are being changed'
         )
         expect($('[data-testid="limits-pending"]').text().trim()).toBe(
           'Changing to 2,000 tokens and 120 requests a minute'
@@ -749,7 +749,7 @@ describe('the limits page', () => {
 
         expect(response.statusCode).toBe(statusCodes.conflict)
         expect(text($, '.govuk-error-summary')).toContain(
-          'Your team already has these limits in Infradev'
+          'Your team already has these limits in Development'
         )
       }
     )
@@ -758,12 +758,12 @@ describe('the limits page', () => {
       [
         'environment-not-set-up',
         409,
-        'Infradev is not set up yet, so it has no limits to change.'
+        'Development is not set up yet, so it has no limits to change.'
       ],
       [
         'admin-required',
         403,
-        'Only a team admin can change the limits in Infradev.'
+        'Only a team admin can change the limits in Development.'
       ],
       [
         'idempotency-key-reused',

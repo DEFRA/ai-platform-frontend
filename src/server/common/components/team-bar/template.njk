@@ -1,0 +1,15 @@
+{#
+  The slim band under the top menu on every team page (spec 6.3).
+  params.name: the team's name
+  params.changeTeam: false when the person has one team, so there is nobody to
+    change to; any other value shows the "Change team" link
+  params.changeHref: where "Change team" goes (default "/teams")
+#}
+<div class="app-team-bar" data-testid="team-bar">
+  <p class="govuk-body app-team-bar__inner">
+    Team: <strong data-testid="team-bar-name">{{ params.name }}</strong>
+    {%- if params.changeTeam != false %}
+      <a class="govuk-link govuk-link--no-visited-state app-team-bar__change" href="{{ params.changeHref or '/teams' }}" data-testid="team-bar-change">Change team</a>
+    {%- endif %}
+  </p>
+</div>

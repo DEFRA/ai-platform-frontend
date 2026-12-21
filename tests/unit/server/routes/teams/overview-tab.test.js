@@ -41,8 +41,7 @@ describe('building the overview tab', () => {
       expect(environmentsUrl).toBe('/environments/flood-risk-team')
       expect(environments[0]).toEqual({
         code: 'infradev',
-        name: 'Infradev',
-        displayName: 'Development',
+        name: 'Development',
         text: '2 models, 3 applications'
       })
     }
@@ -72,20 +71,17 @@ describe('building the overview tab', () => {
       expect(environments.slice(1)).toEqual([
         {
           code: 'qa',
-          name: 'QA',
-          displayName: 'Test',
+          name: 'Test',
           text: 'Not available yet'
         },
         {
           code: 'preprod',
-          name: 'PREPROD',
-          displayName: 'Pre-production',
+          name: 'Pre-production',
           text: 'Not available yet'
         },
         {
           code: 'prod',
-          name: 'PROD',
-          displayName: 'Production',
+          name: 'Production',
           text: 'Not available yet'
         }
       ])

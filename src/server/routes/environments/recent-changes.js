@@ -2,7 +2,7 @@
 // team's changes to its status (disable and enable), as one list, newest
 // first, within one row limit. A status change reads the same to every member:
 // no reason and no name, because the team is never told why or by whom.
-import { environmentRegistryName } from
+import { environmentName } from
   '../../common/helpers/environment-names.js'
 import { formatWhen } from './environment-view.js'
 
@@ -17,7 +17,7 @@ const STATUS_CHANGE_TEXT = {
 }
 
 function environmentsText (environments) {
-  const names = (environments ?? []).map(environmentRegistryName)
+  const names = (environments ?? []).map((code) => environmentName(code))
 
   return names.length < 2
     ? names.join('')

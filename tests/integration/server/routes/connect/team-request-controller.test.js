@@ -214,7 +214,8 @@ describe('the team request page', () => {
         const { result } = await page()
 
         expect(result).toContain(
-          'href="/environments/flood-risk-team/infradev">Back to Infradev</a>'
+          'href="/environments/flood-risk-team/infradev">' +
+            'Back to Development</a>'
         )
         expect(result).not.toContain('Stop checking')
         expect(result).not.toContain('Check now')
@@ -493,7 +494,7 @@ describe('the team request page', () => {
         expect(result).toContain(
           'admins can show it again or rotate it from <a ' +
             'class="govuk-link" ' +
-            'href="/environments/flood-risk-team/infradev">the Infradev ' +
+            'href="/environments/flood-risk-team/infradev">the Development ' +
             'page'
         )
         expect(result).not.toContain('Ask an admin')
@@ -516,7 +517,7 @@ describe('the team request page', () => {
 
         expect($('[data-testid="federate-recommendation"]').text().trim()).toBe(
           'Federate each CDP service that will call GPT-4o, so it ' +
-            'needs no stored secret. Create Passwordless Credential'
+            'needs no stored secret. Connect an application'
         )
         expect(
           $('[data-testid="federate-recommendation"] a').attr('href')
@@ -592,7 +593,7 @@ describe('the team request page', () => {
                 'is nothing to show.'
             )
             expect(result).toContain(
-              'href="/environments/flood-risk-team/infradev">Go to Infradev'
+              'href="/environments/flood-risk-team/infradev">Go to Development'
             )
             expect(result).not.toContain('not ready yet')
             expect(result).not.toContain('Show the client secret')
@@ -775,7 +776,8 @@ describe('the team request page', () => {
       async () => {
         const { result } = await failedPage()
 
-        expect(result).toContain('What you can do')
+        expect(result).toContain('If it fails again')
+        expect(result).not.toContain('What you can do')
         expect(result).toContain('AI Platform Support</a>')
         expect(result).toContain(
           'quoting reference <strong ' +
@@ -858,7 +860,8 @@ describe('the team request page', () => {
       async () => {
         const { result } = await failedPage()
 
-        expect(result).toContain('Technical details for the AI Platform team')
+        expect(result).toContain('Technical details')
+        expect(result).not.toContain('Technical details for the AI Platform')
         expect(result).toMatch(/<details[^>]*data-testid="technical-details"/)
         expect(result).not.toMatch(/<details[^>]*\sopen/)
         expect(result).toContain('Reference')

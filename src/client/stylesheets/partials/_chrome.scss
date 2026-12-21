@@ -1,18 +1,27 @@
+@use 'govuk-frontend' as *;
 @use 'variables/colours' as *;
 
 // Defra header: replaces the GOV.UK header, which branding does not allow
 // off a GOV.UK domain. See docs/flat-design-updates/v1/build-spec-v1.md.
+// The service name is centred between the logo and an empty cell of the same
+// size, from tablet width; below it the logo sits over the name.
 .defra-header {
   background: #ffffff;
 }
 
 .defra-header__inner {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr;
+  row-gap: 8px;
   align-items: center;
-  gap: 22px;
-  max-width: 1024px;
+  max-width: $govuk-page-width;
   margin: 0 auto;
   padding: 12px 15px;
+
+  @include govuk-media-query($from: tablet) {
+    grid-template-columns: 1fr auto 1fr;
+    column-gap: 22px;
+  }
 }
 
 .defra-header__logo {
@@ -29,6 +38,11 @@
   font-weight: 700;
   color: $defra-green-aa;
   text-decoration: none;
+
+  @include govuk-media-query($from: tablet) {
+    grid-column: 2;
+    text-align: center;
+  }
 }
 
 // Service navigation, restyled to Defra's green bar. Scoped under this class
@@ -41,7 +55,7 @@
 
   .govuk-service-navigation__wrapper,
   .govuk-width-container {
-    max-width: 1054px;
+    max-width: $govuk-page-width + 30px;
     margin: 0 auto;
   }
 
@@ -98,8 +112,34 @@
   }
 }
 
+// Sticky footer: the page is a column at least as tall as the window and the
+// main container takes the spare height, so the footer sits at the bottom of
+// the window on a short page. The container keeps GOV.UK's width and gutters
+// as width, max-width and padding (a flex item with auto margins would shrink
+// to its content). `.app-body` is set on the body by the page layout; the
+// `.govuk-template__body` class is left as GOV.UK has it.
+.app-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app-main-container {
+  box-sizing: border-box;
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: $govuk-page-width + 2 * $govuk-gutter;
+  margin: 0 auto;
+  padding: 0 $govuk-gutter-half;
+
+  @include govuk-media-query($from: tablet) {
+    padding: 0 $govuk-gutter;
+  }
+}
+
 // Footer: 10px Defra green top border in place of the GOV.UK crown footer.
 .defra-footer {
+  flex-shrink: 0;
   border-top: 10px solid $defra-green;
   background: $defra-grey-background;
   padding: 25px 0;
@@ -111,11 +151,14 @@
   color: $defra-black;
   font-size: 16px;
   text-decoration: underline;
+  // The team mailbox is one long word: let it break at 320px (WCAG 1.4.10).
+  overflow-wrap: anywhere;
 }
 
 .defra-footer__list {
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 8px 20px;
   list-style: none;
   margin: 0 0 20px;
   padding: 0;
@@ -130,6 +173,13 @@
 
 .app-copy-field__input {
   flex: 1;
+}
+
+// The copy button is `hidden` until script reveals it. `.govuk-button` sets
+// `display`, which beats the browser's own rule for `hidden`, so without
+// script the button would show and do nothing.
+.app-copy-button[hidden] {
+  display: none;
 }
 
 // A form submit that must look like a govuk-link (e.g. "Renew", "Remove" on

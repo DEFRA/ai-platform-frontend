@@ -1,7 +1,7 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { cdpTrustText } from '../../common/helpers/cdp-environments.js'
 import {
-  environmentRegistryName,
+  environmentName,
   teamEnvironmentList,
   teamEnvironmentsUrl
 } from '../../common/helpers/environment-names.js'
@@ -40,7 +40,7 @@ import { federateUrl } from './federation-urls.js'
 import { environmentHasRoom } from './federation-view.js'
 
 const querySchema = { query: changeQuerySchema }
-const SELECT_FROM_LIST = 'Select environments from the list'
+const SELECT_FROM_LIST = 'Select environments'
 // An environment that is not offered says why in the hint, not as a choice.
 const NOT_OFFERED = new Set([
   'environment-not-available',
@@ -156,7 +156,7 @@ function problemFrom (refusals, pending) {
   const texts = refusals.map(({ environment, code }) =>
     refusalText(code, {
       name,
-      environmentName: environmentRegistryName(environment)
+      environmentName: environmentName(environment)
     })
   )
 
@@ -201,7 +201,7 @@ function environmentsView (
     backLink: backLinkOf(request, team, pending),
     items: offered.map((environment) => ({
       value: environment,
-      text: environmentRegistryName(environment),
+      text: environmentName(environment),
       hint: { text: hintFor(pending, environment) },
       checked: selected.includes(environment)
     })),
@@ -214,7 +214,7 @@ function nothingOffered (h, team, pending) {
   return errorPage(h, {
     status: statusCodes.conflict,
     heading:
-      `${subjectOf(pending)} cannot get a passwordless credential ` +
+      `${subjectOf(pending)} cannot get a connected application ` +
       'anywhere just now',
     message:
       'Your team has no environment set up with room for another ' +

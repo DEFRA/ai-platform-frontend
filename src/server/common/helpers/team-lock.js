@@ -25,8 +25,8 @@ const ENVIRONMENT_LOCKED_MESSAGE =
 const CREDENTIALS_HEADING = 'Credentials are disabled'
 const CREDENTIALS_MESSAGE =
   'Your team’s credentials are disabled here. You cannot add, view ' +
-  'or rotate a client secret, or create or change a passwordless ' +
-  'credential. You can still revoke a client secret'
+  'or rotate a client secret, or connect or change an application. ' +
+  'You can still revoke a client secret'
 const CREDENTIALS_REMOVE = ' and remove an application.'
 
 /**

@@ -152,7 +152,7 @@ describe('changing and removing an application', () => {
         expect(text($, 'h1 label')).toBe('What is your CDP service called?')
         expect($('#service').attr('value')).toBe('flood-api')
         expect(text($, '[data-testid="app-heading-caption"]')).toBe(
-          'Flood Risk Team · flood-api in Infradev'
+          'Flood Risk Team · flood-api in Development'
         )
         expect($('a.govuk-back-link').attr('href')).toBe(INFRADEV_URL)
       }
@@ -178,7 +178,7 @@ describe('changing and removing an application', () => {
         expect(saved.response.headers.location).toBe(CHECK_URL)
         expect(text(check.$, 'h1')).toBe('Check your answers')
         expect(text(check.$, '.govuk-summary-list')).toContain(
-          'Environment Infradev'
+          'Environment Development'
         )
         expect(text(check.$, '.govuk-summary-list')).toContain(
           'CDP service flood-api-v2'
@@ -217,7 +217,7 @@ describe('changing and removing an application', () => {
         const page = await send('GET', INFRADEV_URL)
 
         expect(text(page.$, '[data-testid="team-notification"]')).toContain(
-          'flood-api is being changed in Infradev'
+          'flood-api is being changed in Development'
         )
       }
     )
@@ -283,7 +283,7 @@ describe('changing and removing an application', () => {
 
         expect(response.statusCode).toBe(statusCodes.conflict)
         expect(text(page, '.govuk-error-summary')).toContain(
-          'Infradev: another team already uses flood-api-v2 there'
+          'Development: another team already uses flood-api-v2 there'
         )
         expect(page('.govuk-error-summary a').attr('href')).toBe(
           '#change-service'
@@ -294,7 +294,7 @@ describe('changing and removing an application', () => {
     test.each([
       [
         'federation-exists',
-        'Infradev: your team already has a passwordless credential ' +
+        'Development: your team already has a connected application ' +
           'for flood-api-v2 there'
       ],
       [
@@ -497,9 +497,9 @@ describe('changing and removing an application', () => {
         const { response, $ } = await send('GET', REMOVE_URL)
 
         expect(response.statusCode).toBe(statusCodes.ok)
-        expect(text($, 'h1')).toBe('Remove flood-api from Infradev?')
+        expect(text($, 'h1')).toBe('Remove flood-api from Development?')
         expect(text($, '[data-testid="remove-warning"]')).toContain(
-          'flood-api will stop getting new tokens in Infradev. Tokens ' +
+          'flood-api will stop getting new tokens in Development. Tokens ' +
             'it already has work until they expire, up to 2 hours after ' +
             'they were issued.'
         )
@@ -538,7 +538,7 @@ describe('changing and removing an application', () => {
           calls('DELETE', `${ENVIRONMENT_PATH}/federations/app-2`)
         ).toHaveLength(0)
         expect(text(page.$, '[data-testid="team-notification"]')).toContain(
-          'flood-api is being removed from Infradev'
+          'flood-api is being removed from Development'
         )
       }
     )

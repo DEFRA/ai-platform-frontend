@@ -272,7 +272,7 @@ describe('the environments page', () => {
     )
 
     test(
-      'shows Infradev’s card with its models, applications, token ' +
+      'shows Development’s card with its models, applications, token ' +
         'limit and latest change, and a card for each other environment ' +
         'saying Not available yet',
       async () => {
@@ -281,18 +281,16 @@ describe('the environments page', () => {
         const { result } = await get(OVERVIEW_URL)
         const $ = pageOf(result)
 
-        expect(text($, 'h1')).toBe('Environments, deployments and credentials')
+        expect(text($, 'h1')).toBe('Environments')
         expect(text($, '[data-testid="app-heading-caption"]')).toBe(
           'Flood Risk Team'
         )
-        expect($('title').text()).toContain(
-          'Environments, deployments and credentials - Flood Risk Team'
-        )
+        expect($('title').text()).toContain('Environments - Flood Risk Team')
 
         const infradev = $('[data-testid="environment-card-infradev"]')
 
-        expect(text(infradev, '.govuk-summary-card__title')).toContain(
-          'Infradev'
+        expect(text(infradev, '.govuk-summary-card__title')).toBe(
+          'Development'
         )
         expect(text(infradev, '[data-testid="card-tag"]')).toBe('Available')
         expect(
@@ -300,8 +298,8 @@ describe('the environments page', () => {
             '.app-environment-card__status [data-testid="card-tag"]'
           )
         ).toHaveLength(1)
-        expect(text(infradev, '.app-environment-card__subtitle')).toBe(
-          'Development'
+        expect(infradev.find('.app-environment-card__subtitle')).toHaveLength(
+          0
         )
         expect(text(infradev, '.govuk-summary-list')).toContain(
           'Applications 0 of 20'
@@ -336,15 +334,15 @@ describe('the environments page', () => {
     )
 
     test(
-      'offers Deploy a model with the team already chosen, and Create ' +
-        'Passwordless Credential while an environment has room',
+      'offers Add a model with the team already chosen, and Connect an ' +
+        'application while an environment has room',
       async () => {
         backend()
 
         const $ = pageOf((await get(OVERVIEW_URL)).result)
         const deploy = $('a[data-testid="deploy-a-model"]')
 
-        expect(deploy.text().trim()).toBe('Deploy a model')
+        expect(deploy.text().trim()).toBe('Add a model')
         expect(deploy.attr('href')).toBe(
           `/connect/team/start?teamId=${sampleTeam.slug}`
         )
@@ -353,7 +351,7 @@ describe('the environments page', () => {
         )
         expect(
           $('a[data-testid="federate-an-application"]').text().trim()
-        ).toBe('Create Passwordless Credential')
+        ).toBe('Connect an application')
       }
     )
 
@@ -406,7 +404,7 @@ describe('the environments page', () => {
     )
 
     test(
-      'makes Create Passwordless ' + 'Credential green like Deploy a model',
+      'makes Connect an application green like Add a model',
       async () => {
         backend()
 
@@ -471,7 +469,7 @@ describe('the environments page', () => {
     })
 
     test(
-      'keeps no Create Passwordless Credential action when every ' +
+      'keeps no Connect an application action when every ' +
         'environment is full or not set up',
       async () => {
         backend({
@@ -539,8 +537,26 @@ describe('the environments page', () => {
         // The button is only for browsers without script, so it sits in
         // noscript.
         expect(form.find('> button')).toHaveLength(0)
-        expect(form.find('noscript').html()).toContain('Switch team')
+        expect(form.find('noscript').html()).toContain('Change team')
         expect(several('a[data-testid="change-team"]')).toHaveLength(0)
+      }
+    )
+
+    test(
+      'has one "Change team" control: the team bar leaves its link to the ' +
+        'selector on the page',
+      async () => {
+        backend({ 'GET /v1/teams': { items: [sampleTeam, coastal] } })
+
+        const { result } = await get(OVERVIEW_URL)
+        const $ = pageOf(result)
+
+        expect(result.match(/Change team/g)).toHaveLength(1)
+        expect($('[data-testid="team-bar-name"]').text()).toBe(
+          sampleTeam.name
+        )
+        expect($('[data-testid="team-bar-change"]')).toHaveLength(0)
+        expect($('[data-testid="team-switcher"]')).toHaveLength(1)
       }
     )
 
@@ -562,7 +578,7 @@ describe('the environments page', () => {
         const progress = $('[data-testid="change-in-progress"]')
 
         expect(progress).toHaveLength(1)
-        expect(text(progress, 'h3')).toBe('Deploying GPT-4o in Infradev')
+        expect(text(progress, 'h3')).toBe('Deploying GPT-4o in Development')
         expect(text(progress, '[data-testid="asked-by"]')).toBe(
           'Asked for by Jo Bloggs at 10:41'
         )
@@ -590,7 +606,7 @@ describe('the environments page', () => {
 
         expect(rows).toHaveLength(2)
         expect(text(rows.eq(0), 'td')).toContain('10 November')
-        expect(text(rows.eq(0), 'td')).toContain('Deploy GPT-4o in Infradev')
+        expect(text(rows.eq(0), 'td')).toContain('Deploy GPT-4o in Development')
         expect(text($, '[data-testid="recent-changes"] th')).not.toContain(
           'Environment'
         )
@@ -646,7 +662,7 @@ describe('the environments page', () => {
         const $ = pageOf((await get(OVERVIEW_URL)).result)
 
         expect(text($, '[data-testid="environment-card-infradev"]')).toContain(
-          'Not set up yet. Deploy a model to set up Infradev.'
+          'Not set up yet. Add a model to set up Development.'
         )
         expect(
           $(
@@ -802,8 +818,11 @@ describe('the environments page', () => {
         expect(statusCode).toBe(statusCodes.ok)
 
         for (const path of calledPaths()) {
+          // `/v1/teams` is the person's own list, read to count their teams
+          // for the team bar (team-count.js): no other team's data.
           expect(
             path === '/v1/models' ||
+              path === '/v1/teams' ||
               path === TEAM_PATH ||
               path.startsWith(`${TEAM_PATH}/`)
           ).toBe(true)
@@ -832,7 +851,7 @@ describe('the environments page', () => {
 
         expect(link.attr('href')).toBe(`${INFRADEV_URL}/usage`)
         expect(text($, '[data-testid="usage-link"]')).toBe(
-          'See what your team has used in Infradev'
+          'See what your team has used in Development'
         )
         expect(link.hasClass('govuk-body-s')).toBe(true)
         expect(link.parent().hasClass('app-environment-title')).toBe(true)
@@ -847,7 +866,7 @@ describe('the environments page', () => {
 
     test(
       'puts each section in a summary card of its own across the full ' +
-        'width, with Deploy a model right aligned in the Models card',
+        'width, with Add a model at the left of the Models card',
       async () => {
         backend()
 
@@ -865,8 +884,8 @@ describe('the environments page', () => {
           'Changes in progress',
           'Models',
           'Limits',
-          'Client Secrets',
-          'Passwordless Credentials',
+          'Client secrets',
+          'Connected applications',
           'Recent changes'
         ])
         expect($('.govuk-heading-l')).toHaveLength(0)
@@ -915,14 +934,16 @@ describe('the environments page', () => {
         const $ = pageOf((await get(INFRADEV_URL)).result)
         const strip = $('nav[aria-label="Environments"]')
 
-        expect(strip.find('[aria-current="page"]').text()).toContain('Infradev')
+        expect(strip.find('[aria-current="page"]').text()).toContain(
+          'Development'
+        )
         expect(strip.find('[aria-current="page"]').attr('href')).toBe(
           INFRADEV_URL
         )
         expect(strip.find('a')).toHaveLength(1)
-        expect(strip.text()).toContain('QA')
+        expect(strip.text()).toContain('Test')
         expect(strip.text()).toContain('Not available yet')
-        expect(text($, 'h1')).toBe('Infradev')
+        expect(text($, 'h1')).toBe('Development')
         expect(text($, '[data-testid="app-heading-caption"]')).toBe(
           'Flood Risk Team'
         )
@@ -931,7 +952,7 @@ describe('the environments page', () => {
 
     test(
       'shows this environment’s models, with a state each, and the ' +
-        'Deploy a model action carrying the environment',
+        'Add a model action carrying the environment',
       async () => {
         backend()
 
@@ -1022,7 +1043,7 @@ describe('the environments page', () => {
         const $ = pageOf((await get(INFRADEV_URL)).result)
 
         expect(text($, '[data-testid="change-in-progress"] h3')).toBe(
-          'Deploying GPT-4o in Infradev'
+          'Deploying GPT-4o in Development'
         )
         expect($('[data-in-progress]').attr('data-in-progress')).toBe('true')
         expect(
@@ -1075,7 +1096,7 @@ describe('the environments page', () => {
         const $ = pageOf((await get(INFRADEV_URL)).result)
 
         expect($('[data-testid="no-models"]').text()).toContain(
-          'No models in Infradev'
+          'No models in Development'
         )
         expect($('a[data-testid="change-limits"]')).toHaveLength(0)
         expect($('[data-testid="limits-row-tokens"]')).toHaveLength(0)
@@ -1092,7 +1113,7 @@ describe('the environments page', () => {
 
       expect(text($, '[data-testid="environment-tag"]')).toBe('Paused')
       expect($('[data-testid="paused-note"]').text()).toContain(
-        'Changes wait here until the platform team resumes Infradev.'
+        'Changes wait here until the platform team resumes Development.'
       )
     })
 
@@ -1230,12 +1251,12 @@ describe('the environments page', () => {
           expect(text($, '[data-testid="client-secrets-intro"]')).toBe(
             '2 of 3 client secrets in use. Each lasts at most three ' +
               'months. Use one for local development; your deployed ' +
-              'applications should use a passwordless credential.'
+              'applications should use a connected application.'
           )
           expect(rows.map((_, row) => text($(row), 'dt')).get()).toEqual([
-            'Ends a1b2',
-            'Ends c3d4',
-            'Ends e5f6'
+            'Secret ending a1b2',
+            'Secret ending c3d4',
+            'Secret ending e5f6'
           ])
           expect(
             rows
@@ -1248,8 +1269,8 @@ describe('the environments page', () => {
               .get()
           ).toEqual([
             'Active / Expires 19 October 2027',
-            'Active / Does not expire',
-            'Expired / Expired 1 October 2026'
+            'Active / ',
+            'Expired / Expired on 1 October 2026'
           ])
           expect(
             rows
@@ -1259,15 +1280,15 @@ describe('the environments page', () => {
               .get()
           ).toEqual([
             [
-              'the client secret ending a1b2 in Infradev',
+              'the client secret ending a1b2 in Development',
               '/teams/flood-risk-team/client-secrets/cred-1/view'
             ],
             [
-              'the client secret ending a1b2 in Infradev',
+              'the client secret ending a1b2 in Development',
               '/teams/flood-risk-team/client-secrets/cred-1/rotate'
             ],
             [
-              'the client secret ending a1b2 in Infradev',
+              'the client secret ending a1b2 in Development',
               '/teams/flood-risk-team/client-secrets/cred-1/revoke'
             ]
           ])
@@ -1282,7 +1303,7 @@ describe('the environments page', () => {
           )
 
           expect(add.attr('href')).toBe(`${INFRADEV_URL}/client-secrets/add`)
-          expect(text(add, '.govuk-visually-hidden')).toBe('in Infradev')
+          expect(text(add, '.govuk-visually-hidden')).toBe('in Development')
         }
       )
 
@@ -1302,7 +1323,7 @@ describe('the environments page', () => {
           const $ = pageOf((await get(INFRADEV_URL)).result)
 
           expect(text($, '[data-testid="client-secret-row"]')).toContain(
-            'Ends a1b2 Active Expires 19 October 2027'
+            'Secret ending a1b2 Active Expires 19 October 2027'
           )
           expect($('[data-testid="client-secret-row"] a')).toHaveLength(0)
           expect(text($, '[data-testid="ask-an-admin"]')).toBe(
@@ -1327,7 +1348,7 @@ describe('the environments page', () => {
           const $ = pageOf((await get(INFRADEV_URL)).result)
 
           expect(text($, '[data-testid="client-secrets-full"]')).toContain(
-            'Infradev holds 3 client secrets, the most one environment can.'
+            'Development holds 3 client secrets, the most one environment can.'
           )
           expect($('[data-testid="add-client-secret"]')).toHaveLength(0)
         }
@@ -1342,7 +1363,7 @@ describe('the environments page', () => {
           const $ = pageOf((await get(INFRADEV_URL)).result)
 
           expect(text($, '[data-testid="no-client-secrets"]')).toBe(
-            'No client secrets in Infradev yet.'
+            'No client secrets in Development yet.'
           )
           expect($('[data-testid="add-client-secret"]')).toHaveLength(1)
         }
@@ -1358,9 +1379,9 @@ describe('the environments page', () => {
           const note = $('[data-testid="client-secrets-unavailable"]')
 
           expect(text($, '[data-testid="client-secrets-unavailable"]')).toBe(
-            'Client secrets are not available in Infradev. ' +
-              'Applications there use a passwordless credential. Create ' +
-              'a passwordless credential under Applications.'
+            'Client secrets are not available in Development. ' +
+              'Applications there use a connected application. Connect ' +
+              'an application under Connected applications.'
           )
           expect(note.find('a').attr('href')).toBe('#applications')
           expect($('#applications')).toHaveLength(1)
@@ -1378,7 +1399,7 @@ describe('the environments page', () => {
           const $ = pageOf((await get(INFRADEV_URL)).result)
 
           expect(text($, '[data-testid="client-secrets-unavailable"]')).toBe(
-            'Deploy a model in Infradev first. You can add a client ' +
+            'Add a model in Development first. You can add a client ' +
               'secret once it is set up.'
           )
           expect($('[data-testid="add-client-secret"]')).toHaveLength(0)
@@ -1519,7 +1540,7 @@ describe('the environments page', () => {
         const $ = pageOf((await get(INFRADEV_URL)).result)
 
         expect($('[data-testid="no-models"]').text()).toContain(
-          'No models in Infradev'
+          'No models in Development'
         )
       })
     })

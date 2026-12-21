@@ -126,7 +126,7 @@ function environmentHasRoom (summary) {
  * @param {object} params
  * @param {{slug: string}} params.team
  * @param {string} params.environment - The environment code.
- * @param {string} params.registryName
+ * @param {string} params.environmentLabel - The environment's display name.
  * @param {object} params.detail - The backend's environment read.
  * @param {boolean} params.isAdmin
  * @param {boolean} [params.locked] - The environment is disabled: nothing can
@@ -136,7 +136,7 @@ function environmentHasRoom (summary) {
 function buildApplications ({
   team,
   environment,
-  registryName,
+  environmentLabel,
   detail,
   isAdmin,
   locked = false
@@ -157,9 +157,9 @@ function buildApplications ({
     countText: `${used} of ${limit} used`,
     full,
     fullMessage: full
-      ? `${registryName} holds ${limit} applications, the most one ` +
-        'environment can. Remove one to create another passwordless ' +
-        'credential here.'
+      ? `${environmentLabel} holds ${limit} applications, the most one ` +
+        'environment can. Remove one to create another connected ' +
+        'application here.'
       : null,
     federateUrl:
       full || federateBlocked

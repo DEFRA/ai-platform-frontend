@@ -6,12 +6,12 @@ import { apiClient, ApiError } from '../../common/helpers/api-client.js'
 import { researchEnvironment } from '../../common/helpers/environment-names.js'
 import { buildGatewayRequest } from '../../common/helpers/gateway-request.js'
 import { getResearchDays } from '../../common/helpers/limits.js'
+import { notFoundPage } from '../../common/helpers/not-found-page.js'
 import { pageOfRows } from '../../common/helpers/pagination.js'
+import { NEW_KEY_URL } from '../keys/key-urls.js'
 import {
-  SHOW_OPTIONS,
   TEAM_AVAILABILITY,
   canTry,
-  filterByShow,
   groupModels,
   isEligible,
   teamAvailability,
@@ -21,50 +21,37 @@ import {
   useCasesSentence
 } from './model-availability.js'
 
-// Anything else in the address (for example an old provider or tier filter)
-// is ignored rather than refused.
-const listQuerySchema = Joi.object({
-  show: Joi.string()
-    .valid(...Object.keys(SHOW_OPTIONS))
-    .default('all')
-}).unknown(true)
-
 const slugParamSchema = Joi.object({
   slug: Joi.string()
     .pattern(/^[a-z0-9-]+$/)
     .required()
 }).unknown(false)
 
+const YES = 'Yes'
+const NOT_YET = 'Not yet'
+
 function sharedStartUrl (slug) {
-  return `/connect/shared/start?modelSlug=${encodeURIComponent(slug)}`
+  return `${NEW_KEY_URL}?modelSlug=${encodeURIComponent(slug)}`
 }
 
 function teamStartUrl (slug) {
   return `/connect/team/start?modelSlug=${encodeURIComponent(slug)}`
 }
 
-function buildShowItems (selected) {
-  return Object.entries(SHOW_OPTIONS).map(([value, text]) => ({
-    value,
-    text,
-    selected: value === selected
-  }))
-}
-
+// A row of the catalogue: the model, what it is good for, and whether a team
+// or a person on their own can have it.
 function buildModelRow (model) {
   return {
     slug: model.slug,
     displayName: model.displayName,
     goodFor: useCasesList(model.useCases),
-    canTry: model.canTry,
-    tryUrl: sharedStartUrl(model.slug),
-    teamAvailability: model.teamAvailability,
-    canAddToTeam: model.teamAvailability === TEAM_AVAILABILITY.inRegions,
-    addToTeamUrl: teamStartUrl(model.slug)
+    forATeam:
+      model.teamAvailability === TEAM_AVAILABILITY.inRegions ? YES : NOT_YET,
+    onYourOwn: model.canTry ? YES : NOT_YET
   }
 }
 
-function forATeamText (model) {
+function inATeamText (model) {
   if (!isEligible(model)) {
     return 'Not available to add to a team yet.'
   }
@@ -72,29 +59,26 @@ function forATeamText (model) {
   const region = teamRegion(model)
 
   return region
-    ? 'A deployment just for your team, in ' +
-        `${formatLabel(region.toLowerCase())}. Shared by the team ` +
-        'through one client secret.'
+    ? `A deployment for your team, in ${formatLabel(region.toLowerCase())}.`
     : teamAvailability(model)
 }
 
 function onYourOwnText (model, researchDays) {
   return canTry(model)
-    ? `A personal key for ${researchDays} days. Requests can be ` +
-        'processed in the UK or the EU, so do not use OFFICIAL-SENSITIVE ' +
-        'data.'
+    ? `A key for ${researchDays} days. Calls may run in the UK or the EU, ` +
+        'so do not send OFFICIAL-SENSITIVE data.'
     : 'Not available to try on your own yet.'
 }
 
 function versionText (model) {
-  const pinned = 'Pinned, so it will not change under you.'
+  const unchanging = 'It will not change.'
 
-  return model.version ? `${model.version}. ${pinned}` : pinned
+  return model.version ? `${model.version}. ${unchanging}` : unchanging
 }
 
 function buildUseRows (model, researchDays) {
   return [
-    { key: { text: 'For a team' }, value: { text: forATeamText(model) } },
+    { key: { text: 'In a team' }, value: { text: inATeamText(model) } },
     {
       key: { text: 'On your own' },
       value: { text: onYourOwnText(model, researchDays) }
@@ -113,22 +97,13 @@ async function researchAvailableOf (request, slug) {
   return items.find((item) => item.slug === slug)?.researchAvailable
 }
 
-// The address of a page of one of the two lists, keeping the choice in "Show"
-// and the page of the other list.
-function listUrl ({ show, page, notAvailablePage }, changes) {
-  const query = new URLSearchParams({
-    show,
-    page,
-    notAvailablePage,
-    ...changes
-  })
+// The address of a page of one of the two lists, keeping the page of the
+// other list.
+function listUrl ({ page, notAvailablePage }, changes) {
+  const query = new URLSearchParams({ page, notAvailablePage, ...changes })
 
   for (const [name, value] of [...query]) {
-    if (
-      value === '1' ||
-      value === 'undefined' ||
-      (name === 'show' && value === 'all')
-    ) {
+    if (value === '1' || value === 'undefined') {
       query.delete(name)
     }
   }
@@ -141,35 +116,25 @@ function listUrl ({ show, page, notAvailablePage }, changes) {
 const modelsController = {
   list: {
     get: {
-      options: {
-        validate: { query: listQuerySchema }
-      },
       async handler (request, h) {
-        const { show } = request.query
         const { items } = await apiClient(request).get(
           '/v1/models?includeIneligible=true'
         )
         const { available, notAvailable } = groupModels(items)
         const asked = {
-          show,
           page: request.query.page,
           notAvailablePage: request.query.notAvailablePage
         }
-        const modelsPage = pageOfRows(
-          filterByShow(available, show).map(buildModelRow),
-          {
-            page: asked.page,
-            href: (page) =>
-              `${listUrl(asked, { page: String(page) })}#models-table`
-          }
-        )
+        const modelsPage = pageOfRows(available.map(buildModelRow), {
+          page: asked.page,
+          href: (page) =>
+            `${listUrl(asked, { page: String(page) })}#models-table`
+        })
         const notAvailablePageOfRows = pageOfRows(
-          show === 'all'
-            ? notAvailable.map((model) => ({
-              key: { text: model.displayName },
-              value: { text: model.reason }
-            }))
-            : [],
+          notAvailable.map((model) => ({
+            key: { text: model.displayName },
+            value: { text: model.reason }
+          })),
           {
             page: asked.notAvailablePage,
             href: (page) =>
@@ -181,8 +146,6 @@ const modelsController = {
         return h.view('models/index', {
           pageTitle: 'Model catalogue',
           heading: 'Model catalogue',
-          researchDays: await getResearchDays(request),
-          showItems: buildShowItems(show),
           models: modelsPage.rows,
           modelsPage,
           notAvailableRows: notAvailablePageOfRows.rows,
@@ -209,13 +172,7 @@ const modelsController = {
             error.statusCode === statusCodes.notFound
           ) {
             return h
-              .view('error/index', {
-                pageTitle: 'Model not found',
-                heading: 'Model not found',
-                message: 'This model does not exist or is no longer offered.',
-                actionHref: '/models',
-                actionText: 'Browse models'
-              })
+              .view('error/index', notFoundPage())
               .code(statusCodes.notFound)
           }
 

@@ -146,20 +146,13 @@ describe('the admin Platform tab', () => {
       }
     )
 
-    test(
-      'has Home, Admin and Platform ' + 'deployments as its breadcrumbs',
-      async () => {
-        backend()
+    test('has no breadcrumbs', async () => {
+      backend()
 
-        const { $ } = await get()
+      const { $ } = await get()
 
-        expect(
-          $('.govuk-breadcrumbs__list-item')
-            .map((_, el) => $(el).text().trim())
-            .get()
-        ).toEqual(['Home', 'Admin', 'Platform deployments'])
-      }
-    )
+      expect($('.govuk-breadcrumbs')).toHaveLength(0)
+    })
 
     test(
       'has a card for each environment in order: Deploy where the ' +

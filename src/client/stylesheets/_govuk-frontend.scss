@@ -12,10 +12,11 @@
     ),
   $govuk-include-default-font-face: false,
 
-  // Defra's header, nav and footer use a 1024px container with 15px side
-  // padding. Leave this at the govuk-frontend default of 960px and page
-  // content will sit narrower than the header, which is visible.
-  $govuk-page-width: 1024px,
+  // Defra's header, nav, team bar, content and footer share one 1280px
+  // container with 15px side padding. Leave this at the govuk-frontend
+  // default of 960px and page content will sit narrower than the header,
+  // which is visible.
+  $govuk-page-width: 1280px,
 
   // govuk-frontend 6 takes applied colours from this map rather than from
   // $govuk-brand-colour / $govuk-link-colour, which are now deprecated

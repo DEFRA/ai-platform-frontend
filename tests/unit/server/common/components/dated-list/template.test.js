@@ -1,0 +1,86 @@
+import { renderComponent } from '../../../../../fixtures/component-helpers.js'
+
+const items = [
+  {
+    date: 'Today',
+    text: 'Flood risk mapping asked for a model',
+    href: '/teams/flood-risk-mapping/environments/development',
+    context: 'Set up is under way'
+  },
+  {
+    date: '10 Dec',
+    text: 'A member was added',
+    href: '/teams/flood-risk-mapping/members'
+  }
+]
+
+const heading = 'Recent changes'
+
+describe('Dated list component', () => {
+  test('lists each item as a date, a link and a line of context', () => {
+    const $list = renderComponent('dated-list', { heading, items })
+    const rows = $list('ul.app-dated-list > li')
+
+    expect(rows).toHaveLength(2)
+    expect($list(rows[0]).find('.app-dated-list__date').text()).toBe('Today')
+    expect($list(rows[0]).find('a').attr('href')).toBe(
+      '/teams/flood-risk-mapping/environments/development'
+    )
+    expect($list(rows[0]).find('a').text()).toBe(
+      'Flood risk mapping asked for a model'
+    )
+    expect($list(rows[0]).find('.app-dated-list__context').text()).toBe(
+      'Set up is under way'
+    )
+  })
+
+  test('leaves the context out of an item that has none', () => {
+    const $list = renderComponent('dated-list', { items })
+    const rows = $list('ul.app-dated-list > li')
+
+    expect($list(rows[1]).find('.app-dated-list__context')).toHaveLength(0)
+  })
+
+  test('has the heading as an h2, above the list', () => {
+    const $list = renderComponent('dated-list', { heading, items })
+
+    expect($list('h2').text()).toBe('Recent changes')
+    expect($list('h2').next().is('ul.app-dated-list')).toBe(true)
+  })
+
+  test('sits in the two-thirds column', () => {
+    const $list = renderComponent('dated-list', { items })
+
+    expect(
+      $list('.govuk-grid-column-two-thirds .app-dated-list')
+    ).toHaveLength(1)
+  })
+
+  test('has no tags and no icons', () => {
+    const $list = renderComponent('dated-list', { items })
+
+    expect($list('.govuk-tag, svg, img')).toHaveLength(0)
+  })
+
+  test.each([[[]], [undefined]])(
+    'leaves the whole section out, heading included, when items is %j',
+    (empty) => {
+      const $list = renderComponent('dated-list', {
+        heading: 'Needs your attention',
+        items: empty
+      })
+
+      expect($list('h2, ul, [data-testid="dated-list"]')).toHaveLength(0)
+      expect($list.root().text().trim()).toBe('')
+    }
+  )
+
+  test('escapes the text', () => {
+    const $list = renderComponent('dated-list', {
+      items: [{ date: 'Today', text: '<b>x</b>', href: '/x' }]
+    })
+
+    expect($list('a b')).toHaveLength(0)
+    expect($list('a').text()).toBe('<b>x</b>')
+  })
+})

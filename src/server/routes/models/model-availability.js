@@ -159,30 +159,6 @@ function groupModels (models) {
   }
 }
 
-const SHOW_OPTIONS = {
-  all: 'All models',
-  team: 'Models you can add to a team',
-  research: 'Models you can try on your own'
-}
-
-/**
- * Narrows the models that can be had to the ones a "Show" choice names:
- * "team" keeps those that run in the UK or EU, "research" those that can be
- * tried.
- * @param {Array<{canTry: boolean, teamAvailability: string}>} models
- * @param {'all' | 'team' | 'research'} show
- * @returns {object[]}
- */
-function filterByShow (models, show) {
-  if (show === 'team') {
-    return models.filter(
-      (model) => model.teamAvailability === TEAM_AVAILABILITY.inRegions
-    )
-  }
-
-  return show === 'research' ? models.filter((model) => model.canTry) : models
-}
-
 // Use cases are kept as sentences ("Chat assistants"); mid-sentence they start
 // in lower case, unless they open with an acronym ("OCR").
 function lowerFirst (text) {
@@ -228,8 +204,6 @@ export {
   teamRegion,
   isCapacityDuplicate,
   groupModels,
-  SHOW_OPTIONS,
-  filterByShow,
   useCasesList,
   useCasesSentence
 }

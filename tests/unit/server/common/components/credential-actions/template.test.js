@@ -21,9 +21,26 @@ describe('Credential actions component', () => {
     const $view = $actions('[data-testid="credential-action-view"]')
 
     expect($view).toHaveLength(1)
-    expect($view.attr('href')).toBe('/manage/credentials/cred-1')
+    expect($view.attr('href')).toBe('/keys/cred-1')
     expect($view.hasClass('govuk-link')).toBe(true)
     expect($view.hasClass('govuk-button')).toBe(false)
+  })
+
+  test('names the row in hidden text on every link, when given a name', () => {
+    const $actions = renderComponent('credential-actions', {
+      credential: activeCredential,
+      showRenewRevoke: true,
+      label: 'GPT-4o key'
+    })
+
+    const hidden = (name) =>
+      $actions(
+        `[data-testid="credential-action-${name}"] .govuk-visually-hidden`
+      ).text()
+
+    expect(hidden('view')).toBe(' GPT-4o key')
+    expect(hidden('renew')).toBe(' GPT-4o key')
+    expect(hidden('revoke')).toBe(' GPT-4o key')
   })
 
   test('does not render Renew or Revoke when showRenewRevoke is false', () => {
@@ -51,7 +68,8 @@ describe('Credential actions component', () => {
       expect($renew.hasClass('app-link-button')).toBe(true)
       expect($renew.hasClass('govuk-button')).toBe(false)
       expect($actions('input[name="crumb"]').val()).toBe('crumb-token')
-      expect($revoke.attr('href')).toBe('/manage/credentials/cred-1/revoke')
+      expect($actions('form').attr('action')).toBe('/keys/cred-1/renew')
+      expect($revoke.attr('href')).toBe('/keys/cred-1/revoke')
       expect($revoke.hasClass('govuk-link')).toBe(true)
       expect($revoke.hasClass('govuk-button')).toBe(false)
     }
@@ -64,6 +82,17 @@ describe('Credential actions component', () => {
     })
 
     expect($actions('[data-testid="credential-action-renew"]')).toHaveLength(0)
+  })
+
+  test('offers an expired key View and Renew only, with no Revoke', () => {
+    const $actions = renderComponent('credential-actions', {
+      credential: { ...activeCredential, expired: true },
+      showRenewRevoke: true
+    })
+
+    expect($actions('[data-testid="credential-action-view"]')).toHaveLength(1)
+    expect($actions('[data-testid="credential-action-renew"]')).toHaveLength(1)
+    expect($actions('[data-testid="credential-action-revoke"]')).toHaveLength(0)
   })
 
   test('does not render Renew or Revoke for a revoked credential', () => {

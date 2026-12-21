@@ -17,7 +17,7 @@ function build ({ detail = {}, isAdmin = true } = {}) {
   return buildClientSecrets({
     team,
     environment: 'infradev',
-    registryName: 'Infradev',
+    environmentLabel: 'Development',
     isAdmin,
     detail: {
       setUp: true,
@@ -60,7 +60,7 @@ describe('the client secrets view', () => {
       expect(view.intro).toBe(
         '2 of 3 client secrets in use. Each lasts at most three ' +
           'months. Use one for local development; your deployed ' +
-          'applications should use a passwordless credential.'
+          'applications should use a connected application.'
       )
       expect(view.fullMessage).toBeNull()
     })
@@ -98,11 +98,14 @@ describe('the client secrets view', () => {
           expiryText
         ])
       ).toEqual([
-        ['Ends a1b2', 'Active', 'Expires 19 October 2027'],
-        ['Ends c3d4', 'Active', 'Does not expire'],
-        ['Ends e5f6', 'Expired', 'Expired 1 October 2026'],
-        ['Ends g7h8', 'Expired', null]
+        ['Secret ending a1b2', 'Active', 'Expires 19 October 2027'],
+        ['Secret ending c3d4', 'Active', null],
+        ['Secret ending e5f6', 'Expired', 'Expired on 1 October 2026'],
+        ['Secret ending g7h8', 'Expired', null]
       ])
+      expect(
+        view.items.map(({ expiryText }) => expiryText).join(' ')
+      ).not.toMatch(/Does not expire|Never/)
       expect(view.items[0].tag.tagClass).toBe('govuk-tag--green')
       expect(view.items[2].tag.tagClass).toBe('govuk-tag--grey')
     })
@@ -126,9 +129,9 @@ describe('the client secrets view', () => {
         })
 
         expect(view.items.map(({ name }) => name)).toEqual([
-          'local-dev, ends a1b2',
-          'Ends c3d4',
-          'Ends e5f6'
+          'local-dev, secret ending a1b2',
+          'Secret ending c3d4',
+          'Secret ending e5f6'
         ])
       }
     )
@@ -209,7 +212,7 @@ describe('the client secrets view', () => {
         expect(view.full).toBe(true)
         expect(view.addUrl).toBeNull()
         expect(view.fullMessage).toBe(
-          'Infradev holds 3 client secrets, the most one environment ' +
+          'Development holds 3 client secrets, the most one environment ' +
             'can. Revoke one, or wait for one to expire, to add another.'
         )
       }
@@ -233,7 +236,7 @@ describe('the client secrets view', () => {
 
   describe('buildClientSecrets, where they are not available', () => {
     test(
-      'says applications use a passwordless credential, with a link to ' +
+      'says applications use a connected application, with a link to ' +
         'them, and offers no add',
       () => {
         const view = build({
@@ -245,8 +248,8 @@ describe('the client secrets view', () => {
         expect(view).toMatchObject({
           state: 'not-allowed',
           message:
-            'Client secrets are not available in Infradev. ' +
-            'Applications there use a passwordless credential.',
+            'Client secrets are not available in Development. ' +
+            'Applications there use a connected application.',
           applicationsHref: '#applications',
           addUrl: null,
           items: []
@@ -285,7 +288,7 @@ describe('the client secrets view', () => {
         expect(view).toMatchObject({
           state: 'not-set-up',
           message:
-            'Deploy a model in Infradev first. You can add a client ' +
+            'Add a model in Development first. You can add a client ' +
             'secret once it is set up.',
           addUrl: null
         })
@@ -334,7 +337,7 @@ describe('the client secrets view', () => {
   })
 
   describe('the secret shown once it is added', () => {
-    const environment = { environment: 'infradev', registryName: 'Infradev' }
+    const environment = { environment: 'infradev', name: 'Development' }
     const issued = {
       secret: 'the-secret-value',
       credential: {
@@ -360,7 +363,7 @@ describe('the client secrets view', () => {
           caption: 'Flood Risk Team',
           secret: 'the-secret-value',
           placeholderCredential: false,
-          environmentName: 'Infradev',
+          environmentName: 'Development',
           name: null,
           keyHint: 'z9y8',
           expiresText: '14 February 2027',
@@ -370,7 +373,7 @@ describe('the client secrets view', () => {
           applicationsHref:
             '/environments/flood-risk-team/infradev#applications',
           returnHref: '/environments/flood-risk-team/infradev',
-          returnText: 'Back to Infradev'
+          returnText: 'Back to Development'
         })
       }
     )
@@ -390,8 +393,8 @@ describe('the client secrets view', () => {
     })
 
     test(
-      'says a secret with no expiry does not expire, and carries the ' +
-        'placeholder flag',
+      'leaves the expiry out for a secret with none, never "Does not ' +
+        'expire", and carries the placeholder flag',
       () => {
         const view = buildAddedSecret({
           team,
@@ -404,7 +407,7 @@ describe('the client secrets view', () => {
         })
 
         expect(view).toMatchObject({
-          expiresText: 'Does not expire',
+          expiresText: null,
           expires: false,
           placeholderCredential: true
         })

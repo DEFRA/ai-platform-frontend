@@ -172,11 +172,7 @@ describe('the admin deployments list', () => {
         expect($('[aria-label="Admin"] [aria-current="page"]').text()).toBe(
           'Team deployments'
         )
-        expect(
-          $('.govuk-breadcrumbs__list-item')
-            .map((_, item) => $(item).text().trim())
-            .get()
-        ).toEqual(['Home', 'Admin', 'Team deployments'])
+        expect($('.govuk-breadcrumbs')).toHaveLength(0)
       }
     )
 

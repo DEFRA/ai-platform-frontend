@@ -132,8 +132,8 @@ describe('describing a change', () => {
       }
 
       expect(describeFederation('add', application)).toEqual({
-        plain: 'Create a passwordless credential for flood-api',
-        progressive: 'Creating a passwordless credential for flood-api'
+        plain: 'Create a connected application for flood-api',
+        progressive: 'Creating a connected application for flood-api'
       })
       expect(describeFederation('change', application)).toEqual({
         plain: 'Change flood-api',
@@ -237,10 +237,10 @@ describe('the item shown for an operation', () => {
 
     expect(item).toMatchObject({
       id: 'op-1234567',
-      heading: 'Deploying GPT-4o in Infradev',
+      heading: 'Deploying GPT-4o in Development',
       change: 'Deploy GPT-4o',
       environment: 'infradev',
-      environmentName: 'Infradev',
+      environmentName: 'Development',
       askedBy: 'Asked for by Jo Bloggs at 10:41',
       stepText: 'Step 3 of 5',
       result: { text: 'In progress', tagClass: 'govuk-tag--yellow' },
@@ -346,7 +346,7 @@ describe('the item shown for an operation', () => {
     expect(
       buildOperationItem(operation({ environment: 'qa' }), { modelNames })
         .environmentName
-    ).toBe('QA')
+    ).toBe('Test')
   })
 
   test(

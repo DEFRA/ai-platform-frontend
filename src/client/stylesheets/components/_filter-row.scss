@@ -35,10 +35,6 @@
 
   .govuk-label {
     margin-bottom: 0;
-
-    &::after {
-      content: ':';
-    }
   }
 
   .govuk-select {

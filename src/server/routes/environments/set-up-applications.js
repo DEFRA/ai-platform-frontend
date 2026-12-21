@@ -16,7 +16,7 @@ import { loadTeamContext } from './federation-context.js'
 import { loadFederableServices } from './federation-follow-up.js'
 
 const CHECK_URL = '/connect/team/check'
-const SELECT_FROM_LIST = 'Select CDP services from the list'
+const SELECT_FROM_LIST = 'Select CDP services'
 
 const servicesSchema = Joi.object({
   // Ticking none is an answer: nothing is federated with this request.

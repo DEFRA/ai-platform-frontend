@@ -20,7 +20,7 @@ function usageUrl (slug, environment, days) {
 function back (slug, environment) {
   return {
     href: environmentPageUrl(slug, environment.environment),
-    text: `Back to ${environment.registryName}`
+    text: `Back to ${environment.name}`
   }
 }
 
@@ -36,8 +36,8 @@ function refusalPage (request, h, error, { slug, environment, days }) {
     return error.code === USAGE_NOT_AVAILABLE
       ? errorPage(h, {
         status: statusCodes.notFound,
-        heading: `Usage is not available in ${environment.registryName} yet`,
-        message: `We cannot show usage for ${environment.registryName} yet.`,
+        heading: `Usage is not available in ${environment.name} yet`,
+        message: `We cannot show usage for ${environment.name} yet.`,
         back: back(slug, environment)
       })
       : teamNotFound(h)
@@ -85,14 +85,14 @@ async function showUsage (request, h) {
     throw error
   }
 
-  const heading = `Usage in ${environment.registryName}`
+  const heading = `Usage in ${environment.name}`
 
   return h.view('environments/usage', {
     pageTitle: heading,
     heading,
     teamName: loaded.team.name,
     backLink: environmentPageUrl(slug, environment.environment),
-    environmentName: environment.registryName,
+    environmentName: environment.name,
     filterBar: filterBarOf({
       action: `${environmentPageUrl(slug, environment.environment)}/usage`,
       selects: [periodSelectOf(days)],

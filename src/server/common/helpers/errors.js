@@ -1,5 +1,6 @@
 import { statusCodes } from '../constants/status-codes.js'
 import { ApiError, wasUnauthorised } from './api-error.js'
+import { notFoundPage } from './not-found-page.js'
 import { getSessionUser, resetSession } from './session.js'
 import {
   credentialsDisabledBack,
@@ -10,19 +11,47 @@ import {
   teamDisabledPage
 } from './team-lock.js'
 
+const serviceProblem = 'Sorry, there is a problem with the service'
+
 function statusCodeMessage (statusCode) {
   switch (statusCode) {
-    case statusCodes.notFound:
-      return 'Page not found'
     case statusCodes.forbidden:
       return 'Forbidden'
     case statusCodes.unauthorized:
       return 'Unauthorized'
-    case statusCodes.badRequest:
-      return 'Bad Request'
     default:
       return 'Something went wrong'
   }
+}
+
+/**
+ * The page for a status, in words and never as a code. A page that cannot be
+ * found has its own wording and body (error/index.njk). A 400 or a failure of
+ * the service has "Sorry, there is a problem with the service". Any other
+ * refusal keeps the name of its status as the heading, and the same next step
+ * and contact link as the service problem, so no page ends at a heading.
+ * @param {number} statusCode
+ * @returns {{pageTitle: string, heading: string, errorKind: string}}
+ */
+function errorPageFor (statusCode) {
+  if (statusCode === statusCodes.notFound) {
+    return notFoundPage()
+  }
+
+  if (
+    statusCode === statusCodes.badRequest ||
+    statusCode >= statusCodes.internalServerError
+  ) {
+    return {
+      pageTitle: serviceProblem,
+      heading: serviceProblem,
+      errorKind: 'service-problem'
+    }
+  }
+
+  const name = statusCodeMessage(statusCode)
+
+  return { pageTitle: name, heading: name, errorKind: 'service-problem' }
 }
 
 // The backend refused the person's token, or none could be had for the call
@@ -75,19 +104,12 @@ function catchAll (request, h) {
   }
 
   const statusCode = response.output.statusCode
-  const errorMessage = statusCodeMessage(statusCode)
 
   if (statusCode >= statusCodes.internalServerError) {
     request.logger.error(response?.stack)
   }
 
-  return h
-    .view('error/index', {
-      pageTitle: errorMessage,
-      heading: statusCode,
-      message: errorMessage
-    })
-    .code(statusCode)
+  return h.view('error/index', errorPageFor(statusCode)).code(statusCode)
 }
 
 export {

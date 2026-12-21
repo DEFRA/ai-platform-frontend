@@ -4,7 +4,7 @@ A one-page index of what is built in the AI Platform Portal (`ai-platform-fronte
 for new joiners. It holds no detail: each row links to the category file in this folder
 that does. What is not built is in [remaining.md](../remaining.md).
 
-Last updated: 14 Dec 2026.
+Last updated: 16 Dec 2026.
 
 ## What you can do
 
@@ -31,6 +31,8 @@ Last updated: 14 Dec 2026.
 | Platform Admin: remove a federated application; retry or reconcile a change by its operation, including limits   | Built (18 Nov 2026), S2; on a branch, not yet merged                                                                                                      | [08 Platform admin](08-platform-admin.md#deployments-tab)                          |
 | A team sees that its credentials are disabled in an environment, and what it can still do                        | Built (18 Nov 2026), S2; on a branch, not yet merged                                                                                                      | [08 Platform admin](08-platform-admin.md#credentials-disabled-as-the-team-sees-it) |
 | Platform Admin: disable and enable a team (view-only in the portal), per-environment lock                        | Built (16 Nov 2026); Delete and Restore deferred                                                                                                          | [08 Platform admin](08-platform-admin.md#disable-and-enable-a-team)                |
+| Portal to-be design, chunk C0: new layout, top menu, footer, error pages, plain words, shared components         | Built (15 Dec 2026); on a branch, not yet merged                                                                                                          | [01 Portal journeys](01-portal-journeys.md#portal-to-be-design-chunk-c0)           |
+| Portal to-be design, chunk C3: Your keys, the new key journey, model catalogue, model page, Help                 | Built (16 Dec 2026); on a branch, not yet merged                                                                                                          | [01 Portal journeys](01-portal-journeys.md#portal-to-be-design-chunk-c3)           |
 
 ## What it runs on
 
