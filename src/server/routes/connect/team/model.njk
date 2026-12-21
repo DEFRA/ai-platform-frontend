@@ -29,6 +29,16 @@
 
         {% if hasEveryModel %}
           <p class="govuk-body" data-testid="every-model-added">{{ caption }} already has every model.</p>
+        {% else %}
+          {% if alreadyHasText %}
+            <p class="govuk-body" data-testid="already-has">{{ alreadyHasText }}</p>
+          {% endif %}
+          {% if couldNotBeSetUpText %}
+            <p class="govuk-body" data-testid="could-not-be-set-up">{{ couldNotBeSetUpText }}</p>
+          {% endif %}
+          {% if nothingOnOfferText %}
+            <p class="govuk-body" data-testid="nothing-on-offer">{{ nothingOnOfferText }}</p>
+          {% endif %}
         {% endif %}
         {% if notInRegionsText %}
           {% set notInRegionsHtml %}

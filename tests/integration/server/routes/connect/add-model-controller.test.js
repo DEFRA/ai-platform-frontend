@@ -283,7 +283,44 @@ describe('adding a model to a team', () => {
 
         expect(offeredValues($)).toEqual([])
         expect($('[data-testid="every-model-added"]')).toHaveLength(0)
-        expect($('main').text()).not.toContain('GPT-4.1 nano')
+        expect(text($, '[data-testid="already-has"]')).toBe(
+          'Development already has GPT-4o.'
+        )
+        // G-chunk-1d user check (Gx.1, F67): it says why nothing is offered.
+        expect(text($, '[data-testid="could-not-be-set-up"]')).toBe(
+          'GPT-4.1 nano could not be set up.'
+        )
+        expect($('[data-testid="nothing-on-offer"]')).toHaveLength(0)
+        expect($('main a:contains("Go to Development")').attr('href')).toBe(
+          ENVIRONMENT_URL
+        )
+      }
+    )
+
+    test(
+      'names every model that could not be set up when it holds nothing ' +
+        'else, and does not say it has any',
+      async () => {
+        const { $ } = await modelsPage({
+          models: [sampleModel, nanoModel],
+          deployments: [
+            {
+              modelSlug: 'gpt-4o',
+              status: 'checks-failed',
+              environment: 'infradev'
+            },
+            {
+              modelSlug: 'gpt-4-1-nano',
+              status: 'timed-out',
+              environment: 'infradev'
+            }
+          ]
+        })
+
+        expect($('[data-testid="already-has"]')).toHaveLength(0)
+        expect(text($, '[data-testid="could-not-be-set-up"]')).toBe(
+          'GPT-4o and GPT-4.1 nano could not be set up.'
+        )
       }
     )
 
@@ -427,6 +464,13 @@ describe('adding a model to a team', () => {
         expect($('main button, main .govuk-button')).toHaveLength(0)
         expect($('[data-testid="every-model-added"]')).toHaveLength(0)
         expect($('main a:contains("Go to Development")')).toHaveLength(1)
+        // G-chunk-1d user check (Gx.1): the page says why, not only "Go to".
+        expect(text($, '[data-testid="already-has"]')).toBe(
+          'Development already has GPT-4.1 nano.'
+        )
+        expect(text($, '[data-testid="nothing-on-offer"]')).toBe(
+          'No other models can be added in Development yet.'
+        )
       })
     })
     describe('when the environment has no model on offer and none held', () => {
@@ -443,6 +487,9 @@ describe('adding a model to a team', () => {
           expect($('input[name="modelSlugs"]')).toHaveLength(0)
           expect($('main button, main .govuk-button')).toHaveLength(0)
           expect($('[data-testid="every-model-added"]')).toHaveLength(0)
+          expect(text($, '[data-testid="nothing-on-offer"]')).toBe(
+            'No models can be added in Development yet.'
+          )
           expect(text($, '[data-testid="not-in-regions"]')).toContain(
             'GPT-5 mini is not available to teams in the UK or EU yet.'
           )
@@ -451,6 +498,16 @@ describe('adding a model to a team', () => {
           )
         }
       )
+
+      test('still says why with nothing in the catalogue to name', async () => {
+        const { $ } = await modelsPage({ models: [], catalogue: [] })
+
+        expect($('input[name="modelSlugs"]')).toHaveLength(0)
+        expect($('[data-testid="not-in-regions"]')).toHaveLength(0)
+        expect(text($, '[data-testid="nothing-on-offer"]')).toBe(
+          'No models can be added in Development yet.'
+        )
+      })
     })
 
     test(

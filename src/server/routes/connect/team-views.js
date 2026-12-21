@@ -10,7 +10,9 @@ import { hasCompletedTeamJourney } from './team-journey.js'
 import {
   alreadyHasSentence,
   buildModelCheckboxes,
+  couldNotBeSetUpSentence,
   joinNames,
+  nothingOnOfferSentence,
   notInRegionsSentence,
   pickableSlugs
 } from './team-model-choices.js'
@@ -85,6 +87,11 @@ function modelStepView (
 ) {
   const { team, environment, environmentName } = context
   const pickable = pickableSlugs(choices)
+  const nothingToAdd = pickable.length === 0
+  const hasEveryModel =
+    choices.models.length > 0 &&
+    choices.models.every(({ slug }) => choices.has.has(slug))
+  const couldNotBeSetUpText = couldNotBeSetUpSentence(choices.failedNames)
 
   return h.view('connect/team/model', {
     pageTitle: errorTitle(MODEL_HEADING, problem),
@@ -98,12 +105,17 @@ function modelStepView (
     ),
     modelItems: buildModelCheckboxes(choices, selected),
     // Nothing to choose: no checkboxes and no button. It says the environment
-    // has every model only when there are models on offer and it has them all.
-    nothingToAdd: pickable.length === 0,
-    hasEveryModel:
-      choices.models.length > 0 &&
-      choices.models.every(({ slug }) => choices.has.has(slug)),
+    // has every model only when there are models on offer and it has them all;
+    // otherwise it says what it has, what could not be set up, or that
+    // nothing else is on offer, so the page is never only a link.
+    nothingToAdd,
+    hasEveryModel,
     alreadyHasText: alreadyHasSentence(environmentName, choices.heldNames),
+    couldNotBeSetUpText,
+    nothingOnOfferText:
+      nothingToAdd && !hasEveryModel && !couldNotBeSetUpText
+        ? nothingOnOfferSentence(environmentName, choices.heldNames.length > 0)
+        : null,
     environmentUrl: environmentPageUrl(team.slug, environment),
     notInRegionsText: notInRegionsSentence(choices.notInRegionsNames),
     errorSummary: problem.errorSummary ?? null,

@@ -29,7 +29,8 @@ function listedModels (models) {
  *   - `readyIn` is the environment a model must be ready in for the team to be
  *   offered it (setting up another environment from the first).
  * @returns {Promise<{models: object[], held: Set<string>, has: Set<string>,
- *   heldNames: string[], notInRegionsNames: string[]}>}
+ *   heldNames: string[], failedNames: string[], notInRegionsNames:
+ *   string[]}>}
  */
 async function loadModelChoices (request, { teamSlug, environment, readyIn }) {
   const client = apiClient(request)
@@ -70,6 +71,13 @@ async function loadModelChoices (request, { teamSlug, environment, readyIn }) {
       displayName
     ])
   )
+  // What the environment could not set up: said on the page, because the
+  // model cannot be asked for again while the failed entry is there.
+  const failed = new Set(
+    heldDeployments
+      .filter(({ status }) => DEPLOYMENT_FAILURE_STATUSES.includes(status))
+      .map(({ modelSlug }) => modelSlug)
+  )
 
   return {
     models: listedModels(offered).filter(
@@ -81,6 +89,7 @@ async function loadModelChoices (request, { teamSlug, environment, readyIn }) {
     held,
     has,
     heldNames: [...has].map((slug) => names.get(slug) ?? slug),
+    failedNames: [...failed].map((slug) => names.get(slug) ?? slug),
     notInRegionsNames: listedModels(catalogue)
       .filter(
         (model) =>
@@ -179,6 +188,30 @@ function alreadyHasSentence (environmentName, names) {
     : null
 }
 
+/**
+ * The line that says which models could not be set up, or null when none
+ * failed.
+ * @param {string[]} names
+ * @returns {string | null}
+ */
+function couldNotBeSetUpSentence (names) {
+  return names.length > 0
+    ? `${joinNames(names)} could not be set up.`
+    : null
+}
+
+/**
+ * Why the page offers nothing when no model has failed and the environment
+ * has not got every model: nothing else is on offer for it.
+ * @param {string} environmentName
+ * @param {boolean} hasSome - Whether the environment already has a model.
+ * @returns {string}
+ */
+function nothingOnOfferSentence (environmentName, hasSome) {
+  return `No ${hasSome ? 'other ' : ''}models can be added in ` +
+    `${environmentName} yet.`
+}
+
 export {
   loadModelChoices,
   buildModelCheckboxes,
@@ -186,5 +219,7 @@ export {
   unavailableSlugs,
   notInRegionsSentence,
   alreadyHasSentence,
+  couldNotBeSetUpSentence,
+  nothingOnOfferSentence,
   joinNames
 }
