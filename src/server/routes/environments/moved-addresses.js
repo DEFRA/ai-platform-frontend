@@ -99,6 +99,10 @@ const movedAddresses = {
   setUp: environmentMovedTo('/set-up'),
   setUpApplications: environmentMovedTo('/set-up/applications'),
   applicationChange: applicationMovedTo('change'),
+  applicationRemove: applicationMovedTo('remove'),
+  // `/add` was the form and `/added` the result: both lead to the one page that
+  // names a client secret and creates it.
+  clientSecretNew: environmentMovedTo('/client-secrets/new'),
 
   connect: connectMovedTo(''),
   connectService: connectMovedTo('service'),

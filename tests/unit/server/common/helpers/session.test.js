@@ -20,8 +20,6 @@ import {
   getPendingClientSecret,
   setPendingClientSecret,
   clearPendingClientSecret,
-  setAddedClientSecret,
-  takeAddedClientSecretIf,
   getPendingFederation,
   setPendingFederation,
   clearPendingFederation,
@@ -93,22 +91,6 @@ describe('session helpers', () => {
       clearPendingPlatformDeploy(request)
       expect(getPendingPlatformDeploy(request)).toBeUndefined()
       expect(getPendingLimits(request)).toEqual({ key: 'limits' })
-    }
-  )
-
-  test(
-    'keeps the client secret an admin has just added, in a slot of its ' +
-      'own, until it is shown',
-    () => {
-      const request = mockRequest()
-
-      setAddedClientSecret(request, { teamSlug: 'a', secret: 's' })
-      expect(takeIssuedCredential(request)).toBeUndefined()
-      expect(takeAddedClientSecretIf(request, () => false)).toBeUndefined()
-      expect(
-        takeAddedClientSecretIf(request, ({ teamSlug }) => teamSlug === 'a')
-      ).toEqual({ teamSlug: 'a', secret: 's' })
-      expect(takeAddedClientSecretIf(request, () => true)).toBeUndefined()
     }
   )
 

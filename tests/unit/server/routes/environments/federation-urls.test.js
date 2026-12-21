@@ -99,9 +99,9 @@ describe('the application URL', () => {
     )
   })
 
-  test('keeps Remove under /environments, by the registry code', () => {
+  test('puts Remove in the environment’s own address too', () => {
     expect(applicationUrl(TEAM, 'infradev', 'app 1', 'remove')).toBe(
-      `/environments/${TEAM}/infradev/applications/app%201/remove`
+      `/teams/${TEAM}/environments/development/applications/app%201/remove`
     )
   })
 })

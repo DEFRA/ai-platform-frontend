@@ -1,6 +1,5 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import {
-  environmentFromAddress,
   environmentFromSlug,
   environmentPageUrl
 } from '../../common/helpers/environment-names.js'
@@ -100,11 +99,7 @@ function readFailed (request, h, error, { team, slug, environment }) {
  */
 async function load (request, h, { change = false } = {}) {
   const { slug, id } = request.params
-  // Change is in the environment's own address (its slug); Remove is still
-  // under /environments (its code) until it moves with its page.
-  const environment = (change ? environmentFromSlug : environmentFromAddress)(
-    request.params.environment
-  )
+  const environment = environmentFromSlug(request.params.environment)
 
   if (!environment) {
     return { page: environmentNotFound(h) }
@@ -189,16 +184,19 @@ function startChange (request, { team, environment, application }) {
 function removeView (h, { team, environment, application, errorMessage }) {
   const heading = `Remove ${application.name} from ${environment.name}?`
 
-  return h.view('environments/application-remove', {
+  return h.view('pages/confirm-action', {
     pageTitle: `${errorMessage ? 'Error: ' : ''}${heading}`,
-    heading,
     team,
-    caption: team.name,
-    backLink: backTo(team, environment).href,
-    cancelUrl: backTo(team, environment).href,
-    applicationName: application.name,
-    environmentName: environment.name,
-    errorSummary: errorMessage ? [{ text: errorMessage }] : null
+    confirmAction: {
+      caption: team.name,
+      heading,
+      warningText:
+        `${application.name} can no longer call the models in ` +
+        `${environment.name}.`,
+      buttonText: 'Remove application',
+      cancelHref: backTo(team, environment).href,
+      errorSummary: errorMessage ? [{ text: errorMessage }] : null
+    }
   })
 }
 

@@ -7,7 +7,6 @@ import { statusCodes } from
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
-  INFRADEV_JOURNEY_URL,
   INFRADEV_URL,
   OVERVIEW_URL,
   TEAM_PATH,
@@ -68,7 +67,7 @@ fetchMock.enableMocks()
 
 const HEADING = 'Credentials are disabled'
 const CREDENTIALS_BANNER = '[data-testid="credentials-disabled-banner"]'
-const REMOVE_URL = `${INFRADEV_JOURNEY_URL}/applications/app-1/remove`
+const REMOVE_URL = `${INFRADEV_URL}/applications/app-1/remove`
 const CHANGE_URL = `${INFRADEV_URL}/applications/app-1/change`
 
 function text (scope, selector) {

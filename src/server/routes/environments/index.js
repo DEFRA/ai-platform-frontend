@@ -17,10 +17,10 @@ const environment = `${teamEnvironments}/{environment}`
 const limits = `${environment}/limits`
 const setUp = `${environment}/set-up`
 const connect = `${environment}/connect`
-const changeApplication = `${environment}/applications/{id}/change`
-const clientSecrets = '/environments/{slug}/{environment}/client-secrets'
-const application = '/environments/{slug}/{environment}/applications/{id}'
+const application = `${environment}/applications/{id}`
+const clientSecrets = `${environment}/client-secrets`
 const oldEnvironment = '/environments/{slug}/{environment}'
+const oldApplication = `${oldEnvironment}/applications/{id}`
 const oldConnect = '/environments/{slug}/federate'
 
 // Where each of these used to be: GETs only, which move permanently.
@@ -32,7 +32,10 @@ const movedRoutes = [
   [`${oldEnvironment}/limits/check`, movedAddresses.limitsCheck],
   [`${oldEnvironment}/set-up`, movedAddresses.setUp],
   [`${oldEnvironment}/set-up/applications`, movedAddresses.setUpApplications],
-  [`${application}/change`, movedAddresses.applicationChange],
+  [`${oldApplication}/change`, movedAddresses.applicationChange],
+  [`${oldApplication}/remove`, movedAddresses.applicationRemove],
+  [`${oldEnvironment}/client-secrets/add`, movedAddresses.clientSecretNew],
+  [`${oldEnvironment}/client-secrets/added`, movedAddresses.clientSecretNew],
   [oldConnect, movedAddresses.connect],
   [`${oldConnect}/service`, movedAddresses.connectService],
   [`${oldConnect}/principal-id`, movedAddresses.connectPrincipalId],
@@ -132,7 +135,7 @@ const routes = [
   },
   {
     method: 'GET',
-    path: changeApplication,
+    path: `${application}/change`,
     handler: applicationController.change.handler
   },
   {
@@ -147,32 +150,26 @@ const routes = [
   },
   {
     method: 'GET',
-    path: `${clientSecrets}/add`,
-    handler: clientSecretAddController.add.get.handler
+    path: `${clientSecrets}/new`,
+    handler: clientSecretAddController.get.handler
   },
   {
     method: 'POST',
-    path: `${clientSecrets}/add`,
-    options: clientSecretAddController.add.post.options,
-    handler: clientSecretAddController.add.post.handler
-  },
-  {
-    method: 'GET',
-    path: `${clientSecrets}/added`,
-    handler: clientSecretAddController.added.get.handler
+    path: `${clientSecrets}/new`,
+    options: clientSecretAddController.post.options,
+    handler: clientSecretAddController.post.handler
   }
 ]
 
 /**
  * Sets up the routes of a team's environments (B30): its list, one of its
  * environments (by slug), its limits, setting up another environment from its
- * models in the first, and connecting an application (B18) to it or changing
- * one; and still under `/environments`, until each moves with its page,
- * removing an application, its client secrets and its usage. The old
- * addresses of what moved redirect. One team at a time: each address carries
- * its team. Protected by the global sign-in gate
- * (src/server/plugins/require-sign-in-globally.js). Registered in
- * src/server/plugins/router.js.
+ * models in the first, connecting an application (B18) to it, changing or
+ * removing one, and creating a client secret; and still under `/environments`,
+ * until it moves with its page, its usage. The old addresses of what moved
+ * redirect. One team at a time: each address carries its team. Protected by
+ * the global sign-in gate (src/server/plugins/require-sign-in-globally.js).
+ * Registered in src/server/plugins/router.js.
  */
 const environments = {
   plugin: {

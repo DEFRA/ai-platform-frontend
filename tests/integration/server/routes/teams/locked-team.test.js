@@ -65,8 +65,8 @@ const TEAM_DISABLED = reply(409, {
   message: 'This team is disabled. You can view it but not change it.'
 })
 const CREDENTIAL_PATH = '/v1/credentials/cred-1'
-const SECRET_URL = `${TEAM_URL}/client-secrets/cred-1`
-const REMOVE_MODEL_URL = `${TEAM_URL}/models/deployment-1/remove`
+const SECRET_URL = `${INFRADEV_URL}/client-secrets/cred-1`
+const REMOVE_MODEL_URL = `${INFRADEV_URL}/models/deployment-1/remove`
 const DEPLOYMENT_PATH = `${TEAM_PATH}/deployments/deployment-1`
 
 const credential = {
@@ -527,8 +527,8 @@ describe('teams of a disabled team', () => {
         const response = await get(`${SECRET_URL}/revoke`)
 
         expect(response.statusCode).toBe(statusCodes.ok)
-        expect(text(load(response.result), 'h1')).toContain(
-          'Are you sure you want to revoke the Flood Risk Team client secret?'
+        expect(text(load(response.result), 'h1')).toBe(
+          'Revoke the client secret ending ab12?'
         )
       }
     )
@@ -540,9 +540,7 @@ describe('teams of a disabled team', () => {
           [`DELETE ${CREDENTIAL_PATH}`]: { revoked: true }
         })
 
-        const response = await post(`${SECRET_URL}/revoke`, {
-          confirmRevoke: 'yes'
-        })
+        const response = await post(`${SECRET_URL}/revoke`)
 
         expect(response.statusCode).toBe(statusCodes.seeOther)
         expect(

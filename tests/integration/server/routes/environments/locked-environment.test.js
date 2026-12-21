@@ -7,7 +7,6 @@ import { statusCodes } from
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
-  INFRADEV_JOURNEY_URL,
   INFRADEV_URL,
   OVERVIEW_URL,
   QA_URL,
@@ -592,8 +591,8 @@ describe('environments of a disabled team', () => {
 
     test.each([
       ['change', 'GET', `${INFRADEV_URL}/applications/app-1/change`],
-      ['remove', 'GET', `${INFRADEV_JOURNEY_URL}/applications/app-1/remove`],
-      ['remove', 'POST', `${INFRADEV_JOURNEY_URL}/applications/app-1/remove`]
+      ['remove', 'GET', `${INFRADEV_URL}/applications/app-1/remove`],
+      ['remove', 'POST', `${INFRADEV_URL}/applications/app-1/remove`]
     ])(
       'shows %s an application (%s) in a disabled environment as the 409 page',
       async (_action, method, url) => {
@@ -623,7 +622,7 @@ describe('environments of a disabled team', () => {
         })
 
         const { response, $ } = await post(
-          `${INFRADEV_JOURNEY_URL}/applications/app-1/remove`
+          `${INFRADEV_URL}/applications/app-1/remove`
         )
 
         expect(response.statusCode).toBe(statusCodes.conflict)

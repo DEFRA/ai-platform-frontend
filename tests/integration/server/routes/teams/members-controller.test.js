@@ -581,8 +581,8 @@ describe('team members', () => {
     )
 
     test(
-      'for an admin: warns that the client secret is not changed, and ' +
-        'offers to remove or cancel',
+      'for an admin: is the shared confirm page, with a warning, one red ' +
+        'button and a Cancel to the Members tab',
       async () => {
         backend('admin')
 
@@ -590,24 +590,32 @@ describe('team members', () => {
         const $ = load(result)
 
         expect(statusCode).toBe(statusCodes.ok)
-        expect($('h1').text()).toBe('Remove Priya Raman from Flood Risk Team?')
+        expect($('h1').text()).toBe('Remove Priya Raman from the team?')
+        expect($('title').text()).toContain('Remove Priya Raman from the team?')
         expectTeamBar($)
+        expect($('[data-testid="confirm-action-caption"]').text()).toBe(
+          'Flood Risk Team'
+        )
         expect($('.govuk-back-link').attr('href')).toBe(roleUrl('member-2'))
         expect($('.govuk-warning-text__text').text()).toContain(
-          'Removing someone does not change the client secret. Rotate ' +
-            'it if they had a copy.'
+          'They can no longer use the team’s models.'
         )
-        expect($('[data-testid="remove-member-confirm"]').text().trim()).toBe(
-          'Remove Priya Raman'
+        expect($('[data-testid="confirm-action-line"]')).toHaveLength(0)
+        expect($('main button')).toHaveLength(1)
+        expect($('[data-testid="confirm-action-button"]').text().trim()).toBe(
+          'Remove member'
         )
         expect(
-          $('[data-testid="remove-member-confirm"]').hasClass(
+          $('[data-testid="confirm-action-button"]').hasClass(
             'govuk-button--warning'
           )
         ).toBe(true)
-        expect($('[data-testid="remove-member-cancel"]').attr('href')).toBe(
+        expect($('[data-testid="confirm-action-cancel"]').attr('href')).toBe(
           MEMBERS_URL
         )
+        expect($('input[type="radio"], .govuk-summary-list')).toHaveLength(0)
+        expect($('main form input[name="crumb"]')).toHaveLength(1)
+        expect($('.govuk-error-summary')).toHaveLength(0)
       }
     )
 
@@ -619,7 +627,7 @@ describe('team members', () => {
         const { result } = await get(`${MEMBERS_URL}/me/remove`)
         const $ = load(result)
 
-        expect($('h1').text()).toBe('Remove Test User from Flood Risk Team?')
+        expect($('h1').text()).toBe('Remove Test User from the team?')
         expect($('.govuk-back-link').attr('href')).toBe(roleUrl('me'))
       }
     )
@@ -677,12 +685,14 @@ describe('team members', () => {
         'yourself from this team.'
 
       expect(statusCode).toBe(statusCodes.conflict)
-      expect($('.govuk-error-summary__list a').text()).toBe(message)
-      expect($('.govuk-error-summary__list a').attr('href')).toBe(
-        '#remove-member'
+      expect($('title').text()).toContain('Error: Remove Test User')
+      expect($('.govuk-error-summary__list').text().trim()).toBe(message)
+      // There is no field to go to, so the message is not a link.
+      expect($('.govuk-error-summary__list a')).toHaveLength(0)
+      expect($('h1').text()).toBe('Remove Test User from the team?')
+      expect($('[data-testid="confirm-action-button"]').text().trim()).toBe(
+        'Remove member'
       )
-      expect($('#remove-member')).toHaveLength(1)
-      expect($('h1').text()).toBe('Remove Test User from Flood Risk Team?')
     })
 
     test(
@@ -695,7 +705,7 @@ describe('team members', () => {
 
         const { result } = await post(REMOVE_URL)
 
-        expect(load(result)('.govuk-error-summary__list a').text()).toBe(
+        expect(load(result)('.govuk-error-summary__list').text().trim()).toBe(
           'A team must keep at least one admin. Add another admin ' +
             'before you remove Priya Raman from this team.'
         )

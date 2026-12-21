@@ -371,7 +371,9 @@ describe(
               message: 'Credentials are disabled.'
             })
           ),
-          path: '/teams/flood-risk-team/client-secrets/cred-1/rotate',
+          path:
+            '/teams/flood-risk-team/environments/development/client-secrets/' +
+            'cred-1/rotate',
           params: { slug: 'flood-risk-team' },
           method: 'post',
           yar: { get: () => ({ id: 'user-1' }) }

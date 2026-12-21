@@ -8,12 +8,8 @@ import { statusCodes } from
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
-  // In this file `INFRADEV_URL` is where the add journey lives (still under
-  // `/environments`, by registry code) and `INFRADEV_PAGE_URL` the page of the
-  // environment, under the team.
-  INFRADEV_JOURNEY_URL as INFRADEV_URL,
-  INFRADEV_URL as INFRADEV_PAGE_URL,
-  QA_JOURNEY_URL,
+  INFRADEV_URL,
+  OVERVIEW_URL,
   QA_URL,
   TEAM_PATH,
   clientSecretItem,
@@ -63,14 +59,14 @@ vi.mock('openid-client', () => ({
 const fetchMock = createFetchMock(vi)
 fetchMock.enableMocks()
 
-const ADD_URL = `${INFRADEV_URL}/client-secrets/add`
-const ADDED_URL = `${INFRADEV_URL}/client-secrets/added`
-const ADD_PATH = `${TEAM_PATH}/environments/infradev/client-secrets`
+const NEW_URL = `${INFRADEV_URL}/client-secrets/new`
+const REVEALED_URL = `${INFRADEV_URL}/client-secrets/cred-9/revealed`
+const CREATE_PATH = `${TEAM_PATH}/environments/infradev/client-secrets`
 const SECRET = 'cs_live_9f8e7d6c5b4a39281706f5e4d3c2b1a0'
 const KEY_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const NOT_MEMBER = reply(404, { code: 'not-a-member', message: 'Not found' })
-const ADDED = {
+const CREATED = {
   credential: {
     id: 'cred-9',
     keyHint: 'b1c2',
@@ -79,13 +75,21 @@ const ADDED = {
   },
   secret: SECRET
 }
-const REPLAY = { credential: ADDED.credential }
+const REPLAY = { credential: CREATED.credential }
+const CREDENTIAL = {
+  _id: 'cred-9',
+  tier: 'team',
+  teamId: 'team-1',
+  environment: 'infradev',
+  issuerKey: 'entra',
+  expiresAt: '2027-02-14T00:00:00.000Z'
+}
 
 function text ($, selector) {
   return $(selector).text().replace(/\s+/g, ' ').trim()
 }
 
-describe('adding a client secret', () => {
+describe('creating a client secret', () => {
   let server
   let cookies
   let logged
@@ -141,14 +145,8 @@ describe('adding a client secret', () => {
         ...environment
       }),
       [`GET ${TEAM_PATH}/operations`]: operationsAnswer(),
-      [`POST ${ADD_PATH}`]: reply(201, ADDED),
-      'GET /v1/credentials/cred-9': {
-        _id: 'cred-9',
-        tier: 'team',
-        teamId: 'team-1',
-        environment: 'infradev',
-        issuerKey: 'entra'
-      },
+      [`POST ${CREATE_PATH}`]: reply(201, CREATED),
+      'GET /v1/credentials/cred-9': CREDENTIAL,
       ...routes
     })
   }
@@ -170,15 +168,15 @@ describe('adding a client secret', () => {
     })
   }
 
-  // What a person's browser does: the confirmation page, and the key it shows.
+  // What a person's browser does: the page that names it, and the key it shows.
   async function shownKey (jar = cookies) {
-    const response = await get(ADD_URL, jar)
+    const response = await get(NEW_URL, jar)
 
     return load(response.result)('input[name="key"]').attr('value')
   }
 
-  // The adds sent to the backend.
-  function addCalls () {
+  // The creates sent to the backend.
+  function createCalls () {
     return fetchMock.mock.calls.filter(
       ([url, init]) =>
         init?.method === 'POST' && url.includes('/client-secrets')
@@ -189,53 +187,43 @@ describe('adding a client secret', () => {
     return call[1].headers['idempotency-key']
   }
 
-  // An admin adds a client secret: the form, then its post.
-  async function added () {
+  // An admin creates a client secret: the page, then its post.
+  async function created () {
     const key = await shownKey()
-    const response = await post(ADD_URL, { key })
+    const response = await post(NEW_URL, { key })
 
     return { response, key, jar: mergeCookies({ ...cookies }, response) }
   }
 
-  describe(`GET ${ADD_URL}`, () => {
+  describe(`GET ${NEW_URL}`, () => {
     test(
-      'tells an admin what will happen, with a form that posts a key ' +
-        'and the CSRF token',
+      'is the short page that names it, with a form that posts a key ' +
+        'and the CSRF token, and no long explanation',
       async () => {
         backend()
 
-        const { statusCode, result } = await get(ADD_URL)
+        const { statusCode, result } = await get(NEW_URL)
         const $ = load(result)
 
         expect(statusCode).toBe(statusCodes.ok)
-        expect(text($, 'h1')).toBe('Add a client secret in Development')
+        expect(text($, 'h1')).toBe('Create a client secret in Development')
         expectTeamBar($)
         expect(text($, '[data-testid="app-heading-caption"]')).toBe(
           'Flood Risk Team'
         )
         expect($('title').text()).toContain(
-          'Add a client secret in Development'
+          'Create a client secret in Development'
         )
-        expect(text($, '[data-testid="client-secret-add-facts"]')).toContain(
-          'It stops working after at most three months.'
-        )
-        expect(text($, '[data-testid="client-secret-add-facts"]')).toContain(
-          'It is shown once'
-        )
-        expect(text($, '[data-testid="client-secret-add-facts"]')).toContain(
-          '1 of 3 client secrets in use in Development.'
-        )
-        expect($('a.govuk-back-link').attr('href')).toBe(INFRADEV_PAGE_URL)
-        expect($('main a:contains("Cancel")').attr('href')).toBe(
-          INFRADEV_PAGE_URL
-        )
+        expect($('main').text()).not.toMatch(/shown once|connected application/)
+        expect($('main ul')).toHaveLength(0)
+        expect($('a.govuk-back-link').attr('href')).toBe(INFRADEV_URL)
+        expect($('main a:contains("Cancel")').attr('href')).toBe(INFRADEV_URL)
         expect($('main form').attr('method')).toBe('post')
-        expect($('main form').attr('action')).toBe(ADD_URL)
         expect($('main form input[name="crumb"]')).toHaveLength(1)
         expect($('main form input[name="key"]').attr('value')).toMatch(
           KEY_PATTERN
         )
-        expect(text($, '#add-client-secret')).toBe('Add a client secret')
+        expect(text($, '#create-client-secret')).toBe('Create a client secret')
       }
     )
 
@@ -244,7 +232,7 @@ describe('adding a client secret', () => {
       async () => {
         backend()
 
-        const { result } = await get(ADD_URL)
+        const { result } = await get(NEW_URL)
         const $ = load(result)
 
         expect(text($, 'label[for="name"]')).toBe('Name (optional)')
@@ -270,16 +258,16 @@ describe('adding a client secret', () => {
       expect(first).not.toBe(second)
     })
 
-    test('is 403 for a member, who is offered nothing to add', async () => {
+    test('is 403 for a member, who is offered nothing to create', async () => {
       backend({ role: 'user' })
 
-      const { statusCode, result } = await get(ADD_URL)
+      const { statusCode, result } = await get(NEW_URL)
       const $ = load(result)
 
       expect(statusCode).toBe(statusCodes.forbidden)
-      expect(text($, 'h1')).toBe('You cannot add a client secret')
+      expect(text($, 'h1')).toBe('You cannot create a client secret')
       expect(text($, 'main')).toContain(
-        'Only a team admin can add a client secret in Development.'
+        'Only a team admin can create a client secret in Development.'
       )
       expect($('main form')).toHaveLength(0)
     })
@@ -290,7 +278,7 @@ describe('adding a client secret', () => {
       async () => {
         backend({ [`GET ${TEAM_PATH}/environments/infradev`]: NOT_MEMBER })
 
-        const { statusCode, result } = await get(ADD_URL)
+        const { statusCode, result } = await get(NEW_URL)
 
         expect(statusCode).toBe(statusCodes.notFound)
         expect(text(load(result), 'main')).not.toContain('Flood Risk Team')
@@ -304,19 +292,19 @@ describe('adding a client secret', () => {
         })
       })
 
-      const { statusCode, result } = await get(ADD_URL)
+      const { statusCode, result } = await get(NEW_URL)
 
       expect(statusCode).toBe(statusCodes.notFound)
       expect(text(load(result), 'h1')).toBe('Page not found')
     })
 
-    test.each(['qa', 'nowhere'])(
+    test.each(['test', 'nowhere'])(
       'is 404 for %s, which is not an available environment',
-      async (code) => {
+      async (slug) => {
         backend()
 
         const { statusCode } = await get(
-          `/environments/${sampleTeam.slug}/${code}/client-secrets/add`
+          `${OVERVIEW_URL}/${slug}/client-secrets/new`
         )
 
         expect(statusCode).toBe(statusCodes.notFound)
@@ -328,9 +316,9 @@ describe('adding a client secret', () => {
         'where client secrets are not allowed',
         clientSecretsOf([], { allowed: false }),
         {},
-        'You cannot add a client secret in Development',
+        'You cannot create a client secret in Development',
         'Client secrets are not available in Development. Applications ' +
-          'there use a connected application.'
+          'there use a passwordless credential.'
       ],
       [
         'where the environment is not set up',
@@ -348,14 +336,14 @@ describe('adding a client secret', () => {
         ]),
         {},
         'Development has the most client secrets it can',
-        'Revoke one, or wait for one to expire, to add another.'
+        'Revoke one, or wait for one to expire, to create another.'
       ],
       [
         'while the team’s credentials are disabled',
         clientSecretsOf([clientSecretItem()]),
         { credentialsDisabled: true },
         'Credentials are disabled in Development',
-        'You cannot add a client secret in Development while your ' +
+        'You cannot create a client secret in Development while your ' +
           'team’s credentials are disabled there.'
       ]
     ])(
@@ -363,14 +351,14 @@ describe('adding a client secret', () => {
       async (_name, clientSecrets, environment, heading, message) => {
         backend({ environment: { clientSecrets, ...environment } })
 
-        const { statusCode, result } = await get(ADD_URL)
+        const { statusCode, result } = await get(NEW_URL)
         const $ = load(result)
 
         expect(statusCode).toBe(statusCodes.conflict)
         expect(text($, 'h1')).toBe(heading)
         expect(text($, 'main')).toContain(message)
         expect($('main form')).toHaveLength(0)
-        expect($(`main a[href="${INFRADEV_PAGE_URL}"]`)).not.toHaveLength(0)
+        expect($(`main a[href="${INFRADEV_URL}"]`)).not.toHaveLength(0)
       }
     )
 
@@ -384,7 +372,7 @@ describe('adding a client secret', () => {
           })
         })
 
-        const { statusCode, result } = await get(ADD_URL)
+        const { statusCode, result } = await get(NEW_URL)
 
         expect(statusCode).toBe(statusCodes.serviceUnavailable)
         expect(text(load(result), 'main')).toContain(
@@ -396,28 +384,28 @@ describe('adding a client secret', () => {
     test('redirects to sign in when signed out', async () => {
       const { statusCode } = await server.inject({
         method: 'GET',
-        url: ADD_URL
+        url: NEW_URL
       })
 
       expect(statusCode).toBe(statusCodes.found)
     })
   })
 
-  describe(`POST ${ADD_URL}`, () => {
+  describe(`POST ${NEW_URL}`, () => {
     test(
       'asks the backend for one client secret with the form’s key as ' +
-        'the Idempotency-Key and no body when it has no name, then shows ' +
-        'the result',
+        'the Idempotency-Key and no body when it has no name, then goes ' +
+        'straight to "Your client secret"',
       async () => {
         backend()
 
-        const { response, key } = await added()
-        const [call] = addCalls()
+        const { response, key } = await created()
+        const [call] = createCalls()
 
         expect(response.statusCode).toBe(statusCodes.seeOther)
-        expect(response.headers.location).toBe(ADDED_URL)
-        expect(addCalls()).toHaveLength(1)
-        expect(call[0]).toContain(ADD_PATH)
+        expect(response.headers.location).toBe(REVEALED_URL)
+        expect(createCalls()).toHaveLength(1)
+        expect(call[0]).toContain(CREATE_PATH)
         expect(keySent(call)).toBe(key)
         expect(call[1].body).toBeUndefined()
       }
@@ -430,13 +418,13 @@ describe('adding a client secret', () => {
 
         for (const name of [undefined, '', '   ']) {
           const key = await shownKey()
-          const response = await post(ADD_URL, { key, name })
+          const response = await post(NEW_URL, { key, name })
 
           expect(response.statusCode).toBe(statusCodes.seeOther)
         }
 
-        expect(addCalls()).toHaveLength(3)
-        expect(addCalls().map((call) => call[1].body)).toEqual([
+        expect(createCalls()).toHaveLength(3)
+        expect(createCalls().map((call) => call[1].body)).toEqual([
           undefined,
           undefined,
           undefined
@@ -448,11 +436,11 @@ describe('adding a client secret', () => {
       backend()
 
       const key = await shownKey()
-      const response = await post(ADD_URL, { key, name: '  local-dev  ' })
-      const [call] = addCalls()
+      const response = await post(NEW_URL, { key, name: '  local-dev  ' })
+      const [call] = createCalls()
 
       expect(response.statusCode).toBe(statusCodes.seeOther)
-      expect(response.headers.location).toBe(ADDED_URL)
+      expect(response.headers.location).toBe(REVEALED_URL)
       expect(JSON.parse(call[1].body)).toEqual({ name: 'local-dev' })
       expect(keySent(call)).toBe(key)
     })
@@ -464,14 +452,14 @@ describe('adding a client secret', () => {
         backend()
 
         const name = 'a1 _.-'.repeat(5)
-        const response = await post(ADD_URL, {
+        const response = await post(NEW_URL, {
           key: await shownKey(),
           name
         })
 
         expect(name).toHaveLength(30)
         expect(response.statusCode).toBe(statusCodes.seeOther)
-        expect(JSON.parse(addCalls()[0][1].body)).toEqual({ name })
+        expect(JSON.parse(createCalls()[0][1].body)).toEqual({ name })
       }
     )
 
@@ -506,11 +494,11 @@ describe('adding a client secret', () => {
         backend()
 
         const key = await shownKey()
-        const response = await post(ADD_URL, { key, name })
+        const response = await post(NEW_URL, { key, name })
         const $ = load(response.result)
 
         expect(response.statusCode).toBe(statusCodes.badRequest)
-        expect($('title').text()).toContain('Error: Add a client secret')
+        expect($('title').text()).toContain('Error: Create a client secret')
         expect(text($, '.govuk-error-summary')).toContain(message)
         expect($('.govuk-error-summary a').attr('href')).toBe('#name')
         expect(text($, '#name-error')).toBe(`Error: ${message}`)
@@ -524,31 +512,48 @@ describe('adding a client secret', () => {
           expect($('input#name').attr('value')).toBe(name)
         }
 
-        expect(addCalls()).toHaveLength(0)
+        expect(createCalls()).toHaveLength(0)
       }
     )
 
     test(
-      'shows the form again with the same name, and an error, when the ' +
-        'backend is unavailable',
+      'shows the form again with the same name, an error summary and ' +
+        'Try again at the same address when the backend is unavailable',
       async () => {
         backend()
 
         const key = await shownKey()
 
         backend({
-          [`POST ${ADD_PATH}`]: reply(502, { code: 'upstream-unavailable' })
+          [`POST ${CREATE_PATH}`]: reply(502, { code: 'upstream-unavailable' })
         })
 
-        const response = await post(ADD_URL, { key, name: 'local-dev' })
+        const response = await post(NEW_URL, { key, name: 'local-dev' })
         const $ = load(response.result)
 
         expect(response.statusCode).toBe(statusCodes.serviceUnavailable)
+        expect($('title').text()).toContain('Error: Create a client secret')
+        expect(text($, '.govuk-error-summary')).toContain(
+          'We could not create a client secret just now. Try again in a moment.'
+        )
+        expect($('.govuk-error-summary a').attr('href')).toBe(
+          '#create-client-secret'
+        )
         expect($('input#name').attr('value')).toBe('local-dev')
         expect($('input[name="key"]').attr('value')).toBe(key)
+        expect($('main form').attr('action')).toBeUndefined()
         expect(
           $('input#name').closest('.govuk-form-group--error')
         ).toHaveLength(0)
+
+        // Trying again is the form's own post, to the same address, with the
+        // same key.
+        backend()
+
+        const again = await post(NEW_URL, { key, name: 'local-dev' })
+
+        expect(again.statusCode).toBe(statusCodes.seeOther)
+        expect(keySent(createCalls().at(-1))).toBe(key)
       }
     )
 
@@ -557,13 +562,13 @@ describe('adding a client secret', () => {
       async () => {
         backend({ role: 'member' })
 
-        const response = await post(ADD_URL, {
+        const response = await post(NEW_URL, {
           key: randomUUID(),
           name: 'a'.repeat(31)
         })
 
         expect(response.statusCode).toBe(statusCodes.forbidden)
-        expect(addCalls()).toHaveLength(0)
+        expect(createCalls()).toHaveLength(0)
       }
     )
 
@@ -575,11 +580,11 @@ describe('adding a client secret', () => {
 
         const key = await shownKey()
 
-        await post(ADD_URL, { key })
-        await post(ADD_URL, { key })
-        await post(ADD_URL, { key: await shownKey() })
+        await post(NEW_URL, { key })
+        await post(NEW_URL, { key })
+        await post(NEW_URL, { key: await shownKey() })
 
-        const keys = addCalls().map(keySent)
+        const keys = createCalls().map(keySent)
 
         expect(keys[0]).toBe(key)
         expect(keys[1]).toBe(key)
@@ -592,13 +597,13 @@ describe('adding a client secret', () => {
 
       const response = await server.inject({
         method: 'POST',
-        url: ADD_URL,
+        url: NEW_URL,
         headers: { cookie: cookieHeader(cookies) },
         payload: { key: await shownKey() }
       })
 
       expect(response.statusCode).toBe(statusCodes.forbidden)
-      expect(addCalls()).toHaveLength(0)
+      expect(createCalls()).toHaveLength(0)
     })
 
     test.each([
@@ -611,26 +616,29 @@ describe('adding a client secret', () => {
       async (_name, payload) => {
         backend()
 
-        const response = await post(ADD_URL, payload)
+        const response = await post(NEW_URL, payload)
 
         expect(response.statusCode).toBe(statusCodes.seeOther)
-        expect(response.headers.location).toBe(ADD_URL)
-        expect(addCalls()).toHaveLength(0)
+        expect(response.headers.location).toBe(NEW_URL)
+        expect(createCalls()).toHaveLength(0)
       }
     )
 
-    test.each(['qa', 'nowhere'])(
-      'is 404 for %s, which is not an available environment',
-      async (code) => {
+    test.each(['test', 'nowhere'])(
+      'is 404 for %s, which is not an available environment, with or ' +
+        'without a key',
+      async (slug) => {
         backend()
 
-        const { statusCode } = await post(
-          `/environments/${sampleTeam.slug}/${code}/client-secrets/add`,
-          { key: await shownKey() }
-        )
+        const url = `${OVERVIEW_URL}/${slug}/client-secrets/new`
 
-        expect(statusCode).toBe(statusCodes.notFound)
-        expect(addCalls()).toHaveLength(0)
+        for (const payload of [{ key: await shownKey() }, {}]) {
+          const { statusCode } = await post(url, payload)
+
+          expect(statusCode).toBe(statusCodes.notFound)
+        }
+
+        expect(createCalls()).toHaveLength(0)
       }
     )
 
@@ -638,51 +646,51 @@ describe('adding a client secret', () => {
       [
         'client-secrets-not-allowed',
         'Client secrets are not available in Development. Applications ' +
-          'there use a connected application.'
+          'there use a passwordless credential.'
       ],
       [
         'credential-limit-reached',
         'Your team already has the most client secrets it can in ' +
-          'Development. Revoke one, or wait for one to expire, to add ' +
+          'Development. Revoke one, or wait for one to expire, to create ' +
           'another.'
       ],
       [
         'environment-not-set-up',
-        'Add a model in Development first. You can add a client ' +
+        'Add a model in Development first. You can create a client ' +
           'secret once it is set up.'
       ],
       [
         'admin-required',
-        'Only a team admin can add a client secret in Development.'
+        'Only a team admin can create a client secret in Development.'
       ],
       [
         'idempotency-key-reused',
-        'That request could not be used to add a client secret in ' +
-          'Development. Try adding it again.'
+        'That request could not be used to create a client secret in ' +
+          'Development. Try creating it again.'
       ],
       [
         'credentials-disabled',
-        'You cannot add a client secret in Development while your ' +
+        'You cannot create a client secret in Development while your ' +
           'team’s credentials are disabled there.'
       ]
     ])(
       'says %s in words, as a banner on the environment’s page',
       async (code, message) => {
-        backend({ [`POST ${ADD_PATH}`]: reply(409, { code, message: 'x' }) })
+        backend({ [`POST ${CREATE_PATH}`]: reply(409, { code, message: 'x' }) })
 
-        const { response, jar } = await added()
+        const { response, jar } = await created()
 
         expect(response.statusCode).toBe(statusCodes.seeOther)
-        expect(response.headers.location).toBe(INFRADEV_PAGE_URL)
+        expect(response.headers.location).toBe(INFRADEV_URL)
 
-        const page = await get(INFRADEV_PAGE_URL, jar)
+        const page = await get(INFRADEV_URL, jar)
 
         expect(
           text(load(page.result), '[data-testid="team-notification"]')
         ).toContain(message)
         // Said once.
         expect(
-          load((await get(INFRADEV_PAGE_URL, jar)).result)(
+          load((await get(INFRADEV_URL, jar)).result)(
             '[data-testid="team-notification"]'
           )
         ).toHaveLength(0)
@@ -694,23 +702,25 @@ describe('adding a client secret', () => {
       async () => {
         backend({
           role: 'user',
-          [`POST ${ADD_PATH}`]: reply(403, { code: 'admin-required' })
+          [`POST ${CREATE_PATH}`]: reply(403, { code: 'admin-required' })
         })
 
         // A member is not shown the form, so this is a post made without it.
-        const response = await post(ADD_URL, { key: randomUUID() })
+        const response = await post(NEW_URL, { key: randomUUID() })
 
         expect(response.statusCode).toBe(statusCodes.seeOther)
-        expect(response.headers.location).toBe(INFRADEV_PAGE_URL)
+        expect(response.headers.location).toBe(INFRADEV_URL)
 
         const page = await get(
-          INFRADEV_PAGE_URL,
+          INFRADEV_URL,
           mergeCookies({ ...cookies }, response)
         )
 
         expect(
           text(load(page.result), '[data-testid="team-notification"]')
-        ).toContain('Only a team admin can add a client secret in Development.')
+        ).toContain(
+          'Only a team admin can create a client secret in Development.'
+        )
       }
     )
 
@@ -719,9 +729,9 @@ describe('adding a client secret', () => {
 
       const key = await shownKey()
 
-      backend({ [`POST ${ADD_PATH}`]: NOT_MEMBER })
+      backend({ [`POST ${CREATE_PATH}`]: NOT_MEMBER })
 
-      const response = await post(ADD_URL, { key })
+      const response = await post(NEW_URL, { key })
 
       expect(response.statusCode).toBe(statusCodes.notFound)
       expect(text(load(response.result), 'h1')).toBe('Team not found')
@@ -733,41 +743,16 @@ describe('adding a client secret', () => {
       const key = await shownKey()
 
       backend({
-        [`POST ${ADD_PATH}`]: reply(404, { code: 'environment-not-available' })
+        [`POST ${CREATE_PATH}`]: reply(404, {
+          code: 'environment-not-available'
+        })
       })
 
-      const response = await post(ADD_URL, { key })
+      const response = await post(NEW_URL, { key })
 
       expect(response.statusCode).toBe(statusCodes.notFound)
       expect(text(load(response.result), 'h1')).toBe('Page not found')
     })
-
-    test(
-      'shows the form again with the same key, and an error, when the ' +
-        'backend is unavailable, so trying again is the same request',
-      async () => {
-        backend()
-
-        const key = await shownKey()
-
-        backend({
-          [`POST ${ADD_PATH}`]: reply(502, { code: 'upstream-unavailable' })
-        })
-
-        const response = await post(ADD_URL, { key })
-        const $ = load(response.result)
-
-        expect(response.statusCode).toBe(statusCodes.serviceUnavailable)
-        expect($('title').text()).toContain('Error: Add a client secret')
-        expect(text($, '.govuk-error-summary')).toContain(
-          'We could not add a client secret just now. Try again in a moment.'
-        )
-        expect($('.govuk-error-summary a').attr('href')).toBe(
-          '#add-client-secret'
-        )
-        expect($('input[name="key"]').attr('value')).toBe(key)
-      }
-    )
 
     test(
       'says it could not read the environment when the form cannot be ' +
@@ -778,13 +763,13 @@ describe('adding a client secret', () => {
         const key = await shownKey()
 
         backend({
-          [`POST ${ADD_PATH}`]: reply(502, { code: 'upstream-unavailable' }),
+          [`POST ${CREATE_PATH}`]: reply(502, { code: 'upstream-unavailable' }),
           [`GET ${TEAM_PATH}/environments/infradev`]: reply(502, {
             code: 'upstream-unavailable'
           })
         })
 
-        const response = await post(ADD_URL, { key })
+        const response = await post(NEW_URL, { key })
 
         expect(response.statusCode).toBe(statusCodes.serviceUnavailable)
         expect(text(load(response.result), 'main')).toContain(
@@ -803,28 +788,28 @@ describe('adding a client secret', () => {
         const key = await shownKey()
 
         backend({
-          [`POST ${ADD_PATH}`]: reply(502, { code: 'upstream-unavailable' }),
+          [`POST ${CREATE_PATH}`]: reply(502, { code: 'upstream-unavailable' }),
           [`GET ${TEAM_PATH}/environments/infradev`]: reply(502, {
             code: 'upstream-unavailable'
           })
         })
 
-        const timedOut = await post(ADD_URL, { key, name: 'local-dev' })
+        const timedOut = await post(NEW_URL, { key, name: 'local-dev' })
 
         expect(timedOut.statusCode).toBe(statusCodes.serviceUnavailable)
 
         backend()
 
-        const $ = load((await get(ADD_URL)).result)
+        const $ = load((await get(NEW_URL)).result)
 
         expect($('input[name="key"]').attr('value')).toBe(key)
         expect($('input[name="name"]').attr('value')).toBe('local-dev')
 
-        await post(ADD_URL, {
+        await post(NEW_URL, {
           key: $('input[name="key"]').attr('value'),
           name: $('input[name="name"]').attr('value')
         })
-        const [, second] = addCalls()
+        const [, second] = createCalls()
 
         expect(keySent(second)).toBe(key)
         expect(JSON.parse(second[1].body)).toEqual({ name: 'local-dev' })
@@ -841,15 +826,15 @@ describe('adding a client secret', () => {
         const key = await shownKey()
 
         backend({
-          [`POST ${ADD_PATH}`]: reply(502, { code: 'upstream-unavailable' }),
+          [`POST ${CREATE_PATH}`]: reply(502, { code: 'upstream-unavailable' }),
           environment: { clientSecrets: clientSecretsOf([], { used: 3 }) }
         })
 
-        const timedOut = await post(ADD_URL, { key })
+        const timedOut = await post(NEW_URL, { key })
 
         expect(timedOut.statusCode).toBe(statusCodes.serviceUnavailable)
 
-        const again = await get(ADD_URL)
+        const again = await get(NEW_URL)
 
         expect(again.statusCode).toBe(statusCodes.ok)
         expect(load(again.result)('input[name="key"]').attr('value')).toBe(key)
@@ -857,21 +842,21 @@ describe('adding a client secret', () => {
     )
 
     test(
-      'is a refusal, not a form, when the team is full and no add is ' +
+      'is a refusal, not a form, when the team is full and no create is ' +
         'waiting to be answered',
       async () => {
         backend({
           environment: { clientSecrets: clientSecretsOf([], { used: 3 }) }
         })
 
-        const { statusCode } = await get(ADD_URL)
+        const { statusCode } = await get(NEW_URL)
 
         expect(statusCode).toBe(statusCodes.conflict)
       }
     )
 
     test(
-      'does not keep an add the backend refused for good, so the next ' +
+      'does not keep a create the backend refused for good, so the next ' +
         'one has a key of its own',
       async () => {
         backend()
@@ -879,16 +864,16 @@ describe('adding a client secret', () => {
         const key = await shownKey()
 
         backend({
-          [`POST ${ADD_PATH}`]: reply(409, {
+          [`POST ${CREATE_PATH}`]: reply(409, {
             code: 'credential-limit-reached',
             message: 'x'
           })
         })
-        await post(ADD_URL, { key, name: 'local-dev' })
+        await post(NEW_URL, { key, name: 'local-dev' })
 
         backend()
 
-        const $ = load((await get(ADD_URL)).result)
+        const $ = load((await get(NEW_URL)).result)
 
         expect($('input[name="key"]').attr('value')).not.toBe(key)
         expect($('input[name="name"]').attr('value')).toBeUndefined()
@@ -896,7 +881,7 @@ describe('adding a client secret', () => {
     )
 
     test(
-      'says why it cannot be added when the backend failed and the ' +
+      'says why it cannot be created when the backend failed and the ' +
         'environment no longer allows one',
       async () => {
         backend()
@@ -904,13 +889,13 @@ describe('adding a client secret', () => {
         const key = await shownKey()
 
         backend({
-          [`POST ${ADD_PATH}`]: reply(502, { code: 'upstream-unavailable' }),
+          [`POST ${CREATE_PATH}`]: reply(502, { code: 'upstream-unavailable' }),
           environment: {
             clientSecrets: clientSecretsOf([], { allowed: false })
           }
         })
 
-        const response = await post(ADD_URL, { key })
+        const response = await post(NEW_URL, { key })
 
         expect(response.statusCode).toBe(statusCodes.conflict)
       }
@@ -920,90 +905,79 @@ describe('adding a client secret', () => {
       'is a fault, not a page, for ' + 'a refusal it cannot explain',
       async () => {
         backend({
-          [`POST ${ADD_PATH}`]: reply(400, { code: 'validation-error' })
+          [`POST ${CREATE_PATH}`]: reply(400, { code: 'validation-error' })
         })
 
-        const { response } = await added()
+        const { response } = await created()
 
         expect(response.statusCode).toBe(statusCodes.internalServerError)
       }
     )
   })
 
-  describe(`GET ${ADDED_URL}`, () => {
+  describe('then "Your client secret", at once', () => {
     test(
-      'shows the secret once, with the warning, when it stops working ' +
-        'and the next steps, and is never stored',
+      'shows the secret in a block, with the warning, Copy secret, when ' +
+        'it expires and a green button to the environment, never cached ' +
+        'and never logged',
       async () => {
         backend()
         watching = true
 
-        const { jar } = await added()
-        const response = await get(ADDED_URL, jar)
+        const { jar } = await created()
+        const response = await get(REVEALED_URL, jar)
         const $ = load(response.result)
 
         expect(response.statusCode).toBe(statusCodes.ok)
         expect(response.headers['cache-control']).toContain('no-store')
-        expect(text($, 'h1')).toBe('Client secret added')
+        expect(text($, 'h1')).toBe('Your client secret')
+        expect($('title').text()).toContain('Your client secret')
+        expect($('title').text()).not.toContain(SECRET)
         expectTeamBar($)
-        expect(text($, '[data-testid="app-heading-caption"]')).toBe(
-          'Flood Risk Team'
-        )
         expect(text($, '.govuk-warning-text')).toContain(
-          'This client secret is shown once. Copy it now and store it safely.'
+          'Copy it now. To see it again, you’ll need to give a reason.'
         )
-        expect(text($, '#client-secret-value')).toBe(SECRET)
-        expect(
-          $('#client-secret-value')
-            .closest('.app-copy-value')
-            .find('button[hidden]')
-            .attr('data-copy-target')
-        ).toBe('client-secret-value')
-        expect(text($, '[data-testid="client-secret-added"]')).toContain(
-          'Environment Development'
+        expect(text($, '[data-testid="show-secret-value"]')).toBe(SECRET)
+        expect(text($, '[data-testid="show-secret-copy"]')).toBe('Copy secret')
+        expect(text($, '[data-testid="show-secret-expiry"]')).toBe(
+          'It expires on 14 February 2027.'
         )
-        expect(text($, '[data-testid="client-secret-added"]')).toContain(
-          'Expires 14 February 2027'
+        expect(text($, '[data-testid="show-secret-continue"]')).toBe(
+          'Go to Development'
         )
-        expect(text($, '[data-testid="client-secret-next-steps"]')).toContain(
-          'It expires on 14 February 2027. Before then, rotate ' +
-            'it or add a new one.'
+        expect($('[data-testid="show-secret-continue"]').attr('href')).toBe(
+          INFRADEV_URL
         )
-        expect(
-          $('[data-testid="client-secret-next-steps"] a')
-            .map((_, link) => $(link).attr('href'))
-            .get()
-        ).toEqual([
-          `${INFRADEV_PAGE_URL}#client-secret-token`,
-          `${INFRADEV_PAGE_URL}#applications`
-        ])
-        expect($('main a[href="' + INFRADEV_PAGE_URL + '"]').text()).toContain(
-          'Back to Development'
-        )
+        // No "shown once" (D12), and no placeholder notice for a real secret.
+        expect($('main').text()).not.toMatch(/shown once/i)
         expect($('[data-testid="placeholder-credential-notice"]')).toHaveLength(
           0
         )
 
         // Gone once shown: not in the session, not on the page it returns to,
         // not in a log.
-        const again = await get(ADDED_URL, jar)
+        const again = await get(REVEALED_URL, jar)
 
         expect(again.statusCode).toBe(statusCodes.seeOther)
-        expect(again.headers.location).toBe(INFRADEV_PAGE_URL)
+        expect(again.headers.location).toBe(INFRADEV_URL)
+
+        const back = await get(INFRADEV_URL, mergeCookies({ ...jar }, again))
+
+        expect(back.result).not.toContain(SECRET)
         expect(
-          (await get(INFRADEV_PAGE_URL, mergeCookies({ ...jar }, again))).result
-        ).not.toContain(SECRET)
+          load(back.result)('[data-testid="team-notification"]')
+        ).toHaveLength(0)
         expect(JSON.stringify(logged)).not.toContain(SECRET)
       }
     )
 
     test(
       'is not taken by a visit to the personal credential page between ' +
-        'Add and Added, which has a slot of its own',
+        'the create and the page, which share a slot but not a credential',
       async () => {
         backend()
 
-        const { jar } = await added()
+        const { jar } = await created()
         const personal = await get('/keys/new/ready', jar)
 
         // Nothing issued for a personal key: it goes back to Your keys, and
@@ -1011,71 +985,30 @@ describe('adding a client secret', () => {
         expect(personal.statusCode).toBe(statusCodes.found)
 
         const response = await get(
-          ADDED_URL,
+          REVEALED_URL,
           mergeCookies({ ...jar }, personal)
         )
 
         expect(response.statusCode).toBe(statusCodes.ok)
-        expect(text(load(response.result), '#client-secret-value')).toBe(SECRET)
+        expect(text(load(response.result), '[data-testid="show-secret-value"]'))
+          .toBe(SECRET)
       }
     )
 
-    test(
-      'shows the name the admin gave the secret, and no name row when ' +
-        'it has none',
-      async () => {
-        backend({
-          [`POST ${ADD_PATH}`]: reply(201, {
-            ...ADDED,
-            credential: { ...ADDED.credential, name: 'local-dev' }
-          })
+    test('names no name: the page is the secret, not the form', async () => {
+      backend({
+        [`POST ${CREATE_PATH}`]: reply(201, {
+          ...CREATED,
+          credential: { ...CREATED.credential, name: 'local-dev' }
         })
+      })
 
-        const named = await added()
-        const namedPage = load((await get(ADDED_URL, named.jar)).result)
+      const { jar } = await created()
+      const $ = load((await get(REVEALED_URL, jar)).result)
 
-        expect(
-          text(namedPage, '[data-testid="client-secret-added"]')
-        ).toContain('Name local-dev')
-        expect(text(namedPage, '[data-testid="client-secret-added"] dt')).toBe(
-          'Client secret Name Environment Expires'
-        )
-
-        backend()
-
-        const unnamed = await added()
-        const unnamedPage = load((await get(ADDED_URL, unnamed.jar)).result)
-
-        expect(
-          text(unnamedPage, '[data-testid="client-secret-added"] dt')
-        ).toBe('Client secret Environment Expires')
-      }
-    )
-
-    test(
-      'says it is shown once, and where to see it again, when there is ' +
-        'nothing to show',
-      async () => {
-        backend()
-
-        const response = await get(ADDED_URL)
-
-        expect(response.statusCode).toBe(statusCodes.seeOther)
-        expect(response.headers.location).toBe(INFRADEV_PAGE_URL)
-
-        const page = await get(
-          INFRADEV_PAGE_URL,
-          mergeCookies({ ...cookies }, response)
-        )
-
-        expect(
-          text(load(page.result), '[data-testid="team-notification"]')
-        ).toContain(
-          'A client secret is shown once, when it is added. If you did ' +
-            'not copy it, use View on its row to see it again.'
-        )
-      }
-    )
+      expect($('main .govuk-summary-list')).toHaveLength(0)
+      expect($('main input[name="name"]')).toHaveLength(0)
+    })
 
     test(
       'is the secret of the first answer when a double submit made the ' +
@@ -1084,105 +1017,152 @@ describe('adding a client secret', () => {
         let calls = 0
 
         backend({
-          [`POST ${ADD_PATH}`]: () =>
-            ++calls === 1 ? reply(201, ADDED) : reply(200, REPLAY)
+          [`POST ${CREATE_PATH}`]: () =>
+            ++calls === 1 ? reply(201, CREATED) : reply(200, REPLAY)
         })
 
         const key = await shownKey()
-        const first = await post(ADD_URL, { key })
+        const first = await post(NEW_URL, { key })
         const second = await post(
-          ADD_URL,
+          NEW_URL,
           { key },
           mergeCookies({ ...cookies }, first)
         )
 
         expect(second.statusCode).toBe(statusCodes.seeOther)
-        expect(second.headers.location).toBe(ADDED_URL)
+        expect(second.headers.location).toBe(REVEALED_URL)
 
         const shown = await get(
-          ADDED_URL,
+          REVEALED_URL,
           mergeCookies(mergeCookies({ ...cookies }, first), second)
         )
 
-        expect(text(load(shown.result), '#client-secret-value')).toBe(SECRET)
+        expect(
+          text(load(shown.result), '[data-testid="show-secret-value"]')
+        ).toBe(SECRET)
       }
     )
 
     test(
-      'says it was shown already for a replay after the secret was ' + 'taken',
+      'goes back to the environment, with nothing said, for a replay ' +
+        'after the secret was taken',
       async () => {
         let calls = 0
 
         backend({
-          [`POST ${ADD_PATH}`]: () =>
-            ++calls === 1 ? reply(201, ADDED) : reply(200, REPLAY)
+          [`POST ${CREATE_PATH}`]: () =>
+            ++calls === 1 ? reply(201, CREATED) : reply(200, REPLAY)
         })
 
         const key = await shownKey()
-        const first = await post(ADD_URL, { key })
+        const first = await post(NEW_URL, { key })
         const jar = mergeCookies({ ...cookies }, first)
 
-        await get(ADDED_URL, jar)
+        await get(REVEALED_URL, jar)
 
-        const second = await post(ADD_URL, { key }, jar)
-        const next = await get(ADDED_URL, mergeCookies(jar, second))
+        const second = await post(NEW_URL, { key }, jar)
+        const next = await get(REVEALED_URL, mergeCookies(jar, second))
 
-        expect(second.headers.location).toBe(ADDED_URL)
+        expect(second.headers.location).toBe(REVEALED_URL)
         expect(next.statusCode).toBe(statusCodes.seeOther)
-        expect(next.headers.location).toBe(INFRADEV_PAGE_URL)
+        expect(next.headers.location).toBe(INFRADEV_URL)
+
+        const page = await get(INFRADEV_URL, mergeCookies(jar, next))
+
+        expect(
+          load(page.result)('[data-testid="team-notification"]')
+        ).toHaveLength(0)
       }
     )
 
     test(
-      'says the secret is a placeholder ' + 'when the mock issuer made it',
+      'says the secret is a placeholder, under the expiry line, when the ' +
+        'mock issuer made it',
       async () => {
         backend({
-          'GET /v1/credentials/cred-9': {
-            _id: 'cred-9',
-            tier: 'team',
-            teamId: 'team-1',
-            environment: 'infradev',
-            issuerKey: 'mock'
-          }
+          'GET /v1/credentials/cred-9': { ...CREDENTIAL, issuerKey: 'mock' }
         })
 
-        const { jar } = await added()
-        const $ = load((await get(ADDED_URL, jar)).result)
+        const { jar } = await created()
+        const $ = load((await get(REVEALED_URL, jar)).result)
 
         expect(
           text($, '[data-testid="placeholder-credential-notice"]')
         ).toContain('This client secret is a placeholder.')
-        expect(text($, '#client-secret-value')).toBe(SECRET)
-      }
-    )
-
-    test(
-      'leaves the expiry out for a secret with none, and leaves out ' +
-        'the date step',
-      async () => {
-        backend({
-          [`POST ${ADD_PATH}`]: reply(201, {
-            ...ADDED,
-            credential: { ...ADDED.credential, expiresAt: null }
-          })
-        })
-
-        const { jar } = await added()
-        const $ = load((await get(ADDED_URL, jar)).result)
-
-        expect(text($, '[data-testid="client-secret-added"] dt')).toBe(
-          'Client secret Environment'
-        )
-        expect($('body').text()).not.toMatch(/Does not expire|Stops working/)
         expect(
-          text($, '[data-testid="client-secret-next-steps"]')
-        ).not.toContain('Before then')
+          $('[data-testid="show-secret-expiry"]').nextAll(
+            '[data-testid="placeholder-credential-notice"]'
+          )
+        ).toHaveLength(1)
+        expect(text($, '[data-testid="show-secret-value"]')).toBe(SECRET)
+      }
+    )
+
+    test('leaves the expiry line out for a secret with none', async () => {
+      backend({
+        [`POST ${CREATE_PATH}`]: reply(201, {
+          ...CREATED,
+          credential: { ...CREATED.credential, expiresAt: null }
+        })
+      })
+
+      const { jar } = await created()
+      const $ = load((await get(REVEALED_URL, jar)).result)
+
+      expect($('[data-testid="show-secret-expiry"]')).toHaveLength(0)
+      expect($('body').text()).not.toMatch(/Does not expire|Stops working/)
+    })
+
+    test(
+      'is not shown to a person who is no longer an admin, and is left ' +
+        'for an admin to see',
+      async () => {
+        backend()
+
+        const { jar } = await created()
+
+        backend({ role: 'user' })
+
+        const refused = await get(REVEALED_URL, jar)
+
+        expect(refused.statusCode).toBe(statusCodes.notFound)
+        expect(refused.result).not.toContain(SECRET)
+
+        backend()
+
+        expect(
+          text(
+            load((await get(REVEALED_URL, jar)).result),
+            '[data-testid="show-secret-value"]'
+          )
+        ).toBe(SECRET)
       }
     )
 
     test(
-      'keeps the secret to show, and says it could not read, when the ' +
-        'credential cannot be read',
+      'is not shown at another environment’s address, which leaves it ' +
+        'for its own',
+      async () => {
+        config.set('teamEnvironments', ['infradev', 'qa'])
+        backend()
+
+        const { jar } = await created()
+        const other = await get(`${QA_URL}/client-secrets/cred-9/revealed`, jar)
+
+        expect(other.statusCode).toBe(statusCodes.notFound)
+        expect(other.result).not.toContain(SECRET)
+        expect(
+          text(
+            load((await get(REVEALED_URL, jar)).result),
+            '[data-testid="show-secret-value"]'
+          )
+        ).toBe(SECRET)
+      }
+    )
+
+    test(
+      'keeps the secret to show when the credential cannot be read, and ' +
+        'does not show it then',
       async () => {
         backend({
           'GET /v1/credentials/cred-9': reply(502, {
@@ -1190,132 +1170,19 @@ describe('adding a client secret', () => {
           })
         })
 
-        const { jar } = await added()
-        const failed = await get(ADDED_URL, jar)
-
-        expect(failed.statusCode).toBe(statusCodes.serviceUnavailable)
-        expect(failed.result).not.toContain(SECRET)
-        expect(text(load(failed.result), 'main')).toContain(
-          'We could not read Development just now.'
-        )
-        expect(
-          load(failed.result)('main a[href="' + ADDED_URL + '"]')
-        ).toHaveLength(1)
-
-        backend()
-
-        const shown = await get(ADDED_URL, jar)
-
-        expect(text(load(shown.result), '#client-secret-value')).toBe(SECRET)
-      }
-    )
-
-    test(
-      'keeps the secret to show when the credential read fails in a ' +
-        'way the page cannot explain',
-      async () => {
-        backend({
-          'GET /v1/credentials/cred-9': reply(400, { code: 'validation-error' })
-        })
-
-        const { jar } = await added()
-        const failed = await get(ADDED_URL, jar)
+        const { jar } = await created()
+        const failed = await get(REVEALED_URL, jar)
 
         expect(failed.statusCode).toBe(statusCodes.internalServerError)
+        expect(failed.result).not.toContain(SECRET)
 
         backend()
 
-        const shown = await get(ADDED_URL, jar)
-
-        expect(text(load(shown.result), '#client-secret-value')).toBe(SECRET)
-      }
-    )
-
-    test(
-      'is 403 for a person who is no longer an admin, and leaves the ' +
-        'secret for an admin to see',
-      async () => {
-        backend()
-
-        const { jar } = await added()
-
-        backend({ role: 'user' })
-
-        const refused = await get(ADDED_URL, jar)
-
-        expect(refused.statusCode).toBe(statusCodes.forbidden)
-        expect(refused.result).not.toContain(SECRET)
-
-        backend()
+        const shown = await get(REVEALED_URL, jar)
 
         expect(
-          text(load((await get(ADDED_URL, jar)).result), '#client-secret-value')
+          text(load(shown.result), '[data-testid="show-secret-value"]')
         ).toBe(SECRET)
-      }
-    )
-
-    test(
-      'is 404 for a team that is not the person’s, and for an ' +
-        'environment that is not available',
-      async () => {
-        backend({ [`GET ${TEAM_PATH}`]: NOT_MEMBER })
-
-        expect((await get(ADDED_URL)).statusCode).toBe(statusCodes.notFound)
-
-        backend()
-
-        expect(
-          (
-            await get(
-              `/environments/${sampleTeam.slug}/qa/client-secrets/added`
-            )
-          ).statusCode
-        ).toBe(statusCodes.notFound)
-      }
-    )
-
-    test(
-      'is not shown for another environment, which leaves it for its ' + 'own',
-      async () => {
-        config.set('teamEnvironments', ['infradev', 'qa'])
-        backend()
-
-        const { jar } = await added()
-        const other = await get(`${QA_JOURNEY_URL}/client-secrets/added`, jar)
-
-        expect(other.statusCode).toBe(statusCodes.seeOther)
-        expect(other.headers.location).toBe(QA_URL)
-        expect(other.result).not.toContain(SECRET)
-        expect(
-          text(load((await get(ADDED_URL, jar)).result), '#client-secret-value')
-        ).toBe(SECRET)
-      }
-    )
-
-    test(
-      'says the page is unavailable ' + 'when the team cannot be read',
-      async () => {
-        backend({
-          [`GET ${TEAM_PATH}`]: reply(502, { code: 'upstream-unavailable' })
-        })
-
-        const response = await get(ADDED_URL)
-
-        expect(response.statusCode).toBe(statusCodes.serviceUnavailable)
-      }
-    )
-
-    test(
-      'is a fault when the team cannot be read in a way the page ' +
-        'cannot explain',
-      async () => {
-        backend({
-          [`GET ${TEAM_PATH}`]: reply(400, { code: 'validation-error' })
-        })
-
-        expect((await get(ADDED_URL)).statusCode).toBe(
-          statusCodes.internalServerError
-        )
       }
     )
   })

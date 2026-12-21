@@ -328,8 +328,7 @@ describe('Application stylesheet', () => {
     // `hidden`; an app class must put it back, or the button shows with no
     // script and does nothing.
     const hiddenRules = {
-      '.app-show-secret__copy[hidden]': 'the secret\'s Copy secret button',
-      '.app-copy-button[hidden]': 'the Copy key button of a credential page'
+      '.app-show-secret__copy[hidden]': 'the secret\'s Copy secret button'
     }
 
     test.each(Object.entries(hiddenRules))(
@@ -346,18 +345,31 @@ describe('Application stylesheet', () => {
       })
         .filter((entry) => entry.isFile() && entry.name.endsWith('.njk'))
         .map((entry) => join(entry.parentPath, entry.name))
-      const buttons = templates.flatMap((file) =>
-        [...readFileSync(file, 'utf8').matchAll(/<button\b[^>]*>/g)]
+      // A button a template writes out, and one it makes with the govukButton
+      // macro (its `classes` are the macro's, and `"hidden"` one of its
+      // attributes).
+      const buttons = templates.flatMap((file) => {
+        const source = readFileSync(file, 'utf8')
+        const written = [...source.matchAll(/<button\b[^>]*>/g)]
           .map(([tag]) => tag)
           .filter((tag) => /\sgovuk-button|"govuk-button/.test(tag))
           .filter((tag) => /\shidden[\s>]/.test(tag))
-      )
+          .map((tag) => ({ tag, classes: tag.match(/class="([^"]*)"/)[1] }))
+        const made = [...source.matchAll(/govukButton\(\{[\s\S]*?\n\s*\}\)/g)]
+          .map(([call]) => call)
+          .filter((call) => /"hidden":/.test(call))
+          .map((call) => ({
+            tag: call,
+            classes: call.match(/classes:\s*"([^"]*)"/)[1]
+          }))
+
+        return [...written, ...made]
+      })
 
       expect(buttons.length).toBeGreaterThan(0)
 
-      for (const tag of buttons) {
-        const appClass = tag
-          .match(/class="([^"]*)"/)[1]
+      for (const { tag, classes } of buttons) {
+        const appClass = classes
           .split(/\s+/)
           .find((name) => name.startsWith('app-'))
 

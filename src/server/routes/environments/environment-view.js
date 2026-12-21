@@ -25,9 +25,9 @@ import {
   addModelProgressUrl,
   addModelUrl
 } from '../connect/add-model-urls.js'
-import { teamUrl } from '../teams/team-view.js'
 import { buildClientSecrets } from './client-secrets-view.js'
 import { buildApplications, buildConnection } from './federation-view.js'
+import { modelRemoveUrl } from './model-urls.js'
 import { buildOperationItem } from './operation-view.js'
 
 const ACTIVE_STATUS = 'active'
@@ -121,7 +121,7 @@ function modelRow (deployment, { team, isAdmin, modelNames, locked }) {
     whatHappenedUrl: state.failed ? requestUrl(team, deployment) : null,
     removeUrl:
       removable && !locked
-        ? `${teamUrl(team)}/models/${encodeURIComponent(deployment._id)}/remove`
+        ? modelRemoveUrl(team.slug, deployment.environment, deployment._id)
         : null,
     removeLocked: removable && locked
   }

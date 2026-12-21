@@ -11,7 +11,13 @@ import {
 import { removeModelController } from './models-controller.js'
 import { peopleSearchController } from './people-search-controller.js'
 
-const secrets = '/teams/{slug}/client-secrets/{credentialId}'
+const secrets =
+  '/teams/{slug}/environments/{environment}/client-secrets/{credentialId}'
+// Where a client secret's pages were, before the environment was in the
+// address.
+const oldSecrets = '/teams/{slug}/client-secrets/{credentialId}'
+const removeModel =
+  '/teams/{slug}/environments/{environment}/models/{deploymentId}/remove'
 
 const routes = [
   {
@@ -127,11 +133,16 @@ const routes = [
   {
     method: 'GET',
     path: '/teams/{slug}/models/{deploymentId}/remove',
+    handler: removeModelController.moved.handler
+  },
+  {
+    method: 'GET',
+    path: removeModel,
     handler: removeModelController.get.handler
   },
   {
     method: 'POST',
-    path: '/teams/{slug}/models/{deploymentId}/remove',
+    path: removeModel,
     handler: removeModelController.post.handler
   },
   {
@@ -139,6 +150,17 @@ const routes = [
     path: '/teams/{slug}/{environment}',
     handler: addressRedirects.environmentSetUp.handler
   },
+  ...[
+    ['view', addressRedirects.clientSecretView],
+    ['revealed', addressRedirects.clientSecretRevealed],
+    ['rotate', addressRedirects.clientSecretRotate],
+    ['rotated', addressRedirects.clientSecretRotated],
+    ['revoke', addressRedirects.clientSecretRevoke]
+  ].map(([step, { handler }]) => ({
+    method: 'GET',
+    path: `${oldSecrets}/${step}`,
+    handler
+  })),
   {
     method: 'GET',
     path: `${secrets}/view`,
@@ -167,18 +189,12 @@ const routes = [
   },
   {
     method: 'GET',
-    path: `${secrets}/rotated`,
-    handler: clientSecretsController.rotated.get.handler
-  },
-  {
-    method: 'GET',
     path: `${secrets}/revoke`,
     handler: clientSecretsController.revoke.get.handler
   },
   {
     method: 'POST',
     path: `${secrets}/revoke`,
-    options: clientSecretsController.revoke.post.options,
     handler: clientSecretsController.revoke.post.handler
   }
 ]
@@ -187,8 +203,9 @@ const routes = [
  * Sets up the routes for a person's teams (B08): the list, creating a team,
  * a team's Overview, Members and Details tabs, adding, changing and removing
  * its members, changing its service code and description, removing one of its
- * models, its client secrets, and the permanent redirects from the addresses
- * that now belong to the Environments and deployments section.
+ * models, its client secrets (all on an environment's own address), and the
+ * permanent redirects from the addresses that now belong to the Environments
+ * and deployments section.
  * Protected by the global sign-in gate
  * (src/server/plugins/require-sign-in-globally.js).
  * These routes are registered in src/server/plugins/router.js.

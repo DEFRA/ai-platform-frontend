@@ -131,6 +131,37 @@ describe('Confirm action component', () => {
     expect($page('[data-testid="confirm-action-line"]')).toHaveLength(0)
   })
 
+  test('shows an error summary between the Back link and the caption', () => {
+    const $page = renderComponent('confirm-action', {
+      ...params,
+      errorSummary: [{ text: 'You are the only admin.' }]
+    })
+    const order = $page('.govuk-back-link, .govuk-error-summary, h1')
+      .map((_, element) =>
+        element.name === 'h1' ? 'h1' : element.attribs.class
+      )
+      .get()
+
+    expect(order).toEqual([
+      expect.stringContaining('govuk-back-link'),
+      expect.stringContaining('govuk-error-summary'),
+      'h1'
+    ])
+    expect(text($page('.govuk-error-summary__title'))).toBe(
+      'There is a problem'
+    )
+    expect(text($page('.govuk-error-summary__list'))).toBe(
+      'You are the only admin.'
+    )
+    expect($page('.govuk-error-summary__list a')).toHaveLength(0)
+  })
+
+  test('has no error summary unless given one', () => {
+    expect(
+      renderComponent('confirm-action', params)('.govuk-error-summary')
+    ).toHaveLength(0)
+  })
+
   test('escapes the heading', () => {
     const $page = renderComponent('confirm-action', {
       ...params,

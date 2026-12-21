@@ -1,7 +1,4 @@
-import {
-  environmentJourneyUrl,
-  environmentPageUrl
-} from '../../common/helpers/environment-names.js'
+import { environmentPageUrl } from '../../common/helpers/environment-names.js'
 import { stepUrl } from '../../common/helpers/journey-routes.js'
 
 /**
@@ -46,8 +43,7 @@ function connectDoneUrl (teamSlug, environment, id) {
 
 /**
  * The address of an action on one environment's application (change or
- * remove), which only an admin takes. Change is in the environment's own
- * address; Remove is still under `/environments` until it moves with its page.
+ * remove), which only an admin takes, in the environment's own address.
  * @param {string} teamSlug
  * @param {string} environment - The environment code.
  * @param {string} federationId
@@ -55,12 +51,10 @@ function connectDoneUrl (teamSlug, environment, id) {
  * @returns {string}
  */
 function applicationUrl (teamSlug, environment, federationId, action) {
-  const base =
-    action === 'change'
-      ? environmentPageUrl(teamSlug, environment)
-      : environmentJourneyUrl(teamSlug, environment)
-
-  return `${base}/applications/${encodeURIComponent(federationId)}/${action}`
+  return (
+    `${environmentPageUrl(teamSlug, environment)}/applications/` +
+    `${encodeURIComponent(federationId)}/${action}`
+  )
 }
 
 export {

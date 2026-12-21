@@ -1,10 +1,8 @@
 import {
   addableSecret,
-  buildAddedSecret,
   buildClientSecrets,
-  clientSecretAddUrl,
-  clientSecretAddedUrl,
-  secretCount
+  clientSecretNewUrl,
+  clientSecretUrl
 } from '../../../../../src/server/routes/environments/client-secrets-view.js'
 import {
   clientSecretItem,
@@ -31,11 +29,14 @@ function build ({ detail = {}, isAdmin = true } = {}) {
 describe('the client secrets view', () => {
   describe('the client secret addresses', () => {
     test('are under the environment’s page', () => {
-      expect(clientSecretAddUrl('flood-risk-team', 'infradev')).toBe(
-        '/environments/flood-risk-team/infradev/client-secrets/add'
+      expect(clientSecretNewUrl('flood-risk-team', 'infradev')).toBe(
+        '/teams/flood-risk-team/environments/development/client-secrets/new'
       )
-      expect(clientSecretAddedUrl('flood-risk-team', 'infradev')).toBe(
-        '/environments/flood-risk-team/infradev/client-secrets/added'
+      expect(
+        clientSecretUrl('flood-risk-team', 'infradev', 'cred 1', 'rotate')
+      ).toBe(
+        '/teams/flood-risk-team/environments/development/client-secrets/' +
+          'cred%201/rotate'
       )
     })
   })
@@ -159,19 +160,13 @@ describe('the client secrets view', () => {
           }
         })
 
+        const secrets =
+          '/teams/flood-risk-team/environments/development/client-secrets/'
+
         expect(view.items[0].actions).toEqual([
-          {
-            text: 'View',
-            href: '/teams/flood-risk-team/client-secrets/cred-1/view'
-          },
-          {
-            text: 'Rotate',
-            href: '/teams/flood-risk-team/client-secrets/cred-1/rotate'
-          },
-          {
-            text: 'Revoke',
-            href: '/teams/flood-risk-team/client-secrets/cred-1/revoke'
-          }
+          { text: 'View', href: `${secrets}cred-1/view` },
+          { text: 'Rotate', href: `${secrets}cred-1/rotate` },
+          { text: 'Revoke', href: `${secrets}cred-1/revoke` }
         ])
         expect(view.items[0].askAnAdmin).toBe(false)
         expect(view.items[1].actions).toEqual([])
@@ -192,7 +187,7 @@ describe('the client secrets view', () => {
 
     test('offers an admin, and nobody else, the way to add one', () => {
       expect(build().addUrl).toBe(
-        '/environments/flood-risk-team/infradev/client-secrets/add'
+        '/teams/flood-risk-team/environments/development/client-secrets/new'
       )
       expect(build({ isAdmin: false }).addUrl).toBeNull()
     })
@@ -215,7 +210,7 @@ describe('the client secrets view', () => {
         expect(view.addUrl).toBeNull()
         expect(view.fullMessage).toBe(
           'Development holds 3 client secrets, the most one environment ' +
-            'can. Revoke one, or wait for one to expire, to add another.'
+            'can. Revoke one, or wait for one to expire, to create another.'
         )
       }
     )
@@ -238,7 +233,7 @@ describe('the client secrets view', () => {
 
   describe('buildClientSecrets, where they are not available', () => {
     test(
-      'says applications use a connected application, with a link to ' +
+      'says applications there use a passwordless credential, with a link to ' +
         'them, and offers no add',
       () => {
         const view = build({
@@ -251,7 +246,7 @@ describe('the client secrets view', () => {
           state: 'not-allowed',
           message:
             'Client secrets are not available in Development. ' +
-            'Applications there use a connected application.',
+            'Applications there use a passwordless credential.',
           applicationsHref: '#applications',
           addUrl: null,
           items: []
@@ -317,105 +312,19 @@ describe('the client secrets view', () => {
       ).toBe('environment-not-set-up')
       expect(
         addableSecret(detail({ allowed: true, used: 3, limit: 3 }))
-      ).toEqual({
-        code: 'credential-limit-reached',
-        count: secretCount({ used: 3, limit: 3 })
-      })
+      ).toEqual({ code: 'credential-limit-reached' })
+      expect(
+        addableSecret({
+          ...detail({ allowed: true, used: 0, limit: 3 }),
+          credentialsDisabled: true
+        })
+      ).toEqual({ code: 'credentials-disabled' })
     })
 
-    test('has no code, and the count, when one can be added', () => {
+    test('has no code when one can be added', () => {
       expect(
         addableSecret(detail({ allowed: true, used: 2, limit: 3 }))
-      ).toEqual({
-        code: null,
-        count: {
-          used: 2,
-          limit: 3,
-          countText: '2 of 3 client secrets in use',
-          full: false
-        }
-      })
+      ).toEqual({ code: null })
     })
-  })
-
-  describe('the secret shown once it is added', () => {
-    const environment = { environment: 'infradev', name: 'Development' }
-    const issued = {
-      secret: 'the-secret-value',
-      credential: {
-        id: 'cred-9',
-        keyHint: 'z9y8',
-        expiresAt: '2027-02-14T00:00:00.000Z',
-        environment: 'infradev'
-      }
-    }
-
-    test(
-      'shows the secret once, when it stops working and where to go ' + 'next',
-      () => {
-        expect(
-          buildAddedSecret({
-            team,
-            environment,
-            issued,
-            placeholderCredential: false
-          })
-        ).toEqual({
-          heading: 'Client secret added',
-          team,
-          caption: 'Flood Risk Team',
-          secret: 'the-secret-value',
-          placeholderCredential: false,
-          environmentName: 'Development',
-          name: null,
-          keyHint: 'z9y8',
-          expiresText: '14 February 2027',
-          expires: true,
-          guidanceHref:
-            '/teams/flood-risk-team/environments/development' +
-            '#client-secret-token',
-          applicationsHref:
-            '/teams/flood-risk-team/environments/development#applications',
-          returnHref: '/teams/flood-risk-team/environments/development',
-          returnText: 'Back to Development'
-        })
-      }
-    )
-
-    test('carries the name the admin gave it, null when there is none', () => {
-      const named = buildAddedSecret({
-        team,
-        environment,
-        issued: {
-          ...issued,
-          credential: { ...issued.credential, name: 'local-dev' }
-        },
-        placeholderCredential: false
-      })
-
-      expect(named.name).toBe('local-dev')
-    })
-
-    test(
-      'leaves the expiry out for a secret with none, never "Does not ' +
-        'expire", and carries the placeholder flag',
-      () => {
-        const view = buildAddedSecret({
-          team,
-          environment,
-          issued: {
-            ...issued,
-            credential: { ...issued.credential, expiresAt: null }
-          },
-          placeholderCredential: true
-        })
-
-        expect(view).toMatchObject({
-          expiresText: null,
-          expires: false,
-          placeholderCredential: true
-        })
-      }
-    )
   })
 })

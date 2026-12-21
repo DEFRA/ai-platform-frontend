@@ -36,6 +36,22 @@ const NOT_TEAM_FACING = [
   }
 ]
 
+// The one team-facing place that says "passwordless", by the user's decision of
+// 18 Dec 2026 (C1d, F7): where client secrets are not available, "Applications
+// there use a passwordless credential." It is said by these two files and only
+// once in each; spec D22 says "connected application", so the design lead is
+// asked to confirm the wording, and these two lines go when they do.
+const DECIDED_WORDING = [
+  {
+    file: path.join('routes', 'environments', 'client-secret-add.js'),
+    text: 'passwordless'
+  },
+  {
+    file: path.join('routes', 'environments', 'client-secrets-view.js'),
+    text: 'passwordless'
+  }
+]
+
 /**
  * The banned words a template's text holds, whatever their case. Nunjucks
  * comments are not text anyone sees, so they are dropped first, and so are the
@@ -110,10 +126,13 @@ function teamFacingScripts () {
     )
 }
 
-// The words a script holds, less those that are not team-facing.
+// The words a script holds, less those that are not team-facing and the one
+// sentence the user decided on.
 function teamFacingWordsIn (file) {
   const relative = path.relative(TEMPLATES, file)
-  const exempt = NOT_TEAM_FACING.filter((item) => item.file === relative)
+  const exempt = [...NOT_TEAM_FACING, ...DECIDED_WORDING].filter(
+    (item) => item.file === relative
+  )
   const source = readFileSync(file, 'utf8')
 
   return bannedWordsInScript(source).filter(

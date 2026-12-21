@@ -4,11 +4,7 @@
 // person can do about it. Nothing here reads the backend or the request. The
 // backend never returns a value: a secret is shown once, when it is added.
 import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
-import {
-  environmentJourneyUrl,
-  environmentPageUrl
-} from '../../common/helpers/environment-names.js'
-import { teamUrl } from '../teams/team-view.js'
+import { environmentPageUrl } from '../../common/helpers/environment-names.js'
 
 const ACTIVE = 'active'
 const EXPIRED = 'expired'
@@ -20,24 +16,33 @@ const SECRET_STATE = {
   notSetUp: 'not-set-up'
 }
 
-/**
- * Where an admin confirms adding a client secret in an environment.
- * @param {string} teamSlug
- * @param {string} environment - The environment code.
- * @returns {string}
- */
-function clientSecretAddUrl (teamSlug, environment) {
-  return `${environmentJourneyUrl(teamSlug, environment)}/client-secrets/add`
+function clientSecretsUrl (teamSlug, environment) {
+  return `${environmentPageUrl(teamSlug, environment)}/client-secrets`
 }
 
 /**
- * Where the secret just added is shown, once.
+ * Where an admin names and creates a client secret in an environment.
  * @param {string} teamSlug
  * @param {string} environment - The environment code.
  * @returns {string}
  */
-function clientSecretAddedUrl (teamSlug, environment) {
-  return `${environmentJourneyUrl(teamSlug, environment)}/client-secrets/added`
+function clientSecretNewUrl (teamSlug, environment) {
+  return `${clientSecretsUrl(teamSlug, environment)}/new`
+}
+
+/**
+ * A page of one client secret: its `view`, `revealed`, `rotate` or `revoke`.
+ * @param {string} teamSlug
+ * @param {string} environment - The environment code.
+ * @param {string} credentialId
+ * @param {'view' | 'revealed' | 'rotate' | 'revoke'} step
+ * @returns {string}
+ */
+function clientSecretUrl (teamSlug, environment, credentialId, step) {
+  return (
+    `${clientSecretsUrl(teamSlug, environment)}/` +
+    `${encodeURIComponent(credentialId)}/${step}`
+  )
 }
 
 function expiryText (secret) {
@@ -54,18 +59,17 @@ function expiryText (secret) {
 // Only a secret still working can be viewed, rotated or revoked, and only by
 // an admin; the pages behind the links decide it again. In a disabled
 // environment viewing and rotating are plain text (no link): revoking stays.
-function actionsFor (secret, { team, isAdmin, locked }) {
+function actionsFor (secret, { team, environment, isAdmin, locked }) {
   if (!isAdmin || secret.status !== ACTIVE) {
     return []
   }
 
-  const base =
-    `${teamUrl(team)}/client-secrets/` + `${encodeURIComponent(secret.id)}`
+  const url = (step) => clientSecretUrl(team.slug, environment, secret.id, step)
 
   return [
-    { text: 'View', href: locked ? null : `${base}/view` },
-    { text: 'Rotate', href: locked ? null : `${base}/rotate` },
-    { text: 'Revoke', href: `${base}/revoke` }
+    { text: 'View', href: locked ? null : url('view') },
+    { text: 'Rotate', href: locked ? null : url('rotate') },
+    { text: 'Revoke', href: url('revoke') }
   ]
 }
 
@@ -106,7 +110,7 @@ function notAllowedSecrets (environmentLabel, detail) {
     state: SECRET_STATE.notAllowed,
     message:
       `Client secrets are not available in ${environmentLabel}. ` +
-      'Applications there use a connected application.',
+      'Applications there use a passwordless credential.',
     applicationsHref:
       detail.setUp && detail.applications ? '#applications' : null,
     addUrl: null,
@@ -134,7 +138,7 @@ function allowedSecrets ({
   locked
 }) {
   const count = secretCount(summary)
-  const context = { team, isAdmin, locked }
+  const context = { team, environment, isAdmin, locked }
   const addable = isAdmin && !count.full
 
   return {
@@ -146,10 +150,10 @@ function allowedSecrets ({
     fullMessage: count.full
       ? `${environmentLabel} holds ${summary.limit} client secrets, the ` +
         'most one environment can. Revoke one, or wait for one to ' +
-        'expire, to add another.'
+        'expire, to create another.'
       : null,
     addUrl:
-      addable && !locked ? clientSecretAddUrl(team.slug, environment) : null,
+      addable && !locked ? clientSecretNewUrl(team.slug, environment) : null,
     addLocked: addable && locked,
     items: (summary.items ?? []).map((secret) => secretRow(secret, context))
   }
@@ -205,10 +209,10 @@ function buildClientSecrets ({
 }
 
 /**
- * What the page that confirms adding a client secret says of where the team
- * stands, or the reason it cannot be added (the backend's code for it).
+ * The reason a client secret cannot be added in an environment (the backend's
+ * code for it), or none when one can.
  * @param {object} detail - The backend's environment read.
- * @returns {{code: string | null, count?: object}}
+ * @returns {{code: string | null}}
  */
 function addableSecret (detail) {
   const summary = detail.clientSecrets
@@ -225,60 +229,13 @@ function addableSecret (detail) {
     return { code: 'credentials-disabled' }
   }
 
-  const count = secretCount(summary)
-
-  return count.full
-    ? { code: 'credential-limit-reached', count }
-    : { code: null, count }
-}
-
-/**
- * The page that shows a client secret that was just added, once: the value,
- * when it stops working and what to do next.
- * @param {object} params
- * @param {{slug: string, name: string}} params.team
- * @param {{environment: string, name: string}} params.environment
- * @param {{secret: string, credential: {keyHint: string, name?: string |
- *   null, expiresAt: string | null}}} params.issued
- * @param {boolean} params.placeholderCredential
- * @returns {object}
- */
-function buildAddedSecret ({
-  team,
-  environment,
-  issued,
-  placeholderCredential
-}) {
-  const { credential, secret } = issued
-  const returnHref = environmentPageUrl(team.slug, environment.environment)
-
-  return {
-    heading: 'Client secret added',
-    team,
-    caption: team.name,
-    secret,
-    placeholderCredential,
-    environmentName: environment.name,
-    name: credential.name ?? null,
-    keyHint: credential.keyHint,
-    // No expiry: the line is left out, never "Does not expire" (D11).
-    expiresText: credential.expiresAt
-      ? formatDate(credential.expiresAt, DATE_FORMAT)
-      : null,
-    expires: Boolean(credential.expiresAt),
-    guidanceHref: `${returnHref}#client-secret-token`,
-    applicationsHref: `${returnHref}#applications`,
-    returnHref,
-    returnText: `Back to ${environment.name}`
-  }
+  return { code: secretCount(summary).full ? 'credential-limit-reached' : null }
 }
 
 export {
   SECRET_STATE,
-  clientSecretAddUrl,
-  clientSecretAddedUrl,
-  secretCount,
+  clientSecretNewUrl,
+  clientSecretUrl,
   buildClientSecrets,
-  addableSecret,
-  buildAddedSecret
+  addableSecret
 }

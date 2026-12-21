@@ -66,7 +66,7 @@ fetchMock.enableMocks()
 const ENVIRONMENT_PATH = `${TEAM_PATH}/environments/infradev`
 const APPLICATION_PATH = `${ENVIRONMENT_PATH}/federations/app-1`
 const CHANGE_URL = `${INFRADEV_URL}/applications/app-1/change`
-const REMOVE_URL = `${INFRADEV_JOURNEY_URL}/applications/app-1/remove`
+const REMOVE_URL = `${INFRADEV_URL}/applications/app-1/remove`
 const SERVICE_URL = `${FEDERATE_URL}/service`
 const PRINCIPAL_URL = `${FEDERATE_URL}/principal-id`
 const NAME_URL = `${FEDERATE_URL}/name`
@@ -528,8 +528,8 @@ describe('changing and removing an application', () => {
 
   describe('removing an application', () => {
     test(
-      'warns that the application stops getting new tokens and what ' +
-        'happens to the ones it has, before anything is removed (AC19)',
+      'is the shared confirm page: the application and environment in ' +
+        'the question, what it can no longer do, one red button and Cancel',
       async () => {
         backend()
 
@@ -537,26 +537,64 @@ describe('changing and removing an application', () => {
 
         expect(response.statusCode).toBe(statusCodes.ok)
         expect(text($, 'h1')).toBe('Remove flood-api from Development?')
+        expect($('title').text()).toContain(
+          'Remove flood-api from Development?'
+        )
         expectTeamBar($)
-        expect(text($, '[data-testid="remove-warning"]')).toContain(
-          'flood-api will stop getting new tokens in Development. Tokens ' +
-            'it already has work until they expire, up to 2 hours after ' +
-            'they were issued.'
+        expect(text($, '[data-testid="confirm-action-caption"]')).toBe(
+          'Flood Risk Team'
         )
-        expect(text($, '[data-testid="remove-warning"]')).not.toContain(
-          '90 minutes'
+        expect($('[data-testid="confirm-action-line"]')).toHaveLength(0)
+        expect(text($, '.govuk-warning-text')).toContain(
+          'flood-api can no longer call the models in Development.'
         )
-        expect(text($, 'main form button')).toBe('Remove flood-api')
-        expect($('main form button').hasClass('govuk-button--warning')).toBe(
-          true
-        )
-        expect($('[data-testid="cancel-remove"]').attr('href')).toBe(
+        expect($('main button')).toHaveLength(1)
+        expect(text($, 'main button')).toBe('Remove application')
+        expect($('main button').hasClass('govuk-button--warning')).toBe(true)
+        expect($('[data-testid="confirm-action-cancel"]').attr('href')).toBe(
           INFRADEV_URL
         )
+        expect($('.govuk-back-link').attr('href')).toBe(INFRADEV_URL)
+        expect($('input[type="radio"], .govuk-summary-list')).toHaveLength(0)
         expect($('main form input[name="crumb"]')).toHaveLength(1)
         expect(calls('DELETE', APPLICATION_PATH)).toHaveLength(0)
       }
     )
+
+    test(
+      'is not found at the address of an environment that is not ' +
+        'available, with no backend read',
+      async () => {
+        backend()
+
+        const url = `${OVERVIEW_URL}/nowhere/applications/app-1/remove`
+
+        expect((await send('GET', url)).response.statusCode).toBe(
+          statusCodes.notFound
+        )
+        expect((await send('POST', url, {})).response.statusCode).toBe(
+          statusCodes.notFound
+        )
+        expect(
+          fetchMock.mock.calls.filter(([url]) =>
+            new URL(url).pathname.startsWith(TEAM_PATH)
+          )
+        ).toHaveLength(0)
+      }
+    )
+
+    test('has no Remove under the old /environments address', async () => {
+      backend()
+
+      const { response } = await send(
+        'POST',
+        `${INFRADEV_JOURNEY_URL}/applications/app-1/remove`,
+        {}
+      )
+
+      expect(response.statusCode).toBe(statusCodes.notFound)
+      expect(calls('DELETE', APPLICATION_PATH)).toHaveLength(0)
+    })
 
     test(
       'removes it after the warning, leaves the others alone, and says ' +
@@ -686,9 +724,13 @@ describe('changing and removing an application', () => {
         const { response, $ } = await send('POST', REMOVE_URL, {})
 
         expect(response.statusCode).toBe(statusCodes.serviceUnavailable)
+        expect($('title').text()).toContain('Error: Remove flood-api')
         expect(text($, '.govuk-error-summary')).toContain(
           'We could not remove this application just now'
         )
+        expect($('.govuk-error-summary a')).toHaveLength(0)
+        expect(text($, 'h1')).toBe('Remove flood-api from Development?')
+        expect(text($, 'main button')).toBe('Remove application')
       }
     )
 

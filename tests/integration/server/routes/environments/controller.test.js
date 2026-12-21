@@ -7,7 +7,6 @@ import { statusCodes } from
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
-  INFRADEV_JOURNEY_URL,
   INFRADEV_URL,
   OVERVIEW_URL,
   QA_URL,
@@ -618,7 +617,8 @@ describe('the environments page', () => {
           expect(
             rows.first().find('[data-testid="model-remove"]').attr('href')
           ).toBe(
-            '/teams/flood-risk-team/models/deployment-1/remove'
+            '/teams/flood-risk-team/environments/development/models/' +
+              'deployment-1/remove'
           )
         }
       )
@@ -920,9 +920,7 @@ describe('the environments page', () => {
           expect(add.text().replace(/\s+/g, ' ').trim()).toBe(
             'Create a client secret in Development'
           )
-          expect(add.attr('href')).toBe(
-            `${INFRADEV_JOURNEY_URL}/client-secrets/add`
-          )
+          expect(add.attr('href')).toBe(`${INFRADEV_URL}/client-secrets/new`)
           expect(add.hasClass('govuk-button--secondary')).toBe(true)
         }
       )
