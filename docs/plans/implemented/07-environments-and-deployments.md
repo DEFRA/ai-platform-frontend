@@ -94,8 +94,9 @@ deployed to Infradev: G3 is not approved.
   one red button, Cancel; no Yes and No); a created, rotated or viewed secret is the one `show-secret` page
   ("Your client secret"), so the "Client secret added" and "rotated" pages and their "shown once" text are gone. The
   short name page stays (decision 18 Dec). Where client secrets are not allowed the pages say "Applications there use a
-  passwordless credential." The model's and the secret's lines about what else is not affected, and a rotation's list
-  of models, are gone with the sheet's wording.
+  passwordless credential." Remove a model keeps its line that the team's other models and its client secret are not
+  affected (user decision, 21 Dec). A rotation's list of models is gone with the sheet's wording. If the secret cannot be
+  read just after a create or rotate, the page says so (503) with a Try again to the same address, and keeps the secret.
 - The Teams page shows Overview (Environments table, Needs your attention, Recent changes), Members and Details, as the
   team menu (Overview, Environments, Members, Details) under the team bar,
   not tabs in the page. `/teams/{slug}/models` redirects to `/teams/{team}/environments`. Remove a model and the

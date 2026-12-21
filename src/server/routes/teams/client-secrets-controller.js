@@ -27,7 +27,8 @@ import {
   lockedPage
 } from '../../common/helpers/team-lock.js'
 import { clientSecretUrl } from '../environments/client-secrets-view.js'
-import { environmentNotFound } from '../environments/error-views.js'
+import { isUnavailable } from '../environments/environments-api.js'
+import { environmentNotFound, errorPage } from '../environments/error-views.js'
 import {
   clientSecretNotFound,
   issueClientSecret,
@@ -132,6 +133,25 @@ function failAsBanner (request, h, error, message, backUrl) {
   setAccountNotification(request, { type: 'error', message })
 
   return h.redirect(backUrl).code(statusCodes.seeOther)
+}
+
+// A backend fault while the secret page is read, after the secret was made or
+// rotated: the secret is kept, so the page says so and Try again reloads this
+// same address. Any other error is thrown.
+function readUnavailable (request, h, error) {
+  if (!isUnavailable(error)) {
+    throw error
+  }
+
+  request.logger.warn({ err: error }, 'Could not read a client secret')
+
+  return errorPage(h, {
+    status: statusCodes.serviceUnavailable,
+    heading: 'Client secrets are not available just now',
+    message:
+      'We could not read the client secret just now. Try again in a moment.',
+    back: { href: request.path, text: 'Try again' }
+  })
 }
 
 function revealView (h, page, { error, values } = {}) {
@@ -241,7 +261,14 @@ const clientSecretsController = {
         // Who may see it is decided again here, before the one-time result is
         // taken: the session slot is shared with personal keys and other
         // teams, and the person may have lost admin since they asked.
-        const page = await loadClientSecret(request, h)
+        let page
+
+        try {
+          page = await loadClientSecret(request, h)
+        } catch (error) {
+          // The secret is made and still held: reloading shows it.
+          return readUnavailable(request, h, error)
+        }
 
         if (page.page) {
           return page.page

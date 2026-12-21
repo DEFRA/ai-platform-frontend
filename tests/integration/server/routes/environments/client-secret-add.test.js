@@ -1198,8 +1198,8 @@ describe('creating a client secret', () => {
     )
 
     test(
-      'keeps the secret to show when the credential cannot be read, and ' +
-        'does not show it then',
+      'keeps the secret to show when the credential cannot be read, says ' +
+        'so with a Try again to the same address, and does not show it then',
       async () => {
         backend({
           'GET /v1/credentials/cred-9': reply(502, {
@@ -1209,9 +1209,15 @@ describe('creating a client secret', () => {
 
         const { jar } = await created()
         const failed = await get(REVEALED_URL, jar)
+        const $failed = load(failed.result)
 
-        expect(failed.statusCode).toBe(statusCodes.internalServerError)
+        expect(failed.statusCode).toBe(statusCodes.serviceUnavailable)
         expect(failed.result).not.toContain(SECRET)
+        expect(text($failed, 'h1')).toBe(
+          'Client secrets are not available just now'
+        )
+        expect($failed('main a.govuk-button').text().trim()).toBe('Try again')
+        expect($failed('main a.govuk-button').attr('href')).toBe(REVEALED_URL)
 
         backend()
 

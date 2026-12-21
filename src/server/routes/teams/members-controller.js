@@ -85,8 +85,26 @@ function roleView (h, request, { team, member, role, errors = noErrors() }) {
 
 // The team's own page (spec 6.11, sheet 25); a Platform Admin's has its own. A
 // removal the backend refused for leaving no admin is said in an error summary.
+// A person removing themselves is asked in the second person, to leave.
+const REMOVE_OTHER = {
+  warningText: 'They can no longer use the team’s models.',
+  line:
+    'Removing someone does not change the client secret. Rotate it if they ' +
+    'had a copy.',
+  buttonText: 'Remove member'
+}
+const REMOVE_YOU = {
+  warningText: 'You can no longer use the team’s models.',
+  line:
+    'Leaving does not change the client secret. Ask a team admin to rotate ' +
+    'it if you had a copy.',
+  buttonText: 'Leave team'
+}
+
 function removeView (h, request, { team, member, errorMessage }) {
-  const heading = `Remove ${member.displayName} from the team?`
+  const heading = member.isYou
+    ? `Leave ${team.name}?`
+    : `Remove ${member.displayName} from the team?`
 
   return h.view('pages/confirm-action', {
     pageTitle: `${errorMessage ? 'Error: ' : ''}${heading}`,
@@ -94,8 +112,7 @@ function removeView (h, request, { team, member, errorMessage }) {
     confirmAction: {
       caption: team.name,
       heading,
-      warningText: 'They can no longer use the team’s models.',
-      buttonText: 'Remove member',
+      ...(member.isYou ? REMOVE_YOU : REMOVE_OTHER),
       backHref: memberUrl(request, 'role'),
       cancelHref: membersUrl(team),
       errorSummary: errorMessage ? [{ text: errorMessage }] : null

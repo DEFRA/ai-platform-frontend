@@ -162,7 +162,9 @@ describe('removing a model from a team', () => {
         expect(text($, '[data-testid="confirm-action-caption"]')).toBe(
           'Flood Risk Team'
         )
-        expect($('[data-testid="confirm-action-line"]')).toHaveLength(0)
+        expect(text($, '[data-testid="confirm-action-line"]')).toBe(
+          'Your team’s other models and its client secret are not affected.'
+        )
         expect(text($, '.govuk-warning-text')).toContain(
           'Anything calling GPT-4o in Development stops working straight away.'
         )

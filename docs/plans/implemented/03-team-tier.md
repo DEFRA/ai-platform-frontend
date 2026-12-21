@@ -49,8 +49,10 @@ Infradev and in CDP dev.
   the band alone (spec 01). Your teams on `/teams` is A to Z by name too, sorted before it is paged.
 - **21 Dec 2026 (branch `feat/ui-c1d-secrets-confirm`, to-be chunk C1d)**: removing someone from a team is the shared
   confirm page ("Remove {name} from the team?", "They can no longer use the team’s models.", a red "Remove member",
-  Cancel); removing the last admin shows an error summary above the question. A Platform Admin's remove-member page is
-  unchanged. The old line that removing someone does not change the client secret is gone with the sheet's wording.
+  Cancel), with the line "Removing someone does not change the client secret. Rotate it if they had a copy."; for
+  yourself it reads "Leave {team}?", "You can no longer use the team’s models.", "Leave team" and "Leaving does not
+  change the client secret. Ask a team admin to rotate it if you had a copy." (user decision, 21 Dec). Removing the last
+  admin shows an error summary above the question. A Platform Admin's remove-member page is unchanged.
 
 ## Requesting models
 

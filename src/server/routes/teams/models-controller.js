@@ -177,6 +177,8 @@ const removeModelController = {
           warningText:
             `Anything calling ${name} in ${environment.name} stops working ` +
             'straight away.',
+          line:
+            'Your team’s other models and its client secret are not affected.',
           buttonText: 'Remove model',
           cancelHref: back
         }

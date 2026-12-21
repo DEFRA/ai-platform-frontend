@@ -600,7 +600,10 @@ describe('team members', () => {
         expect($('.govuk-warning-text__text').text()).toContain(
           'They can no longer use the team’s models.'
         )
-        expect($('[data-testid="confirm-action-line"]')).toHaveLength(0)
+        expect($('[data-testid="confirm-action-line"]').text()).toBe(
+          'Removing someone does not change the client secret. Rotate it ' +
+            'if they had a copy.'
+        )
         expect($('main button')).toHaveLength(1)
         expect($('[data-testid="confirm-action-button"]').text().trim()).toBe(
           'Remove member'
@@ -620,17 +623,42 @@ describe('team members', () => {
     )
 
     test(
-      'names yourself the same way, and ' + 'keeps "me" in the address back',
+      'for yourself: asks to leave the team, in the second person, and ' +
+        'keeps "me" in the address back',
       async () => {
         backend('admin')
 
         const { result } = await get(`${MEMBERS_URL}/me/remove`)
         const $ = load(result)
 
-        expect($('h1').text()).toBe('Remove Test User from the team?')
+        expect($('h1').text()).toBe('Leave Flood Risk Team?')
+        expect($('title').text()).toContain('Leave Flood Risk Team?')
+        expect($('.govuk-warning-text__text').text()).toContain(
+          'You can no longer use the team’s models.'
+        )
+        expect($('.govuk-warning-text__text').text()).not.toContain('They')
+        expect($('[data-testid="confirm-action-line"]').text()).toBe(
+          'Leaving does not change the client secret. Ask a team admin to ' +
+            'rotate it if you had a copy.'
+        )
+        expect($('[data-testid="confirm-action-button"]').text().trim()).toBe(
+          'Leave team'
+        )
+        expect($('main').text()).not.toContain('Remove member')
+        expect($('[data-testid="confirm-action-cancel"]').attr('href')).toBe(
+          MEMBERS_URL
+        )
         expect($('.govuk-back-link').attr('href')).toBe(roleUrl('me'))
       }
     )
+
+    test('asks the same by the address of your own id', async () => {
+      backend('admin')
+
+      const { result } = await get(`${MEMBERS_URL}/member-1/remove`)
+
+      expect(load(result)('h1').text()).toBe('Leave Flood Risk Team?')
+    })
 
     test(
       'removes the person and goes back to the Members tab with a ' + 'banner',
@@ -685,13 +713,13 @@ describe('team members', () => {
         'yourself from this team.'
 
       expect(statusCode).toBe(statusCodes.conflict)
-      expect($('title').text()).toContain('Error: Remove Test User')
+      expect($('title').text()).toContain('Error: Leave Flood Risk Team?')
       expect($('.govuk-error-summary__list').text().trim()).toBe(message)
       // There is no field to go to, so the message is not a link.
       expect($('.govuk-error-summary__list a')).toHaveLength(0)
-      expect($('h1').text()).toBe('Remove Test User from the team?')
+      expect($('h1').text()).toBe('Leave Flood Risk Team?')
       expect($('[data-testid="confirm-action-button"]').text().trim()).toBe(
-        'Remove member'
+        'Leave team'
       )
     })
 
