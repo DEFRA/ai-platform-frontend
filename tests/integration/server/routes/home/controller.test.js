@@ -591,6 +591,39 @@ describe('the home page', () => {
     )
 
     test(
+      'sets each item out as a date, then the link with its context under ' +
+        'it, in the two-thirds column',
+      async () => {
+        const { $ } = await signedInHome({
+          'GET /v1/teams': { items: [adminTeam] },
+          [`GET /v1/teams/${adminTeam.slug}/deployments`]: {
+            items: [
+              deployment({
+                _id: 'deployment-9',
+                status: 'deploy-failed',
+                createdAt: new Date().toISOString()
+              })
+            ]
+          }
+        })
+        const item = $('#home-attention .app-dated-list__item').first()
+        const [date, body] = item.children().toArray()
+
+        expect($(date).text()).toBe('Today')
+        expect($(date).hasClass('app-dated-list__date')).toBe(true)
+        expect($(body).hasClass('app-dated-list__body')).toBe(true)
+        expect($(body).find('a').text()).toBe('GPT-4o could not be set up')
+        expect($(body).find('.app-dated-list__context').text()).toBe(
+          'Flood Risk Team, Development'
+        )
+        expect(
+          $('.govuk-grid-column-two-thirds #home-attention')
+        ).toHaveLength(1)
+        expect($('#your-teams').text()).toBe('Your teams')
+      }
+    )
+
+    test(
       'counts calls refused for going over the limit, linked to Usage',
       async () => {
         const { $ } = await signedInHome({

@@ -2,7 +2,8 @@
   A plain dated list, as the "What's changed" list in the Defra AI toolkit
   (spec 6.7): used for "Needs your attention" and "Recent changes". No tags, no
   icons. It sits in the two-thirds column, and the whole section, heading
-  included, is left out when there are no items.
+  included, is left out when there are no items. Each item is a date on the
+  left and, beside it, the link with its context in grey under it.
   params.heading: the h2 text (optional)
   params.id: the id of the list, to name it for a test or a link (optional)
   params.items: [{ date?, text, href?, context? }]; `date` is already in words
@@ -20,14 +21,16 @@
             {% if item.date %}
               <span class="app-dated-list__date">{{ item.date }}</span>
             {% endif %}
-            {% if item.href %}
-              <a class="govuk-link app-dated-list__link" href="{{ item.href }}">{{ item.text }}</a>
-            {% else %}
-              <span class="app-dated-list__link">{{ item.text }}</span>
-            {% endif %}
-            {% if item.context %}
-              <span class="app-dated-list__context">{{ item.context }}</span>
-            {% endif %}
+            <div class="app-dated-list__body">
+              {% if item.href %}
+                <a class="govuk-link app-dated-list__link" href="{{ item.href }}">{{ item.text }}</a>
+              {% else %}
+                <span class="app-dated-list__link">{{ item.text }}</span>
+              {% endif %}
+              {% if item.context %}
+                <span class="app-dated-list__context">{{ item.context }}</span>
+              {% endif %}
+            </div>
           </li>
         {% endfor %}
       </ul>

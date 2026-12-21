@@ -83,6 +83,31 @@ describe('Dated list component', () => {
     expect($list('.govuk-tag, svg, img')).toHaveLength(0)
   })
 
+  test('puts the link and its context together, beside the date', () => {
+    const $list = renderComponent('dated-list', { items })
+    const first = $list('ul.app-dated-list > li').first()
+    const [date, body] = first.children().toArray()
+
+    expect($list(date).hasClass('app-dated-list__date')).toBe(true)
+    expect($list(body).hasClass('app-dated-list__body')).toBe(true)
+    expect($list(body).find('a').text()).toBe(
+      'Flood risk mapping asked for a model'
+    )
+    expect($list(body).find('.app-dated-list__context').text()).toBe(
+      'Set up is under way'
+    )
+  })
+
+  test('has the body alone, first, in an item with no date', () => {
+    const $list = renderComponent('dated-list', {
+      items: [{ text: 'No date given', href: '/x' }]
+    })
+    const item = $list('ul.app-dated-list > li').first()
+
+    expect(item.children()).toHaveLength(1)
+    expect(item.children().first().hasClass('app-dated-list__body')).toBe(true)
+  })
+
   test.each([[[]], [undefined]])(
     'leaves the whole section out, heading included, when items is %j',
     (empty) => {

@@ -47,6 +47,21 @@ describe('Application stylesheet', () => {
     css = compileApplication()
   }, 60000)
 
+  test('sets a dated list out as rows with a rule, the date beside', () => {
+    const item = declarationsOf(css, '.app-dated-list__item')
+    const date = declarationsOf(css, '.app-dated-list__date')
+    const context = declarationsOf(css, '.app-dated-list__context')
+
+    expect(item).toMatch(/border-bottom:\s*1px solid/)
+    expect(item).toMatch(/display:\s*grid/)
+    expect(item).toMatch(/grid-template-columns:\s*8rem 1fr/)
+    expect(date).toMatch(/font-weight:\s*700/)
+    expect(context).toMatch(/color:\s*var\(--govuk-secondary-text-colour/)
+    expect(declarationsOf(css, '.app-dated-list__body:first-child')).toMatch(
+      /grid-column:\s*1\s*\/\s*-1/
+    )
+  })
+
   test('gives secondary text the GOV.UK secondary colour and 1rem', () => {
     const rule = declarationsOf(css, '.app-secondary-text')
 
