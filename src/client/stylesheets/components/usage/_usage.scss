@@ -51,9 +51,14 @@ $app-series: (
 
 .app-chart__tick,
 .app-chart__label,
-.app-chart__marker-label {
+.app-chart__marker-label,
+.app-chart__value {
   fill: $govuk-text-colour;
   font-size: 11px;
+}
+
+.app-chart__value {
+  font-weight: bold;
 }
 
 .app-chart__marker {

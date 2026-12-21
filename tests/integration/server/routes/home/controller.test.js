@@ -649,7 +649,7 @@ describe('the home page', () => {
           {
             date: 'This week',
             link: '1,200 calls refused for going over the limit',
-            href: '/usage/flood-risk-team',
+            href: '/teams/flood-risk-team/usage',
             context: 'Flood Risk Team, Development'
           }
         ])

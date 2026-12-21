@@ -54,7 +54,7 @@ describe('what Home takes from usage', () => {
       {
         date: 'This week',
         text: '1,200 calls refused for going over the limit',
-        href: '/usage/flood-risk-team',
+        href: '/teams/flood-risk-team/usage',
         context: 'Flood Risk Team, Development'
       }
     ])
@@ -85,6 +85,6 @@ describe('what Home takes from usage', () => {
       items: [item({ slug: 'a/b?c', attention: [refused(2)] })]
     })
 
-    expect(attention[0].href).toBe('/usage/a%2Fb%3Fc')
+    expect(attention[0].href).toBe('/teams/a%2Fb%3Fc/usage')
   })
 })

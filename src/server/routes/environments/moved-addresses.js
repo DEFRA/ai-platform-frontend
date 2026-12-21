@@ -6,6 +6,7 @@ import {
   teamEnvironmentsUrl
 } from '../../common/helpers/environment-names.js'
 import { movedPermanently } from '../../common/helpers/redirects.js'
+import { teamUsageUrl } from '../teams/team-view.js'
 import { environmentNotFound } from './error-views.js'
 import { connectUrl } from './federation-urls.js'
 
@@ -76,6 +77,25 @@ function connectMovedTo (step) {
   }
 }
 
+// A team's usage in one environment is now the one Usage page for every
+// environment (06, D8): the environment the old address named joins the
+// query, for whenever the page offers an Environment select (an open item -
+// it does not yet, because this instance offers a team only one).
+function usageMovedTo () {
+  return {
+    handler (request, h) {
+      const { slug, environment } = request.params
+      const found = environmentFromAddress(environment)
+
+      return found
+        ? movedPermanently(h, request, teamUsageUrl(slug), {
+          add: { environment: found.environment }
+        })
+        : environmentNotFound(h)
+    }
+  }
+}
+
 /**
  * Where a team's environments used to be: `/environments`, then the team, then
  * the environment's registry code. Every old GET answers with a permanent
@@ -98,6 +118,7 @@ const movedAddresses = {
   limitsCheck: environmentMovedTo('/limits/check'),
   setUp: environmentMovedTo('/set-up'),
   setUpApplications: environmentMovedTo('/set-up/applications'),
+  usage: usageMovedTo(),
   applicationChange: applicationMovedTo('change'),
   applicationRemove: applicationMovedTo('remove'),
   // `/add` was the form and `/added` the result: both lead to the one page that

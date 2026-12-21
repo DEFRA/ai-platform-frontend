@@ -375,6 +375,7 @@ describe('the environments page', () => {
         ).toEqual([
           ['Overview', '/teams/flood-risk-team'],
           ['Environments', OVERVIEW_URL],
+          ['Usage', '/teams/flood-risk-team/usage'],
           ['Members', '/teams/flood-risk-team/members'],
           ['Details', '/teams/flood-risk-team/details']
         ])
@@ -407,7 +408,7 @@ describe('the environments page', () => {
 
         const { headers } = await get('/usage')
 
-        expect(headers.location).toBe('/usage/coastal-team')
+        expect(headers.location).toBe('/teams/coastal-team/usage')
       }
     )
 

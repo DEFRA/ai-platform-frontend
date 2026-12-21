@@ -2,7 +2,8 @@ import {
   donut,
   niceMax,
   progressBar,
-  stackedBars
+  stackedBars,
+  valueBars
 } from '../../../../../src/server/common/helpers/usage-charts.js'
 
 const format = (value) => String(value)
@@ -112,6 +113,81 @@ describe('stacked bars', () => {
       expect(stackedBars({ label: 'x', categories, format })).not.toContain(
         'style='
       )
+    }
+  )
+})
+
+describe('value bars', () => {
+  const categories = [
+    { label: '1', value: 10 },
+    { label: '2', value: 25 }
+  ]
+
+  test('draws one bar a category, with its value above it', () => {
+    const svg = valueBars({ categories, format })
+
+    expect(svg.match(/<rect /g)).toHaveLength(2)
+    expect(svg).toContain('class="app-chart__s0"')
+    expect(svg).toMatch(/class="app-chart__value"[^>]*>10<\/text>/)
+    expect(svg).toMatch(/class="app-chart__value"[^>]*>25<\/text>/)
+  })
+
+  test('labels every bar under it, even a short axis', () => {
+    const svg = valueBars({ categories, format })
+
+    expect(svg).toContain('class="app-chart__label"')
+    expect(svg.match(/app-chart__label/g)).toHaveLength(2)
+  })
+
+  test(
+    'is hidden from assistive technology, as its table says the figures',
+    () => {
+      const svg = valueBars({ categories, format })
+
+      expect(svg).toContain('aria-hidden="true"')
+      expect(svg).not.toContain('role="img"')
+    }
+  )
+
+  test('still prints a value of 0 above an empty bar', () => {
+    const svg = valueBars({
+      categories: [{ label: 'a', value: 0 }],
+      format
+    })
+
+    expect(svg).not.toContain('<rect')
+    expect(svg).toMatch(/class="app-chart__value"[^>]*>0<\/text>/)
+    expect(svg).not.toContain('NaN')
+  })
+
+  test(
+    'labels a long axis every few bars, so the labels do not collide',
+    () => {
+      const days = Array.from({ length: 30 }, (_, index) => ({
+        label: String(index + 1),
+        value: index
+      }))
+      const svg = valueBars({ categories: days, format })
+
+      expect(svg.match(/app-chart__label/g).length).toBeLessThan(30)
+      expect(svg.match(/app-chart__value/g)).toHaveLength(30)
+    }
+  )
+
+  test('escapes every label so a name cannot add markup', () => {
+    const svg = valueBars({
+      categories: [{ label: '<b>', value: 1 }],
+      format
+    })
+
+    expect(svg).not.toContain('<b>')
+    expect(svg).toContain('&lt;b&gt;')
+  })
+
+  test(
+    'uses no inline style, which the content security policy refuses',
+    () => {
+      expect(valueBars({ categories, format })).not.toContain('style=')
     }
   )
 })

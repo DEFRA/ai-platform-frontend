@@ -159,6 +159,55 @@ function stackedBars ({ label, categories, format, marker }) {
   )
 }
 
+const VALUE_RISE = 4
+
+/**
+ * Bars for a few categories, one colour, each with its value printed above
+ * it and a label under it (sheet 06, D14): no stacking, no forecast cap.
+ * `aria-hidden`, as its numbers are always shown in a table beside it (11).
+ * @param {{categories: Array<{label: string, value: number}>, format:
+ *   (value: number) => string}} options
+ * @returns {string} Markup, safe to put in a page.
+ */
+function valueBars ({ categories, format }) {
+  const top = niceMax(Math.max(0, ...categories.map(({ value }) => value)))
+  const plotWidth = WIDTH - LEFT - RIGHT
+  const plotHeight = HEIGHT - TOP - BOTTOM
+  const slot = plotWidth / Math.max(categories.length, 1)
+  const barWidth = slot * (1 - GAP_RATIO)
+  const y = (value) => TOP + plotHeight - (value / top) * plotHeight
+  const labelEvery = Math.max(1, Math.ceil(categories.length / MAX_LABELS))
+  const bars = categories
+    .map((category, index) => {
+      const x = LEFT + slot * index + (slot - barWidth) / 2
+      const barY = round(y(category.value))
+      const rect =
+        category.value > 0
+          ? `<rect class="${seriesClass(0)}" x="${round(x)}" y="${barY}" ` +
+            `width="${round(barWidth)}" height="` +
+            `${round(y(0) - barY)}"/>`
+          : ''
+      const valueText =
+        `<text class="app-chart__value" x="${round(x + barWidth / 2)}" ` +
+        `y="${round(barY - VALUE_RISE)}" ` +
+        `text-anchor="middle">${escapeHtml(format(category.value))}</text>`
+      const axisText =
+        index % labelEvery === 0
+          ? `<text class="app-chart__label" x="${round(x + barWidth / 2)}" ` +
+            `y="${HEIGHT - LABEL_RISE}" ` +
+            `text-anchor="middle">${escapeHtml(category.label)}</text>`
+          : ''
+
+      return rect + valueText + axisText
+    })
+    .join('')
+
+  return (
+    `<svg class="app-chart" viewBox="0 0 ${WIDTH} ${HEIGHT}" ` +
+    `aria-hidden="true">${gridOf({ top, y, format })}${bars}</svg>`
+  )
+}
+
 const RADIUS = 40
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 const CENTRE = 50
@@ -238,6 +287,7 @@ function donut ({ label, parts, centre, caption = '' }) {
 export {
   niceMax,
   stackedBars,
+  valueBars,
   progressBar,
   donut
 }

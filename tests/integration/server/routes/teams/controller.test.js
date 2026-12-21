@@ -748,9 +748,10 @@ describe('the teams page', () => {
         expect(result).toContain(
           `href="${TEAM_URL}/environments">Environments</a>`
         )
+        expect(result).toContain(`href="${TEAM_URL}/usage">Usage</a>`)
         expect(result).toContain(`href="${TEAM_URL}/members">Members</a>`)
         expect(result).toContain(`href="${TEAM_URL}/details">Details</a>`)
-        expect($('nav[aria-label="Team"] a')).toHaveLength(4)
+        expect($('nav[aria-label="Team"] a')).toHaveLength(5)
         expect($('main [data-testid="sub-navigation"]')).toHaveLength(0)
         expect(
           $('[data-testid="team-bar-name"]').text()

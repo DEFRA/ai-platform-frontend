@@ -341,6 +341,50 @@ describe('the old addresses of a team’s environments (spec 7.2)', () => {
     })
   })
 
+  describe(
+    'moves the old per-environment usage page to the one Usage page',
+    () => {
+      test.each([
+        [
+          `/environments/${TEAM}/infradev/usage`,
+          `/teams/${TEAM}/usage?environment=infradev`
+        ],
+        [
+          `/environments/${TEAM}/qa/usage`,
+          `/teams/${TEAM}/usage?environment=qa`
+        ],
+        [
+          `/environments/${TEAM}/qa/usage?days=7`,
+          `/teams/${TEAM}/usage?days=7&environment=qa`
+        ]
+      ])('%s goes to %s', async (from, to) => {
+        const { statusCode, headers } = await get(from)
+
+        expect(statusCode).toBe(statusCodes.movedPermanently)
+        expect(headers.location).toBe(to)
+      })
+
+      test.each([
+        `/environments/${TEAM}/nowhere/usage`,
+        `/environments/${TEAM}/sandbox/usage`
+      ])('%s is Page not found', async (url) => {
+        const { statusCode, result } = await get(url)
+
+        expect(statusCode).toBe(statusCodes.notFound)
+        expect(load(result)('h1').text().trim()).toBe('Page not found')
+      })
+
+      test(
+        'says nothing about the team: no backend read is made',
+        async () => {
+          await get(`/environments/${TEAM}/infradev/usage`)
+
+          expect(fetchMock).not.toHaveBeenCalled()
+        }
+      )
+    }
+  )
+
   describe('says Page not found for an environment it does not know', () => {
     test.each([
       `/environments/${TEAM}/sandbox`,

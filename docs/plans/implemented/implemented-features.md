@@ -4,7 +4,7 @@ A one-page index of what is built in the AI Platform Portal (`ai-platform-fronte
 for new joiners. It holds no detail: each row links to the category file in this folder
 that does. What is not built is in [remaining.md](../remaining.md).
 
-Last updated: 17 Dec 2026.
+Last updated: 21 Dec 2026.
 
 ## What you can do
 
@@ -37,6 +37,7 @@ Last updated: 17 Dec 2026.
 | Portal to-be design, chunk C1b: Get started, add a model and connect an application as question journeys      | Built (17 Dec 2026); on a branch, not yet merged                                                                                                          | [07 Environments and deployments](07-environments-and-deployments.md#pages-and-addresses) |
 | Portal to-be design, chunk C1c: Home, Your teams, Overview, Environments, an environment's page, Members and Details | Built (18 Dec 2026); on a branch, not yet merged                                                                                                       | [03 Team tier](03-team-tier.md#teams-and-roles)                                    |
 | Portal to-be design, chunk C1d: client secrets, rotate, revoke and every remove page in the environment's address, on one confirm page and one "Your client secret" page | Built (21 Dec 2026); on a branch, not yet merged | [07 Environments and deployments](07-environments-and-deployments.md#pages-and-addresses) |
+| Portal to-be design, chunk C2: Usage as one page, under the team itself, replacing the Overview/Costs/Carbon tabs and the per-environment page | Built (21 Dec 2026); on a branch, not yet merged | [07 Environments and deployments](07-environments-and-deployments.md#pages-and-addresses) |
 
 ## What it runs on
 

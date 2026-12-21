@@ -10,6 +10,7 @@ import {
 } from './members-controller.js'
 import { removeModelController } from './models-controller.js'
 import { peopleSearchController } from './people-search-controller.js'
+import { usageController } from './usage-controller.js'
 
 const secrets =
   '/teams/{slug}/environments/{environment}/client-secrets/{credentialId}'
@@ -51,6 +52,11 @@ const routes = [
     method: 'GET',
     path: '/teams/{slug}',
     handler: teamsController.team.get.handler
+  },
+  {
+    method: 'GET',
+    path: '/teams/{slug}/usage',
+    handler: usageController.handler
   },
   {
     method: 'GET',
@@ -201,11 +207,11 @@ const routes = [
 
 /**
  * Sets up the routes for a person's teams (B08): the list, creating a team,
- * a team's Overview, Members and Details tabs, adding, changing and removing
- * its members, changing its service code and description, removing one of its
- * models, its client secrets (all on an environment's own address), and the
- * permanent redirects from the addresses that now belong to the Environments
- * and deployments section.
+ * a team's Overview, Usage, Members and Details tabs, adding, changing and
+ * removing its members, changing its service code and description, removing
+ * one of its models, its client secrets (all on an environment's own
+ * address), and the permanent redirects from the addresses that now belong
+ * to the Environments and deployments section.
  * Protected by the global sign-in gate
  * (src/server/plugins/require-sign-in-globally.js).
  * These routes are registered in src/server/plugins/router.js.
