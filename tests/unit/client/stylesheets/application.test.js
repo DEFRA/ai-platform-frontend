@@ -210,21 +210,33 @@ describe('Application stylesheet', () => {
   )
 
   test(
-    'runs the steps of a progress list across the page from tablet ' +
-      'width, and stacks them below it',
+    'stacks the steps of a progress list, a line joining the circles ' +
+      'down the page, at every width',
     () => {
-      const stacked = css.match(/\n\.app-step-list\s*\{([^}]*)\}/)[1]
-
-      expect(stacked).not.toMatch(/display:\s*grid/)
-      expect(css).toMatch(
-        new RegExp(
-          /@media \(min-width: 40\.0625em\)\s*\{[^@]*?\.app-step-list\s*/
-            .source +
-            /\{[^}]*display:\s*grid[^}]*grid-auto-flow:\s*column/.source
-        )
+      const list = declarationsOf(css, '.app-step-list')
+      const item = declarationsOf(css, '.app-step-list__item')
+      const line = declarationsOf(
+        css,
+        '.app-step-list__item:not(:last-child)::before'
       )
+
+      expect(list).not.toMatch(/display:\s*grid|grid-auto-flow/)
+      expect(item).not.toMatch(/display:\s*grid/)
+      expect(line).toMatch(/top:\s*28px/)
+      expect(line).toMatch(/width:\s*2px/)
+      expect(css).not.toMatch(/\.app-step-list[^{]*\{[^}]*grid-auto-flow/)
     }
   )
+
+  test('lets the spinner of the current step stand still when asked', () => {
+    const reduced = new RegExp(
+      /@media \(prefers-reduced-motion:\s*reduce\)\s*\{\s*/.source +
+        /\.app-step-list__item--current \.app-step-list__marker\s*\{/.source +
+        /[^}]*animation:\s*none/.source
+    )
+
+    expect(css).toMatch(reduced)
+  })
 
   test('draws the line between done steps in green', () => {
     expect(

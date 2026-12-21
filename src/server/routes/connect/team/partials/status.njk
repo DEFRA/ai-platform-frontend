@@ -13,7 +13,9 @@
       {% if item.title %}
         <h2 class="govuk-heading-m">{{ item.title }}</h2>
       {% endif %}
-      {{ appStepList({ items: item.steps }) }}
+      {% if item.steps.length %}
+        {{ appStepList({ items: item.steps }) }}
+      {% endif %}
     </div>
   {% endfor %}
 

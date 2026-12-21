@@ -66,7 +66,7 @@ const STEPS = [
     state: 'current',
     at: '2026-10-21T10:42:30.000Z'
   },
-  { label: 'Resource check', state: 'pending', at: null },
+  { label: 'Checking your resources', state: 'pending', at: null },
   { label: 'Preparing your client secret', state: 'pending', at: null }
 ]
 
@@ -210,8 +210,8 @@ describe('the pages that follow a request to add a model', () => {
       )
 
       test(
-        'shows three steps with their markers and times, folded from the ' +
-          'five the backend reports',
+        'shows the five steps the backend reports, in its words, with ' +
+          'their markers and times',
         async () => {
           mockPage({
             deployments: [
@@ -222,14 +222,20 @@ describe('the pages that follow a request to add a model', () => {
           const { response, $ } = await open(PROGRESS_URL)
 
           expect(stepsOf($)).toEqual([
-            { label: 'Request received', state: 'done', hint: '10:41' },
+            { label: 'Request recorded', state: 'done', hint: '10:41' },
+            { label: 'Change committed', state: 'done', hint: '10:42' },
             {
-              label: 'Setting up the model',
+              label: 'Setting up GPT-4o',
               state: 'current',
-              hint: 'Started at 10:42'
+              hint: 'In progress'
             },
             {
-              label: 'Checking it works',
+              label: 'Checking your resources',
+              state: 'waiting',
+              hint: undefined
+            },
+            {
+              label: 'Preparing your client secret',
               state: 'waiting',
               hint: undefined
             }
@@ -240,18 +246,27 @@ describe('the pages that follow a request to add a model', () => {
         }
       )
 
-      test('never shows the client secret step', async () => {
-        mockPage({
-          deployments: [
-            deployment({ status: 'deploying', progressSteps: STEPS })
-          ]
-        })
+      test(
+        'stacks the steps in one list, the current one marked for the ' +
+          'spinner and said to be in progress',
+        async () => {
+          mockPage({
+            deployments: [
+              deployment({ status: 'deploying', progressSteps: STEPS })
+            ]
+          })
 
-        const { response } = await open(PROGRESS_URL)
+          const { $ } = await open(PROGRESS_URL)
 
-        expect(response.result).not.toContain('Preparing your client secret')
-        expect(response.result).not.toContain('client secret')
-      })
+          expect($('ol[data-testid="step-list"] > li')).toHaveLength(5)
+          expect($('.app-step-list__item--done')).toHaveLength(2)
+          expect($('.app-step-list__item--current')).toHaveLength(1)
+          expect($('.app-step-list__item--waiting')).toHaveLength(2)
+          expect(
+            text($, '.app-step-list__item--current .app-step-list__hint')
+          ).toBe('In progress')
+        }
+      )
 
       test('has no Back link and no link back to the environment', async () => {
         mockPage({
@@ -323,6 +338,7 @@ describe('the pages that follow a request to add a model', () => {
             'leave this page and come back.'
         )
         expect($('[data-progress-refresh]')).toHaveLength(1)
+        expect(stepsOf($)).toEqual([])
         expect(response.result).not.toContain('Setting up GPT-4o')
       })
 
@@ -359,7 +375,7 @@ describe('the pages that follow a request to add a model', () => {
         const { $ } = await open(PROGRESS_URL)
 
         expect(stepsOf($)).toEqual([
-          { label: 'Request received', state: 'current', hint: undefined }
+          { label: 'Request recorded', state: 'current', hint: 'In progress' }
         ])
       })
 
@@ -397,7 +413,9 @@ describe('the pages that follow a request to add a model', () => {
               .map((_, h2) => $(h2).text())
               .get()
           ).toEqual(['GPT-4o', 'GPT-4.1 nano'])
-          expect($('[data-testid="step-list"]')).toHaveLength(2)
+          // The one that is waiting for another change shows no steps.
+          expect($('[data-testid="request-operation"]')).toHaveLength(2)
+          expect($('[data-testid="step-list"]')).toHaveLength(1)
         }
       )
 
@@ -657,13 +675,12 @@ describe('the pages that follow a request to add a model', () => {
           expect(headers['cache-control']).toBe('no-store')
           expect(headers.etag).toMatch(/^"[^"]+"$/)
           expect($('[data-in-progress]').attr('data-in-progress')).toBe('true')
-          expect($('[data-testid="step-list-item"]')).toHaveLength(3)
+          expect($('[data-testid="step-list-item"]')).toHaveLength(5)
           expect($('[data-testid="check-progress"]').attr('href')).toBe(
             PROGRESS_URL
           )
           expect(result).not.toContain('<html')
           expect(result).not.toContain('request-lead')
-          expect(result).not.toContain('Preparing your client secret')
         }
       )
 

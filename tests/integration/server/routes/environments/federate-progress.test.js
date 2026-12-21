@@ -453,7 +453,7 @@ describe('the pages that follow a connection', () => {
           .find('.app-step-list__hint')
           .map((_, el) => text($, el))
           .get()
-      ).toEqual(['10:41', 'Started at 10:42'])
+      ).toEqual(['10:41', 'In progress'])
     })
 
     test(

@@ -54,7 +54,7 @@ deployed to Infradev: G3 is not approved.
 | `.../{env}/applications/{id}/remove`                  | An Admin's "Remove {application} from {environment}?" on the confirm page; the application shows Removing.                                                       |
 | `/environments/{team}/federate...`, `.../applications/{id}/change` and `/remove` | The old connect, Change and Remove addresses, kept for one release: each GET redirects, 301, keeping its query; `?environment={code}` becomes the environment in the address (none: the first one the team has). The old POSTs are gone. |
 | `.../{env}/add-model`, `/details`, `/check`           | Add a model (C1b): which models (only those the environment does not have; "{Environment} already has {models}."), what the team will use them for, check. The team and the environment are in the address. |
-| `.../add-model/progress/{id}`, `/ready`, `/failed`    | Setting up a model in three steps, then "{model} is ready" with no client secret and a way on to connecting, or "{model} could not be set up" with no Try again. |
+| `.../add-model/progress/{id}`, `/ready`, `/failed`    | Setting up a model in the backend's five steps, stacked, then "{model} is ready" with no client secret and a way on to connecting, or "{model} could not be set up" with no Try again. |
 | `/connect/team/*`                                     | The old addresses of adding a model, kept for one release: each GET redirects, 301 (to `/start/team`, or to the environment's `add-model`); the old POSTs are gone. |
 
 - The address carries the team; every read is for that team only and the backend answers 404 to a non-member (the body
@@ -71,7 +71,8 @@ deployed to Infradev: G3 is not approved.
   the environment in the address, checked on every request (the session keeps only the answers). Get started (`/start`,
   `/start/team`) leads to them. The "Add a model" and "Connect an application" actions, and "Add to a team" on a model's
   page, point at them. While the platform offers teams one environment, connecting asks no question about environments, but still says
-  at once when that environment cannot take an application. Connecting and the add-a-model pages show three steps. Words:
+  at once when that environment cannot take an application. Connecting shows three steps; the add-a-model page shows the
+  backend's five (G-chunk-1d). Words:
   "connected application", never "federate". Open: the backend still makes the team's client secret when a model turns
   active (`team-credential-ensure.js`). The add-a-model pages show none (D15), but the environment page lists it under
   its client secrets until the backend stops making it (decision 17 Dec 2026: keep for now; no backend change). The error

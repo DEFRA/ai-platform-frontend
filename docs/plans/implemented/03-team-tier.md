@@ -59,7 +59,9 @@ Infradev and in CDP dev.
 - Adding a model (`/teams/{team}/environments/{env}/add-model/*`) takes **several models at once**: one deployment per
   model, the first in flight and the rest queued, idempotent by a key made when the answers are given. One change per
   team file at a time, so a later request waits as `queued`.
-- The wait page follows every model in three steps (Request received, Setting up the model, Checking it works), then the
+- The wait page follows every model in the backend's five steps, as before the redesign (Request recorded, Change
+  committed, Setting up {model}, Checking your resources, Preparing your client secret; G-chunk-1d, user decision 21
+  Dec), stacked with a line between: a green tick, a blue spinner with "In progress" under it, a grey ring. Then the
   ready page says the model is ready and goes on to connecting code. It shows no client secret (D15), though the backend
   still makes the team's secret when a model turns active where client secrets are allowed, and the environment's page
   lists it (decision 17 Dec 2026: keep for now).

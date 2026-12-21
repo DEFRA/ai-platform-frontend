@@ -239,7 +239,12 @@ function statusView (request, { live, catalogue, finished }) {
     pageUrl: request.path,
     requests: live.map((deployment) => ({
       title: multiple ? modelName(catalogue, deployment) : null,
-      steps: buildStepItems(deployment.progressSteps)
+      // A request waiting for another change has not started: the page says
+      // so in its heading and line, and shows no step as in progress.
+      steps:
+        deployment.status === QUEUED_STATUS
+          ? []
+          : buildStepItems(deployment.progressSteps)
     }))
   }
 }
