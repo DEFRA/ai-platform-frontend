@@ -134,29 +134,20 @@ function isCapacityDuplicate (model) {
 }
 
 /**
- * Splits a catalogue list for the Models page: capacity duplicates are
- * dropped, eligible models say whether they can be tried and what teams are
- * told, and ineligible ones (for example embeddings) go under "Not available
- * yet" with their `eligibilityReason`.
+ * The models the catalogue page lists: capacity duplicates are dropped and
+ * ineligible models (for example embeddings) are left out, so each model that
+ * is listed says whether it can be tried and what teams are told.
  * @param {object[]} models
- * @returns {{available: object[], notAvailable: object[]}}
+ * @returns {object[]}
  */
-function groupModels (models) {
-  const listed = models.filter((model) => !isCapacityDuplicate(model))
-
-  return {
-    available: listed.filter(isEligible).map((model) => ({
+function listedModels (models) {
+  return models
+    .filter((model) => !isCapacityDuplicate(model) && isEligible(model))
+    .map((model) => ({
       ...model,
       canTry: canTry(model),
       teamAvailability: teamAvailability(model)
-    })),
-    notAvailable: listed
-      .filter((model) => !isEligible(model))
-      .map((model) => ({
-        ...model,
-        reason: unavailableReason(model)
-      }))
-  }
+    }))
 }
 
 // Use cases are kept as sentences ("Chat assistants"); mid-sentence they start
@@ -203,7 +194,7 @@ export {
   teamAvailability,
   teamRegion,
   isCapacityDuplicate,
-  groupModels,
+  listedModels,
   useCasesList,
   useCasesSentence
 }

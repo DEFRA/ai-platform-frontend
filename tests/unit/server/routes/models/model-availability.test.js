@@ -1,9 +1,9 @@
 import {
   TEAM_AVAILABILITY,
   canTry,
-  groupModels,
   isCapacityDuplicate,
   isEligible,
+  listedModels,
   teamAvailability,
   teamRegion,
   unavailableReason,
@@ -200,7 +200,7 @@ describe('model-availability', () => {
     })
   })
 
-  describe('grouping models for the list', () => {
+  describe('the models the list shows', () => {
     const embeddings = model({
       slug: 'text-embedding-3-large',
       eligible: false,
@@ -209,19 +209,17 @@ describe('model-availability', () => {
     })
 
     test('leaves out capacity duplicates, even ineligible ones', () => {
-      const { available, notAvailable } = groupModels([
+      const available = listedModels([
         model(),
         model({ slug: 'gpt-4o-2' }),
         model({ slug: 'old-2', eligible: false })
       ])
 
       expect(available.map((item) => item.slug)).toEqual(['gpt-4o'])
-      expect(notAvailable).toEqual([])
     })
 
     test(
-      'says whether each available model can be tried and what teams ' +
-        'are told',
+      'says whether each model can be tried and what teams are told',
       () => {
         const nano = model({
           slug: 'gpt-4-1-nano',
@@ -234,7 +232,7 @@ describe('model-availability', () => {
           researchAvailable: false,
           skus: [{ ...WORLDWIDE_SKU, regions: ['uksouth'] }]
         })
-        const { available } = groupModels([model(), nano, worldwideOnly])
+        const available = listedModels([model(), nano, worldwideOnly])
 
         expect(
           available.map((item) => [
@@ -250,25 +248,18 @@ describe('model-availability', () => {
       }
     )
 
-    test('puts ineligible models under not available with their reason', () => {
-      const { available, notAvailable } = groupModels([model(), embeddings])
-
-      expect(available).toHaveLength(1)
-      expect(notAvailable).toEqual([
-        { ...embeddings, reason: 'Embeddings are not offered yet' }
-      ])
-    })
-
-    test('gives an ineligible model with no reason a plain one', () => {
-      const { notAvailable } = groupModels([
-        model({ eligible: false, eligibilityReason: undefined })
+    test('leaves out ineligible models, whatever their reason', () => {
+      const available = listedModels([
+        model(),
+        embeddings,
+        model({ slug: 'old', eligible: false, eligibilityReason: undefined })
       ])
 
-      expect(notAvailable[0].reason).toBe('Not approved yet')
+      expect(available.map((item) => item.slug)).toEqual(['gpt-4o'])
     })
 
     test('copes with an empty list', () => {
-      expect(groupModels([])).toEqual({ available: [], notAvailable: [] })
+      expect(listedModels([])).toEqual([])
     })
   })
 

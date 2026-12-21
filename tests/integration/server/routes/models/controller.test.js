@@ -261,23 +261,21 @@ describe('the models page', () => {
     )
 
     test(
-      'pages the not available list on its own, 10 to a page, without ' +
-        'moving the models',
+      'does not page, or list, the models that are not available, and ' +
+        'ignores the old page choice for them',
       async () => {
         const first = load((await get('/models')).result)
         const second = load((await get('/models?notAvailablePage=2')).result)
-        const rows = ($) =>
-          $('[data-testid="models-not-available"] .govuk-summary-list__row')
 
-        expect(rows(first)).toHaveLength(10)
-        expect(rows(second)).toHaveLength(4)
-        expect(
-          first('[data-testid="table-pagination-summary"]').last().text()
-        ).toBe('Showing 1 to 10 of 14 models that are not available yet')
-        expect(first('.govuk-pagination__next a').last().attr('href')).toBe(
-          '/models?notAvailablePage=2#models-not-available-heading'
+        expect(first('[data-testid="models-not-available"]')).toHaveLength(0)
+        expect(first('[data-testid="table-pagination-summary"]')).toHaveLength(
+          1
         )
-        expect(names(second.html())).toHaveLength(10)
+        expect(first('.govuk-pagination__next a').attr('href')).toBe(
+          '/models?page=2#models-table'
+        )
+        expect(names(second.html())).toEqual(names(first.html()))
+        expect(first.html()).not.toContain('Later')
       }
     )
 
@@ -329,13 +327,13 @@ describe('the models page', () => {
     })
 
     test(
-      'asks the backend for the whole catalogue, ineligible models ' +
-        'included, with no tier or provider, and makes no other call',
+      'asks the backend for the plain catalogue, with no tier or provider, ' +
+        'and makes no other call',
       async () => {
         await getModels()
 
         expect(fetchMock).toHaveBeenCalledWith(
-          expect.stringMatching(/\/v1\/models\?includeIneligible=true$/),
+          expect.stringMatching(/\/v1\/models$/),
           expect.anything()
         )
         expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -436,48 +434,31 @@ describe('the models page', () => {
     })
 
     test(
-      'puts an ineligible model under "Not available yet", in bold, ' +
-        'with its reason',
+      'leaves out an ineligible model, with no "Not available yet" section',
       async () => {
         const { result } = await getModels()
+        const $ = load(result)
 
-        expect(result).toContain('>Not available yet</h2>')
-        expect(result).toMatch(
-          new RegExp(
-            /govuk-summary-list__key[^>]*>\s*text-embedding-ada-002\s*/.source +
-              /<\/dt>\s*<dd[^>]*>\s*/.source +
-              /Embeddings are not supported on the platform yet\./.source
-          )
+        expect(result).not.toContain('Not available yet')
+        expect(result).not.toContain('text-embedding-ada-002')
+        expect(result).not.toContain('Embeddings are not supported')
+        expect($('[data-testid="models-not-available-heading"]')).toHaveLength(
+          0
         )
-        expect(result).not.toContain('>text-embedding-ada-002</a>')
+        expect($('[data-testid="models-not-available"]')).toHaveLength(0)
+        expect($('main h2')).toHaveLength(0)
       }
     )
 
-    test(
-      'falls back to "Not approved yet" when the catalogue gives no ' +
-        'reason',
-      async () => {
-        fetchMock.mockResponseOnce(
-          JSON.stringify({
-            items: [{ ...embeddingModel, eligibilityReason: undefined }]
-          })
-        )
-
-        const { result } = await server.inject({
-          method: 'GET',
-          url: '/models'
-        })
-
-        expect(result).toContain('Not approved yet')
-      }
-    )
-
-    test('says Retired for a retired model', async () => {
+    test('leaves out a retired model and one with no reason too', async () => {
       fetchMock.mockResponseOnce(
         JSON.stringify({
           items: [
+            { ...embeddingModel, eligibilityReason: undefined },
             {
               ...embeddingModel,
+              slug: 'old-model',
+              displayName: 'Old model',
               eligibilityReason: undefined,
               lifecycle: { status: 'retired' }
             }
@@ -487,7 +468,9 @@ describe('the models page', () => {
 
       const { result } = await server.inject({ method: 'GET', url: '/models' })
 
-      expect(result).toMatch(/govuk-summary-list__value[^>]*>\s*Retired\s*</)
+      expect(result).not.toContain('Not approved yet')
+      expect(result).not.toContain('Retired')
+      expect(result).not.toContain('Old model')
     })
 
     test('says "Not yet" to try a model that is not deployed', async () => {

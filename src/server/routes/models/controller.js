@@ -12,8 +12,8 @@ import { NEW_KEY_URL } from '../keys/key-urls.js'
 import {
   TEAM_AVAILABILITY,
   canTry,
-  groupModels,
   isEligible,
+  listedModels,
   teamAvailability,
   teamRegion,
   unavailableReason,
@@ -97,59 +97,26 @@ async function researchAvailableOf (request, slug) {
   return items.find((item) => item.slug === slug)?.researchAvailable
 }
 
-// The address of a page of one of the two lists, keeping the page of the
-// other list.
-function listUrl ({ page, notAvailablePage }, changes) {
-  const query = new URLSearchParams({ page, notAvailablePage, ...changes })
-
-  for (const [name, value] of [...query]) {
-    if (value === '1' || value === 'undefined') {
-      query.delete(name)
-    }
-  }
-
-  const text = query.toString()
-
-  return text ? `/models?${text}` : '/models'
+// The address of a page of the list: the first page is the plain address.
+function listUrl (page) {
+  return page === 1 ? '/models' : `/models?page=${page}`
 }
 
 const modelsController = {
   list: {
     get: {
       async handler (request, h) {
-        const { items } = await apiClient(request).get(
-          '/v1/models?includeIneligible=true'
-        )
-        const { available, notAvailable } = groupModels(items)
-        const asked = {
+        const { items } = await apiClient(request).get('/v1/models')
+        const modelsPage = pageOfRows(listedModels(items).map(buildModelRow), {
           page: request.query.page,
-          notAvailablePage: request.query.notAvailablePage
-        }
-        const modelsPage = pageOfRows(available.map(buildModelRow), {
-          page: asked.page,
-          href: (page) =>
-            `${listUrl(asked, { page: String(page) })}#models-table`
+          href: (page) => `${listUrl(page)}#models-table`
         })
-        const notAvailablePageOfRows = pageOfRows(
-          notAvailable.map((model) => ({
-            key: { text: model.displayName },
-            value: { text: model.reason }
-          })),
-          {
-            page: asked.notAvailablePage,
-            href: (page) =>
-              `${listUrl(asked, { notAvailablePage: String(page) })}` +
-              '#models-not-available-heading'
-          }
-        )
 
         return h.view('models/index', {
           pageTitle: 'Model catalogue',
           heading: 'Model catalogue',
           models: modelsPage.rows,
-          modelsPage,
-          notAvailableRows: notAvailablePageOfRows.rows,
-          notAvailablePage: notAvailablePageOfRows
+          modelsPage
         })
       }
     }

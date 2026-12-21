@@ -171,7 +171,7 @@ One pull request per step, each green and merged before the next. Steps 1 to 3 (
   "Not in the UK or EU yet" (team SKUs, none usable) or "Not for teams yet" (no team SKU). `canTry` is eligible and the
   backend's `researchAvailable` (research availability comes from the backend, deployed models only; no research SKU
   logic in the frontend); hide slugs ending `-2` (capacity duplicates); ineligible models (for example
-  embeddings) go under "Not available yet" with their `eligibilityReason`.
+  embeddings) are not listed (G-chunk-1d: the "Not available yet" section was removed).
 - **Step list** component (`common/components/step-list`): vertical circles joined by a line; done is a green circle with
   a white tick, current a blue ring spinner with a bold label, waiting a grey ring with a grey label; an optional hint
   under each label; a visually hidden "Done", "In progress" or "Not started" before each label.
@@ -185,8 +185,7 @@ One pull request per step, each green and merged before the next. Steps 1 to 3 (
 "Show" with "All models", "Models you can add to a team", "Models you can try on your own", a secondary "Apply" button and
 a "Clear" link, bottom-aligned on one row; no provider filter. Table: Model (link) | Good for (use cases) | Try on your own
 ("Try it" to `/connect/shared/start?modelSlug=`) | Add to a team ("Add to a team" to `/connect/team/start?modelSlug=` with
-hint "Runs in the UK or EU", or plain "Not for teams yet" or "Not in the UK or EU yet"). No tags. H2 "Not available yet": name in bold
-and reason.
+hint "Runs in the UK or EU", or plain "Not for teams yet" or "Not in the UK or EU yet"). No tags. No "Not available yet" section.
 
 **`/models/{slug}`**: back link "Back to models". Caption provider, H1 name. Lead "Good for {use cases}." Button "Add to a
 team" (when "Runs in the UK or EU") and link "Try it on your own" (when `canTry`). H2 "How you can use it", summary list: "For a
