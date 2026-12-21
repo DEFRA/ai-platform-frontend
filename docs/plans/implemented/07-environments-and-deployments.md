@@ -17,6 +17,7 @@ deployed to Infradev: G3 is not approved.
 | Team environments under `/teams/{team}/environments`, by slug; old addresses redirect; team bar and team menu (C1a)  | 17 Dec 2026 (on a branch) |
 | Add a model and connect an application as question journeys in the environment's address, with Get started (C1b)     | 17 Dec 2026 (on a branch) |
 | Home, Your teams, Overview, Environments list, an environment's page, Members and Details redesigned (C1c)           | 18 Dec 2026 (on a branch) |
+| Client secrets, rotate, revoke and every remove page in the environment's address; one confirm page and one "Your client secret" page (C1d) | 21 Dec 2026 (on a branch) |
 | `/environments` opens the team's overview; a team selector that switches on choosing (`?team=`)                      | 16 Nov 2026 |
 | Progress runs across the page from tablet width; each operation in its own panel                                     | 16 Nov 2026 |
 | Section and environment cards collapse (native details); state kept across refreshes                                 | 16 Nov 2026 |
@@ -43,11 +44,15 @@ deployed to Infradev: G3 is not approved.
 | `/environments`, `/environments/{team}`, `/environments/{team}/{env}`, `.../limits`, `.../limits/check`, `.../set-up`, `.../set-up/applications` | The old addresses, kept for one release: each GET redirects, 301, keeping its query (`/environments` goes to `/teams`; the environment is named by its registry code, so `infradev` and `dev` both go to `development`). The old POSTs are gone. |
 | `.../{env}/connect`                                   | Connect an application (C1b): where it runs (radios), then, only when the platform offers teams more than one environment, which environments (`.../connect/environments`).    |
 | `.../connect/service`, `/principal-id`, `/name`       | The CDP service, or Azure: the managed identity's principal ID, then a name. `/check` confirms, after a dry run of the named application in each environment.    |
-| `.../client-secrets/add` and `/added`                 | An Admin's confirmation (where secrets are allowed and below three), then the secret shown once (`no-store`).                                                    |
+| `.../{env}/client-secrets/new`                        | An Admin names a client secret (optional short name) and chooses "Create a client secret" (where secrets are allowed and below three): "Your client secret" follows at once. A failed create shows an error summary and the same page, with the same key, so trying again is the same request. |
+| `.../{env}/client-secrets/{id}/view`, `/revealed`     | An Admin's reason question (recorded), then "Your client secret" (`no-store`): the value in a block, Copy secret, "It expires on {date}" and "Go to {environment}". A mock-issuer secret says it is a placeholder under the expiry line. Shown once, and never said so on the page. |
+| `.../{env}/client-secrets/{id}/rotate`, `/revoke`     | The confirm page: "Rotate the client secret ending {last 4}?" (then "Your client secret") and "Revoke the client secret ending {last 4}?". The secret has to be in the environment of the address. |
+| `.../{env}/models/{id}/remove`                        | An Admin's "Remove {model} from {environment}?" on the confirm page. |
+| `/environments/{team}/{code}/client-secrets/add` and `/added`, `/teams/{team}/client-secrets/{id}/...`, `/teams/{team}/models/{id}/remove` | The old addresses, kept for one release: each GET redirects, 301, keeping its query (a secret's or a model's environment is read from the secret or the deployment; `/rotated` goes to `/rotate`). The old POSTs are gone. |
 | `.../connect/progress/{id}`, `.../connect/done?id=`   | A step list for each environment, in a polite live region (`?fragment=status`); once every environment is ready, "{application} is connected" with links to an example call and the environment. |
 | `.../{env}/applications/{id}/change`                  | An Admin's Change (under the team's address since C1b): asks the same questions again from the application's values, then the check; no environments question.   |
-| `/environments/{team}/{env}/applications/{id}/remove` | An Admin's Remove, after a warning (new tokens stop, existing ones work until they expire); the application shows Removing.                                      |
-| `/environments/{team}/federate...` and `.../applications/{id}/change` | The old connect and Change addresses, kept for one release: each GET redirects, 301, keeping its query; `?environment={code}` becomes the environment in the address (none: the first one the team has). The old POSTs are gone. |
+| `.../{env}/applications/{id}/remove`                  | An Admin's "Remove {application} from {environment}?" on the confirm page; the application shows Removing.                                                       |
+| `/environments/{team}/federate...`, `.../applications/{id}/change` and `/remove` | The old connect, Change and Remove addresses, kept for one release: each GET redirects, 301, keeping its query; `?environment={code}` becomes the environment in the address (none: the first one the team has). The old POSTs are gone. |
 | `.../{env}/add-model`, `/details`, `/check`           | Add a model (C1b): which models (only those the environment does not have; "{Environment} already has {models}."), what the team will use them for, check. The team and the environment are in the address. |
 | `.../add-model/progress/{id}`, `/ready`, `/failed`    | Setting up a model in three steps, then "{model} is ready" with no client secret and a way on to connecting, or "{model} could not be set up" with no Try again. |
 | `/connect/team/*`                                     | The old addresses of adding a model, kept for one release: each GET redirects, 301 (to `/start/team`, or to the environment's `add-model`); the old POSTs are gone. |
@@ -78,11 +83,19 @@ deployed to Infradev: G3 is not approved.
   model" is green only when there are no models. The environment page no longer polls (`?fragment=status` returns the
   whole page): a change in progress is a banner, linked to its set-up page for a model being added. Connection details
   keep the gateway address and the client ID on the page; the rest and the first call are under "See all connection
-  details". "Create a client secret" still goes to `.../client-secrets/add` and "Remove" of an application to
-  `/environments/{team}/{code}/applications/{id}/remove` until C1d moves them. An environment that is not set up still
+  details". An environment that is not set up still
   shows all five sections, with "None yet." where one is empty. Open: "connected {date}" on an
   application's row is left out, because the backend's application view has no date; and the strip, cards and
   `environment-strip` component are gone (admin still uses `section-card` and the environment cards).
+- **21 Dec 2026 (branch `feat/ui-c1d-secrets-confirm`, to-be chunk C1d)**: the client secret pages, Remove a model and
+  Remove an application are in the environment's own address (see the table above), checked on every request: the
+  secret or the model has to be in the environment the address names, or the page is not found. Rotate, revoke, remove a
+  model, remove an application and a team's remove member are the one `confirm-action` page (an h1 question, a warning,
+  one red button, Cancel; no Yes and No); a created, rotated or viewed secret is the one `show-secret` page
+  ("Your client secret"), so the "Client secret added" and "rotated" pages and their "shown once" text are gone. The
+  short name page stays (decision 18 Dec). Where client secrets are not allowed the pages say "Applications there use a
+  passwordless credential." The model's and the secret's lines about what else is not affected, and a rotation's list
+  of models, are gone with the sheet's wording.
 - The Teams page shows Overview (Environments table, Needs your attention, Recent changes), Members and Details, as the
   team menu (Overview, Environments, Members, Details) under the team bar,
   not tabs in the page. `/teams/{slug}/models` redirects to `/teams/{team}/environments`. Remove a model and the
@@ -138,10 +151,12 @@ limits-unchanged`, `409 environment-not-set-up`, `403 admin-required`, `409 idem
   pages (`data-auto-submit`) works with script (`team-switcher.js`): choosing applies it, and after an arrow key it
   waits for Enter so a keyboard moving through the list does not change the page (WCAG 3.2.2); without script a button in a
   `noscript` submits it.
-- Client secrets (`client-secret-add.js`, `client-secrets-view.js`): from `Detail.clientSecrets` (allowed, used of 3 and
-  each secret's hint, expiry and state). An Admin adds one (`POST .../client-secrets` with the confirmation page's
-  `Idempotency-Key`), sees it once on `/added`, and views, rotates or revokes through the existing client secret pages; a
-  Member sees hint and expiry. "Using a client secret" shows the token request and model call where secrets are allowed.
+- Client secrets (`client-secret-add.js`, `client-secrets-view.js`, `teams/client-secrets-controller.js`): from
+  `Detail.clientSecrets` (allowed, used of 3 and each secret's hint, expiry and state). An Admin creates one
+  (`POST .../client-secrets` with the page's `Idempotency-Key`, kept with the name in the session while the backend does
+  not answer), and the secret waits in the session's issued-credential slot for `/{id}/revealed`, which decides again
+  who may see it and takes it once; viewing (with a reason) and rotating end at the same page. Anyone else sees hint and
+  expiry. "Using a client secret" shows the token request and model call where secrets are allowed.
 
 ## Usage (B19 in part)
 

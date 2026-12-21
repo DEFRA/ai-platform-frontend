@@ -47,6 +47,10 @@ Infradev and in CDP dev.
   refused for going over the limit, a key expiring within 7 days), Your teams (Team, Your role, Models, Tokens this
   month, A to Z) and a "Need help?" box; the usage tiles and the "Your own keys" section are gone. Signed out, Home is
   the band alone (spec 01). Your teams on `/teams` is A to Z by name too, sorted before it is paged.
+- **21 Dec 2026 (branch `feat/ui-c1d-secrets-confirm`, to-be chunk C1d)**: removing someone from a team is the shared
+  confirm page ("Remove {name} from the team?", "They can no longer use the team’s models.", a red "Remove member",
+  Cancel); removing the last admin shows an error summary above the question. A Platform Admin's remove-member page is
+  unchanged. The old line that removing someone does not change the client secret is gone with the sheet's wording.
 
 ## Requesting models
 

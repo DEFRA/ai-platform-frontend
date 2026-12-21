@@ -18,6 +18,15 @@
 > `/environments/{team}/federate` is `/teams/{team}/environments/{slug}/connect` (its `/service`, `/principal-id`,
 > `/name` and `/check` follow it, then `/progress/{id}` and `/done`). The environments question is asked only when the platform
 > offers teams more than one environment. The old addresses redirect, keeping the query.
+>
+> Chunk C1d (21 Dec 2026) moved the client secret pages and the remove pages into the environment's own address:
+> `/environments/{team}/{code}/client-secrets/add` and `/added` are `/teams/{team}/environments/{slug}/client-secrets/new`;
+> `/teams/{team}/client-secrets/{id}/{view,revealed,rotate,revoke}` are `.../{slug}/client-secrets/{id}/{view,revealed,
+> rotate,revoke}` (the environment is the secret's; `/rotated` goes: rotating shows "Your client secret" at `/revealed`);
+> `/teams/{team}/models/{id}/remove` is `.../{slug}/models/{id}/remove`; and
+> `/environments/{team}/{code}/applications/{id}/remove` is `.../{slug}/applications/{id}/remove`. Every old GET
+> redirects, keeping the query; the old POSTs are gone. Rotate, revoke, remove a model, remove an application and remove a
+> member are the one confirm page, and a new, rotated or viewed secret is the one "Your client secret" page.
 
 How to rebuild the portal to the v2 screens ([../v2/](../v2/)) as amended by v3 ([what changed](./what%20changed%20in%20V3.png)).
 v3 wins wherever the two differ. v1 is superseded: do not read it or build from it. Every screen is written out below, so
