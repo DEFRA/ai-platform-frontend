@@ -1,6 +1,7 @@
 @use 'govuk-frontend' as *;
 
-// A plain list: each item is a date, a link and one line of context.
+// A plain list: a date against a link and its one line of context, as a row
+// (matching .app-allowance-row's grid), with a rule between rows.
 .app-dated-list {
   @include govuk-font($size: 19);
 
@@ -10,17 +11,37 @@
 }
 
 .app-dated-list__item {
-  margin-bottom: govuk-spacing(3);
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(0, 3fr);
+  gap: govuk-spacing(1) govuk-spacing(4);
+  padding: govuk-spacing(3) 0;
+  border-bottom: 1px solid $govuk-border-colour;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  @include govuk-media-query($until: tablet) {
+    grid-template-columns: 1fr;
+  }
 }
 
 .app-dated-list__date {
   @include govuk-font($size: 19, $weight: bold);
 
-  display: block;
+  grid-column: 1;
+}
+
+.app-dated-list__content {
+  grid-column: 2;
+
+  @include govuk-media-query($until: tablet) {
+    grid-column: 1;
+  }
 }
 
 .app-dated-list__link {
-  display: inline-block;
+  display: block;
 }
 
 .app-dated-list__context {

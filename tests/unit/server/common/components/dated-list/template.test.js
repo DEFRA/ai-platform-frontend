@@ -104,4 +104,40 @@ describe('Dated list component', () => {
     expect($list('a b')).toHaveLength(0)
     expect($list('a').text()).toBe('<b>x</b>')
   })
+
+  describe('more than 6 items', () => {
+    const manyItems = Array.from({ length: 8 }, (_, index) => ({
+      date: '10 Dec',
+      text: `Change ${index + 1}`,
+      href: `/x/${index + 1}`
+    }))
+
+    test('shows only the first 6 rows directly', () => {
+      const $list = renderComponent('dated-list', { items: manyItems })
+      const rows = $list('ul.app-dated-list').first().find('li')
+
+      expect(rows).toHaveLength(6)
+      expect($list(rows[0]).find('a').text()).toBe('Change 1')
+      expect($list(rows[5]).find('a').text()).toBe('Change 6')
+    })
+
+    test('puts the rest behind a "See more" disclosure', () => {
+      const $list = renderComponent('dated-list', { items: manyItems })
+      const summary = $list('.govuk-details .govuk-details__summary-text')
+      const hiddenRows = $list('.govuk-details__text ul.app-dated-list li')
+
+      expect(summary.text()).toBe('See more')
+      expect(hiddenRows).toHaveLength(2)
+      expect($list(hiddenRows[0]).find('a').text()).toBe('Change 7')
+      expect($list(hiddenRows[1]).find('a').text()).toBe('Change 8')
+    })
+  })
+
+  test('leaves out "See more" when there are 6 items or fewer', () => {
+    const $list = renderComponent('dated-list', {
+      items: [{ date: 'Today', text: 'Only one change', href: '/x' }]
+    })
+
+    expect($list('.govuk-details')).toHaveLength(0)
+  })
 })
