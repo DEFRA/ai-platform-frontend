@@ -16,7 +16,7 @@
 {% endmacro %}
 
 {% macro valueRows(rows) %}
-  <dl class="govuk-summary-list govuk-!-margin-bottom-4">
+  <dl class="govuk-summary-list app-summary-list--aligned govuk-!-margin-bottom-4">
     {% for row in rows %}
       <div class="govuk-summary-list__row" data-testid="connection-row">
         <dt class="govuk-summary-list__key">{{ row.key }}{% if row.hint %} <span class="govuk-hint govuk-!-margin-bottom-0">{{ row.hint }}</span>{% endif %}</dt>

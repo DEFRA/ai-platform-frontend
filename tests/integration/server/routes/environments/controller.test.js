@@ -1224,6 +1224,31 @@ describe('the environments page', () => {
         expect($('[data-testid="limits-row"]')).toHaveLength(1)
         expect($('[data-testid="change-limits"]')).toHaveLength(0)
       })
+
+      test(
+        'lines its key column up with the tables of rows above it, as the ' +
+          'connection details do',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+              connection: connectionDetails
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+
+          expect(
+            $('[data-testid="limits-row"]').parent().hasClass(
+              'app-summary-list--aligned'
+            )
+          ).toBe(true)
+          expect(
+            $('[data-testid="connection-details"] dl').hasClass(
+              'app-summary-list--aligned'
+            )
+          ).toBe(true)
+        }
+      )
     })
 
     describe('Connection details', () => {

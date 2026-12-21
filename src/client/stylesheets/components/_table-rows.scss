@@ -14,8 +14,39 @@
 
   // No right padding, so a row link sits on the right edge of the page. A
   // link's hidden text is a 1px box at the end of it, which at the edge would
-  // make the scrolling box 1px wider than its table, so 2px stay.
+  // make the scrolling box 1px wider than its table, so 2px stay. The last
+  // cell (the row's actions) is as wide as they are and no wider, so a row
+  // with nothing in its middle cell still has them on the right edge.
   .govuk-table__cell:last-child {
     padding-right: 2px;
+
+    @include govuk-media-query($from: tablet) {
+      width: 1%;
+      white-space: nowrap;
+    }
+  }
+
+  // A status tag ("Could not be set up") stays on one line.
+  .govuk-tag {
+    @include govuk-media-query($from: tablet) {
+      white-space: nowrap;
+    }
+  }
+
+  // The links of a row (View, Rotate, Revoke) stay in one line. The cell is
+  // as wide as they are, so the line ends at the table's right edge.
+  .app-button-group {
+    @include govuk-media-query($from: tablet) {
+      flex-wrap: nowrap;
+    }
+  }
+}
+
+// A summary list among those tables (Limits, Connection details): its key
+// column is 30% of the width with its padding inside, as the first column of
+// the tables is, so the second columns of every section start in one place.
+@include govuk-media-query($from: tablet) {
+  .app-summary-list--aligned .govuk-summary-list__key {
+    box-sizing: border-box;
   }
 }

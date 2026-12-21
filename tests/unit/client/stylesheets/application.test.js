@@ -62,6 +62,37 @@ describe('Application stylesheet', () => {
     )
   })
 
+  test('lines a summary list up with the tables of rows above it', () => {
+    const key = declarationsOf(
+      css,
+      '.app-summary-list--aligned .govuk-summary-list__key'
+    )
+
+    // 30% of the width, padding included, as the first column of a table of
+    // rows is, so the second columns of every section start in one place.
+    expect(key).toMatch(/box-sizing:\s*border-box/)
+  })
+
+  test('keeps the actions of a table of rows at its right edge', () => {
+    const actions = declarationsOf(
+      css,
+      '.app-table--rows .govuk-table__cell:last-child'
+    )
+    const tag = declarationsOf(css, '.app-table--rows .govuk-tag')
+
+    // The actions take only the room they need, so an empty middle cell
+    // (a client secret with no expiry) cannot push them away from the edge.
+    expect(actions).toMatch(/width:\s*1%/)
+    expect(actions).toMatch(/white-space:\s*nowrap/)
+    expect(actions).toMatch(/padding-right:\s*2px/)
+    // A status tag stays on one line, however narrow its column is.
+    expect(tag).toMatch(/white-space:\s*nowrap/)
+    // The links of a row stay in one line.
+    const group = declarationsOf(css, '.app-table--rows .app-button-group')
+
+    expect(group).toMatch(/flex-wrap:\s*nowrap/)
+  })
+
   test('gives secondary text the GOV.UK secondary colour and 1rem', () => {
     const rule = declarationsOf(css, '.app-secondary-text')
 
