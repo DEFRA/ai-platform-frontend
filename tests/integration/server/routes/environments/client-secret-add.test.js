@@ -8,7 +8,11 @@ import { statusCodes } from
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
-  INFRADEV_URL,
+  // In this file `INFRADEV_URL` is where the create journey used to live (under
+  // `/environments`, by registry code) and `INFRADEV_PAGE_URL` the page of the
+  // environment, under the team.
+  INFRADEV_JOURNEY_URL as INFRADEV_URL,
+  INFRADEV_URL as INFRADEV_PAGE_URL,
   OVERVIEW_URL,
   QA_URL,
   TEAM_PATH,
@@ -59,14 +63,14 @@ vi.mock('openid-client', () => ({
 const fetchMock = createFetchMock(vi)
 fetchMock.enableMocks()
 
-const NEW_URL = `${INFRADEV_URL}/client-secrets/new`
-const REVEALED_URL = `${INFRADEV_URL}/client-secrets/cred-9/revealed`
-const CREATE_PATH = `${TEAM_PATH}/environments/infradev/client-secrets`
+const ADD_URL = `${INFRADEV_URL}/client-secrets/add`
+const ADDED_URL = `${INFRADEV_URL}/client-secrets/added`
+const ADD_PATH = `${TEAM_PATH}/environments/infradev/client-secrets`
 const SECRET = 'cs_live_9f8e7d6c5b4a39281706f5e4d3c2b1a0'
 const KEY_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const NOT_MEMBER = reply(404, { code: 'not-a-member', message: 'Not found' })
-const CREATED = {
+const ADDED = {
   credential: {
     id: 'cred-9',
     keyHint: 'b1c2',
@@ -75,7 +79,11 @@ const CREATED = {
   },
   secret: SECRET
 }
-const REPLAY = { credential: CREATED.credential }
+const REPLAY = { credential: ADDED.credential }
+// Where the create journey is now: the page that names the secret, and the
+// page that shows it.
+const NEW_URL = `${INFRADEV_PAGE_URL}/client-secrets/new`
+const REVEALED_URL = `${INFRADEV_PAGE_URL}/client-secrets/cred-9/revealed`
 const CREDENTIAL = {
   _id: 'cred-9',
   tier: 'team',
@@ -145,7 +153,7 @@ describe('creating a client secret', () => {
         ...environment
       }),
       [`GET ${TEAM_PATH}/operations`]: operationsAnswer(),
-      [`POST ${CREATE_PATH}`]: reply(201, CREATED),
+      [`POST ${ADD_PATH}`]: reply(201, ADDED),
       'GET /v1/credentials/cred-9': CREDENTIAL,
       ...routes
     })
@@ -216,8 +224,10 @@ describe('creating a client secret', () => {
         )
         expect($('main').text()).not.toMatch(/shown once|connected application/)
         expect($('main ul')).toHaveLength(0)
-        expect($('a.govuk-back-link').attr('href')).toBe(INFRADEV_URL)
-        expect($('main a:contains("Cancel")').attr('href')).toBe(INFRADEV_URL)
+        expect($('a.govuk-back-link').attr('href')).toBe(INFRADEV_PAGE_URL)
+        expect($('main a:contains("Cancel")').attr('href')).toBe(
+          INFRADEV_PAGE_URL
+        )
         expect($('main form').attr('method')).toBe('post')
         expect($('main form input[name="crumb"]')).toHaveLength(1)
         expect($('main form input[name="key"]').attr('value')).toMatch(
@@ -358,7 +368,7 @@ describe('creating a client secret', () => {
         expect(text($, 'h1')).toBe(heading)
         expect(text($, 'main')).toContain(message)
         expect($('main form')).toHaveLength(0)
-        expect($(`main a[href="${INFRADEV_URL}"]`)).not.toHaveLength(0)
+        expect($(`main a[href="${INFRADEV_PAGE_URL}"]`)).not.toHaveLength(0)
       }
     )
 
@@ -405,7 +415,7 @@ describe('creating a client secret', () => {
         expect(response.statusCode).toBe(statusCodes.seeOther)
         expect(response.headers.location).toBe(REVEALED_URL)
         expect(createCalls()).toHaveLength(1)
-        expect(call[0]).toContain(CREATE_PATH)
+        expect(call[0]).toContain(ADD_PATH)
         expect(keySent(call)).toBe(key)
         expect(call[1].body).toBeUndefined()
       }
@@ -525,7 +535,7 @@ describe('creating a client secret', () => {
         const key = await shownKey()
 
         backend({
-          [`POST ${CREATE_PATH}`]: reply(502, { code: 'upstream-unavailable' })
+          [`POST ${ADD_PATH}`]: reply(502, { code: 'upstream-unavailable' })
         })
 
         const response = await post(NEW_URL, { key, name: 'local-dev' })
@@ -676,21 +686,21 @@ describe('creating a client secret', () => {
     ])(
       'says %s in words, as a banner on the environment’s page',
       async (code, message) => {
-        backend({ [`POST ${CREATE_PATH}`]: reply(409, { code, message: 'x' }) })
+        backend({ [`POST ${ADD_PATH}`]: reply(409, { code, message: 'x' }) })
 
         const { response, jar } = await created()
 
         expect(response.statusCode).toBe(statusCodes.seeOther)
-        expect(response.headers.location).toBe(INFRADEV_URL)
+        expect(response.headers.location).toBe(INFRADEV_PAGE_URL)
 
-        const page = await get(INFRADEV_URL, jar)
+        const page = await get(INFRADEV_PAGE_URL, jar)
 
         expect(
           text(load(page.result), '[data-testid="team-notification"]')
         ).toContain(message)
         // Said once.
         expect(
-          load((await get(INFRADEV_URL, jar)).result)(
+          load((await get(INFRADEV_PAGE_URL, jar)).result)(
             '[data-testid="team-notification"]'
           )
         ).toHaveLength(0)
@@ -702,17 +712,17 @@ describe('creating a client secret', () => {
       async () => {
         backend({
           role: 'user',
-          [`POST ${CREATE_PATH}`]: reply(403, { code: 'admin-required' })
+          [`POST ${ADD_PATH}`]: reply(403, { code: 'admin-required' })
         })
 
         // A member is not shown the form, so this is a post made without it.
         const response = await post(NEW_URL, { key: randomUUID() })
 
         expect(response.statusCode).toBe(statusCodes.seeOther)
-        expect(response.headers.location).toBe(INFRADEV_URL)
+        expect(response.headers.location).toBe(INFRADEV_PAGE_URL)
 
         const page = await get(
-          INFRADEV_URL,
+          INFRADEV_PAGE_URL,
           mergeCookies({ ...cookies }, response)
         )
 
@@ -729,7 +739,7 @@ describe('creating a client secret', () => {
 
       const key = await shownKey()
 
-      backend({ [`POST ${CREATE_PATH}`]: NOT_MEMBER })
+      backend({ [`POST ${ADD_PATH}`]: NOT_MEMBER })
 
       const response = await post(NEW_URL, { key })
 
@@ -743,7 +753,7 @@ describe('creating a client secret', () => {
       const key = await shownKey()
 
       backend({
-        [`POST ${CREATE_PATH}`]: reply(404, {
+        [`POST ${ADD_PATH}`]: reply(404, {
           code: 'environment-not-available'
         })
       })
@@ -763,7 +773,7 @@ describe('creating a client secret', () => {
         const key = await shownKey()
 
         backend({
-          [`POST ${CREATE_PATH}`]: reply(502, { code: 'upstream-unavailable' }),
+          [`POST ${ADD_PATH}`]: reply(502, { code: 'upstream-unavailable' }),
           [`GET ${TEAM_PATH}/environments/infradev`]: reply(502, {
             code: 'upstream-unavailable'
           })
@@ -788,7 +798,7 @@ describe('creating a client secret', () => {
         const key = await shownKey()
 
         backend({
-          [`POST ${CREATE_PATH}`]: reply(502, { code: 'upstream-unavailable' }),
+          [`POST ${ADD_PATH}`]: reply(502, { code: 'upstream-unavailable' }),
           [`GET ${TEAM_PATH}/environments/infradev`]: reply(502, {
             code: 'upstream-unavailable'
           })
@@ -826,7 +836,7 @@ describe('creating a client secret', () => {
         const key = await shownKey()
 
         backend({
-          [`POST ${CREATE_PATH}`]: reply(502, { code: 'upstream-unavailable' }),
+          [`POST ${ADD_PATH}`]: reply(502, { code: 'upstream-unavailable' }),
           environment: { clientSecrets: clientSecretsOf([], { used: 3 }) }
         })
 
@@ -864,7 +874,7 @@ describe('creating a client secret', () => {
         const key = await shownKey()
 
         backend({
-          [`POST ${CREATE_PATH}`]: reply(409, {
+          [`POST ${ADD_PATH}`]: reply(409, {
             code: 'credential-limit-reached',
             message: 'x'
           })
@@ -889,7 +899,7 @@ describe('creating a client secret', () => {
         const key = await shownKey()
 
         backend({
-          [`POST ${CREATE_PATH}`]: reply(502, { code: 'upstream-unavailable' }),
+          [`POST ${ADD_PATH}`]: reply(502, { code: 'upstream-unavailable' }),
           environment: {
             clientSecrets: clientSecretsOf([], { allowed: false })
           }
@@ -905,7 +915,7 @@ describe('creating a client secret', () => {
       'is a fault, not a page, for ' + 'a refusal it cannot explain',
       async () => {
         backend({
-          [`POST ${CREATE_PATH}`]: reply(400, { code: 'validation-error' })
+          [`POST ${ADD_PATH}`]: reply(400, { code: 'validation-error' })
         })
 
         const { response } = await created()
@@ -913,6 +923,30 @@ describe('creating a client secret', () => {
         expect(response.statusCode).toBe(statusCodes.internalServerError)
       }
     )
+  })
+
+  describe('the old addresses of the create journey', () => {
+    test.each([
+      ['the form', ADD_URL],
+      ['the result', ADDED_URL]
+    ])(
+      '%s moves permanently to the page that names it, keeping the query',
+      async (_what, old) => {
+        const { statusCode, headers } = await get(`${old}?x=1`)
+
+        expect(statusCode).toBe(statusCodes.movedPermanently)
+        expect(headers.location).toBe(`${NEW_URL}?x=1`)
+      }
+    )
+
+    test('has no old POST: the form posts to the new address', async () => {
+      backend()
+
+      const { statusCode } = await post(ADD_URL, { key: randomUUID() })
+
+      expect(statusCode).toBe(statusCodes.notFound)
+      expect(createCalls()).toHaveLength(0)
+    })
   })
 
   describe('then "Your client secret", at once', () => {
@@ -946,7 +980,7 @@ describe('creating a client secret', () => {
           'Go to Development'
         )
         expect($('[data-testid="show-secret-continue"]').attr('href')).toBe(
-          INFRADEV_URL
+          INFRADEV_PAGE_URL
         )
         // No "shown once" (D12), and no placeholder notice for a real secret.
         expect($('main').text()).not.toMatch(/shown once/i)
@@ -959,9 +993,12 @@ describe('creating a client secret', () => {
         const again = await get(REVEALED_URL, jar)
 
         expect(again.statusCode).toBe(statusCodes.seeOther)
-        expect(again.headers.location).toBe(INFRADEV_URL)
+        expect(again.headers.location).toBe(INFRADEV_PAGE_URL)
 
-        const back = await get(INFRADEV_URL, mergeCookies({ ...jar }, again))
+        const back = await get(
+          INFRADEV_PAGE_URL,
+          mergeCookies({ ...jar }, again)
+        )
 
         expect(back.result).not.toContain(SECRET)
         expect(
@@ -997,9 +1034,9 @@ describe('creating a client secret', () => {
 
     test('names no name: the page is the secret, not the form', async () => {
       backend({
-        [`POST ${CREATE_PATH}`]: reply(201, {
-          ...CREATED,
-          credential: { ...CREATED.credential, name: 'local-dev' }
+        [`POST ${ADD_PATH}`]: reply(201, {
+          ...ADDED,
+          credential: { ...ADDED.credential, name: 'local-dev' }
         })
       })
 
@@ -1017,8 +1054,8 @@ describe('creating a client secret', () => {
         let calls = 0
 
         backend({
-          [`POST ${CREATE_PATH}`]: () =>
-            ++calls === 1 ? reply(201, CREATED) : reply(200, REPLAY)
+          [`POST ${ADD_PATH}`]: () =>
+            ++calls === 1 ? reply(201, ADDED) : reply(200, REPLAY)
         })
 
         const key = await shownKey()
@@ -1050,8 +1087,8 @@ describe('creating a client secret', () => {
         let calls = 0
 
         backend({
-          [`POST ${CREATE_PATH}`]: () =>
-            ++calls === 1 ? reply(201, CREATED) : reply(200, REPLAY)
+          [`POST ${ADD_PATH}`]: () =>
+            ++calls === 1 ? reply(201, ADDED) : reply(200, REPLAY)
         })
 
         const key = await shownKey()
@@ -1065,9 +1102,9 @@ describe('creating a client secret', () => {
 
         expect(second.headers.location).toBe(REVEALED_URL)
         expect(next.statusCode).toBe(statusCodes.seeOther)
-        expect(next.headers.location).toBe(INFRADEV_URL)
+        expect(next.headers.location).toBe(INFRADEV_PAGE_URL)
 
-        const page = await get(INFRADEV_URL, mergeCookies(jar, next))
+        const page = await get(INFRADEV_PAGE_URL, mergeCookies(jar, next))
 
         expect(
           load(page.result)('[data-testid="team-notification"]')
@@ -1100,9 +1137,9 @@ describe('creating a client secret', () => {
 
     test('leaves the expiry line out for a secret with none', async () => {
       backend({
-        [`POST ${CREATE_PATH}`]: reply(201, {
-          ...CREATED,
-          credential: { ...CREATED.credential, expiresAt: null }
+        [`POST ${ADD_PATH}`]: reply(201, {
+          ...ADDED,
+          credential: { ...ADDED.credential, expiresAt: null }
         })
       })
 
