@@ -136,7 +136,7 @@ function memberRow (member, { team, isAdmin, locked }) {
     actionUrl:
       isAdmin && !locked ? `${membersUrl(team)}/${memberSegment}/role` : null,
     actionLocked: isAdmin && locked,
-    actionText: 'Change',
+    actionText: 'Change member',
     actionHidden: `role of ${name}`
   }
 }

@@ -253,7 +253,7 @@ describe('teams of a disabled team', () => {
         expect($('a[data-testid="member-change"]')).toHaveLength(0)
         expect($('[data-testid="member-change-locked"]')).toHaveLength(3)
         expect(text($, '[data-testid="member-change-locked"]')).toContain(
-          'Change role of Test User (you)'
+          'Change member role of Test User (you)'
         )
       }
     )

@@ -199,8 +199,14 @@ describe('team members', () => {
           `${MEMBERS_URL}/member-3/role`
         ])
         expect($('[data-testid="member-change"]').first().text()).toContain(
-          'Change role of Test User'
+          'Change member role of Test User'
         )
+        // G-chunk-1d user check (Gx.5): the visible text is "Change member".
+        expect(
+          $('[data-testid="member-change"]')
+            .map((_, link) => $(link).clone().children().remove().end().text())
+            .get()
+        ).toEqual(['Change member', 'Change member', 'Change member'])
         // The table is full width, and the Change column sits at the right.
         expect(
           $('.govuk-grid-column-full [data-testid="members-table"]')
@@ -249,7 +255,7 @@ describe('team members', () => {
       const { result } = await get(MEMBERS_URL)
 
       expect(result).toContain(
-        'Change<span class="govuk-visually-hidden"> role of Tom Ellis'
+        'Change member<span class="govuk-visually-hidden"> role of Tom Ellis'
       )
     })
 
