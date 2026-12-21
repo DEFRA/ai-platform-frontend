@@ -191,8 +191,12 @@ function removeView (h, { team, environment, application, errorMessage }) {
       caption: team.name,
       heading,
       warningText:
-        `${application.name} can no longer call the models in ` +
-        `${environment.name}.`,
+        `${application.name} will stop getting new tokens in ` +
+        `${environment.name}. Tokens it already has work until they ` +
+        'expire, up to 2 hours after they were issued.',
+      line:
+        'Removing takes a few minutes. Your other environments are not ' +
+        'changed, and your team’s client ID stays the same.',
       buttonText: 'Remove application',
       cancelHref: backTo(team, environment).href,
       errorSummary: errorMessage ? [{ text: errorMessage }] : null

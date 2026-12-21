@@ -529,7 +529,8 @@ describe('changing and removing an application', () => {
   describe('removing an application', () => {
     test(
       'is the shared confirm page: the application and environment in ' +
-        'the question, what it can no longer do, one red button and Cancel',
+        'the question, what happens to its tokens and how long it takes, one ' +
+        'red button and Cancel',
       async () => {
         backend()
 
@@ -544,10 +545,16 @@ describe('changing and removing an application', () => {
         expect(text($, '[data-testid="confirm-action-caption"]')).toBe(
           'Flood Risk Team'
         )
-        expect($('[data-testid="confirm-action-line"]')).toHaveLength(0)
-        expect(text($, '.govuk-warning-text')).toContain(
-          'flood-api can no longer call the models in Development.'
+        expect(text($, '[data-testid="confirm-action-line"]')).toBe(
+          'Removing takes a few minutes. Your other environments are not ' +
+            'changed, and your team’s client ID stays the same.'
         )
+        expect(text($, '.govuk-warning-text')).toContain(
+          'flood-api will stop getting new tokens in Development. Tokens it ' +
+            'already has work until they expire, up to 2 hours after they ' +
+            'were issued.'
+        )
+        expect(text($, '.govuk-warning-text')).not.toContain('no longer call')
         expect($('main button')).toHaveLength(1)
         expect(text($, 'main button')).toBe('Remove application')
         expect($('main button').hasClass('govuk-button--warning')).toBe(true)
