@@ -166,8 +166,10 @@ describe('removing a model from a team', () => {
           'Your team’s other models and its client secret are not affected.'
         )
         expect(text($, '.govuk-warning-text')).toContain(
-          'Anything calling GPT-4o in Development stops working straight away.'
+          'Anything calling GPT-4o in Development stops working once it has ' +
+            'gone. This takes a few minutes.'
         )
+        expect(text($, '.govuk-warning-text')).not.toContain('straight away')
         expect($('main button')).toHaveLength(1)
         expect(text($, 'main button')).toBe('Remove model')
         expect($('main button').hasClass('govuk-button--warning')).toBe(true)

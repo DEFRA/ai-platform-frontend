@@ -4,6 +4,8 @@ const PENDING_ACCESS_KEY = 'pendingAccess'
 const REQUESTED_DEPLOYMENTS_KEY = 'requestedDeployments'
 const PENDING_TEAM_KEY = 'pendingTeam'
 const ISSUED_CREDENTIAL_KEY = 'issuedCredential'
+const ISSUED_CLIENT_SECRETS_KEY = 'issuedClientSecrets'
+const MAX_ISSUED_CLIENT_SECRETS = 5
 const OIDC_LOGIN_KEY = 'oidcLogin'
 const ACCOUNT_NOTIFICATION_KEY = 'accountNotification'
 const SESSION_CLOCK_KEY = 'sessionClock'
@@ -144,6 +146,35 @@ function takeIssuedCredentialIf (request, matches) {
 
   request.yar.clear(ISSUED_CREDENTIAL_KEY)
   return credential
+}
+
+// A team's client secret that has been made and not yet shown, each under the
+// id of its credential and apart from a personal key's result, so finishing
+// one journey never replaces what another has not shown. Only the latest few
+// are kept: they are for the page that follows, not a history.
+function setIssuedClientSecret (request, credentialId, value) {
+  const held = Object.entries(request.yar.get(ISSUED_CLIENT_SECRETS_KEY) ?? {})
+    .filter(([key]) => key !== credentialId)
+    .slice(1 - MAX_ISSUED_CLIENT_SECRETS)
+
+  request.yar.set(
+    ISSUED_CLIENT_SECRETS_KEY,
+    Object.fromEntries([...held, [credentialId, value]])
+  )
+}
+
+// One-render only, and only for the credential asked for: reading it also
+// clears it from the session, and any other is left for its own page.
+function takeIssuedClientSecret (request, credentialId) {
+  const { [credentialId]: secret, ...rest } =
+    request.yar.get(ISSUED_CLIENT_SECRETS_KEY) ?? {}
+
+  if (secret === undefined) {
+    return undefined
+  }
+
+  request.yar.set(ISSUED_CLIENT_SECRETS_KEY, rest)
+  return secret
 }
 
 function setOidcLoginState (request, value) {
@@ -312,6 +343,8 @@ export {
   setIssuedCredential,
   takeIssuedCredential,
   takeIssuedCredentialIf,
+  setIssuedClientSecret,
+  takeIssuedClientSecret,
   setOidcLoginState,
   takeOidcLoginState,
   getAddMemberKeys,

@@ -465,9 +465,9 @@ const newKeyController = {
   ready: {
     get: {
       handler (request, h) {
-        // The slot is shared with a key shown again (/keys/{id}/revealed) and a
-        // team's secrets, which have their own pages; only a key just made,
-        // with its model, is shown here.
+        // The slot is shared with a key shown again (/keys/{id}/revealed),
+        // which has its own page; only a key just made, with its model, is
+        // shown here.
         const issued = takeIssuedCredentialIf(
           request,
           (result) => Boolean(result.credential && result.model)

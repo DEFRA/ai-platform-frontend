@@ -1032,6 +1032,103 @@ describe('creating a client secret', () => {
       }
     )
 
+    describe('with a personal key made before either result is shown', () => {
+      const PERSONAL_ID = '64b7f0a1c2d3e4f5a6b7c8d1'
+      const PERSONAL_SECRET = 'personal_mock_secret'
+      const PERSONAL_REVEALED_URL = `/keys/${PERSONAL_ID}/revealed`
+
+      function personalKeyBackend () {
+        backend({
+          [`GET /v1/credentials/${PERSONAL_ID}`]: {
+            _id: PERSONAL_ID,
+            tier: 'research',
+            status: 'active',
+            modelSlug: 'gpt-4o',
+            expiresAt: '2027-02-14T00:00:00.000Z'
+          },
+          [`POST /v1/credentials/${PERSONAL_ID}/reveal`]: {
+            secret: PERSONAL_SECRET
+          }
+        })
+      }
+
+      // A person asks for their own key to be shown, and has not been shown.
+      async function personalKeyAsked (jar) {
+        const response = await post(
+          `/keys/${PERSONAL_ID}/view`,
+          { reason: 'Debugging' },
+          jar
+        )
+
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+
+        return mergeCookies({ ...jar }, response)
+      }
+
+      async function shown (url, jar) {
+        const response = await get(url, jar)
+
+        expect(response.statusCode).toBe(statusCodes.ok)
+
+        return {
+          secret: text(
+            load(response.result),
+            '[data-testid="show-secret-value"]'
+          ),
+          jar: mergeCookies({ ...jar }, response)
+        }
+      }
+
+      test(
+        'is still shown, once, when the secret was made first and the ' +
+          'key second',
+        async () => {
+          personalKeyBackend()
+
+          const { jar: made } = await created()
+          const jar = await personalKeyAsked(made)
+
+          const team = await shown(REVEALED_URL, jar)
+          const personal = await shown(PERSONAL_REVEALED_URL, team.jar)
+
+          expect(team.secret).toBe(SECRET)
+          expect(personal.secret).toBe(PERSONAL_SECRET)
+
+          // Each is shown once.
+          expect((await get(REVEALED_URL, personal.jar)).statusCode).toBe(
+            statusCodes.seeOther
+          )
+          expect(
+            (await get(PERSONAL_REVEALED_URL, personal.jar)).statusCode
+          ).toBe(statusCodes.seeOther)
+        }
+      )
+
+      test(
+        'is still shown, once, when the key was made first and the ' +
+          'secret second',
+        async () => {
+          personalKeyBackend()
+
+          const asked = await personalKeyAsked(cookies)
+          const key = load((await get(NEW_URL, asked)).result)(
+            'input[name="key"]'
+          ).attr('value')
+          const response = await post(NEW_URL, { key }, asked)
+          const jar = mergeCookies({ ...asked }, response)
+
+          const personal = await shown(PERSONAL_REVEALED_URL, jar)
+          const team = await shown(REVEALED_URL, personal.jar)
+
+          expect(personal.secret).toBe(PERSONAL_SECRET)
+          expect(team.secret).toBe(SECRET)
+          expect((await get(REVEALED_URL, team.jar)).statusCode).toBe(
+            statusCodes.seeOther
+          )
+        }
+      )
+    })
+
     test('names no name: the page is the secret, not the form', async () => {
       backend({
         [`POST ${ADD_PATH}`]: reply(201, {

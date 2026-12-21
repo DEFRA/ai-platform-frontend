@@ -30,7 +30,9 @@ import {
   resetSession,
   setIssuedCredential,
   takeIssuedCredential,
-  takeIssuedCredentialIf
+  takeIssuedCredentialIf,
+  setIssuedClientSecret,
+  takeIssuedClientSecret
 } from '../../../../../src/server/common/helpers/session.js'
 
 function mockRequest () {
@@ -290,6 +292,59 @@ describe('session helpers', () => {
     setIssuedCredential(request, { secret: 'mock_secret' })
     expect(takeIssuedCredential(request)).toEqual({ secret: 'mock_secret' })
     expect(takeIssuedCredential(request)).toBeUndefined()
+  })
+
+  test(
+    'holds each client secret under its credential, apart from a personal ' +
+      'key, and gives each up once',
+    () => {
+      const request = mockRequest()
+
+      setIssuedCredential(request, { secret: 'personal', credentialId: 'p' })
+      setIssuedClientSecret(request, 'a', { secret: 'one', credentialId: 'a' })
+      setIssuedClientSecret(request, 'b', { secret: 'two', credentialId: 'b' })
+
+      expect(takeIssuedClientSecret(request, 'c')).toBeUndefined()
+      expect(takeIssuedClientSecret(request, 'a')).toEqual({
+        secret: 'one',
+        credentialId: 'a'
+      })
+      expect(takeIssuedClientSecret(request, 'a')).toBeUndefined()
+      expect(takeIssuedClientSecret(request, 'b')).toEqual({
+        secret: 'two',
+        credentialId: 'b'
+      })
+      expect(takeIssuedCredential(request)).toEqual({
+        secret: 'personal',
+        credentialId: 'p'
+      })
+    }
+  )
+
+  test(
+    'keeps only the latest few client secrets, a newer one replacing its own',
+    () => {
+      const request = mockRequest()
+
+      for (const id of ['a', 'b', 'c', 'd', 'e', 'f']) {
+        setIssuedClientSecret(request, id, { secret: id })
+      }
+
+      setIssuedClientSecret(request, 'f', { secret: 'f2' })
+
+      expect(takeIssuedClientSecret(request, 'a')).toBeUndefined()
+      expect(takeIssuedClientSecret(request, 'b')).toEqual({ secret: 'b' })
+      expect(takeIssuedClientSecret(request, 'f')).toEqual({ secret: 'f2' })
+    }
+  )
+
+  test('drops client secrets with the rest of the session', () => {
+    const request = mockRequest()
+
+    setIssuedClientSecret(request, 'a', { secret: 'one' })
+    resetSession(request)
+
+    expect(takeIssuedClientSecret(request, 'a')).toBeUndefined()
   })
 
   test(

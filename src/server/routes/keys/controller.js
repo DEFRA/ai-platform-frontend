@@ -436,13 +436,11 @@ const keysController = {
   revealed: {
     get: {
       handler (request, h) {
-        // The slot is shared with a team's secrets, which are shown only on
-        // the team's own routes; a result for another page is left for it.
+        // The slot is shared with a key just made (/keys/new/ready); a result
+        // for another page is left for it.
         const issued = takeIssuedCredentialIf(
           request,
-          (result) =>
-            result.credentialId === request.params.id &&
-            result.secretName === SECRET_NAME
+          (result) => result.credentialId === request.params.id
         )
 
         if (!issued) {

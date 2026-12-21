@@ -1,21 +1,21 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient } from '../../common/helpers/api-client.js'
 import { teamEnvironmentsUrl } from '../../common/helpers/environment-names.js'
-import { setIssuedCredential } from '../../common/helpers/session.js'
+import { setIssuedClientSecret } from '../../common/helpers/session.js'
 import { isNotFound, loadTeamForView } from './team-view.js'
 
 const SECRET_NAME = 'client secret'
 
 /**
  * Keeps a new, rotated or viewed client secret for its own page, which shows
- * it once. The slot is the one personal keys use, so the page takes it only
- * for the credential it is for.
+ * it once. It is held under its credential id, apart from the result of a
+ * personal key, so finishing another journey first does not lose it.
  * @param {import('@hapi/hapi').Request} request
  * @param {{credentialId: string, secret: string, expiresAt?: string | null}}
  *   result
  */
 function issueClientSecret (request, { credentialId, secret, expiresAt }) {
-  setIssuedCredential(request, {
+  setIssuedClientSecret(request, credentialId, {
     secret,
     credentialId,
     secretName: SECRET_NAME,

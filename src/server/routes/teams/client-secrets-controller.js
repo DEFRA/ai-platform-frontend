@@ -19,7 +19,7 @@ import { isPlaceholderCredential } from
   '../../common/helpers/placeholder-credential.js'
 import {
   setAccountNotification,
-  takeIssuedCredentialIf
+  takeIssuedClientSecret
 } from '../../common/helpers/session.js'
 import {
   isCredentialsDisabledError,
@@ -259,8 +259,8 @@ const clientSecretsController = {
         const { credentialId } = request.params
 
         // Who may see it is decided again here, before the one-time result is
-        // taken: the session slot is shared with personal keys and other
-        // teams, and the person may have lost admin since they asked.
+        // taken: results are held for any team, and the person may have lost
+        // admin since they asked.
         let page
 
         try {
@@ -274,10 +274,7 @@ const clientSecretsController = {
           return page.page
         }
 
-        const issued = takeIssuedCredentialIf(
-          request,
-          (result) => result.credentialId === credentialId
-        )
+        const issued = takeIssuedClientSecret(request, credentialId)
         const backUrl = backUrlOf(page)
 
         if (!issued) {
