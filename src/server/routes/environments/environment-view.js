@@ -138,9 +138,15 @@ function eachMinuteText ({ requestsPerMinute, tokensPerMinute }) {
   const requests = limitText(requestsPerMinute)
   const tokens = limitText(tokensPerMinute)
 
-  return requests && tokens
-    ? `${requests} requests and ${tokens} tokens`
-    : 'Not set'
+  if (requests && tokens) {
+    return `${requests} requests and ${tokens} tokens`
+  }
+
+  if (requests) {
+    return `${requests} requests; token limit not set`
+  }
+
+  return tokens ? `${tokens} tokens; request limit not set` : 'Not set'
 }
 
 function limitsView ({ team, environment, detail, isAdmin, locked }) {
