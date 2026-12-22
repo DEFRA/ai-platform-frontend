@@ -181,7 +181,14 @@ function limitsView ({ team, environment, detail, isAdmin, locked }) {
 function progressItem (operation, { team, detail, modelNames }) {
   const item = buildOperationItem(operation, { modelNames })
   const deployment = detail.models.find(
-    ({ operationId }) => operationId === operation.id
+    ({ operationId, modelSlug }) =>
+      operationId === operation.id &&
+      operation.changes?.some(
+        (change) =>
+          change.kind === 'model' &&
+          change.change === 'add' &&
+          change.modelSlug === modelSlug
+      )
   )
 
   return {
