@@ -1,8 +1,6 @@
 import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
-import { statusCodes } from
-  '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi } from '../../../../fixtures/api-mock.js'
 import {
@@ -105,8 +103,8 @@ describe('an environment’s applications and connection details', () => {
 
   describe('Applications (F9)', () => {
     test(
-      'says how many of 20 are used and links to Connect an application ' +
-        'while there is room (AC17)',
+      'says what they are for and links to Connect an application while ' +
+        'there is room (AC17)',
       async () => {
         backend({
           environment: {
@@ -116,11 +114,9 @@ describe('an environment’s applications and connection details', () => {
 
         const { $ } = await page()
 
-        expect(text($, '#applications > details > summary > h2')).toBe(
-          'Connected applications'
-        )
-        expect(text($, '[data-testid="applications-count"]')).toContain(
-          '3 of 20 used'
+        expect(text($, '#applications h2')).toBe('Connected applications')
+        expect(text($, '[data-testid="applications-count"]')).toBe(
+          'For services on CDP or Azure. There is no secret to store.'
         )
         expect($('a[data-testid="federate-an-application"]').attr('href')).toBe(
           `${INFRADEV_URL}/connect`
@@ -130,8 +126,8 @@ describe('an environment’s applications and connection details', () => {
     )
 
     test(
-      'puts Applications in a summary card with Connect an application ' +
-        'as a button at the left of its title',
+      'puts Applications in a section, not a card, with Connect an ' +
+        'application as a grey button under its table',
       async () => {
         backend({
           environment: {
@@ -140,22 +136,21 @@ describe('an environment’s applications and connection details', () => {
         })
 
         const { $ } = await page()
-        const card = $('#applications')
-        const button = card.find(
-          '.app-section-card__actions ' +
-            'a.govuk-button[data-testid="federate-an-application"]'
+        const section = $('#applications')
+        const button = section.find(
+          'a.govuk-button[data-testid="federate-an-application"]'
         )
 
-        expect(card.hasClass('govuk-summary-card')).toBe(true)
+        expect(section.hasClass('govuk-summary-card')).toBe(false)
         expect(button).toHaveLength(1)
-        expect(button.hasClass('govuk-button--secondary')).toBe(false)
-        expect(button.attr('class')).toBe(
-          $('a[data-testid="deploy-a-model"]').attr('class')
-        )
+        expect(button.hasClass('govuk-button--secondary')).toBe(true)
         expect(button.text().replace(/\s+/g, ' ').trim()).toBe(
           'Connect an application in Development'
         )
-        expect(card.find('[data-testid="application-row"]')).toHaveLength(1)
+        expect(section.find('[data-testid="application-row"]')).toHaveLength(1)
+        expect(section.children().last().attr('data-testid')).toBe(
+          'federate-an-application'
+        )
         expect($('.govuk-heading-l')).toHaveLength(0)
         expect($('body').text()).not.toContain('Federate an application')
       }
@@ -183,8 +178,8 @@ describe('an environment’s applications and connection details', () => {
     )
 
     test(
-      'lists each application with where it runs and a tag for its ' +
-        'state (AC13)',
+      'lists each application with where it runs, and says in plain ' +
+        'words when it is not ready (AC13)',
       async () => {
         backend({
           environment: {
@@ -210,12 +205,15 @@ describe('an environment’s applications and connection details', () => {
         const rows = $('[data-testid="application-row"]')
 
         expect(rows).toHaveLength(3)
-        expect(text($, rows.eq(0))).toContain('flood-api')
-        expect(text($, rows.eq(0).find('.govuk-tag'))).toBe('Ready to use')
-        expect(text($, rows.eq(0))).toContain('CDP service')
-        expect(text($, rows.eq(1).find('.govuk-tag'))).toBe('Setting up')
-        expect(text($, rows.eq(2).find('.govuk-tag'))).toBe('Removing')
-        expect(text($, rows.eq(2))).toContain('Azure managed identity')
+        expect(rows.eq(0).find('th').text()).toBe('flood-api')
+        expect(text($, rows.eq(0).find('td').first())).toBe('CDP service')
+        expect(text($, rows.eq(1).find('td').first())).toBe(
+          'CDP service , setting up'
+        )
+        expect(text($, rows.eq(2).find('td').first())).toBe(
+          'Azure service , removing'
+        )
+        expect(rows.find('.govuk-tag')).toHaveLength(0)
       }
     )
 
@@ -296,13 +294,12 @@ describe('an environment’s applications and connection details', () => {
 
       const { $ } = await page()
 
-      expect(text($, '[data-testid="no-applications"]')).toBe(
-        'No connected applications in Development yet.'
-      )
+      expect(text($, '[data-testid="no-applications"]')).toBe('None yet.')
     })
 
     test(
-      'has no Applications section for an environment that is not set ' + 'up',
+      'says None yet in the Applications section of an environment that is ' +
+        'not set up',
       async () => {
         backend({
           environment: {
@@ -316,95 +313,44 @@ describe('an environment’s applications and connection details', () => {
 
         const { $ } = await page()
 
-        expect($('h2#applications')).toHaveLength(0)
-      }
-    )
-
-    test(
-      'is in the status fragment, so it follows an application being ' +
-        'set up',
-      async () => {
-        backend({
-          environment: {
-            applications: applicationsOf([
-              federatedApplication({ status: 'setting-up' })
-            ])
-          }
-        })
-
-        const response = await server.inject({
-          method: 'GET',
-          url: `${INFRADEV_URL}?fragment=status`,
-          headers: { cookie: cookieHeader(cookies) }
-        })
-        const $ = load(response.result)
-
-        expect(response.statusCode).toBe(statusCodes.ok)
-        expect($('[data-testid="application-row"] .govuk-tag').text()).toBe(
-          'Setting up'
-        )
+        expect($('#applications')).toHaveLength(1)
+        expect(text($, '[data-testid="no-applications"]')).toBe('None yet.')
+        expect($('[data-testid="federate-an-application"]')).toHaveLength(0)
       }
     )
   })
 
   describe('Connection details (F11)', () => {
     test(
-      'shows each value as text, with a Copy button that stays hidden ' +
-        'until script reveals it (AC25)',
+      'shows the gateway address and the client ID as text in a monospace ' +
+        'font, each with a Copy button that stays hidden until script ' +
+        'reveals it (AC25)',
       async () => {
         backend({ environment: { connection: connectionDetails } })
 
         const { $ } = await page()
-        const rows = $('[data-testid="connection-row"]')
+        const rows = $(
+          '[data-testid="connection-details"] [data-testid="connection-row"]'
+        )
 
-        expect(text($, '#connection-details > details > summary > h2')).toBe(
-          'Connection details'
-        )
+        expect(text($, '#connection-details h2')).toBe('Connection details')
         expect($('#connection-details').hasClass('govuk-summary-card')).toBe(
-          true
+          false
         )
+        expect(rows).toHaveLength(2)
         expect(
-          $('#connection-details').find('[data-testid="connection-row"]')
-        ).toHaveLength(7)
-        expect(
-          rows
-            .map((_, row) => $(row).find('dt').text().trim())
-            .get()
-            .map((key) => key.replace(/\s+/g, ' '))
-        ).toEqual([
-          'Gateway address',
-          'Token endpoint',
-          'Client ID',
-          'Tenant ID',
-          'Scope',
-          'Audience For a CDP token',
-          'First test call'
-        ])
+          rows.map((_, row) => $(row).find('dt').text().trim()).get()
+        ).toEqual(['Gateway address', 'Client ID'])
         expect(text($, '#connection-client-id')).toBe(
           connectionDetails.clientId
         )
         expect(text($, '#connection-gateway')).toBe(
           connectionDetails.gatewayUrl
         )
-        expect($('#connection-whoami').text()).toBe(
-          'GET https://gateway.example/flood-risk-team/whoami'
-        )
-        expect($('[data-testid="connection-row"] button[hidden]')).toHaveLength(
-          7
-        )
-        // The values column is secondary text; the Copy buttons keep their own
-        // link colour.
         expect(
-          $('[data-testid="connection-row"] > dd.govuk-summary-list__value')
-            .map((_, value) => $(value).hasClass('app-secondary-text'))
-            .get()
-        ).toEqual(Array(7).fill(true))
-        expect(
-          $('[data-testid="connection-row"] > dt.app-secondary-text')
-        ).toHaveLength(0)
-        expect(
-          $('[data-testid="connection-row"] button.app-secondary-text')
-        ).toHaveLength(0)
+          $('#connection-gateway').hasClass('app-copy-value__text--monospace')
+        ).toBe(true)
+        expect(rows.find('button[hidden]')).toHaveLength(2)
         expect(
           $('#connection-client-id')
             .closest('dd')
@@ -414,9 +360,43 @@ describe('an environment’s applications and connection details', () => {
         expect(
           $('#connection-client-id').closest('dd').find('button').text().trim()
         ).toBe('Copy client ID')
+      }
+    )
+
+    test(
+      'has the other values and the first call under "See all connection ' +
+        'details", each with Copy, on the page without script',
+      async () => {
+        backend({ environment: { connection: connectionDetails } })
+
+        const { $ } = await page()
+        const all = $('details#all-connection-details')
+
+        expect(all.find('summary').text().trim()).toBe(
+          'See all connection details'
+        )
+        expect(all.attr('open')).toBeUndefined()
         expect(
-          $('#connection-whoami').closest('dd').find('button').text().trim()
-        ).toBe('Copy first test call')
+          all
+            .find('[data-testid="connection-row"] dt')
+            .map((_, key) => $(key).text().replace(/\s+/g, ' ').trim())
+            .get()
+        ).toEqual([
+          'Token endpoint',
+          'Tenant ID',
+          'Scope',
+          'Audience For a CDP token',
+          'First test call'
+        ])
+        expect(all.find('#connection-whoami').text()).toBe(
+          'GET https://gateway.example/flood-risk-team/whoami'
+        )
+        expect(all.find('button[hidden]')).toHaveLength(5)
+        const whoami = all.find('#connection-whoami').closest('dd')
+
+        expect(whoami.find('button').text().trim()).toBe(
+          'Copy first test call'
+        )
       }
     )
 
@@ -559,21 +539,6 @@ describe('an environment’s applications and connection details', () => {
       )
 
       test(
-        'is outside the status fragment, ' + 'like the rest of the guidance',
-        async () => {
-          backend({ environment: { connection: connectionDetails } })
-
-          const response = await server.inject({
-            method: 'GET',
-            url: `${INFRADEV_URL}?fragment=status`,
-            headers: { cookie: cookieHeader(cookies) }
-          })
-
-          expect(load(response.result)('#client-secret-token')).toHaveLength(0)
-        }
-      )
-
-      test(
         'is shown to a Member too, who ' + 'can see the connection details',
         async () => {
           backend({
@@ -589,30 +554,17 @@ describe('an environment’s applications and connection details', () => {
     })
 
     test(
-      'has no Connection details section ' + 'when the backend gives none',
+      'says None yet in Connection details ' + 'when the backend gives none',
       async () => {
         backend({ environment: { connection: null } })
 
         const { $ } = await page()
 
-        expect($('#connection-details')).toHaveLength(0)
+        expect($('#connection-details')).toHaveLength(1)
+        expect(text($, '[data-testid="no-connection-details"]')).toBe(
+          'None yet.'
+        )
         expect($('details#how-to-get-a-token')).toHaveLength(0)
-      }
-    )
-
-    test(
-      'is outside the status fragment, so the Copy buttons are not ' +
-        'swapped out',
-      async () => {
-        backend({ environment: { connection: connectionDetails } })
-
-        const response = await server.inject({
-          method: 'GET',
-          url: `${INFRADEV_URL}?fragment=status`,
-          headers: { cookie: cookieHeader(cookies) }
-        })
-
-        expect(load(response.result)('#connection-details')).toHaveLength(0)
       }
     )
   })

@@ -1,9 +1,44 @@
 import {
   buildTeamRow,
+  sortTeamsByName,
   summariseModels
 } from '../../../../../src/server/routes/teams/team-list.js'
 
 const modelNames = { 'gpt-4o': 'GPT-4o', 'gpt-4-1-nano': 'GPT-4.1 nano' }
+
+describe('sorting teams A to Z', () => {
+  test('ignores case and accents, and does not change what it is given', () => {
+    const teams = [
+      { name: 'zebra', slug: 'z' },
+      { name: 'Éclair', slug: 'e' },
+      { name: 'apple', slug: 'a' },
+      { name: 'Banana', slug: 'b' }
+    ]
+
+    expect(sortTeamsByName(teams).map(({ name }) => name)).toEqual([
+      'apple',
+      'Banana',
+      'Éclair',
+      'zebra'
+    ])
+    expect(teams[0].name).toBe('zebra')
+  })
+
+  test('puts two teams with one name in a fixed order, by slug', () => {
+    const teams = [
+      { name: 'Same', slug: 'same-2' },
+      { name: 'same', slug: 'same-1' }
+    ]
+
+    expect(sortTeamsByName(teams).map(({ slug }) => slug)).toEqual([
+      'same-1',
+      'same-2'
+    ])
+    expect(sortTeamsByName(teams.toReversed()).map(({ slug }) => slug)).toEqual(
+      ['same-1', 'same-2']
+    )
+  })
+})
 
 function deployment (modelSlug, status, environment = 'infradev') {
   return { modelSlug, status, environment }

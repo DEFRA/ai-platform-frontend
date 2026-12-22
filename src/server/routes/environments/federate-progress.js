@@ -170,8 +170,8 @@ const federateProgress = {
     async handler (request, h) {
       const loaded = await loadConnection(request, h, {
         id: request.params.id,
-        where: (slug, code, id) =>
-          `${connectProgressUrl(slug, code, id)}${request.url.search}`
+        where: (slug, code, requestId) =>
+          `${connectProgressUrl(slug, code, requestId)}${request.url.search}`
       })
 
       if (loaded.page) {

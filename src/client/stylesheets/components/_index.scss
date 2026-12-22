@@ -6,7 +6,7 @@
 @use 'credential-actions/credential-actions';
 @use 'step-list/step-list';
 @use 'section-card/section-card';
-@use 'environment-strip/environment-strip';
+@use 'hero/hero';
 @use 'team-bar/team-bar';
 @use 'dated-list/dated-list';
 @use 'show-secret/show-secret';
@@ -14,6 +14,7 @@
 @use 'sub-navigation/sub-navigation';
 @use 'usage/usage';
 @use 'table';
+@use 'table-rows';
 @use 'panel';
 @use 'support-box';
 @use 'filter-row';

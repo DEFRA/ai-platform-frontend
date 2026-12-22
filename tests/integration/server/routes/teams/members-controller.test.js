@@ -125,11 +125,8 @@ describe('team members', () => {
         const $ = load(result)
 
         expect(statusCode).toBe(statusCodes.ok)
-        expect($('[data-testid="app-heading-caption"]').text()).toBe('Team')
-        expect($('h1').text()).toBe('Flood Risk Team')
-        expect(
-          $('[data-testid="sub-navigation"] [aria-current="page"]').text()
-        ).toBe('Members')
+        expect($('[data-testid="app-heading-caption"]')).toHaveLength(0)
+        expect($('h1').text()).toBe('Members')
         expect($('main [data-testid="sub-navigation"]')).toHaveLength(0)
         expect($('[data-testid="team-bar-name"]').text()).toBe(
           'Flood Risk Team'

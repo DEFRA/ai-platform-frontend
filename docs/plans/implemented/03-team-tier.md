@@ -35,6 +35,18 @@ Infradev and in CDP dev.
   the section a page is inside (an environment page under Environments, a team under Admin's Teams, any page below a
   top menu item).
 - Environments a team can deploy to come from `TEAM_ENVIRONMENTS` on both sides (default `infradev`), not from code.
+- **18 Dec 2026 (branch `feat/ui-c1c-team-pages`, to-be chunk C1c)**: the four team pages have their own h1s ("Overview",
+  "Environments", "Members", "Details"; the team's name is in the team bar). **Your teams** (`/teams`) is a table of
+  Team, Your role, Members and Models with a grey "Create a team" under it, and is never skipped, even for one team (D26).
+  Its Members column is one `GET /v1/teams/{team}` for each of the 10 teams on the page, which answered in about 200 ms
+  locally. **Overview** has a green "Add a model", Needs your attention (a model that could not be set up), the
+  Environments table and Recent changes ("{model} added" or "{application} connected", the environment and who asked),
+  each list left out when empty; with no models it says "Your team has no models yet." Details no longer says "Not
+  checked yet" under the service code, and its Team ID line reads "Part of your gateway address. It cannot change."
+  **Home** (`/`) is a green band with one "Get started", Needs your attention (a model that could not be set up, calls
+  refused for going over the limit, a key expiring within 7 days), Your teams (Team, Your role, Models, Tokens this
+  month, A to Z) and a "Need help?" box; the usage tiles and the "Your own keys" section are gone. Signed out, Home is
+  the band alone (spec 01). Your teams on `/teams` is A to Z by name too, sorted before it is paged.
 
 ## Requesting models
 
@@ -72,8 +84,9 @@ Infradev and in CDP dev.
   (`POST /v1/admin/team-deployments/{id}/retry` and `/reconcile`).
 - While an admin has paused the environment (`AIP_PAUSED`), requests show as "Waiting", keep their file and commit
   nothing, and continue after `resumed`.
-- The wait page and the environment's page (B30, [07](07-environments-and-deployments.md)) update from a status fragment every 5 s with script (a polite live region; no
-  meta refresh) and offer "Check progress" without it. The steps are Request recorded, Change committed, Setting up
+- The wait page (B30, [07](07-environments-and-deployments.md)) updates from a status fragment every 5 s with script (a polite live region; no
+  meta refresh) and offers "Check progress" without it; the environment's page no longer does (C1c: a banner links to the
+  wait page of a model being added). The steps are Request recorded, Change committed, Setting up
   {model} in Azure, Checking your resources in Azure and Preparing your client secret. The wait page has no pipeline
   links; the failure page links the submit run and the apply run under "Technical details for the AI Platform team".
 - Verification keeps the verifier's reason, counts attempts (`GITOPS_VERIFY_MAX_ATTEMPTS`, default 5), audits and logs

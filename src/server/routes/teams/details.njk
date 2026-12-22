@@ -5,9 +5,7 @@
   {% include "partials/team-lock-banner.njk" %}
 
   {{ appHeading({
-    text: heading,
-    caption: "Team",
-    captionAbove: true
+    text: heading
   }) }}
   {% include "partials/team-status-tag.njk" %}
 
@@ -23,7 +21,7 @@
           <dt class="govuk-summary-list__key">Team ID</dt>
           <dd class="govuk-summary-list__value">
             {{ team.slug }}
-            <p class="govuk-hint govuk-!-margin-top-1 govuk-!-margin-bottom-0">Part of your team’s address on the gateway. It cannot change.</p>
+            <p class="govuk-hint govuk-!-margin-top-1 govuk-!-margin-bottom-0">Part of your gateway address. It cannot change.</p>
           </dd>
         </div>
 
@@ -31,9 +29,6 @@
           <dt class="govuk-summary-list__key">Service code</dt>
           <dd class="govuk-summary-list__value">
             {{ team.serviceCode }}
-            {% if not serviceCodeChecked %}
-              <p class="govuk-hint govuk-!-margin-top-1 govuk-!-margin-bottom-0" data-testid="service-code-unchecked">Not checked yet</p>
-            {% endif %}
           </dd>
           {% if isAdmin %}
             <dd class="govuk-summary-list__actions">

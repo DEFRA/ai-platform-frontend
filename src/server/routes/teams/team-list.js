@@ -87,17 +87,31 @@ function buildTeamRow (team, { members, deployments }, modelNames) {
 }
 
 /**
- * The Teams table: one page (10 teams) of the person's teams, each with its
- * members and models. One read of the team and one of its deployments per team
- * shown (D9); a read that fails leaves its cells saying so rather than taking
- * the page down.
+ * Teams A to Z by name: case and accents do not decide, and two teams with
+ * the same name keep a fixed order (by slug), so a team stays on its page.
+ * @param {Array<{name: string, slug?: string}>} teams
+ * @returns {Array<{name: string, slug?: string}>} A sorted copy.
+ */
+function sortTeamsByName (teams) {
+  return teams.toSorted(
+    (a, b) =>
+      a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) ||
+      (a.slug ?? '').localeCompare(b.slug ?? '')
+  )
+}
+
+/**
+ * The Teams table: one page (10 teams) of the person's teams, A to Z, each
+ * with its members and models. One read of the team and one of its
+ * deployments per team shown (D9); a read that fails leaves its cells saying
+ * so rather than taking the page down.
  * @param {import('@hapi/hapi').Request} request - `?page=` says which page.
  * @returns {Promise<{rows: object[], listing: ReturnType<typeof pageOfRows>}>}
  */
 async function loadTeamRows (request) {
   const client = apiClient(request)
   const { items } = await client.get('/v1/teams')
-  const listing = pageOfRows(items, {
+  const listing = pageOfRows(sortTeamsByName(items), {
     page: request.query?.page,
     href: (page) => `/teams?page=${page}`
   })
@@ -156,6 +170,7 @@ async function loadTeamRows (request) {
 
 export {
   summariseModels,
+  sortTeamsByName,
   buildTeamRow,
   loadTeamRows
 }

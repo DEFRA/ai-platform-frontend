@@ -147,7 +147,7 @@ const teamConnectController = {
         // the same team and environment must not tick its old models instead.
         if (request.query.model && !isChange(request)) {
           clearPendingAccess(request)
-          context.journey = undefined
+          context.journey = null
         }
 
         return modelStepView(h, {

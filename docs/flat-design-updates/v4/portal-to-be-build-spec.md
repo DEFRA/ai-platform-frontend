@@ -476,7 +476,7 @@ Content:
    - Key expiring within 7 days: date of expiry, link "Your {model} key expires", context "Renew it to keep using it". Goes to `/keys`.
 3. `h2`: "Your teams". Table: Team (link to the team's Overview), Your role, Models, Tokens this month. Sorted A to Z.
    - Models cell: names with commas. A model being set up reads "{model}, setting up".
-4. Support box: `h2` "Need help?", then "Read the guides or email AICapabilityAndEnablement@defra.gov.uk". "Read the guides" goes to `/help`.
+4. Support box: `h2` "Need help?", then "Email AICapabilityAndEnablement@defra.gov.uk". No link to guides: there are none (D18).
 
 Remove: the second start button, usage tiles, the "Your own keys" section.
 

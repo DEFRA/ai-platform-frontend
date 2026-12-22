@@ -84,6 +84,22 @@ function ownKey (daysLeft, overrides = {}) {
   }
 }
 
+function teamUsage (overrides = {}) {
+  return {
+    slug: 'flood-risk-team',
+    name: 'Flood Risk Team',
+    available: true,
+    source: 'log-analytics',
+    month: { key: '2026-11', daysElapsed: 23, daysInMonth: 30 },
+    costBasis: { estimate: true, currency: 'USD' },
+    carbonBasis: { enabled: false },
+    totals: { tokens: 515_000, cost: 250, carbonKg: null },
+    forecast: { tokens: 572_000, cost: 328, carbonKg: null },
+    attention: [],
+    ...overrides
+  }
+}
+
 describe('the home page', () => {
   let server
 
@@ -119,12 +135,6 @@ describe('the home page', () => {
     return { $: load(result), result, statusCode }
   }
 
-  function lines ($, testId) {
-    return $(`[data-testid="${testId}"] li`)
-      .map((_, element) => $(element).text().replace(/\s+/g, ' ').trim())
-      .get()
-  }
-
   function text ($, testId) {
     return $(`[data-testid="${testId}"]`).text().replace(/\s+/g, ' ').trim()
   }
@@ -142,51 +152,42 @@ describe('the home page', () => {
 
     test('answers with the front door and calls nothing in the backend', () => {
       expect(statusCode).toBe(statusCodes.ok)
+      expect($('h1')).toHaveLength(1)
       expect($('h1').text().trim()).toBe('Get AI model access')
-      expect($('.govuk-body-l').text().trim()).toBe(
-        'Use approved AI models in your Defra service. You do not ' +
-          'need a cloud account.'
+      expect($('[data-testid="home-hero"] .govuk-body-l').text().trim()).toBe(
+        'Use approved AI models in your Defra service.'
       )
       expect(fetchMock).not.toHaveBeenCalled()
     })
 
-    test('"Start now" signs in, then goes to the models', () => {
-      const start = $('a.govuk-button--start')
-
-      expect(start.text().trim()).toBe('Start now')
-      expect(start.attr('href')).toBe('/sign-in?returnTo=%2Fmodels')
-    })
-
     test(
-      'says who it is for and the two ' + 'ways to get access, team first',
+      'has the hero alone: one start button that signs in, then goes to ' +
+        'the models (F72)',
       () => {
-        expect($('h2').text()).toContain('Who it is for')
-        expect($('main').text()).toContain(
-          'Anyone at Defra building a service or trying an idea out. ' +
-            'Sign in with your Defra account.'
-        )
-        expect($('h2').text()).toContain('Two ways to get access')
-        expect($('h3')).toHaveLength(2)
-        expect($('h3').first().text()).toBe('For your team’s service')
-        expect($('main').text()).toContain(
-          'Your team gets its own deployment of a model in the UK or ' +
-            'EU, set up in Development first. Everyone in the team uses ' +
-            'it through one client secret.'
-        )
-        expect($('h3').last().text()).toBe('To try a model on your own')
-        expect($('main').text()).toContain(
-          'A personal key that works for 7 days, with 60 requests a ' +
-            'minute and 100,000 tokens a day. Do not put ' +
-            'OFFICIAL-SENSITIVE data through it.'
-        )
+        const hero = $('[data-testid="home-hero"]')
+        const start = hero.find('a.govuk-button')
+
+        expect($('main .govuk-button')).toHaveLength(1)
+        expect(start).toHaveLength(1)
+        expect(start.text().trim()).toBe('Get started')
+        expect(start.attr('href')).toBe('/sign-in?returnTo=%2Fmodels')
+        expect($('main').find(hero)).toHaveLength(1)
       }
     )
 
-    test('offers the models without signing in', () => {
-      expect($('h2').text()).toContain('Browse without signing in')
-      expect($('a[href="/models"]').text()).toContain(
-        'See the models you can use'
-      )
+    test('has nothing under the hero: no sections, links or other copy', () => {
+      expect($('main h2, main h3')).toHaveLength(0)
+      expect($('main a:not(.govuk-button)')).toHaveLength(0)
+      expect($('main p')).toHaveLength(1)
+      expect($('main').text()).not.toContain('Who it is for')
+      expect($('main').text()).not.toContain('Two ways to get access')
+      expect($('main').text()).not.toContain('Browse without signing in')
+    })
+
+    test('still offers the models in the menu, without signing in', () => {
+      expect(
+        $('.govuk-service-navigation a[href="/models"]').text().trim()
+      ).toBe('Model catalogue')
     })
 
     test('leaves out the old how it works steps and alpha inset', () => {
@@ -196,7 +197,7 @@ describe('the home page', () => {
     })
   })
 
-  describe('signed in as a person with only their own keys', () => {
+  describe('signed in: the front door', () => {
     test(
       'shows the service navigation in order, with the service name ' +
         'linking home and no "Your access"',
@@ -208,13 +209,7 @@ describe('the home page', () => {
             .map((_, link) => $(link).text().trim())
             .get()
             .filter((linkText) => linkText && linkText !== 'Sign out')
-        ).toEqual([
-          'Teams',
-          'Usage',
-          'Model catalogue',
-          'Your keys',
-          'Help'
-        ])
+        ).toEqual(['Teams', 'Usage', 'Model catalogue', 'Your keys', 'Help'])
         expect($('a[href="/environments"]')).toHaveLength(0)
         expect($('a.defra-header__svc').attr('href')).toBe('/')
         expect(result).not.toMatch(/your access/i)
@@ -222,173 +217,303 @@ describe('the home page', () => {
     )
 
     test(
-      'offers the two ways in, team ' + 'first, and no attention section',
+      'has a hero with the heading, a lead and one "Get started" ' +
+        'button to /start',
       async () => {
-        const { $, statusCode } = await signedInHome({
-          'GET /v1/credentials': { items: [ownKey(10)] }
-        })
+        const { $, statusCode } = await signedInHome()
+        const hero = $('[data-testid="home-hero"]')
 
         expect(statusCode).toBe(statusCodes.ok)
-        expect($('.govuk-body-l').text().trim()).toBe(
+        expect($('h1')).toHaveLength(1)
+        expect(hero.find('h1').text().trim()).toBe('Get AI model access')
+        expect(hero.find('.govuk-body-l').text().trim()).toBe(
           'Use approved AI models in your Defra service.'
         )
-        expect($('[data-testid="home-add-to-team"]').text().trim()).toBe(
-          'Get started'
-        )
-        expect($('[data-testid="home-add-to-team"]').attr('href')).toBe(
-          '/start'
-        )
-        expect($('[data-testid="home-try-on-your-own"]').text()).toBe(
-          'Try a model on your own'
-        )
-        expect($('[data-testid="home-try-on-your-own"]').attr('href')).toBe(
-          '/keys/new'
-        )
-        expect($('h2').text()).not.toContain('Needs your attention')
+        expect(hero.find('.govuk-button')).toHaveLength(1)
+        expect(hero.find('a.govuk-button').text().trim()).toBe('Get started')
+        expect(hero.find('a.govuk-button').attr('href')).toBe('/start')
+        expect($('main')).toHaveLength(1)
+        expect($('main').find(hero)).toHaveLength(1)
       }
     )
 
     test(
-      'says they are in no team and what their key is and when it ' + 'expires',
+      'has no second start button, usage tiles, or "Your own keys" ' +
+        'section',
       async () => {
-        const key = ownKey(10)
-        const { $ } = await signedInHome({
-          'GET /v1/credentials': { items: [key] }
+        const { $, result } = await signedInHome({
+          'GET /v1/credentials': { items: [ownKey(10)] },
+          'GET /v1/teams': { items: [adminTeam] },
+          'GET /v1/users/me/usage': {
+            items: [teamUsage({ attention: [] })]
+          },
+          [`GET /v1/teams/${adminTeam.slug}/deployments`]: { items: [] }
         })
+
+        expect($('a[href="/keys/new"]')).toHaveLength(0)
+        expect($('[data-testid="home-try-on-your-own"]')).toHaveLength(0)
+        expect($('main .govuk-button')).toHaveLength(1)
+        expect($('[data-testid="usage-cards"]')).toHaveLength(0)
+        expect($('[data-testid="home-keys"]')).toHaveLength(0)
+        expect($('h2').text()).not.toContain('Your own keys')
+        expect($('h2').text()).not.toMatch(/Usage/)
+        expect(result).not.toContain('app-stat-card')
+        expect(result).not.toContain('These figures are examples')
+      }
+    )
+
+    test('has a support box with the mailbox and no guides (D18)', async () => {
+      const { $ } = await signedInHome()
+      const box = $('[data-testid="home-support"]')
+
+      expect(box.find('h2').text().trim()).toBe('Need help?')
+      expect(text($, 'home-support')).toBe(
+        'Need help? Email AICapabilityAndEnablement@defra.gov.uk'
+      )
+      expect(text($, 'home-support')).not.toMatch(/guide/i)
+      expect(box.find('a[href="/help"]')).toHaveLength(0)
+      expect(box.find('a')).toHaveLength(1)
+      expect(box.find('a[href^="mailto:"]').attr('href')).toBe(
+        'mailto:AICapabilityAndEnablement@defra.gov.uk'
+      )
+    })
+  })
+
+  describe('signed in, in no team', () => {
+    test(
+      'says how to join one and offers a grey "Create a team", with no ' +
+        'table and no attention section',
+      async () => {
+        const { $ } = await signedInHome({
+          'GET /v1/credentials': { items: [ownKey(10)] }
+        })
+        const create = $('[data-testid="home-create-team"]')
 
         expect($('h2').text()).toContain('Your teams')
         expect(text($, 'home-teams-empty')).toBe(
-          'You are not a member of a team yet.'
+          'You’re not in a team yet. Ask a team admin to add you, or ' +
+            'create a team.'
         )
-        expect(text($, 'home-keys')).toBe(
-          'You have 1 key, for GPT-4o. It expires on ' +
-            `${formatDate(key.expiresAt)}. Go to your keys`
-        )
-        expect($('[data-testid="home-keys"] a').attr('href')).toBe('/keys')
-      }
-    )
-
-    test(
-      'says they have no keys of their own, with no link to Your keys',
-      async () => {
-        const { $ } = await signedInHome({})
-
-        expect(text($, 'home-keys')).toBe('You have no keys of your own.')
-        expect($('[data-testid="home-keys"] a')).toHaveLength(0)
-      }
-    )
-
-    test('counts several keys and names the first to expire', async () => {
-      const soonest = ownKey(5, { _id: 'cred-2', modelSlug: 'gpt-4-1-nano' })
-      const { $ } = await signedInHome({
-        'GET /v1/credentials': { items: [ownKey(9), soonest] }
-      })
-
-      expect(text($, 'home-keys')).toBe(
-        'You have 2 keys, for GPT-4.1 nano and GPT-4o. The first ' +
-          `expires on ${formatDate(soonest.expiresAt)}. Go to your keys`
-      )
-    })
-
-    test(
-      'does not count a key that has ' + 'run out, or one that never issued',
-      async () => {
-        const { $ } = await signedInHome({
-          'GET /v1/credentials': {
-            items: [
-              ownKey(-2, { status: 'expired' }),
-              ownKey(10, { _id: 'cred-3', status: 'revoked' }),
-              ownKey(10, { _id: 'cred-4', status: 'pending' })
-            ]
-          }
-        })
-
-        expect(text($, 'home-keys')).toBe('You have no keys of your own.')
+        expect(create.text().trim()).toBe('Create a team')
+        expect(create.attr('href')).toBe('/teams/new')
+        expect(create.hasClass('govuk-button--secondary')).toBe(true)
+        expect($('[data-testid="home-teams"]')).toHaveLength(0)
         expect($('h2').text()).not.toContain('Needs your attention')
-      }
-    )
-
-    test(
-      'calls out a key that expires within 3 days, with a way to ' +
-        'renew it',
-      async () => {
-        const key = ownKey(2)
-        const { $ } = await signedInHome({
-          'GET /v1/credentials': { items: [key] }
-        })
-
-        expect($('h2').text()).toContain('Needs your attention')
-        expect(lines($, 'home-attention')).toEqual([
-          'Your key for GPT-4o expires on ' +
-            `${formatDate(key.expiresAt)}. Renew it`
-        ])
-        expect($('[data-testid="home-attention"] a').attr('href')).toBe(
-          '/keys/cred-1'
-        )
-      }
-    )
-
-    test(
-      'does not call out a key with more than 3 days left, and no ' +
-        'longer shows a banner',
-      async () => {
-        const { $, result } = await signedInHome({
-          'GET /v1/credentials': { items: [ownKey(4)] }
-        })
-
-        expect($('h2').text()).not.toContain('Needs your attention')
-        expect(result).not.toContain('govuk-notification-banner')
-      }
-    )
-
-    test(
-      'does not show a team’s client ' + 'secret among their own keys',
-      async () => {
-        const { $ } = await signedInHome({
-          'GET /v1/credentials': {
-            items: [
-              {
-                _id: 'cred-team-1',
-                tier: 'team',
-                teamId: 'team-1',
-                status: 'active',
-                environment: 'infradev',
-                expiresAt: null
-              }
-            ]
-          }
-        })
-
-        expect(text($, 'home-keys')).toBe('You have no keys of your own.')
       }
     )
   })
 
-  describe('Your teams, 10 to a page', () => {
-    const many = Array.from({ length: 23 }, (_, index) => ({
-      _id: `team-${index + 1}`,
-      slug: `team-${index + 1}`,
-      name: `Team ${String(index + 1).padStart(2, '0')}`,
-      role: 'user'
-    }))
-    const routes = {
-      'GET /v1/teams': { items: many },
-      ...Object.fromEntries(
-        many.map(({ slug }) => [
-          `GET /v1/teams/${slug}/deployments`,
-          { items: [] }
+  describe('Your teams', () => {
+    test(
+      'is a table of Team, Your role, Models and Tokens this month, ' +
+        'A to Z, each team linked to its Overview',
+      async () => {
+        const { $ } = await signedInHome({
+          'GET /v1/teams': { items: [memberTeam, adminTeam] },
+          'GET /v1/users/me/usage': {
+            items: [
+              teamUsage(),
+              teamUsage({
+                slug: memberTeam.slug,
+                name: memberTeam.name,
+                totals: { tokens: 12, cost: 1, carbonKg: null }
+              })
+            ]
+          },
+          [`GET /v1/teams/${adminTeam.slug}/deployments`]: {
+            items: [
+              deployment(),
+              deployment({ _id: 'deployment-2', modelSlug: 'gpt-4-1-nano' })
+            ]
+          },
+          [`GET /v1/teams/${memberTeam.slug}/deployments`]: { items: [] }
+        })
+
+        expect(
+          $('[data-testid="home-teams"] th')
+            .map((_, cell) => $(cell).text().trim())
+            .get()
+        ).toEqual(['Team', 'Your role', 'Models', 'Tokens this month'])
+        expect(
+          $('[data-testid="home-team"]')
+            .map((_, row) =>
+              $(row)
+                .find('td')
+                .map((__, cell) => $(cell).text().replace(/\s+/g, ' ').trim())
+                .get()
+            )
+            .get()
+        ).toEqual([
+          'Flood Risk Team',
+          'Admin',
+          'GPT-4.1 nano GPT-4o',
+          '515,000',
+          'Plant Health Data',
+          'Member',
+          'None yet',
+          '12'
         ])
-      )
-    }
-    const names = ($) =>
-      $('[data-testid="home-team"] a')
-        .map((_, link) => $(link).text())
-        .get()
+        expect($('[data-testid="home-team"] a').first().attr('href')).toBe(
+          '/teams/flood-risk-team'
+        )
+        expect($('[data-testid="home-create-team"]')).toHaveLength(0)
+      }
+    )
 
     test(
-      'shows the first 10 teams with a count, and the pagination to ' +
-        'the others',
+      'says "setting up" after a model on its way, and not for a ready one',
       async () => {
+        const { $ } = await signedInHome({
+          'GET /v1/teams': { items: [memberTeam] },
+          [`GET /v1/teams/${memberTeam.slug}/deployments`]: {
+            items: [
+              deployment({ status: 'active' }),
+              deployment({
+                _id: 'deployment-2',
+                modelSlug: 'gpt-4-1-nano',
+                status: 'deploying'
+              })
+            ]
+          }
+        })
+
+        expect($('[data-testid="home-team"] li').first().text()).toBe(
+          'GPT-4.1 nano, setting up'
+        )
+        expect($('[data-testid="home-team"] li').last().text()).toBe('GPT-4o')
+      }
+    )
+
+    test(
+      'marks a team’s tokens as an example when its usage is made up ' +
+        '(mock) test data, and does not mark a real team’s',
+      async () => {
+        const { $ } = await signedInHome({
+          'GET /v1/teams': { items: [adminTeam, memberTeam] },
+          'GET /v1/users/me/usage': {
+            items: [
+              teamUsage({ source: 'mock' }),
+              teamUsage({
+                slug: memberTeam.slug,
+                name: memberTeam.name,
+                totals: { tokens: 12, cost: 1, carbonKg: null }
+              })
+            ]
+          },
+          [`GET /v1/teams/${adminTeam.slug}/deployments`]: { items: [] },
+          [`GET /v1/teams/${memberTeam.slug}/deployments`]: { items: [] }
+        })
+        const tokensCells = $('[data-testid="home-team"]')
+          .map((_, row) =>
+            $(row)
+              .find('td')
+              .last()
+              .text()
+              .replace(/\s+/g, ' ')
+              .trim()
+          )
+          .get()
+
+        expect(tokensCells).toEqual(['515,000 (example)', '12'])
+      }
+    )
+
+    test(
+      'keeps the table in a named, focusable scrolling region, so it ' +
+        'reflows at 320px',
+      async () => {
+        const { $ } = await signedInHome({
+          'GET /v1/teams': { items: [adminTeam] },
+          [`GET /v1/teams/${adminTeam.slug}/deployments`]: { items: [] }
+        })
+        const region = $('.app-table-scroll[role="region"]')
+
+        expect(region.attr('aria-label')).toBe('Your teams')
+        expect(region.attr('tabindex')).toBe('0')
+        expect(region.find('[data-testid="home-teams"]')).toHaveLength(1)
+      }
+    )
+
+    test('leaves out a model that was removed', async () => {
+      const { $ } = await signedInHome({
+        'GET /v1/teams': { items: [adminTeam] },
+        [`GET /v1/teams/${adminTeam.slug}/deployments`]: {
+          items: [deployment({ status: 'removed' })]
+        }
+      })
+
+      expect(text($, 'home-team')).toContain('None yet')
+    })
+
+    test(
+      'says "Not available" for tokens when usage could not be read, and ' +
+        'for models when a team’s models could not be',
+      async () => {
+        const { $, statusCode } = await signedInHome({
+          'GET /v1/teams': { items: [adminTeam] },
+          'GET /v1/users/me/usage': FAILED_ACCESS_ERROR,
+          [`GET /v1/teams/${adminTeam.slug}/deployments`]: FAILED_ACCESS_ERROR
+        })
+
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(text($, 'home-team')).toBe(
+          'Flood Risk Team Admin Not available Not available'
+        )
+      }
+    )
+
+    test('says so when the teams could not be read', async () => {
+      const { $, statusCode } = await signedInHome({
+        'GET /v1/teams': FAILED_ACCESS_ERROR
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(text($, 'home-teams-unavailable')).toBe(
+        'We could not check your teams just now.'
+      )
+      expect($('[data-testid="home-support"]')).toHaveLength(1)
+    })
+
+    test('escapes the team and model names', async () => {
+      const teamName = '<img src=x onerror=alert(1)>'
+      const { result } = await signedInHome({
+        'GET /v1/models': {
+          items: [{ ...sampleModel, displayName: '<b>GPT-4o</b>' }]
+        },
+        'GET /v1/teams': { items: [{ ...adminTeam, name: teamName }] },
+        [`GET /v1/teams/${adminTeam.slug}/deployments`]: {
+          items: [deployment({ status: 'deploy-failed' }), deployment()]
+        }
+      })
+
+      expect(result).not.toContain(teamName)
+      expect(result).not.toContain('<b>GPT-4o</b>')
+      expect(result).toContain('&lt;b&gt;GPT-4o&lt;/b&gt; could not be set up')
+      expect(result).toContain('&lt;img src=x onerror=alert(1)&gt;')
+    })
+
+    describe('10 to a page', () => {
+      const many = Array.from({ length: 23 }, (_, index) => ({
+        _id: `team-${index + 1}`,
+        slug: `team-${index + 1}`,
+        name: `Team ${String(index + 1).padStart(2, '0')}`,
+        role: 'user'
+      }))
+      const routes = {
+        'GET /v1/teams': { items: many },
+        ...Object.fromEntries(
+          many.map(({ slug }) => [
+            `GET /v1/teams/${slug}/deployments`,
+            { items: [] }
+          ])
+        )
+      }
+      const names = ($) =>
+        $('[data-testid="home-team"] a')
+          .map((_, link) => $(link).text())
+          .get()
+
+      test('shows the first 10 with a count and the pagination', async () => {
         const { $ } = await signedInHome(routes)
 
         expect(names($)).toHaveLength(10)
@@ -401,173 +526,276 @@ describe('the home page', () => {
           '/?page=2#your-teams'
         )
         expect($('.govuk-pagination__prev')).toHaveLength(0)
-      }
-    )
-
-    test('shows the page asked for, and a shorter last page', async () => {
-      const second = await signedInHome(routes, '/?page=2')
-      const last = await signedInHome(routes, '/?page=3')
-
-      expect(names(second.$)[0]).toBe('Team 11')
-      expect(names(last.$)).toEqual(['Team 21', 'Team 22', 'Team 23'])
-      expect(text(last.$, 'table-pagination-summary')).toBe(
-        'Showing 21 to 23 of 23 teams'
-      )
-      expect(last.$('.govuk-pagination__next')).toHaveLength(0)
-      expect(last.$('.govuk-pagination__prev a').attr('href')).toBe(
-        '/?page=2#your-teams'
-      )
-    })
-
-    test.each([['0'], ['abc']])(
-      'shows the first page for page=%s',
-      async (page) => {
-        const { $ } = await signedInHome(routes, `/?page=${page}`)
-
-        expect(names($)[0]).toBe('Team 01')
-      }
-    )
-
-    test('has no pagination for 10 teams or fewer', async () => {
-      const { $ } = await signedInHome({
-        ...routes,
-        'GET /v1/teams': { items: many.slice(0, 10) }
       })
 
-      expect(names($)).toHaveLength(10)
-      expect($('.govuk-pagination')).toHaveLength(0)
-      expect($('[data-testid="table-pagination-summary"]')).toHaveLength(0)
+      test('shows the page asked for, and a shorter last page', async () => {
+        const second = await signedInHome(routes, '/?page=2')
+        const last = await signedInHome(routes, '/?page=3')
+
+        expect(names(second.$)[0]).toBe('Team 11')
+        expect(names(last.$)).toEqual(['Team 21', 'Team 22', 'Team 23'])
+        expect(last.$('.govuk-pagination__next')).toHaveLength(0)
+        expect(last.$('.govuk-pagination__prev a').attr('href')).toBe(
+          '/?page=2#your-teams'
+        )
+      })
+
+      test.each([['0'], ['abc']])(
+        'shows the first page for page=%s',
+        async (page) => {
+          const { $ } = await signedInHome(routes, `/?page=${page}`)
+
+          expect(names($)[0]).toBe('Team 01')
+        }
+      )
+
+      test('has no pagination for 10 teams or fewer', async () => {
+        const { $ } = await signedInHome({
+          ...routes,
+          'GET /v1/teams': { items: many.slice(0, 10) }
+        })
+
+        expect(names($)).toHaveLength(10)
+        expect($('.govuk-pagination')).toHaveLength(0)
+      })
+
+      test(
+        'keeps two same-named teams in a fixed order by slug, even when ' +
+          'that splits them across a page boundary',
+        async () => {
+          const nineDistinct = Array.from({ length: 9 }, (_, index) => ({
+            _id: `distinct-${index + 1}`,
+            slug: `distinct-${index + 1}`,
+            name: `Team ${String(index + 1).padStart(2, '0')}`,
+            role: 'user'
+          }))
+          // Submitted with the later slug first, so a sort with no tie-break
+          // would put it on page 1 instead.
+          const tied = [
+            {
+              _id: 'team-tied-b',
+              slug: 'tied-b',
+              name: 'Tied Team',
+              role: 'user'
+            },
+            {
+              _id: 'team-tied-a',
+              slug: 'tied-a',
+              name: 'Tied Team',
+              role: 'user'
+            }
+          ]
+          const tieBreakRoutes = {
+            'GET /v1/teams': { items: [...nineDistinct, ...tied] },
+            ...Object.fromEntries(
+              [...nineDistinct, ...tied].map(({ slug }) => [
+                `GET /v1/teams/${slug}/deployments`,
+                { items: [] }
+              ])
+            )
+          }
+
+          const first = await signedInHome(tieBreakRoutes)
+          const second = await signedInHome(tieBreakRoutes, '/?page=2')
+
+          expect(names(first.$).at(-1)).toBe('Tied Team')
+          expect(
+            first.$('[data-testid="home-team"] a').last().attr('href')
+          ).toBe('/teams/tied-a')
+          expect(names(second.$)).toEqual(['Tied Team'])
+          expect(
+            second.$('[data-testid="home-team"] a').first().attr('href')
+          ).toBe('/teams/tied-b')
+        }
+      )
     })
   })
 
-  describe('signed in as a team admin', () => {
+  describe('Needs your attention', () => {
+    const items = ($) =>
+      $('[data-testid="dated-list"] .app-dated-list__item')
+        .map((_, item) => ({
+          date: $(item).find('.app-dated-list__date').text().trim(),
+          link: $(item).find('a').text().trim(),
+          href: $(item).find('a').attr('href'),
+          context: $(item).find('.app-dated-list__context').text().trim()
+        }))
+        .get()
+
     test(
-      'links the team to its page with the models it has ready, by ' +
-        'environment',
+      'is left out, heading and all, when nothing needs attention',
       async () => {
         const { $ } = await signedInHome({
+          'GET /v1/credentials': { items: [ownKey(10)] },
           'GET /v1/teams': { items: [adminTeam] },
+          'GET /v1/users/me/usage': { items: [teamUsage()] },
           [`GET /v1/teams/${adminTeam.slug}/deployments`]: {
             items: [
               deployment(),
-              deployment({ _id: 'deployment-2', modelSlug: 'gpt-4-1-nano' }),
-              deployment({ _id: 'deployment-3', environment: 'qa' })
+              deployment({ _id: 'd-2', status: 'deploying' })
             ]
           }
         })
 
-        expect(text($, 'home-team')).toBe(
-          'Flood Risk Team Admin. GPT-4.1 nano and GPT-4o in ' +
-            'Development. GPT-4o in Test.'
-        )
-        expect($('[data-testid="home-team"] a').attr('href')).toBe(
-          '/teams/flood-risk-team'
-        )
-        expect(
-          $('[data-testid="home-team"] td')
-            .last()
-            .hasClass('govuk-table__cell--numeric')
-        ).toBe(true)
+        expect($('h2').text()).not.toContain('Needs your attention')
+        expect($('.app-dated-list')).toHaveLength(0)
       }
     )
 
     test(
-      'names a model that could not be set up, with a way to see what ' +
-        'happened',
+      'names a model that could not be set up, with its team and ' +
+        'environment, and links to what happened',
       async () => {
         const { $ } = await signedInHome({
           'GET /v1/teams': { items: [adminTeam] },
           [`GET /v1/teams/${adminTeam.slug}/deployments`]: {
             items: [
-              deployment({ _id: 'deployment-9', status: 'deploy-failed' }),
+              deployment({
+                _id: 'deployment-9',
+                status: 'deploy-failed',
+                createdAt: new Date().toISOString()
+              }),
               deployment({ _id: 'deployment-2', modelSlug: 'gpt-4-1-nano' })
             ]
           }
         })
 
-        expect(lines($, 'home-attention')).toEqual([
-          'GPT-4o could not be set up for Flood Risk Team. See what happened'
+        expect($('h2').text()).toContain('Needs your attention')
+        expect(items($)).toEqual([
+          {
+            date: 'Today',
+            link: 'GPT-4o could not be set up',
+            href:
+              '/teams/flood-risk-team/environments/development/' +
+              'add-model/progress/deployment-9',
+            context: 'Flood Risk Team, Development'
+          }
         ])
-        expect($('[data-testid="home-attention"] a').attr('href')).toBe(
-          '/teams/flood-risk-team/environments/development/' +
-            'add-model/progress/deployment-9'
-        )
-        expect(text($, 'home-team')).toBe(
-          'Flood Risk Team Admin. GPT-4.1 nano in Development.'
-        )
       }
     )
 
-    test('says so when the team has no model yet', async () => {
-      const { $ } = await signedInHome({
-        'GET /v1/teams': { items: [adminTeam] },
-        [`GET /v1/teams/${adminTeam.slug}/deployments`]: { items: [] }
-      })
-
-      expect(text($, 'home-team')).toBe('Flood Risk Team Admin. No models yet.')
-      expect($('h2').text()).not.toContain('Needs your attention')
-    })
-
     test(
-      'leaves out a model that was ' + 'removed or is being removed',
+      'counts calls refused for going over the limit, linked to Usage',
       async () => {
         const { $ } = await signedInHome({
           'GET /v1/teams': { items: [adminTeam] },
-          [`GET /v1/teams/${adminTeam.slug}/deployments`]: {
+          'GET /v1/users/me/usage': {
             items: [
-              deployment({ status: 'removed' }),
-              deployment({ _id: 'deployment-2', status: 'removing' })
+              teamUsage({
+                attention: [
+                  {
+                    kind: 'calls-refused',
+                    environment: 'infradev',
+                    count: 1200,
+                    days: 7
+                  }
+                ]
+              })
+            ]
+          },
+          [`GET /v1/teams/${adminTeam.slug}/deployments`]: { items: [] }
+        })
+
+        expect(items($)).toEqual([
+          {
+            date: 'This week',
+            link: '1,200 calls refused for going over the limit',
+            href: '/usage/flood-risk-team',
+            context: 'Flood Risk Team, Development'
+          }
+        ])
+      }
+    )
+
+    test(
+      'calls out a key that expires within 7 days, by its expiry date, ' +
+        'linked to Your keys',
+      async () => {
+        const key = ownKey(5)
+        const { $ } = await signedInHome({
+          'GET /v1/credentials': { items: [key] }
+        })
+
+        expect(items($)).toEqual([
+          {
+            date: formatDate(key.expiresAt, 'd MMM'),
+            link: 'Your GPT-4o key expires',
+            href: '/keys',
+            context: 'Renew it to keep using it'
+          }
+        ])
+      }
+    )
+
+    test('does not call out a key with more than 7 days left', async () => {
+      const { $, result } = await signedInHome({
+        'GET /v1/credentials': { items: [ownKey(9)] }
+      })
+
+      expect($('h2').text()).not.toContain('Needs your attention')
+      expect(result).not.toContain('govuk-notification-banner')
+    })
+
+    test(
+      'does not count a key that has run out, or one never issued',
+      async () => {
+        const { $ } = await signedInHome({
+          'GET /v1/credentials': {
+            items: [
+              ownKey(-2, { status: 'expired' }),
+              ownKey(2, { _id: 'cred-3', status: 'revoked' }),
+              ownKey(2, { _id: 'cred-4', status: 'pending' })
             ]
           }
         })
 
-        expect(text($, 'home-team')).toBe(
-          'Flood Risk Team Admin. No models yet.'
-        )
         expect($('h2').text()).not.toContain('Needs your attention')
       }
     )
-  })
 
-  describe('signed in as a team member', () => {
     test(
-      'says they are a member and that a model is setting up, with a ' +
-        'way to check progress',
+      'does not show a team’s client secret among a person’s own keys',
       async () => {
         const { $ } = await signedInHome({
-          'GET /v1/teams': { items: [memberTeam] },
-          [`GET /v1/teams/${memberTeam.slug}/deployments`]: {
+          'GET /v1/credentials': {
             items: [
-              deployment({
-                _id: 'deployment-5',
-                teamId: 'team-2',
-                status: 'committed'
-              })
+              {
+                _id: 'cred-team-1',
+                tier: 'team',
+                teamId: 'team-1',
+                status: 'active',
+                environment: 'infradev',
+                expiresAt: new Date(Date.now() + DAY_MS).toISOString()
+              }
             ]
           }
         })
 
-        expect(text($, 'home-team')).toBe(
-          'Plant Health Data Member. GPT-4o setting up.'
-        )
-        expect(lines($, 'home-attention')).toEqual([
-          'GPT-4o is being set up for Plant Health Data. Check progress'
-        ])
-        expect($('[data-testid="home-attention"] a').attr('href')).toBe(
-          '/teams/plant-health-data/environments/development/' +
-            'add-model/progress/deployment-5'
-        )
+        expect($('h2').text()).not.toContain('Needs your attention')
       }
     )
 
     test(
-      'lists failures, then set-ups in progress, then keys, across all ' +
-        'their teams',
+      'lists failures, then refused calls, then keys, across all teams',
       async () => {
         const key = ownKey(1)
         const { $ } = await signedInHome({
           'GET /v1/teams': { items: [memberTeam, adminTeam] },
           'GET /v1/credentials': { items: [key] },
+          'GET /v1/users/me/usage': {
+            items: [
+              teamUsage({
+                attention: [
+                  {
+                    kind: 'calls-refused',
+                    environment: 'infradev',
+                    count: 3,
+                    days: 7
+                  }
+                ]
+              })
+            ]
+          },
           [`GET /v1/teams/${memberTeam.slug}/deployments`]: {
             items: [deployment({ status: 'queued' })]
           },
@@ -582,305 +810,30 @@ describe('the home page', () => {
           }
         })
 
-        expect(lines($, 'home-attention')).toEqual([
-          'GPT-4.1 nano could not be set up for Flood Risk Team. See ' +
-            'what happened',
-          'GPT-4o is being set up for Plant Health Data. Check progress',
-          'Your key for GPT-4o expires on ' +
-            `${formatDate(key.expiresAt)}. Renew it`
+        expect(items($).map(({ link }) => link)).toEqual([
+          'GPT-4.1 nano could not be set up',
+          '3 calls refused for going over the limit',
+          'Your GPT-4o key expires'
         ])
-        expect($('[data-testid="home-team"]')).toHaveLength(2)
       }
     )
 
     test(
-      'shows both a model ready and one ' + 'setting up, in a sentence each',
+      'does not call a model that is only being set up a problem',
       async () => {
         const { $ } = await signedInHome({
           'GET /v1/teams': { items: [memberTeam] },
           [`GET /v1/teams/${memberTeam.slug}/deployments`]: {
-            items: [
-              deployment(),
-              deployment({
-                _id: 'deployment-2',
-                modelSlug: 'gpt-4-1-nano',
-                status: 'deploying'
-              })
-            ]
+            items: [deployment({ _id: 'deployment-5', status: 'committed' })]
           }
         })
 
-        expect(text($, 'home-team')).toBe(
-          'Plant Health Data Member. GPT-4o in Development. GPT-4.1 ' +
-            'nano setting up.'
-        )
-      }
-    )
-  })
-
-  describe('usage this month', () => {
-    function teamUsage (overrides = {}) {
-      return {
-        slug: 'flood-risk-team',
-        name: 'Flood Risk Team',
-        available: true,
-        source: 'log-analytics',
-        month: { key: '2026-11', daysElapsed: 23, daysInMonth: 30 },
-        costBasis: { estimate: true, currency: 'USD' },
-        carbonBasis: { enabled: false },
-        totals: { tokens: 439_100_000, cost: 250, carbonKg: null },
-        forecast: { tokens: 572_000_000, cost: 328, carbonKg: null },
-        attention: [],
-        ...overrides
-      }
-    }
-
-    test(
-      'shows the figures for the one team a person has, linked to its ' +
-        'usage',
-      async () => {
-        const { $ } = await signedInHome({
-          'GET /v1/users/me/usage': { items: [teamUsage()] }
-        })
-
-        expect(text($, 'home-usage-heading')).toBe('Usage in November 2026')
-        expect(text($, 'home-usage-intro')).toBe(
-          'A short overview of what Flood Risk Team has used so far in ' +
-            'November 2026. See everything on the Usage page for Flood ' +
-            'Risk Team'
-        )
-        expect(text($, 'usage-cards')).toContain('439m')
-        expect(text($, 'usage-cards')).toContain('Forecast')
-        expect($('[data-testid="home-usage-link"]').attr('href')).toBe(
-          '/usage/flood-risk-team'
-        )
-      }
-    )
-
-    describe('boxes for the busiest teams', () => {
-      const team = (index, tokens) =>
-        teamUsage({
-          slug: `team-${index}`,
-          name: `Team ${index}`,
-          totals: { tokens, cost: index * 10, carbonKg: null }
-        })
-
-      const boxes = ($) =>
-        $('[data-testid="usage-cards"] .app-stat-card')
-          .map((_, box) => $(box).text().replace(/\s+/g, ' ').trim())
-          .get()
-
-      test(
-        'shows a box for each team when there are up to four, with a ' +
-          'link to Usage',
-        async () => {
-          const { $ } = await signedInHome({
-            'GET /v1/users/me/usage': {
-              items: [team(1, 1_000_000), team(2, 3_000_000)]
-            }
-          })
-
-          expect(boxes($)).toEqual([
-            '3.0m Team 2 Estimated cost $20.00, forecast $328',
-            '1.0m Team 1 Estimated cost $10.00, forecast $328'
-          ])
-          expect(text($, 'home-usage-intro')).toBe(
-            'A short overview of your top four teams by tokens used so ' +
-              'far in November 2026. See the rest of your teams and all ' +
-              'the detail on the Usage page'
-          )
-          expect($('[data-testid="home-usage-link"]').attr('href')).toBe(
-            '/usage'
-          )
-          expect($('[data-testid="home-usage-table"]')).toHaveLength(0)
-        }
-      )
-
-      test(
-        'shows only the four that used the most tokens, busiest first, ' +
-          'each linked to its usage',
-        async () => {
-          const { $ } = await signedInHome({
-            'GET /v1/users/me/usage': {
-              items: [1, 2, 3, 4, 5, 6].map((index) => team(index, index * 1e6))
-            }
-          })
-
-          expect(
-            $('[data-testid="usage-cards"] .app-stat-card a')
-              .map((_, a) => $(a).attr('href'))
-              .get()
-          ).toEqual([
-            '/usage/team-6',
-            '/usage/team-5',
-            '/usage/team-4',
-            '/usage/team-3'
-          ])
-          expect(text($, 'home-usage-intro')).toContain(
-            'A short overview of your top four teams by tokens used so ' +
-              'far in November 2026'
-          )
-          expect(text($, 'home-usage-intro')).toContain(
-            'See the rest of your teams and all the detail on the Usage page'
-          )
-        }
-      )
-
-      test(
-        'leaves out a team whose usage ' + 'could not be read, and says so',
-        async () => {
-          const { $ } = await signedInHome({
-            'GET /v1/users/me/usage': {
-              items: [
-                team(1, 1_000_000),
-                team(2, 2_000_000),
-                teamUsage({ slug: 'down', name: 'Down Team', available: false })
-              ]
-            }
-          })
-
-          expect(boxes($)).toHaveLength(2)
-          expect(text($, 'home-usage-unavailable')).toBe(
-            'We could not check usage for Down Team just now.'
-          )
-        }
-      )
-
-      test('says there is no price rather than a cost of nothing', async () => {
-        const { $ } = await signedInHome({
-          'GET /v1/users/me/usage': {
-            items: [
-              team(1, 1_000_000),
-              teamUsage({
-                slug: 'b',
-                name: 'B Team',
-                totals: { tokens: 5, cost: null, carbonKg: null },
-                forecast: { tokens: 5, cost: null, carbonKg: null }
-              })
-            ]
-          }
-        })
-
-        expect(boxes($)[1]).toContain('Estimated cost Not available')
-        expect(boxes($)[1]).not.toContain('forecast')
-      })
-    })
-
-    test(
-      'adds what a team needs attention for to the list, with a link ' +
-        'to that environment’s page',
-      async () => {
-        const { $ } = await signedInHome({
-          'GET /v1/users/me/usage': {
-            items: [
-              teamUsage({
-                attention: [
-                  {
-                    kind: 'rate-limited',
-                    environment: 'qa',
-                    count: 37,
-                    days: 7
-                  }
-                ]
-              })
-            ]
-          }
-        })
-
-        expect($('h2').text()).toContain('Needs your attention')
-        expect(text($, 'home-attention')).toContain(
-          'Flood Risk Team: Test had 37 calls refused in the last 7 days'
-        )
-        expect($('[data-testid="home-attention"] a').attr('href')).toBe(
-          '/teams/flood-risk-team/environments/test'
-        )
-      }
-    )
-
-    test('says when the figures are examples', async () => {
-      const { $ } = await signedInHome({
-        'GET /v1/users/me/usage': { items: [teamUsage({ source: 'mock' })] }
-      })
-
-      expect(text($, 'home-usage-example')).toBe(
-        'These figures are examples, not real use.'
-      )
-    })
-
-    test(
-      'says which team usage could not be read, and still shows the ' +
-        'rest of the page',
-      async () => {
-        const { $, statusCode } = await signedInHome({
-          'GET /v1/users/me/usage': {
-            items: [teamUsage({ available: false })]
-          }
-        })
-
-        expect(statusCode).toBe(statusCodes.ok)
-        expect(text($, 'home-usage-unavailable')).toBe(
-          'We could not check usage for Flood Risk Team just now.'
-        )
+        expect($('h2').text()).not.toContain('Needs your attention')
       }
     )
 
     test(
-      'leaves usage out when the person is in no team or it cannot be ' +
-        'read',
-      async () => {
-        const none = await signedInHome({
-          'GET /v1/users/me/usage': { items: [] }
-        })
-        const failed = await signedInHome({
-          'GET /v1/users/me/usage': FAILED_ACCESS_ERROR
-        })
-
-        expect(none.$('[data-testid="home-usage-heading"]')).toHaveLength(0)
-        expect(failed.statusCode).toBe(statusCodes.ok)
-        expect(failed.$('[data-testid="home-usage-heading"]')).toHaveLength(0)
-      }
-    )
-  })
-
-  describe('when the backend cannot answer', () => {
-    test(
-      'says it could not check the ' + 'teams, and still shows the keys',
-      async () => {
-        const { $, statusCode } = await signedInHome({
-          'GET /v1/teams': FAILED_ACCESS_ERROR,
-          'GET /v1/credentials': { items: [ownKey(10)] }
-        })
-
-        expect(statusCode).toBe(statusCodes.ok)
-        expect(text($, 'home-teams-unavailable')).toBe(
-          'We could not check your teams just now.'
-        )
-        expect(text($, 'home-keys')).toContain('You have 1 key, for GPT-4o.')
-      }
-    )
-
-    test(
-      'says it could not check the ' + 'keys, and still shows the teams',
-      async () => {
-        const { $, statusCode } = await signedInHome({
-          'GET /v1/credentials': FAILED_ACCESS_ERROR,
-          'GET /v1/teams': { items: [adminTeam] },
-          [`GET /v1/teams/${adminTeam.slug}/deployments`]: {
-            items: [deployment()]
-          }
-        })
-
-        expect(statusCode).toBe(statusCodes.ok)
-        expect(text($, 'home-keys-unavailable')).toBe(
-          'We could not check your keys just now.'
-        )
-        expect(text($, 'home-team')).toContain('Admin. GPT-4o in Development.')
-      }
-    )
-
-    test(
-      'says it could not check one team’s models, without calling them ' +
-        'none, or blocking the rest',
+      'still shows the teams when one team’s models cannot be read',
       async () => {
         const { $, statusCode } = await signedInHome({
           'GET /v1/teams': { items: [adminTeam, memberTeam] },
@@ -891,47 +844,9 @@ describe('the home page', () => {
         })
 
         expect(statusCode).toBe(statusCodes.ok)
-        expect($('[data-testid="home-team"]').first().text()).toContain(
-          'We could not check its models just now.'
-        )
-        expect($('[data-testid="home-team"]').last().text()).toContain(
-          'Member. GPT-4o in Development.'
-        )
+        expect($('[data-testid="home-team"]')).toHaveLength(2)
         expect($('h2').text()).not.toContain('Needs your attention')
       }
     )
-
-    test(
-      'falls back to the model’s slug ' + 'when the names cannot be read',
-      async () => {
-        const { $ } = await signedInHome({
-          'GET /v1/models': FAILED_ACCESS_ERROR,
-          'GET /v1/teams': { items: [adminTeam] },
-          [`GET /v1/teams/${adminTeam.slug}/deployments`]: {
-            items: [deployment()]
-          }
-        })
-
-        expect(text($, 'home-team')).toContain('Admin. gpt-4o in Development.')
-      }
-    )
-  })
-
-  test('escapes the team and model names', async () => {
-    const teamName = '<img src=x onerror=alert(1)>'
-    const { result } = await signedInHome({
-      'GET /v1/models': {
-        items: [{ ...sampleModel, displayName: '<b>GPT-4o</b>' }]
-      },
-      'GET /v1/teams': { items: [{ ...adminTeam, name: teamName }] },
-      [`GET /v1/teams/${adminTeam.slug}/deployments`]: {
-        items: [deployment({ status: 'deploy-failed' }), deployment()]
-      }
-    })
-
-    expect(result).not.toContain(teamName)
-    expect(result).not.toContain('<b>GPT-4o</b>')
-    expect(result).toContain('&lt;b&gt;GPT-4o&lt;/b&gt; could not be set up')
-    expect(result).toContain('&lt;img src=x onerror=alert(1)&gt;')
   })
 })

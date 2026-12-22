@@ -25,6 +25,14 @@
   line-height: inherit;
 }
 
+// A list in a table cell (the models of a team) keeps the table's text size and
+// takes no space under it.
+.app-table-list {
+  margin-bottom: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
 // Secondary text, for a column of detail beside the main one (the Change column
 // of the recent changes, the values of the connection details): the GOV.UK
 // secondary colour at 1rem. A control inside keeps its own colour and size.

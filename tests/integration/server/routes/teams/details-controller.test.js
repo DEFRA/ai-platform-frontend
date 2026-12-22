@@ -180,8 +180,8 @@ describe('team details', () => {
         const $ = load(result)
 
         expect(statusCode).toBe(statusCodes.ok)
-        expect($('[data-testid="app-heading-caption"]').text()).toBe('Team')
-        expect($('h1').text()).toBe('Flood Risk Team')
+        expect($('[data-testid="app-heading-caption"]')).toHaveLength(0)
+        expect($('h1').text()).toBe('Details')
         expect(
           $('[data-testid="sub-navigation"] [aria-current="page"]').text()
         ).toBe('Details')
@@ -197,13 +197,13 @@ describe('team details', () => {
           {
             key: 'Team ID',
             value:
-              'flood-risk-team Part of your team’s address on the ' +
-              'gateway. It cannot change.',
+              'flood-risk-team Part of your gateway address. It cannot ' +
+              'change.',
             change: undefined
           },
           {
             key: 'Service code',
-            value: 'FRM Not checked yet',
+            value: 'FRM',
             change: undefined
           },
           {
@@ -238,11 +238,11 @@ describe('team details', () => {
     )
 
     test(
-      'says nothing about checking a service code that has been ' +
-        'checked, and says when no description was given',
+      'never says "Not checked yet" about the service code, checked or ' +
+        'not, and says when no description was given',
       async () => {
         backend('admin', {
-          team: { ...team, verified: true, description: undefined }
+          team: { ...team, verified: false, description: undefined }
         })
 
         const { result } = await get(DETAILS_URL)

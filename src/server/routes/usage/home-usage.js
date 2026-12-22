@@ -1,135 +1,61 @@
-import {
-  formatCarbon,
-  formatMonthLong,
-  formatTokens
-} from '../../common/helpers/usage-format.js'
-import {
-  attentionOf,
-  COST_LABEL,
-  FORECAST_NOTE,
-  shortMoney
-} from './usage-pages.js'
+import { environmentName } from '../../common/helpers/environment-names.js'
+import { formatCount } from '../../common/helpers/usage-format.js'
 
-/** How many teams Home shows as boxes, busiest first. */
-const HOME_TEAMS = 4
+const CALLS_REFUSED = 'calls-refused'
+const MOCK_SOURCE = 'mock'
+// The backend counts refused calls over the last 7 days (its attention
+// window), which a dated list calls "This week".
+const THIS_WEEK = 'This week'
 
-// A team's box on Home: the tokens it used this month, its name linked to its
-// usage, and what that cost so far and is forecast to cost.
-function homeTeamCardOf (item) {
-  const currency = item.costBasis.currency
-  const forecast =
-    item.forecast.cost === null
-      ? ''
-      : `, forecast ${shortMoney(item.forecast.cost, currency)}`
+function usageUrl (slug) {
+  return `/usage/${encodeURIComponent(slug)}`
+}
+
+function refusedItem (item, attention) {
+  const count = attention.count
 
   return {
-    value: formatTokens(item.totals.tokens),
-    label: item.name,
-    href: `/usage/${encodeURIComponent(item.slug)}`,
-    note: `Estimated cost ${shortMoney(item.totals.cost, currency)}${forecast}`
+    date: THIS_WEEK,
+    text:
+      `${formatCount(count)} ${count === 1 ? 'call' : 'calls'} refused ` +
+      'for going over the limit',
+    href: usageUrl(item.slug),
+    context: `${item.name}, ${environmentName(attention.environment)}`
   }
-}
-
-// The figures of the one team a person has: tokens, cost and, once agreed,
-// carbon.
-function homeSingleTeamCardsOf (item, monthName) {
-  const currency = item.costBasis.currency
-  const month = monthName.split(' ')[0]
-
-  return [
-    {
-      value: formatTokens(item.totals.tokens),
-      label: 'Tokens used',
-      note: `1 to ${item.month.daysElapsed} ${month}`
-    },
-    {
-      value: shortMoney(item.totals.cost, currency),
-      label: COST_LABEL,
-      note:
-        item.forecast.cost === null
-          ? null
-          : `Forecast ${shortMoney(item.forecast.cost, currency)} for ${month}`
-    },
-    ...(item.carbonBasis.enabled
-      ? [
-          {
-            value: formatCarbon(item.totals.carbonKg),
-            label: 'Carbon (CO\u2082e), estimated',
-            note:
-              item.forecast.carbonKg === null
-                ? null
-                : `Forecast ${formatCarbon(item.forecast.carbonKg)} ` +
-                  `${FORECAST_NOTE}`
-          }
-        ]
-      : [])
-  ]
-}
-
-function homeIntroOf (ready, monthName) {
-  if (ready.length === 1) {
-    return (
-      `A short overview of what ${ready[0].name} has used so far in ` +
-      `${monthName}.`
-    )
-  }
-
-  return (
-    'A short overview of your top four teams by tokens used so far in ' +
-    `${monthName ?? 'this month'}.`
-  )
 }
 
 /**
- * What Home shows of usage: boxes for the four teams that used the most tokens
- * this month (the figures of the team itself when there is one), a link to the
- * Usage pages for more, and each team's attention items.
- * @param {{items: object[]}} summary
+ * What Home takes from the person's usage this month (spec 01): for each team
+ * that can be read the tokens it used, and an item for the calls it refused
+ * for going over the limit, linked to its Usage page. A team that could not be
+ * read has no tokens here, so its row says so. A team whose usage is made-up
+ * test data (`source: 'mock'`) never raises a refused-calls alert, since there
+ * is no real limit to investigate; its tokens are still shown, marked as an
+ * example.
+ * @param {{items: object[]}} summary - `/v1/users/me/usage`.
+ * @returns {{attention: Array<{date: string, text: string, href: string,
+ *   context: string}>, tokensBySlug: Map<string, {value: string, isMock:
+ *   boolean}>}}
  */
 function homeUsageOf (summary) {
   const ready = summary.items.filter((item) => item.available)
 
-  if (summary.items.length === 0) {
-    return null
-  }
-
-  const first = ready[0]
-  const monthName = first ? formatMonthLong(first.month.key) : null
-  const busiest = ready
-    .toSorted(
-      (a, b) =>
-        b.totals.tokens - a.totals.tokens || a.name.localeCompare(b.name)
-    )
-    .slice(0, HOME_TEAMS)
-  const single = ready.length === 1
-
   return {
-    monthName,
-    link: single
-      ? {
-          href: `/usage/${encodeURIComponent(first.slug)}`,
-          text: `See everything on the Usage page for ${first.name}`
+    attention: ready
+      .filter((item) => item.source !== MOCK_SOURCE)
+      .flatMap((item) =>
+        item.attention
+          .filter(({ kind }) => kind === CALLS_REFUSED)
+          .map((attention) => refusedItem(item, attention))
+      ),
+    tokensBySlug: new Map(
+      ready.map((item) => [
+        item.slug,
+        {
+          value: formatCount(item.totals.tokens),
+          isMock: item.source === MOCK_SOURCE
         }
-      : {
-          href: '/usage',
-          text:
-            'See the rest of your teams and all the detail on the ' +
-            'Usage page'
-        },
-    intro: homeIntroOf(ready, monthName),
-    isMock: ready.some((item) => item.source === 'mock'),
-    cards: single
-      ? homeSingleTeamCardsOf(first, monthName)
-      : busiest.map(homeTeamCardOf),
-    unavailable: summary.items
-      .filter((item) => !item.available)
-      .map((item) => item.name),
-    attention: ready.flatMap((item) =>
-      item.attention.map((one) => {
-        const words = attentionOf(one, item.slug)
-
-        return { ...words, text: `${item.name}: ${words.text}` }
-      })
+      ])
     )
   }
 }

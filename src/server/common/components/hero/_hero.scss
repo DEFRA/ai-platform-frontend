@@ -1,0 +1,36 @@
+@use 'govuk-frontend' as *;
+@use 'variables/colours' as *;
+
+// The Home band: Defra green, white text, the full width of the window. The
+// inner box has the width and the side gutters of the content under it
+// (`.app-main-container`), so the heading lines up with the page. White on
+// the green is 4.8 to 1.
+.app-hero {
+  background-color: $defra-green;
+  color: govuk-colour('white');
+}
+
+.app-hero__inner {
+  box-sizing: border-box;
+  max-width: $govuk-page-width + 2 * $govuk-gutter;
+  margin: 0 auto;
+  padding: govuk-spacing(7) $govuk-gutter-half;
+
+  @include govuk-media-query($from: tablet) {
+    padding-right: $govuk-gutter;
+    padding-left: $govuk-gutter;
+  }
+}
+
+.app-hero__heading,
+.app-hero__lead {
+  color: inherit;
+}
+
+.app-hero__heading {
+  margin-bottom: govuk-spacing(3);
+}
+
+.app-hero__lead {
+  margin-bottom: govuk-spacing(6);
+}

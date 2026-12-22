@@ -1,74 +1,33 @@
 import { differenceInCalendarDays } from 'date-fns'
 
-import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
 import { apiClient } from '../../common/helpers/api-client.js'
-import {
-  DEPLOYMENT_FAILURE_STATUSES,
-  DEPLOYMENT_REMOVING_STATUS,
-  isDeploymentInProgress
-} from '../../common/helpers/deployment-status.js'
-import {
-  environmentName,
-  teamEnvironmentList
-} from '../../common/helpers/environment-names.js'
+import { datedListDate } from '../../common/helpers/dated-list-date.js'
 import { pageOfRows } from '../../common/helpers/pagination.js'
-import { joinNames } from '../connect/team-model-choices.js'
-import { requestUrl } from '../environments/environment-view.js'
 import { buildKeyRows } from '../keys/access-view.js'
-import { keyUrl } from '../keys/key-urls.js'
+import { failedModelItems } from '../teams/attention.js'
+import { sortTeamsByName, summariseModels } from '../teams/team-list.js'
 import { teamUrl } from '../teams/team-view.js'
 import { homeUsageOf } from '../usage/home-usage.js'
 import { readUsageSummary } from '../usage/usage-api.js'
 
-const ACTIVE_STATUS = 'active'
 // A personal key this close to running out is called out on the page.
-const RENEWAL_WARNING_DAYS = 3
+const RENEWAL_WARNING_DAYS = 7
 
 // A page of "Your teams", which keeps its place on the home page.
 function homeTeamsPageUrl (page) {
   return `/?page=${page}#your-teams`
 }
 
-function isFailed ({ status }) {
-  return DEPLOYMENT_FAILURE_STATUSES.includes(status)
+function failedItems ({ team, deployments }, modelNames) {
+  return failedModelItems(
+    team,
+    deployments,
+    modelNames,
+    (environment) => `${team.name}, ${environment}`
+  )
 }
 
-// Being set up: on its way, whether or not it has started. A removal is the
-// team page's to show.
-function isSettingUp ({ status }) {
-  return isDeploymentInProgress(status) && status !== DEPLOYMENT_REMOVING_STATUS
-}
-
-function modelNameOf (modelNames, { modelSlug }) {
-  return modelNames[modelSlug] ?? modelSlug
-}
-
-function unique (names) {
-  return [...new Set(names)].sort((a, b) => a.localeCompare(b))
-}
-
-function teamAttention ({ team, deployments }, modelNames) {
-  const line = (deployment, sentence, linkText) => ({
-    text: `${modelNameOf(modelNames, deployment)} ${sentence} ${team.name}.`,
-    linkText,
-    href: requestUrl(team, deployment)
-  })
-
-  return {
-    failed: deployments
-      .filter(isFailed)
-      .map((deployment) =>
-        line(deployment, 'could not be set up for', 'See what happened')
-      ),
-    settingUp: deployments
-      .filter(isSettingUp)
-      .map((deployment) =>
-        line(deployment, 'is being set up for', 'Check progress')
-      )
-  }
-}
-
-function keyAttention (keyRows) {
+function expiringKeyItems (keyRows) {
   return keyRows
     .filter(
       ({ expired, expiresAt }) =>
@@ -78,112 +37,56 @@ function keyAttention (keyRows) {
           RENEWAL_WARNING_DAYS
     )
     .map((key) => ({
-      text:
-        `Your key for ${key.modelDisplayName} expires on ` +
-        `${formatDate(key.expiresAt)}.`,
-      linkText: 'Renew it',
-      href: keyUrl(key._id)
+      date: datedListDate(key.expiresAt),
+      text: `Your ${key.modelDisplayName} key expires`,
+      href: '/keys',
+      context: 'Renew it to keep using it'
     }))
 }
 
 /**
- * What needs the person's attention, worst first: a model that could not be
- * set up, a model being set up, then a personal key close to running out. Each
- * is a sentence and the link that follows it. Empty when nothing does.
+ * What needs the person's attention (spec 01), as a dated list: a model that
+ * could not be set up, calls refused for going over a limit (`refused`, from
+ * usage), and a personal key that expires within 7 days. Empty when nothing
+ * does, and the page then leaves the section out.
  * @param {Array<{team: object, deployments: object[]}>} teamReads - Each of
  *   the person's teams with its deployments.
  * @param {object[]} keyRows - The person's own keys, as on Your keys.
  * @param {Record<string, string>} modelNames - Display names by slug.
- * @returns {Array<{text: string, linkText: string, href: string}>}
+ * @param {object[]} [refused] - Items for refused calls.
+ * @returns {Array<{date: string, text: string, href: string, context:
+ *   string}>}
  */
-function buildAttention (teamReads, keyRows, modelNames) {
-  const teams = teamReads.map((read) => teamAttention(read, modelNames))
-
+function buildAttention (teamReads, keyRows, modelNames, refused = []) {
   return [
-    ...teams.flatMap(({ failed }) => failed),
-    ...teams.flatMap(({ settingUp }) => settingUp),
-    ...keyAttention(keyRows)
+    ...teamReads.flatMap((read) => failedItems(read, modelNames)),
+    ...refused,
+    ...expiringKeyItems(keyRows)
   ]
 }
 
-// "GPT-4o in Development." for each environment holding ready models, in the
-// order a team meets them, then "GPT-4o setting up." for those on their way.
-function modelSentences (deployments, modelNames) {
-  const order = teamEnvironmentList().map(({ environment }) => environment)
-  const readyByEnvironment = new Map()
-
-  for (const deployment of deployments.filter(
-    ({ status }) => status === ACTIVE_STATUS
-  )) {
-    const names = readyByEnvironment.get(deployment.environment) ?? []
-
-    readyByEnvironment.set(deployment.environment, [
-      ...names,
-      modelNameOf(modelNames, deployment)
-    ])
-  }
-
-  const rank = (environment) =>
-    order.includes(environment) ? order.indexOf(environment) : order.length
-
-  const ready = [...readyByEnvironment]
-    .sort(([a], [b]) => rank(a) - rank(b))
-    .map(
-      ([environment, names]) =>
-        `${joinNames(unique(names))} in ${environmentName(environment)}.`
-    )
-  const settingUp = unique(
-    deployments.filter(isSettingUp).map((d) => modelNameOf(modelNames, d))
-  )
-
-  return settingUp.length > 0
-    ? [...ready, `${joinNames(settingUp)} setting up.`]
-    : ready
-}
-
 /**
- * One row of "Your teams": the team, linked to its page, and what the
- * person is in it and which models it has. A team whose deployments could not
- * be read says so rather than claiming it has none.
+ * One row of "Your teams": the team, linked to its page, what the person is in
+ * it, the models it has and the tokens it used this month. What could not be
+ * read is null, so the page says so rather than claiming none.
  * @param {{team: object, deployments: object[] | null}} teamRead
  * @param {Record<string, string>} modelNames - Display names by slug.
- * @returns {{name: string, href: string, summary: string}}
+ * @param {{value: string, isMock: boolean} | null} tokenInfo - Tokens this
+ *   month, as text, and whether that usage is made-up test data.
+ * @returns {{name: string, slug: string, href: string, role: string, models:
+ *   object[] | null, tokens: string | null, tokensAreMock: boolean}}
  */
-function buildTeamRow ({ team, deployments }, modelNames) {
-  const role = team.role === 'admin' ? 'Admin' : 'Member'
-  const sentences = deployments ? modelSentences(deployments, modelNames) : null
-  let rest = 'We could not check its models just now.'
-
-  if (sentences) {
-    rest = sentences.length > 0 ? sentences.join(' ') : 'No models yet.'
+function buildTeamRow ({ team, deployments }, modelNames, tokenInfo) {
+  return {
+    name: team.name,
+    // Kept only to break a tie in `sortTeamsByName`; the page does not show it.
+    slug: team.slug,
+    href: teamUrl(team),
+    role: team.role === 'admin' ? 'Admin' : 'Member',
+    models: deployments ? summariseModels(deployments, modelNames) : null,
+    tokens: tokenInfo?.value ?? null,
+    tokensAreMock: tokenInfo?.isMock ?? false
   }
-
-  return { name: team.name, href: teamUrl(team), summary: `${role}. ${rest}` }
-}
-
-/**
- * The "Your own keys" line: how many keys the person holds themselves, for
- * which models, and when the first runs out. Expired keys are not counted:
- * Your keys still lists them.
- * @param {object[]} keyRows - The person's own keys, as on Your keys.
- * @returns {{text: string, hasKeys: boolean}}
- */
-function buildKeysSummary (keyRows) {
-  const keys = keyRows.filter(({ expired }) => !expired)
-
-  if (keys.length === 0) {
-    return { text: 'You have no keys of your own.', hasKeys: false }
-  }
-
-  const [first] = keys
-    .filter(({ expiresAt }) => Boolean(expiresAt))
-    .sort((a, b) => new Date(a.expiresAt) - new Date(b.expiresAt))
-  const models = joinNames(unique(keys.map((key) => key.modelDisplayName)))
-  const count = `${keys.length} ${keys.length === 1 ? 'key' : 'keys'}`
-  const subject = keys.length === 1 ? 'It expires' : 'The first expires'
-  const expiry = first ? ` ${subject} on ${formatDate(first.expiresAt)}.` : ''
-
-  return { text: `You have ${count}, for ${models}.${expiry}`, hasKeys: true }
 }
 
 function modelNamesFrom (catalogue) {
@@ -226,34 +129,42 @@ async function readHomeBasics (request, client) {
 }
 
 // Every team is read (what needs attention looks across all of them); the
-// table shows 10 to a page.
-function teamsPageOf (request, teams, teamReads, modelNames) {
-  return teams
-    ? pageOfRows(
-      teamReads.map((teamRead) => buildTeamRow(teamRead, modelNames)),
-      {
-        page: request.query?.page,
-        href: homeTeamsPageUrl
-      }
+// table shows 10 to a page, A to Z.
+function teamsPageOf (request, teamReads, modelNames, tokensBySlug) {
+  const rows = sortTeamsByName(
+    teamReads.map((teamRead) =>
+      buildTeamRow(
+        teamRead,
+        modelNames,
+        tokensBySlug.get(teamRead.team.slug) ?? null
+      )
     )
-    : null
+  )
+
+  return pageOfRows(rows, {
+    page: request.query?.page,
+    href: homeTeamsPageUrl
+  })
 }
 
 /**
  * Everything the signed-in home page shows, from the person's teams (one read
- * of each team's deployments, D9), their credentials and the catalogue for
- * names. Each part is best-effort: one that cannot be read says so, and the
- * rest still shows, so a backend hiccup never takes the front door down.
+ * of each team's deployments, D9), their credentials, the catalogue for names
+ * and their usage this month. Each part is best-effort: one that cannot be
+ * read says so, and the rest still shows, so a backend hiccup never takes the
+ * front door down.
  * @param {import('@hapi/hapi').Request} request
- * @returns {Promise<{attention: object[], teams: object[] | null, keys:
- *   {text: string, hasKeys: boolean} | null}>}
+ * @returns {Promise<{attention: object[], teams: object[] | null, teamsPage:
+ *   object | null}>}
  */
 async function loadHomeView (request) {
   const client = apiClient(request)
   const { teamsRead, credentialsRead, catalogueRead, usageRead } =
     await readHomeBasics(request, client)
   const modelNames = modelNamesFrom(catalogueRead.value)
-  const usage = usageRead.value ? homeUsageOf(usageRead.value) : null
+  const usage = usageRead.value
+    ? homeUsageOf(usageRead.value)
+    : { attention: [], tokensBySlug: new Map() }
   const teams = teamsRead.value?.items ?? null
   const deploymentReads = await Promise.allSettled(
     (teams ?? []).map((team) =>
@@ -271,28 +182,25 @@ async function loadHomeView (request) {
   }))
   const keyRows = credentialsRead.value
     ? buildKeyRows(credentialsRead.value.items, modelNames)
+    : []
+  const teamsPage = teams
+    ? teamsPageOf(request, teamReads, modelNames, usage.tokensBySlug)
     : null
-  const teamsPage = teamsPageOf(request, teams, teamReads, modelNames)
 
   return {
-    attention: [
-      ...buildAttention(
-        teamReads.filter(({ deployments }) => deployments),
-        keyRows ?? [],
-        modelNames
-      ),
-      ...(usage?.attention ?? [])
-    ],
-    usage,
+    attention: buildAttention(
+      teamReads.filter(({ deployments }) => deployments),
+      keyRows,
+      modelNames,
+      usage.attention
+    ),
     teams: teamsPage?.rows ?? null,
-    teamsPage,
-    keys: keyRows ? buildKeysSummary(keyRows) : null
+    teamsPage
   }
 }
 
 export {
   buildAttention,
   buildTeamRow,
-  buildKeysSummary,
   loadHomeView
 }

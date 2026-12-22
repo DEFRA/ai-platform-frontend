@@ -40,7 +40,8 @@ function stepUrl (base, step = '', params = {}) {
     }
   }
 
-  const path = `${base}${step ? `/${step}` : ''}`
+  const stepSegment = step ? `/${step}` : ''
+  const path = `${base}${stepSegment}`
 
   return query.size > 0 ? `${path}?${query}` : path
 }

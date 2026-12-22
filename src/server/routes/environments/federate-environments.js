@@ -372,7 +372,9 @@ async function refusedEnvironmentsView (
     offered: [
       ...new Set([
         ...choices.offered,
-        ...refusals.map(({ environment }) => environment)
+        ...refusals.map(({ environment: refusedEnvironment }) =>
+          refusedEnvironment
+        )
       ])
     ],
     selected: pending.environments,
@@ -538,9 +540,7 @@ const federateEnvironments = {
           environment,
           pending,
           offered,
-          selected: environments.filter((environment) =>
-            offered.includes(environment)
-          ),
+          selected: environments.filter((code) => offered.includes(code)),
           problem
         }).code(statusCodes.badRequest)
       }

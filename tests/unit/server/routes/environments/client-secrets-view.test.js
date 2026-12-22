@@ -58,14 +58,21 @@ describe('the client secrets view', () => {
         full: false
       })
       expect(view.intro).toBe(
-        '2 of 3 client secrets in use. Each lasts at most three ' +
-          'months. Use one for local development; your deployed ' +
-          'applications should use a connected application.'
+        'For code on your own computer. Each lasts up to 3 months. 2 of 3 ' +
+          'in use.'
       )
       expect(view.fullMessage).toBeNull()
     })
 
-    test('lists each secret with its key hint, state and expiry', () => {
+    test('leaves the count out of the line when none is in use', () => {
+      const view = build({ detail: { clientSecrets: clientSecretsOf([]) } })
+
+      expect(view.intro).toBe(
+        'For code on your own computer. Each lasts up to 3 months.'
+      )
+    })
+
+    test('lists each secret with its key hint and expiry, and no tag', () => {
       const view = build({
         detail: {
           clientSecrets: clientSecretsOf([
@@ -92,22 +99,17 @@ describe('the client secrets view', () => {
       })
 
       expect(
-        view.items.map(({ name, tag, expiryText }) => [
-          name,
-          tag.text,
-          expiryText
-        ])
+        view.items.map(({ name, expiryText }) => [name, expiryText])
       ).toEqual([
-        ['Secret ending a1b2', 'Active', 'Expires 19 October 2027'],
-        ['Secret ending c3d4', 'Active', null],
-        ['Secret ending e5f6', 'Expired', 'Expired on 1 October 2026'],
-        ['Secret ending g7h8', 'Expired', null]
+        ['Secret ending a1b2', 'Expires 19 October 2027'],
+        ['Secret ending c3d4', null],
+        ['Secret ending e5f6', 'Expired on 1 October 2026'],
+        ['Secret ending g7h8', null]
       ])
       expect(
         view.items.map(({ expiryText }) => expiryText).join(' ')
       ).not.toMatch(/Does not expire|Never/)
-      expect(view.items[0].tag.tagClass).toBe('govuk-tag--green')
-      expect(view.items[2].tag.tagClass).toBe('govuk-tag--grey')
+      expect(view.items.some((item) => 'tag' in item)).toBe(false)
     })
 
     test(
