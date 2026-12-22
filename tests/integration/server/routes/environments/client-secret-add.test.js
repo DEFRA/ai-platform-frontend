@@ -724,7 +724,7 @@ describe('adding a client secret', () => {
       const response = await post(ADD_URL, { key })
 
       expect(response.statusCode).toBe(statusCodes.notFound)
-      expect(text(load(response.result), 'h1')).toBe('Team not found')
+      expect(text(load(response.result), 'h1')).toBe('Page not found')
     })
 
     test('is 404 when the backend does not offer the environment', async () => {

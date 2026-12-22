@@ -949,6 +949,20 @@ describe('the teams page', () => {
     )
 
     test(
+      'preserves the query when redirecting the old Models tab',
+      async () => {
+        const { statusCode, headers } = await get(
+          `${TEAM_URL}/models?refresh=1&filter=a%20b`
+        )
+
+        expect(statusCode).toBe(statusCodes.movedPermanently)
+        expect(headers.location).toBe(
+          `${TEAM_URL}/environments?refresh=1&filter=a%20b`
+        )
+      }
+    )
+
+    test(
       'counts each environment, and says nothing is not available, ' +
         'when all four are available',
       async () => {

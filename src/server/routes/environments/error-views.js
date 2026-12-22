@@ -27,15 +27,7 @@ function errorPage (h, { status, heading, message, back }) {
  * @returns {import('@hapi/hapi').ResponseObject}
  */
 function teamNotFound (h) {
-  return h
-    .view('error/index', {
-      pageTitle: 'Team not found',
-      heading: 'Team not found',
-      message: 'This team does not exist, or you are not a member.',
-      actionHref: '/teams',
-      actionText: 'Go to your teams'
-    })
-    .code(statusCodes.notFound)
+  return h.view('error/index', notFoundPage()).code(statusCodes.notFound)
 }
 
 /**
