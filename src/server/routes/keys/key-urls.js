@@ -14,7 +14,9 @@ const NEW_KEY_READY_URL = `${NEW_KEY_URL}/ready`
  * @returns {string}
  */
 function keyUrl (id, step) {
-  return `${KEYS_URL}/${encodeURIComponent(id)}${step ? `/${step}` : ''}`
+  const path = `${KEYS_URL}/${encodeURIComponent(id)}`
+
+  return step ? `${path}/${step}` : path
 }
 
 export {

@@ -1,4 +1,3 @@
-import stylistic from '@stylistic/eslint-plugin'
 import importX from 'eslint-plugin-import-x'
 import neostandard from 'neostandard'
 
@@ -12,7 +11,7 @@ export default [
   }),
   {
     ignores,
-    plugins: { 'import-x': importX, '@stylistic': stylistic },
+    plugins: { 'import-x': importX },
     rules: {
       // External libraries first, then internal modules, each alphabetical
       'import-x/order': [

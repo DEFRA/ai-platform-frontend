@@ -46,7 +46,9 @@ const TEAM_TIER = 'team'
 // (key-id-schema.js); it is encoded here as well, so it can never be more than
 // one segment of the path whatever reaches this.
 function credentialPath (id, step) {
-  return `/v1/credentials/${encodeURIComponent(id)}${step ? `/${step}` : ''}`
+  const path = `/v1/credentials/${encodeURIComponent(id)}`
+
+  return step ? `${path}/${step}` : path
 }
 
 // Only the credential's own model is looked up, so this stays a single call
