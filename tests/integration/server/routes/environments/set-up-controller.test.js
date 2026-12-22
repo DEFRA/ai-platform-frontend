@@ -429,6 +429,17 @@ describe('setting up an environment', () => {
         expect(unknown.statusCode).toBe(statusCodes.notFound)
       }
     )
+
+    test('preserves the query when redirecting the old address', async () => {
+      const old = await get(
+        `/teams/${sampleTeam.slug}/test?refresh=1&filter=a%20b`
+      )
+
+      expect(old.statusCode).toBe(statusCodes.movedPermanently)
+      expect(old.headers.location).toBe(
+        `${TEST_URL}?refresh=1&filter=a%20b`
+      )
+    })
   })
 
   describe('choosing models', () => {

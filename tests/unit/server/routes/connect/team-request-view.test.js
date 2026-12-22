@@ -163,6 +163,22 @@ describe('team-request-view', () => {
       ).toBe('failed')
     })
 
+    test(
+      'says when the failed step itself failed, not an earlier step in ' +
+        'the same group that had already finished',
+      () => {
+        expect(
+          buildStepItems(
+            backendSteps(['done', 'done', 'done', 'done', 'failed'], TIMES)
+          ).at(-1)
+        ).toEqual({
+          text: 'Checking it works',
+          state: 'failed',
+          hint: 'Failed at 10:45'
+        })
+      }
+    )
+
     test('shows only the steps the backend has reached', () => {
       expect(
         buildStepItems(backendSteps(['done'])).map(({ text }) => text)

@@ -244,9 +244,14 @@ describe('the limits page', () => {
         backend({ [`GET ${TEAM_PATH}/environments/infradev`]: NOT_MEMBER })
 
         const { statusCode, result } = await get(LIMITS_URL)
+        const $ = load(result)
 
         expect(statusCode).toBe(statusCodes.notFound)
-        expect(text(load(result), 'main')).not.toContain('Flood Risk Team')
+        expect(text($, 'h1')).toBe('Page not found')
+        expect($('[data-testid="error-contact"] a').attr('href')).toMatch(
+          /^mailto:/
+        )
+        expect(text($, 'main')).not.toContain('Flood Risk Team')
       }
     )
 

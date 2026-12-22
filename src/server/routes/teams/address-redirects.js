@@ -24,7 +24,9 @@ const addressRedirects = {
       }
 
       return h
-        .redirect(environmentSetUpUrl(slug, environment))
+        .redirect(
+          `${environmentSetUpUrl(slug, environment)}${request.url.search}`
+        )
         .code(statusCodes.movedPermanently)
     }
   },
@@ -32,7 +34,9 @@ const addressRedirects = {
   modelsTab: {
     handler (request, h) {
       return h
-        .redirect(teamEnvironmentsUrl(request.params.slug))
+        .redirect(
+          `${teamEnvironmentsUrl(request.params.slug)}${request.url.search}`
+        )
         .code(statusCodes.movedPermanently)
     }
   }

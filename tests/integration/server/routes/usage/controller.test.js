@@ -962,7 +962,7 @@ describe('the usage section', () => {
         const response = await get(`/usage/${SLUG}`)
 
         expect(response.statusCode).toBe(statusCodes.notFound)
-        expect(load(response.result)('h1').text()).toContain('Team not found')
+        expect(load(response.result)('h1').text()).toContain('Page not found')
       }
     )
 

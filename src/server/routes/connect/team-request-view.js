@@ -104,9 +104,20 @@ function foldSteps (steps, labels) {
       return {
         text,
         state,
-        hint: stepHint(state, members.find(({ at }) => at)?.at)
+        hint: stepHint(state, timeOfGroup(state, members))
       }
     })
+}
+
+// The timestamp a group's hint is of: a failed group's is its failed step's
+// own, never an earlier step in the same group that happened to finish first.
+function timeOfGroup (state, members) {
+  if (state === 'failed') {
+    return members.find(({ state: memberState }) => memberState === 'failed')
+      ?.at
+  }
+
+  return members.find(({ at }) => at)?.at
 }
 
 /**

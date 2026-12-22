@@ -356,7 +356,7 @@ describe('the usage page', () => {
       const response = await get()
 
       expect(response.statusCode).toBe(statusCodes.notFound)
-      expect(load(response.result)('h1').text()).toContain('Team not found')
+      expect(load(response.result)('h1').text()).toContain('Page not found')
     }
   )
 

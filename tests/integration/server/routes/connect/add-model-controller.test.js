@@ -570,16 +570,34 @@ describe('adding a model to a team', () => {
         )
       })
 
-      test('prefers what was chosen in this journey', async () => {
-        const jar = await reachDetails(server, cookies, ['gpt-4o'])
-        const { $ } = await modelsPage(
-          { models: [sampleModel, nanoModel] },
-          `${MODELS_URL}?model=gpt-4-1-nano`,
-          jar
-        )
+      test(
+        'resets a stale draft when the catalogue names a different model, ' +
+          'rather than keeping an old one still under way',
+        async () => {
+          const jar = await reachDetails(server, cookies, ['gpt-4o'])
+          const { $ } = await modelsPage(
+            { models: [sampleModel, nanoModel] },
+            `${MODELS_URL}?model=gpt-4-1-nano`,
+            jar
+          )
 
-        expect(checkedValues($)).toEqual(['gpt-4o'])
-      })
+          expect(checkedValues($)).toEqual(['gpt-4-1-nano'])
+        }
+      )
+
+      test(
+        'keeps the journey when the catalogue names the same model',
+        async () => {
+          const jar = await reachDetails(server, cookies, ['gpt-4o'])
+          const { $ } = await modelsPage(
+            { models: [sampleModel, nanoModel] },
+            `${MODELS_URL}?model=gpt-4o`,
+            jar
+          )
+
+          expect(checkedValues($)).toEqual(['gpt-4o'])
+        }
+      )
     })
 
     describe('opened from Change on the check page (?change=check)', () => {
@@ -747,19 +765,12 @@ describe('adding a model to a team', () => {
         expect($('title').text()).toContain('Error: Which models')
       })
 
-      test.each([
-        ['a model that is not on offer', ['gpt-4o', 'not-a-model'], []],
-        [
-          'a model the environment has been given since the page was shown',
-          ['gpt-4o'],
-          [{ modelSlug: 'gpt-4o', status: 'active', environment: 'infradev' }]
-        ]
-      ])('refuses %s', async (_name, modelSlugs, deployments) => {
+      test('refuses a model that is not on offer', async () => {
         mockTeam()
-        mockModelChoices({ deployments })
+        mockModelChoices({ deployments: [] })
 
         const response = await post(server, cookies, MODELS_URL, {
-          modelSlugs
+          modelSlugs: ['gpt-4o', 'not-a-model']
         })
         const $ = pageOf(response)
 
@@ -770,6 +781,32 @@ describe('adding a model to a team', () => {
         )
         expect($('title').text()).toContain('Error: Which models')
       })
+
+      test(
+        'says nothing is left to add, without a link to a field that no ' +
+          'longer renders, when the only model has been given since the ' +
+          'page was shown',
+        async () => {
+          mockTeam()
+          mockModelChoices({
+            deployments: [
+              { modelSlug: 'gpt-4o', status: 'active', environment: 'infradev' }
+            ]
+          })
+
+          const response = await post(server, cookies, MODELS_URL, {
+            modelSlugs: ['gpt-4o']
+          })
+          const $ = pageOf(response)
+
+          expect(response.statusCode).toBe(statusCodes.badRequest)
+          expect(text($, '.govuk-error-summary__list')).toBe(
+            'There is nothing left to add'
+          )
+          expect($('.govuk-error-summary__list a')).toHaveLength(0)
+          expect($('input[name="modelSlugs"]')).toHaveLength(0)
+        }
+      )
 
       test('keeps what was ticked when it refuses a stale one', async () => {
         mockTeam()
@@ -1481,6 +1518,7 @@ describe('adding a model to a team', () => {
             environment: 'qa'
           }),
           'GET /v1/models': { items: [sampleModel] },
+          'GET /v1/models?tier=team&environment=qa': { items: [sampleModel] },
           'GET /v1/models/gpt-4o': sampleModel
         })
 
@@ -1511,6 +1549,56 @@ describe('adding a model to a team', () => {
             { key: 'Team', value: 'Flood Risk Team', change: undefined },
             { key: 'Environment', value: 'Test', change: undefined },
             { key: 'Models', value: 'GPT-4o', change: TEST_SET_UP_URL },
+            {
+              key: 'What it is for',
+              value: 'Not given',
+              change: `${TEST_ADD_MODEL_URL}/details?change=check`
+            }
+          ])
+        }
+      )
+
+      test(
+        'does not carry a set-up draft’s services into a standalone entry ' +
+          'at the models question',
+        async () => {
+          const jar = await setUpJourney()
+
+          // Abandons the set-up hand-off and answers the standalone models
+          // and details questions directly, as someone opening "Add a
+          // model" (not continuing from "Set up this environment") would.
+          const afterModels = mergeCookies(
+            jar,
+            await post(server, jar, TEST_ADD_MODEL_URL, {
+              modelSlugs: 'gpt-4o'
+            })
+          )
+          const afterDetails = mergeCookies(
+            afterModels,
+            await post(server, afterModels, `${TEST_ADD_MODEL_URL}/details`, {
+              purpose: ''
+            })
+          )
+
+          const response = await get(
+            server,
+            afterDetails,
+            `${TEST_ADD_MODEL_URL}/check`
+          )
+          const $ = pageOf(response)
+
+          expect(response.statusCode).toBe(statusCodes.ok)
+          expect($('.govuk-back-link').attr('href')).toBe(
+            `${TEST_ADD_MODEL_URL}/details`
+          )
+          expect(summaryRows($)).toEqual([
+            { key: 'Team', value: 'Flood Risk Team', change: undefined },
+            { key: 'Environment', value: 'Test', change: undefined },
+            {
+              key: 'Models',
+              value: 'GPT-4o',
+              change: `${TEST_ADD_MODEL_URL}?change=check`
+            },
             {
               key: 'What it is for',
               value: 'Not given',
@@ -1662,7 +1750,7 @@ describe('adding a model to a team', () => {
       'the %s step for a person not in the team',
       (_name, step, payload) => {
         test.each([404, 403])(
-          'answers Team not found to a GET when the backend says %i',
+          'answers Page not found to a GET when the backend says %i',
           async (status) => {
             mockResponse(NOT_FOUND, { status })
             const calls = fetchMock.mock.calls.length
@@ -1670,12 +1758,12 @@ describe('adding a model to a team', () => {
             const response = await get(server, cookies, addModelUrl() + step)
 
             expect(response.statusCode).toBe(statusCodes.notFound)
-            expect(text(pageOf(response), 'h1')).toBe('Team not found')
+            expect(text(pageOf(response), 'h1')).toBe('Page not found')
             expect(fetchMock.mock.calls).toHaveLength(calls + 1)
           }
         )
 
-        test('answers Team not found to a POST, and does nothing', async () => {
+        test('answers Page not found to a POST, and does nothing', async () => {
           mockResponse(NOT_FOUND, { status: 404 })
           const calls = fetchMock.mock.calls.length
 
@@ -1687,7 +1775,7 @@ describe('adding a model to a team', () => {
           )
 
           expect(response.statusCode).toBe(statusCodes.notFound)
-          expect(text(pageOf(response), 'h1')).toBe('Team not found')
+          expect(text(pageOf(response), 'h1')).toBe('Page not found')
           expect(fetchMock.mock.calls).toHaveLength(calls + 1)
           expect(fetchMock.mock.calls.filter(isDeploymentPost)).toHaveLength(0)
         })

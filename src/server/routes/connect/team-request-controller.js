@@ -194,8 +194,18 @@ async function loadRequest (request, h, { id, where }) {
   }
 
   if (environmentSlug(requested.environment) !== request.params.environment) {
+    // Only an explicit deployment id (the address itself, or a legacy
+    // progress link) is corrected to its own environment. An address naming
+    // none only remembers the team's last request, never its environment, so
+    // that is not an answer for this one: it stays here, as if nothing was
+    // remembered, rather than following a different environment's request.
     return {
-      page: seeOther(h, where(team.slug, requested.environment, wanted))
+      page: id
+        ? seeOther(h, where(team.slug, requested.environment, wanted))
+        : seeOther(
+          h,
+          environmentPageUrl(team.slug, request.params.environment)
+        )
     }
   }
 
