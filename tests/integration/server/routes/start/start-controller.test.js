@@ -196,6 +196,7 @@ describe('Get started (01b)', () => {
 
     test('a person in one team goes straight to Which models', async () => {
       mockTeamChoices({ teams: [sampleTeam] })
+      mockResponse({ team: sampleTeam })
 
       const { statusCode, headers } = await get(server, cookies, '/start/team')
 
@@ -205,6 +206,7 @@ describe('Get started (01b)', () => {
 
     test('the model a person came from goes with them', async () => {
       mockTeamChoices({ teams: [sampleTeam] })
+      mockResponse({ team: sampleTeam })
 
       const { headers } = await get(
         server,
@@ -293,6 +295,73 @@ describe('Get started (01b)', () => {
     })
   })
 
+  describe('when the team’s first environment is disabled for it', () => {
+    const configured = config.get('teamEnvironments')
+    const lockedTeam = { ...sampleTeam, disabledEnvironments: ['infradev'] }
+    const TEST_ADD_MODEL = '/teams/flood-risk-team/environments/test/add-model'
+
+    beforeEach(() => {
+      config.set('teamEnvironments', ['infradev', 'qa'])
+    })
+
+    afterEach(() => {
+      config.set('teamEnvironments', configured)
+    })
+
+    test(
+      'a person in one team goes to the team’s own open environment, not ' +
+        'the platform’s first',
+      async () => {
+        mockTeamChoices({ teams: [lockedTeam] })
+        mockResponse({ team: lockedTeam })
+
+        const { statusCode, headers } =
+          await get(server, cookies, '/start/team')
+
+        expect(statusCode).toBe(statusCodes.seeOther)
+        expect(headers.location).toBe(TEST_ADD_MODEL)
+      }
+    )
+
+    test('a team chosen explicitly goes the same way', async () => {
+      mockResponse({ team: lockedTeam, members: [] })
+
+      const { statusCode, headers } = await post(
+        server,
+        cookies,
+        '/start/team',
+        { team: 'flood-risk-team' }
+      )
+
+      expect(statusCode).toBe(statusCodes.seeOther)
+      expect(headers.location).toBe(TEST_ADD_MODEL)
+    })
+
+    test(
+      'says no environment is available when every one is disabled for ' +
+        'the team',
+      async () => {
+        const fullyLocked = {
+          ...sampleTeam,
+          disabledEnvironments: ['infradev', 'qa']
+        }
+        mockResponse({ team: fullyLocked, members: [] })
+
+        const { statusCode, result } = await post(
+          server,
+          cookies,
+          '/start/team',
+          { team: 'flood-risk-team' }
+        )
+
+        expect(statusCode).toBe(statusCodes.serviceUnavailable)
+        expect(load(result)('h1').text().trim()).toBe(
+          'No environment is available yet'
+        )
+      }
+    )
+  })
+
   describe('when the instance offers teams no environment', () => {
     const configured = config.get('teamEnvironments')
 
@@ -306,6 +375,7 @@ describe('Get started (01b)', () => {
 
     test('says so for one team, and offers the models', async () => {
       mockTeamChoices({ teams: [sampleTeam] })
+      mockResponse({ team: sampleTeam })
 
       const { statusCode, result } = await get(server, cookies, '/start/team')
       const $ = load(result)
@@ -335,6 +405,7 @@ describe('Get started (01b)', () => {
   describe('an old link with keys of its own', () => {
     test('is not refused: the keys are ignored', async () => {
       mockTeamChoices({ teams: [sampleTeam] })
+      mockResponse({ team: sampleTeam })
 
       const { statusCode, headers } = await get(
         server,

@@ -1774,6 +1774,23 @@ describe('connecting an application', () => {
       expect(response.headers.location).toBe(CONNECT_URL)
     })
 
+    test(
+      'are kept while another environment’s progress or result page is ' +
+        'only read, unlike a question of its own',
+      async () => {
+        backend()
+        await toCdpService('flood-api', ['infradev', 'qa'])
+
+        await get(`${QA_URL}/connect/progress/a-journey`)
+        await get(
+          `${QA_URL}/connect/done?id=3f2c1b7e-5d1a-4c7e-9a52-0d7c6b8e4f10`
+        )
+        const { response } = await get(CHECK_URL)
+
+        expect(response.statusCode).toBe(statusCodes.ok)
+      }
+    )
+
     test('are used again in the environment they were given in', async () => {
       backend()
       await toCdpService('flood-api', ['infradev', 'qa'])
