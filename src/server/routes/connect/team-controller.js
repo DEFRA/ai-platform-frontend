@@ -29,7 +29,7 @@ import {
   selectedModelSlugs
 } from './team-journey.js'
 import { loadChoicesFor, loadJourneyContext } from './team-loaders.js'
-import { unavailableSlugs } from './team-model-choices.js'
+import { pickableSlugs, unavailableSlugs } from './team-model-choices.js'
 import { detailsSchema, selectModelsSchema } from './team-schemas.js'
 import {
   checkAnswersView,
@@ -142,6 +142,14 @@ const teamConnectController = {
           return context.page
         }
 
+        // The catalogue always names the model it came from: that is a fresh
+        // entry, not a return to a draft under way, so an abandoned draft for
+        // the same team and environment must not tick its old models instead.
+        if (request.query.model && !isChange(request)) {
+          clearPendingAccess(request)
+          context.journey = null
+        }
+
         return modelStepView(h, {
           context,
           choices: await loadChoicesFor(request, context),
@@ -189,17 +197,24 @@ const teamConnectController = {
         // The form only posts what it offered; anything else is a stale page
         // (a model the team has since been given) or a forged request.
         if (unavailableSlugs(choices, modelSlugs).length > 0) {
-          const text = 'Select models'
+          // Nothing left to pick (the last model went since the page was
+          // opened) leaves no field for the error to point at.
+          const problem =
+            pickableSlugs(choices).length === 0
+              ? { errorSummary: [{ text: 'There is nothing left to add' }] }
+              : {
+                  errorSummary: [
+                    { text: 'Select models', href: '#modelSlugs' }
+                  ],
+                  fieldErrors: { modelSlugs: { text: 'Select models' } }
+                }
 
           return modelStepView(h, {
             context,
             choices,
             selected: modelSlugs,
             change,
-            problem: {
-              errorSummary: [{ text, href: '#modelSlugs' }],
-              fieldErrors: { modelSlugs: { text } }
-            }
+            problem
           }).code(statusCodes.badRequest)
         }
 
@@ -207,8 +222,14 @@ const teamConnectController = {
         // models need only a fresh key: a changed answer makes a new request.
         const { team, environment, journey } = context
 
+        // Set-up (environments/set-up-controller.js) hands a draft to this
+        // journey only at its check page, so one still carrying its `setUp`
+        // state here is an abandoned hand-off, not this entry's own draft: a
+        // standalone add-model entry must not inherit its services.
+        const carriedForward = journey?.setUp ? undefined : journey
+
         setPendingAccess(request, {
-          ...journey,
+          ...carriedForward,
           accessType: 'team',
           teamSlug: team.slug,
           teamName: team.name,

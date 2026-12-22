@@ -43,15 +43,28 @@ describe('building a team row', () => {
       buildTeamRow(
         { team: adminTeam, deployments: [deployment()] },
         modelNames,
-        '515,000'
+        { value: '515,000', isMock: false }
       )
     ).toEqual({
       name: 'Flood Risk Team',
+      slug: 'flood-risk-team',
       href: '/teams/flood-risk-team',
       role: 'Admin',
       models: [{ name: 'GPT-4o', suffix: null, failed: false }],
-      tokens: '515,000'
+      tokens: '515,000',
+      tokensAreMock: false
     })
+  })
+
+  test('marks tokens as an example when the usage behind them is mock', () => {
+    const row = buildTeamRow(
+      { team: adminTeam, deployments: [] },
+      modelNames,
+      { value: '12', isMock: true }
+    )
+
+    expect(row.tokens).toBe('12')
+    expect(row.tokensAreMock).toBe(true)
   })
 
   test('reads a member, and says what a model that is not ready is', () => {
@@ -73,6 +86,7 @@ describe('building a team row', () => {
       { name: 'GPT-4o', suffix: 'could not be set up', failed: true }
     ])
     expect(row.tokens).toBeNull()
+    expect(row.tokensAreMock).toBe(false)
   })
 
   test('has no models, not an empty list, when they were not read', () => {
@@ -84,7 +98,11 @@ describe('building a team row', () => {
 
   test('has an empty list for a team with no models', () => {
     expect(
-      buildTeamRow({ team: adminTeam, deployments: [] }, modelNames, '0').models
+      buildTeamRow(
+        { team: adminTeam, deployments: [] },
+        modelNames,
+        { value: '0', isMock: false }
+      ).models
     ).toEqual([])
   })
 })

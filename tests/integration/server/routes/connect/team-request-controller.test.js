@@ -896,6 +896,26 @@ describe('the pages that follow a request to add a model', () => {
       expect(response.headers.location).toBe(ENVIRONMENT_URL)
     })
 
+    test(
+      'stays in this environment for an ID-less result page, rather than ' +
+        'following a different environment’s remembered request',
+      async () => {
+        config.set('teamEnvironments', ['infradev', 'qa'])
+        // Remembers a request made in Development (the default environment).
+        await afterRequest()
+
+        mockResponse(teamWithMembers())
+        mockResponse({ items: [first(), second()] })
+
+        const { response } = await open(`${TEST_ADD_MODEL_URL}/ready`)
+
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(response.headers.location).toBe(
+          '/teams/flood-risk-team/environments/test'
+        )
+      }
+    )
+
     test('moves to the environment the deployment is in', async () => {
       mockPage({
         deployments: [deployment({ environment: 'qa' })],

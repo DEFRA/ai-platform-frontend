@@ -129,4 +129,18 @@ describe('Dated list component', () => {
     expect($list('a b')).toHaveLength(0)
     expect($list('a').text()).toBe('<b>x</b>')
   })
+
+  test('shows every item, however many there are', () => {
+    const manyItems = Array.from({ length: 8 }, (_, index) => ({
+      date: '10 Dec',
+      text: `Change ${index + 1}`,
+      href: `/x/${index + 1}`
+    }))
+    const $list = renderComponent('dated-list', { items: manyItems })
+    const rows = $list('ul.app-dated-list > li')
+
+    expect(rows).toHaveLength(8)
+    expect($list(rows[0]).find('a').text()).toBe('Change 1')
+    expect($list(rows[7]).find('a').text()).toBe('Change 8')
+  })
 })

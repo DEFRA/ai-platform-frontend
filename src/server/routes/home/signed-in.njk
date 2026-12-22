@@ -51,7 +51,7 @@
                   <td class="govuk-table__cell"><a class="govuk-link" href="{{ team.href }}">{{ team.name }}</a></td>
                   <td class="govuk-table__cell">{{ team.role }}</td>
                   <td class="govuk-table__cell">{{ modelList(team.models) }}</td>
-                  <td class="govuk-table__cell govuk-table__cell--numeric">{{ team.tokens if team.tokens !== null else "Not available" }}</td>
+                  <td class="govuk-table__cell govuk-table__cell--numeric">{% if team.tokens === null %}Not available{% else %}{{ team.tokens }}{% if team.tokensAreMock %} (example){% endif %}{% endif %}</td>
                 </tr>
               {% endfor %}
             </tbody>

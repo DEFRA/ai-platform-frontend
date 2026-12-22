@@ -20,7 +20,7 @@ function keyNotFound (h) {
 
 // An id that cannot be a key's is Page not found, the same page as a key that
 // does not exist: nothing is read from the API for it.
-function keyIdNotFound (request, h) {
+function keyIdNotFound (_request, h) {
   return keyNotFound(h).takeover()
 }
 

@@ -5,7 +5,11 @@ import { config } from '../../../../../src/config/config.js'
 import { statusCodes } from
   '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
-import { signInViaOidc } from '../../../../fixtures/oidc-session-helpers.js'
+import {
+  cookieHeader,
+  mergeCookies,
+  signInViaOidc
+} from '../../../../fixtures/oidc-session-helpers.js'
 import {
   teamConnectHelpers
 } from '../../../../fixtures/team-connect-helpers.js'
@@ -40,7 +44,7 @@ vi.mock('openid-client', () => ({
 const fetchMock = createFetchMock(vi)
 fetchMock.enableMocks()
 
-const { get, post } = teamConnectHelpers(fetchMock)
+const { get, post, mockTeam, mockModelChoices } = teamConnectHelpers(fetchMock)
 
 const ADD_MODEL = '/teams/flood-risk-team/environments/development/add-model'
 
@@ -229,6 +233,22 @@ describe('the old addresses of adding a model', () => {
   })
 
   describe('the questions that held the team in the session', () => {
+    async function draftInTest () {
+      config.set('teamEnvironments', ['infradev', 'qa'])
+      mockTeam()
+      mockModelChoices()
+
+      const response = await post(
+        server,
+        cookies,
+        '/teams/flood-risk-team/environments/test/add-model',
+        { modelSlugs: 'gpt-4o' }
+      )
+
+      expect(response.statusCode).toBe(statusCodes.seeOther)
+      cookies = mergeCookies(cookies, response)
+    }
+
     test.each(['select', 'model', 'details', 'check'])(
       'moves /connect/team/%s to the team question',
       async (step) => {
@@ -252,6 +272,70 @@ describe('the old addresses of adding a model', () => {
         expect(location).toBe('/start/team?change=check&utm_source=mail')
       }
     )
+
+    test.each([
+      ['model', ''],
+      ['details', '/details'],
+      ['check', '/check']
+    ])(
+      'moves %s to the draft’s matching step in Test',
+      async (step, suffix) => {
+        await draftInTest()
+
+        const { statusCode, location, asked } = await moved(
+          `/connect/team/${step}?change=check&utm_source=mail`
+        )
+
+        expect(statusCode).toBe(statusCodes.movedPermanently)
+        expect(location).toBe(
+          '/teams/flood-risk-team/environments/test/add-model' +
+            `${suffix}?change=check&utm_source=mail`
+        )
+        expect(asked).toBe(0)
+      }
+    )
+
+    test('keeps the team question for select even with a draft', async () => {
+      await draftInTest()
+
+      const { location } = await moved('/connect/team/select?source=mail')
+
+      expect(location).toBe('/start/team?source=mail')
+    })
+
+    test.each(['model', 'details', 'check'])(
+      'moves %s to the team question if the draft environment is unavailable',
+      async (step) => {
+        await draftInTest()
+        config.set('teamEnvironments', ['infradev'])
+
+        const { location } = await moved(`/connect/team/${step}?source=mail`)
+
+        expect(location).toBe('/start/team?source=mail')
+      }
+    )
+
+    test('does not use a draft left by another signed-in person', async () => {
+      await draftInTest()
+      fetchMock.mockResponseOnce(JSON.stringify({
+        user: { _id: 'user-2', displayName: 'Another User' },
+        team: null
+      }))
+      cookies = mergeCookies(cookies, await server.inject({
+        method: 'GET',
+        url: '/auth/login',
+        headers: { cookie: cookieHeader(cookies) }
+      }))
+      cookies = mergeCookies(cookies, await server.inject({
+        method: 'GET',
+        url: '/auth/callback?code=abc&state=state-123',
+        headers: { cookie: cookieHeader(cookies) }
+      }))
+
+      const { location } = await moved('/connect/team/check?source=mail')
+
+      expect(location).toBe('/start/team?source=mail')
+    })
   })
 
   describe('a request\u2019s page (/connect/team/request/{team}/{id})', () => {

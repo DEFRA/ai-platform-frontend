@@ -109,7 +109,9 @@ function refusal (error, request, h, { team, environment, id }) {
  *   address; `where` gives the address of the page in an environment.
  */
 async function loadConnection (request, h, { id, where }) {
-  const context = await loadConnectContext(request, h)
+  // Both pages here only read a connection under way; a question's own
+  // answers (federation-journey.js) are never these pages' to drop.
+  const context = await loadConnectContext(request, h, { checkDraft: false })
 
   if (context.page) {
     return context
@@ -168,8 +170,8 @@ const federateProgress = {
     async handler (request, h) {
       const loaded = await loadConnection(request, h, {
         id: request.params.id,
-        where: (slug, code, id) =>
-          `${connectProgressUrl(slug, code, id)}${request.url.search}`
+        where: (slug, code, requestId) =>
+          `${connectProgressUrl(slug, code, requestId)}${request.url.search}`
       })
 
       if (loaded.page) {

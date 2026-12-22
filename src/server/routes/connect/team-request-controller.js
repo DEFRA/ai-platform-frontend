@@ -194,8 +194,18 @@ async function loadRequest (request, h, { id, where }) {
   }
 
   if (environmentSlug(requested.environment) !== request.params.environment) {
+    // Only an explicit deployment id (the address itself, or a legacy
+    // progress link) is corrected to its own environment. An address naming
+    // none only remembers the team's last request, never its environment, so
+    // that is not an answer for this one: it stays here, as if nothing was
+    // remembered, rather than following a different environment's request.
     return {
-      page: seeOther(h, where(team.slug, requested.environment, wanted))
+      page: id
+        ? seeOther(h, where(team.slug, requested.environment, wanted))
+        : seeOther(
+          h,
+          environmentPageUrl(team.slug, request.params.environment)
+        )
     }
   }
 
@@ -249,14 +259,20 @@ function statusView (request, { live, catalogue, finished }) {
   }
 }
 
+// "Setting up your models" for more than one, or "Setting up GPT-4o" for one,
+// unless the request is still queued behind another change.
+function waitHeading (team, queued, names) {
+  if (queued) {
+    return `Waiting for another change to ${team.name} to finish`
+  }
+
+  return names.length > 1 ? 'Setting up your models' : `Setting up ${names[0]}`
+}
+
 function waitView (request, h, { team, live, catalogue, followUp }) {
   const queued = live.every(({ status }) => status === QUEUED_STATUS)
   const names = live.map((deployment) => modelName(catalogue, deployment))
-  const heading = queued
-    ? `Waiting for another change to ${team.name} to finish`
-    : names.length > 1
-      ? 'Setting up your models'
-      : `Setting up ${names[0]}`
+  const heading = waitHeading(team, queued, names)
 
   return h.view('connect/team/request', {
     pageTitle: heading,
@@ -412,8 +428,9 @@ const teamRequestController = {
       async handler (request, h) {
         const loaded = await loadRequest(request, h, {
           id: request.params.id,
-          where: (team, environment, id) =>
-            `${addModelProgressUrl(team, environment, id)}${request.url.search}`
+          where: (teamSlug, environment, id) =>
+            `${addModelProgressUrl(teamSlug, environment, id)}` +
+            request.url.search
         })
 
         if (loaded.page) {

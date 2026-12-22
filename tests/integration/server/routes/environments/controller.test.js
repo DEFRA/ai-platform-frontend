@@ -654,7 +654,8 @@ describe('the environments page', () => {
       )
 
       test(
-        'says Setting up in plain text, with no tag and no Remove',
+        'says Setting up in plain text, with a link to see its progress ' +
+          'when no change is open for it, no tag and no Remove',
         async () => {
           backend({
             [`GET ${TEAM_PATH}/environments/infradev`]: detail({
@@ -672,9 +673,54 @@ describe('the environments page', () => {
           const $ = pageOf((await get(INFRADEV_URL)).result)
           const row = $('[data-testid="model-row"]')
 
-          expect(text(row, 'td:nth-child(2)')).toBe('Setting up')
+          expect(text(row, 'td:nth-child(2)')).toContain('Setting up')
+          expect(text(row, 'td:nth-child(2)')).toContain('See progress')
+          expect(row.find('a').first().attr('href')).toBe(
+            `${INFRADEV_URL}/add-model/progress/deployment-2`
+          )
           expect(row.find('.govuk-tag')).toHaveLength(0)
           expect(row.find('[data-testid="model-remove"]')).toHaveLength(0)
+        }
+      )
+
+      test(
+        'does not repeat the progress link on the model row when the ' +
+          'banner above already links to the same change',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+              models: [
+                {
+                  _id: 'deployment-2',
+                  modelSlug: 'gpt-4-1-nano',
+                  environment: 'infradev',
+                  status: 'deploying',
+                  operationId: 'op-2'
+                }
+              ]
+            }),
+            [`GET ${TEAM_PATH}/operations`]: operationsAnswer({
+              open: [
+                {
+                  id: 'op-2',
+                  environment: 'infradev',
+                  open: true,
+                  changes: [
+                    { kind: 'model', change: 'add', modelSlug: 'gpt-4-1-nano' }
+                  ],
+                  steps: [{ key: 'a', label: 'a', status: 'current' }],
+                  requestedBy: { name: 'Jo Bloggs' },
+                  createdAt: '2026-11-12T10:20:00.000Z'
+                }
+              ]
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+          const row = $('[data-testid="model-row"]')
+
+          expect(text(row, 'td:nth-child(2)')).toBe('Setting up')
+          expect(row.find('a')).toHaveLength(0)
         }
       )
 
