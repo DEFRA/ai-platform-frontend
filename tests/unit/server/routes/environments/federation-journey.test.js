@@ -1,6 +1,8 @@
+import { config } from '../../../../../src/config/config.js'
 import {
   KIND,
   STEP,
+  asksEnvironments,
   backUrl,
   isAnswered,
   stepAfter,
@@ -12,16 +14,38 @@ const cdp = { kind: KIND.add, host: 'cdp' }
 const azure = { kind: KIND.add, host: 'azure' }
 const changeCdp = { kind: KIND.change, host: 'cdp' }
 const changeAzure = { kind: KIND.change, host: 'azure' }
+const DEVELOPMENT = '/teams/flood-risk-team/environments/development'
 
 describe('federation journey order', () => {
-  describe('the step after', () => {
-    test(
-      'asks which environments straight after where the application ' + 'runs',
-      () => {
-        expect(stepAfter(cdp, STEP.where)).toBe(STEP.environments)
-        expect(stepAfter(azure, STEP.where)).toBe(STEP.environments)
-      }
-    )
+  const configured = config.get('teamEnvironments')
+
+  afterEach(() => {
+    config.set('teamEnvironments', configured)
+  })
+
+  describe('whether the environments are asked', () => {
+    test('is not when the team has one available environment', () => {
+      config.set('teamEnvironments', ['infradev'])
+
+      expect(asksEnvironments()).toBe(false)
+    })
+
+    test('is when the team has more than one available environment', () => {
+      config.set('teamEnvironments', ['infradev', 'qa'])
+
+      expect(asksEnvironments()).toBe(true)
+    })
+  })
+
+  describe('the step after, with more than one environment', () => {
+    beforeEach(() => {
+      config.set('teamEnvironments', ['infradev', 'qa'])
+    })
+
+    test('asks which environments straight after where it runs', () => {
+      expect(stepAfter(cdp, STEP.where)).toBe(STEP.environments)
+      expect(stepAfter(azure, STEP.where)).toBe(STEP.environments)
+    })
 
     test(
       'goes from the environments to the CDP service, or to the Azure ' +
@@ -44,7 +68,20 @@ describe('federation journey order', () => {
         ).toBe(STEP.check)
       }
     )
+  })
 
+  describe('the step after, with one environment', () => {
+    beforeEach(() => {
+      config.set('teamEnvironments', ['infradev'])
+    })
+
+    test('skips the environments and asks the application itself', () => {
+      expect(stepAfter(cdp, STEP.where)).toBe(STEP.service)
+      expect(stepAfter(azure, STEP.where)).toBe(STEP.principalId)
+    })
+  })
+
+  describe('the step after, whichever environments there are', () => {
     test('asks for an Azure application’s name after its principal ID', () => {
       expect(stepAfter(azure, STEP.principalId)).toBe(STEP.name)
     })
@@ -72,12 +109,26 @@ describe('federation journey order', () => {
 
     test(
       'goes back from the CDP service or the principal ID to the ' +
-        'environments, for an addition only',
+        'environments when they are asked, for an addition only',
       () => {
+        config.set('teamEnvironments', ['infradev', 'qa'])
+
         expect(stepBefore(cdp, STEP.service)).toBe(STEP.environments)
         expect(stepBefore(azure, STEP.principalId)).toBe(STEP.environments)
         expect(stepBefore(changeCdp, STEP.service)).toBeNull()
         expect(stepBefore(changeAzure, STEP.principalId)).toBeNull()
+      }
+    )
+
+    test(
+      'goes back from the CDP service or the principal ID to where it ' +
+        'runs when the environments are not asked',
+      () => {
+        config.set('teamEnvironments', ['infradev'])
+
+        expect(stepBefore(cdp, STEP.service)).toBe(STEP.where)
+        expect(stepBefore(azure, STEP.principalId)).toBe(STEP.where)
+        expect(stepBefore(changeCdp, STEP.service)).toBeNull()
       }
     )
 
@@ -93,26 +144,31 @@ describe('federation journey order', () => {
   })
 
   describe('the back URL', () => {
-    test('is the step before, in the team’s journey', () => {
-      expect(backUrl(team, cdp, STEP.service)).toBe(
-        '/environments/flood-risk-team/federate/environments'
+    test('is the step before, in the environment’s own address', () => {
+      config.set('teamEnvironments', ['infradev', 'qa'])
+
+      expect(backUrl(team, 'infradev', cdp, STEP.service)).toBe(
+        `${DEVELOPMENT}/connect/environments`
       )
-      expect(backUrl(team, azure, STEP.name)).toBe(
-        '/environments/flood-risk-team/federate/principal-id'
+      expect(backUrl(team, 'qa', azure, STEP.name)).toBe(
+        '/teams/flood-risk-team/environments/test/connect/principal-id'
       )
     })
 
-    test(
-      'is the environment a journey ' + 'started from, from its first page',
-      () => {
-        expect(backUrl(team, { ...cdp, start: 'infradev' }, STEP.where)).toBe(
-          '/teams/flood-risk-team/environments/development'
-        )
-      }
-    )
+    test('is where it runs when the environments are not asked', () => {
+      config.set('teamEnvironments', ['infradev'])
 
-    test('is the list of environments when it started there', () => {
-      expect(backUrl(team, cdp, STEP.where)).toBe(
+      expect(backUrl(team, 'infradev', cdp, STEP.service)).toBe(
+        `${DEVELOPMENT}/connect`
+      )
+    })
+
+    test('is the environment’s page, from the first question', () => {
+      expect(backUrl(team, 'infradev', cdp, STEP.where)).toBe(DEVELOPMENT)
+    })
+
+    test('is the list of environments when there is no environment', () => {
+      expect(backUrl(team, undefined, cdp, STEP.where)).toBe(
         '/teams/flood-risk-team/environments'
       )
     })
@@ -121,6 +177,7 @@ describe('federation journey order', () => {
       expect(
         backUrl(
           team,
+          'infradev',
           { ...changeCdp, target: { environment: 'qa', federationId: 'a' } },
           STEP.service
         )

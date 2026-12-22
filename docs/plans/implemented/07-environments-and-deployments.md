@@ -15,6 +15,7 @@ deployed to Infradev: G3 is not approved.
 | -------------------------------------------------------------------------------------------------------------------- | ----------- |
 | Service navigation: Home, Model catalogue, Personal access, Teams, Environments, Help                                | 16 Nov 2026 |
 | Team environments under `/teams/{team}/environments`, by slug; old addresses redirect; team bar and team menu (C1a)  | 17 Dec 2026 (on a branch) |
+| Add a model and connect an application as question journeys in the environment's address, with Get started (C1b)     | 17 Dec 2026 (on a branch) |
 | `/environments` opens the team's overview; a team selector that switches on choosing (`?team=`)                      | 16 Nov 2026 |
 | Progress runs across the page from tablet width; each operation in its own panel                                     | 16 Nov 2026 |
 | Section and environment cards collapse (native details); state kept across refreshes                                 | 16 Nov 2026 |
@@ -39,13 +40,16 @@ deployed to Infradev: G3 is not approved.
 | `.../{env}/set-up`                                    | Set up another environment from the models ready in the first (`/teams/{slug}/{name}` redirects here, 301).                                                      |
 | `.../set-up/applications`                             | Which CDP services federated in the first environment this one should trust (choice B), each ticked; asked only when there are some; the check lists the answer. |
 | `/environments`, `/environments/{team}`, `/environments/{team}/{env}`, `.../limits`, `.../limits/check`, `.../set-up`, `.../set-up/applications` | The old addresses, kept for one release: each GET redirects, 301, keeping its query (`/environments` goes to `/teams`; the environment is named by its registry code, so `infradev` and `dev` both go to `development`). The old POSTs are gone. |
-| `/environments/{team}/federate` and `/environments`   | Where it runs (radios), then which environments (`.../federate/environments`: checkboxes, the one it started from ticked, always asked).                         |
-| `.../federate/service`, `/principal-id`, `/name`      | The CDP service, or Azure: the managed identity's principal ID, then a name. `/check` confirms, after a dry run of the named application in each environment.    |
+| `.../{env}/connect`                                   | Connect an application (C1b): where it runs (radios), then, only when the platform offers teams more than one environment, which environments (`.../connect/environments`).    |
+| `.../connect/service`, `/principal-id`, `/name`       | The CDP service, or Azure: the managed identity's principal ID, then a name. `/check` confirms, after a dry run of the named application in each environment.    |
 | `.../client-secrets/add` and `/added`                 | An Admin's confirmation (where secrets are allowed and below three), then the secret shown once (`no-store`).                                                    |
-| `.../federate/progress`                               | A step list for each environment, in a polite live region (`?fragment=status`); then the ready panel with links to each environment's connection details.        |
-| `/environments/{team}/{env}/applications/{id}/change` | An Admin's Change: asks the same questions again from the application's values, then the check; no environments question.                                        |
+| `.../connect/progress/{id}`, `.../connect/done?id=`   | A step list for each environment, in a polite live region (`?fragment=status`); once every environment is ready, "{application} is connected" with links to an example call and the environment. |
+| `.../{env}/applications/{id}/change`                  | An Admin's Change (under the team's address since C1b): asks the same questions again from the application's values, then the check; no environments question.   |
 | `/environments/{team}/{env}/applications/{id}/remove` | An Admin's Remove, after a warning (new tokens stop, existing ones work until they expire); the application shows Removing.                                      |
-| `/connect/team/start?teamId=&environment=`            | Deploy a model with the team (slug or id) and environment already chosen: no team or environment question; Back returns to the page it came from.                |
+| `/environments/{team}/federate...` and `.../applications/{id}/change` | The old connect and Change addresses, kept for one release: each GET redirects, 301, keeping its query; `?environment={code}` becomes the environment in the address (none: the first one the team has). The old POSTs are gone. |
+| `.../{env}/add-model`, `/details`, `/check`           | Add a model (C1b): which models (only those the environment does not have; "{Environment} already has {models}."), what the team will use them for, check. The team and the environment are in the address. |
+| `.../add-model/progress/{id}`, `/ready`, `/failed`    | Setting up a model in three steps, then "{model} is ready" with no client secret and a way on to connecting, or "{model} could not be set up" with no Try again. |
+| `/connect/team/*`                                     | The old addresses of adding a model, kept for one release: each GET redirects, 301 (to `/start/team`, or to the environment's `add-model`); the old POSTs are gone. |
 
 - The address carries the team; every read is for that team only and the backend answers 404 to a non-member (the body
   is the same as an unknown team's), so a person learns nothing about another team. An environment that is unknown or not
@@ -56,6 +60,16 @@ deployed to Infradev: G3 is not approved.
   and Usage stay under `/environments/{team}/{code}` (built with `environmentJourneyUrl`) until their own chunks move
   them. "Environments" left the top menu: it is in the team menu. The team selector on the overview went: the team is
   chosen on Your teams, and every team page has the team bar.
+- **17 Dec 2026 (branch `feat/ui-c1b-add-model-connect`, to-be chunk C1b)**: adding a model and connecting an
+  application moved into the environment's address (`.../{env}/add-model/*`, `.../{env}/connect/*`), with the team and
+  the environment in the address, checked on every request (the session keeps only the answers). Get started (`/start`,
+  `/start/team`) leads to them. The "Add a model" and "Connect an application" actions, and "Add to a team" on a model's
+  page, point at them. While the platform offers teams one environment, connecting asks no question about environments, but still says
+  at once when that environment cannot take an application. Connecting and the add-a-model pages show three steps. Words:
+  "connected application", never "federate". Open: the backend still makes the team's client secret when a model turns
+  active (`team-credential-ensure.js`). The add-a-model pages show none (D15), but the environment page lists it under
+  its client secrets until the backend stops making it (decision 17 Dec 2026: keep for now; no backend change). The error
+  "No CDP service is called {name}" waits for a backend check.
 - The Teams page shows Overview (the models the team uses, a count of models and applications per environment, a link to
   the section), Members and Details, now as the team menu (Overview, Environments, Members, Details) under the team bar,
   not tabs in the page. `/teams/{slug}/models` redirects to `/teams/{team}/environments`. Remove a model and the

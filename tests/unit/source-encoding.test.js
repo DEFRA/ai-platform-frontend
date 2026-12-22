@@ -42,6 +42,9 @@ describe('source file encoding', () => {
         .map((file) => path.relative(root, file))
 
       expect(damaged).toEqual([])
-    }
+    },
+    // It reads every source file at once: under the quality gates' parallel
+    // test run with coverage it took 9.6 s twice (0.5 s alone).
+    30000
   )
 })

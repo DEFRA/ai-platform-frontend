@@ -9,6 +9,7 @@ import { signInViaOidc } from '../../../../fixtures/oidc-session-helpers.js'
 import { expectTeamBar } from '../../../../fixtures/team-bar-helpers.js'
 import {
   abroadModel,
+  addModelUrl,
   nanoModel,
   sampleModel,
   teamConnectHelpers,
@@ -48,15 +49,24 @@ fetchMock.enableMocks()
 const { mockResponse, get, makeRequest } = teamConnectHelpers(fetchMock)
 
 const NOT_FOUND = { statusCode: 404, error: 'Not Found', message: 'Not Found' }
+const ENVIRONMENT_URL = '/teams/flood-risk-team/environments/development'
+const PROGRESS_URL = addModelUrl('progress/deployment-1')
+const READY_URL = addModelUrl('ready?deployment=deployment-1')
+const FAILED_URL = addModelUrl('failed?deployment=deployment-1')
+const FRAGMENT_URL = `${PROGRESS_URL}?fragment=status`
+const TEST_ADD_MODEL_URL =
+  '/teams/flood-risk-team/environments/test/add-model'
 
+// The five steps the backend reports for a model being set up.
 const STEPS = [
   { label: 'Request recorded', state: 'done', at: '2026-10-21T10:41:00.000Z' },
-  { label: 'Team checked', state: 'done', at: '2026-10-21T10:42:00.000Z' },
+  { label: 'Change committed', state: 'done', at: '2026-10-21T10:42:00.000Z' },
   {
     label: 'Setting up GPT-4o',
     state: 'current',
     at: '2026-10-21T10:42:30.000Z'
   },
+  { label: 'Resource check', state: 'pending', at: null },
   { label: 'Preparing your client secret', state: 'pending', at: null }
 ]
 
@@ -76,18 +86,30 @@ function deployment (overrides = {}) {
   }
 }
 
-const teamCredential = {
-  _id: 'cred-1',
-  tier: 'team',
-  teamId: 'team-1',
-  environment: 'infradev',
-  status: 'active',
-  createdAt: '2026-10-21T10:45:00.000Z'
+function text ($, selector) {
+  return $(selector).text().replace(/\s+/g, ' ').trim()
 }
 
-describe('the team request page', () => {
+function stepsOf ($) {
+  return $('[data-testid="step-list-item"]')
+    .map((_, item) => ({
+      label: $(item)
+        .find('.app-step-list__label')
+        .text()
+        .replace(/^(Done|In progress|Not started|Failed): /, '')
+        .trim(),
+      state: ['done', 'current', 'failed', 'waiting'].find((state) =>
+        $(item).hasClass(`app-step-list__item--${state}`)
+      ),
+      hint: $(item).find('.app-step-list__hint').text().trim() || undefined
+    }))
+    .get()
+}
+
+describe('the pages that follow a request to add a model', () => {
   let server
   let cookies
+  const configured = config.get('teamEnvironments')
 
   beforeAll(async () => {
     server = await createServer()
@@ -103,14 +125,17 @@ describe('the team request page', () => {
     cookies = await signInViaOidc(server, fetchMock)
   })
 
-  // What the page reads, in order: the team (and so the person's role in it),
-  // the team's deployments, the catalogue for names and, to an admin of a
-  // team whose models are ready, the credentials.
+  afterEach(() => {
+    config.set('teamEnvironments', configured)
+  })
+
+  // What a page reads, in order: the team (and so the person's role in it),
+  // its deployments and, unless the page only redirects, the catalogue for
+  // the names. Nothing else is read: the client secret is not shown here.
   function mockPage ({
     role = 'admin',
     deployments,
-    catalogue = [sampleModel, nanoModel, abroadModel],
-    credentials
+    catalogue = [sampleModel, nanoModel, abroadModel]
   }) {
     mockResponse(teamWithMembers(role))
     mockResponse({ items: deployments })
@@ -118,88 +143,117 @@ describe('the team request page', () => {
     if (catalogue) {
       mockResponse({ items: catalogue })
     }
-
-    if (credentials) {
-      mockResponse({ items: credentials })
-    }
   }
 
-  function page (id = 'deployment-1', team = 'flood-risk-team') {
-    return get(server, cookies, `/connect/team/request/${team}/${id}`)
+  async function open (url, jar = cookies) {
+    const response = await get(server, jar, url)
+
+    return { response, $: load(response.result ?? '') }
   }
 
-  function calledWith (text) {
-    return fetchMock.mock.calls.some(([url]) => url.includes(text))
+  function calledWith (part) {
+    return fetchMock.mock.calls.some(([url]) => url.includes(part))
   }
 
-  describe('while a model is being set up', () => {
-    test(
-      'says what is being set up, how long it takes, and shows each ' +
-        'step with its time',
-      async () => {
+  // The request just made for both models, so the session remembers it.
+  async function afterRequest () {
+    cookies = await makeRequest(
+      server,
+      cookies,
+      ['gpt-4o', 'gpt-4-1-nano'],
+      [
+        { _id: 'deployment-1', status: 'requested' },
+        { _id: 'deployment-2', status: 'queued' }
+      ]
+    )
+    fetchMock.mockClear()
+  }
+
+  const first = (overrides) => deployment(overrides)
+  const second = (overrides) =>
+    deployment({
+      _id: 'deployment-2',
+      modelSlug: 'gpt-4-1-nano',
+      ...overrides
+    })
+
+  describe('the wait (progress/{id})', () => {
+    describe('while a model is being set up', () => {
+      test(
+        'says what is being set up and how long it takes, in one half of ' +
+          'the page, with the environment as the caption',
+        async () => {
+          mockPage({
+            deployments: [
+              deployment({ status: 'deploying', progressSteps: STEPS })
+            ]
+          })
+
+          const { response, $ } = await open(PROGRESS_URL)
+
+          expect(response.statusCode).toBe(statusCodes.ok)
+          expectTeamBar($)
+          expect($('title').text()).toContain(
+            'Setting up GPT-4o, Flood Risk Team | AI Platform Portal'
+          )
+          expect(text($, 'h1')).toBe('Setting up GPT-4o')
+          expect(text($, '[data-testid="app-heading-caption"]')).toBe(
+            'Development'
+          )
+          expect(text($, '[data-testid="request-lead"]')).toBe(
+            'This usually takes about 2 minutes. You can leave this page ' +
+              'and come back.'
+          )
+          expect($('.govuk-grid-column-one-half h1')).toHaveLength(1)
+          expect($('.govuk-grid-column-two-thirds h1')).toHaveLength(0)
+        }
+      )
+
+      test(
+        'shows three steps with their markers and times, folded from the ' +
+          'five the backend reports',
+        async () => {
+          mockPage({
+            deployments: [
+              deployment({ status: 'deploying', progressSteps: STEPS })
+            ]
+          })
+
+          const { response, $ } = await open(PROGRESS_URL)
+
+          expect(stepsOf($)).toEqual([
+            { label: 'Request received', state: 'done', hint: '10:41' },
+            {
+              label: 'Setting up the model',
+              state: 'current',
+              hint: 'Started at 10:42'
+            },
+            {
+              label: 'Checking it works',
+              state: 'waiting',
+              hint: undefined
+            }
+          ])
+          expect(response.result).toContain('Done: ')
+          expect(response.result).toContain('In progress: ')
+          expect(response.result).toContain('Not started: ')
+        }
+      )
+
+      test('never shows the client secret step', async () => {
         mockPage({
           deployments: [
             deployment({ status: 'deploying', progressSteps: STEPS })
           ]
         })
 
-        const { statusCode, result } = await page()
+        const { response } = await open(PROGRESS_URL)
 
-        expect(statusCode).toBe(statusCodes.ok)
-        expect(result).toContain('Setting up GPT-4o for your team')
-        expect(result).toContain('Flood Risk Team')
-        expect(result).toContain(
-          'This usually takes about 2 minutes. You can leave this page ' +
-            'and come back.'
-        )
-        expect(result).toContain('Request recorded')
-        expect(result).toContain('10:41')
-        expect(result).toContain('Started at 10:42')
-        expect(result).toContain('Preparing your client secret')
-        expect(result).toContain('Done: ')
-        expect(result).toContain('In progress: ')
-        expect(result).toContain('Not started: ')
-        expect(result).not.toContain('http-equiv="refresh"')
-      }
-    )
+        expect(response.result).not.toContain('Preparing your client secret')
+        expect(response.result).not.toContain('client secret')
+      })
 
-    test(
-      'checks again by itself in a polite live region, and gives a ' +
-        'person without script a Check progress link',
-      async () => {
-        mockPage({
-          deployments: [
-            deployment({ status: 'deploying', progressSteps: STEPS })
-          ]
-        })
-
-        const { result } = await page()
-        const $ = load(result)
-        const region = $('[data-progress-refresh]')
-
-        expect(region.attr('aria-live')).toBe('polite')
-        expect(region.attr('data-progress-refresh')).toBe(
-          '/connect/team/request/flood-risk-team/deployment-1?fragment=status'
-        )
-        expect(region.find('[data-in-progress]').attr('data-in-progress')).toBe(
-          'true'
-        )
-        expect(region.find('[data-testid="step-list"]')).toHaveLength(1)
-        expect(region.find('[data-testid="check-progress"]').attr('href')).toBe(
-          '/connect/team/request/flood-risk-team/deployment-1'
-        )
-        expect(region.find('[data-testid="check-progress"]').text()).toBe(
-          'Check progress'
-        )
-        expect(result).not.toContain('Last checked')
-        expect(result).not.toContain('updates by itself')
-      }
-    )
-
-    test(
-      'has a link to the team and none of the old controls, banner or ' +
-        'pipeline links',
-      async () => {
+      test('has no Back link and no link back to the environment', async () => {
         mockPage({
           deployments: [
             deployment({
@@ -212,131 +266,142 @@ describe('the team request page', () => {
           ]
         })
 
-        const { result } = await page()
+        const { response, $ } = await open(PROGRESS_URL)
 
-        expectTeamBar(load(result))
-        expect(result).toContain(
-          'href="/teams/flood-risk-team/environments/development">' +
-            'Back to Development</a>'
-        )
-        expect(result).not.toContain('Stop checking')
-        expect(result).not.toContain('Check now')
-        expect(result).not.toContain('govuk-notification-banner')
-        expect(result).not.toContain('Details for the AI Platform team')
-        expect(result).not.toContain('github.com')
-        expect(result).not.toContain('placeholder-credential-notice')
-      }
-    )
+        expect($('.govuk-back-link')).toHaveLength(0)
+        expect($('main a:contains("Back")')).toHaveLength(0)
+        expect($('main').text()).not.toContain('Back to')
+        expect(response.result).not.toContain('Stop checking')
+        expect(response.result).not.toContain('Check now')
+        expect(response.result).not.toContain('govuk-notification-banner')
+        expect(response.result).not.toContain('github.com')
+      })
 
-    test(
-      'shows a queued request as waiting ' + 'for another change to the team',
-      async () => {
+      test(
+        'checks again by itself in a polite live region, and gives a ' +
+          'person without script a Check progress link',
+        async () => {
+          mockPage({
+            deployments: [
+              deployment({ status: 'deploying', progressSteps: STEPS })
+            ]
+          })
+
+          const { response, $ } = await open(PROGRESS_URL)
+          const region = $('[data-progress-refresh]')
+
+          expect(region.attr('aria-live')).toBe('polite')
+          expect(region.attr('data-progress-refresh')).toBe(FRAGMENT_URL)
+          expect(
+            region.find('[data-in-progress]').attr('data-in-progress')
+          ).toBe('true')
+          expect(region.find('[data-testid="step-list"]')).toHaveLength(1)
+          expect(
+            region.find('[data-testid="check-progress"]').attr('href')
+          ).toBe(PROGRESS_URL)
+          expect(region.find('[data-testid="check-progress"]').text()).toBe(
+            'Check progress'
+          )
+          expect(response.result).not.toContain('http-equiv="refresh"')
+          expect(response.result).not.toContain('Last checked')
+        }
+      )
+
+      test('shows a queued request as waiting for another change', async () => {
         mockPage({
           deployments: [deployment({ status: 'queued', progressSteps: STEPS })]
         })
 
-        const { statusCode, result } = await page()
+        const { response, $ } = await open(PROGRESS_URL)
 
-        expect(statusCode).toBe(statusCodes.ok)
-        expect(result).toContain(
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect(text($, 'h1')).toBe(
           'Waiting for another change to Flood Risk Team to finish'
         )
-        expect(result).not.toContain('http-equiv="refresh"')
-        expect(result).toContain('data-progress-refresh')
-        expect(result).not.toContain('Setting up GPT-4o for your team')
-      }
-    )
-
-    test('keeps waiting for a state it does not know', async () => {
-      mockPage({ deployments: [deployment({ status: 'something-new' })] })
-
-      const { result } = await page()
-
-      expect(result).toContain('Setting up GPT-4o for your team')
-    })
-
-    test('shows no times for a step that has none', async () => {
-      mockPage({
-        deployments: [
-          deployment({
-            status: 'requested',
-            progressSteps: [
-              { label: 'Request recorded', state: 'current', at: null }
-            ]
-          })
-        ]
+        expect(text($, '[data-testid="request-lead"]')).toBe(
+          'Your request starts when the one before it finishes. You can ' +
+            'leave this page and come back.'
+        )
+        expect($('[data-progress-refresh]')).toHaveLength(1)
+        expect(response.result).not.toContain('Setting up GPT-4o')
       })
 
-      const { result } = await page()
+      test('keeps waiting for a state it does not know', async () => {
+        mockPage({ deployments: [deployment({ status: 'something-new' })] })
 
-      expect(result).toContain('Request recorded')
-      expect(result).not.toContain('Started at')
-    })
+        const { $ } = await open(PROGRESS_URL)
 
-    test(
-      'names a model by its slug when ' + 'the catalogue no longer lists it',
-      async () => {
+        expect(text($, 'h1')).toBe('Setting up GPT-4o')
+        expect($('[data-progress-refresh]')).toHaveLength(1)
+      })
+
+      test('shows no steps, and no error, when none are sent', async () => {
+        mockPage({ deployments: [deployment({ status: 'requested' })] })
+
+        const { response, $ } = await open(PROGRESS_URL)
+
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect(stepsOf($)).toEqual([])
+      })
+
+      test('shows no time for a step that has none', async () => {
+        mockPage({
+          deployments: [
+            deployment({
+              status: 'requested',
+              progressSteps: [
+                { label: 'Request recorded', state: 'current', at: null }
+              ]
+            })
+          ]
+        })
+
+        const { $ } = await open(PROGRESS_URL)
+
+        expect(stepsOf($)).toEqual([
+          { label: 'Request received', state: 'current', hint: undefined }
+        ])
+      })
+
+      test('names a model by its slug, with no catalogue entry', async () => {
         mockPage({
           catalogue: [],
           deployments: [deployment({ status: 'deploying' })]
         })
 
-        const { result } = await page()
+        const { $ } = await open(PROGRESS_URL)
 
-        expect(result).toContain('Setting up gpt-4o for your team')
-      }
-    )
-  })
-
-  describe('for several models', () => {
-    const MODELS = ['gpt-4o', 'gpt-4-1-nano']
-    const MADE = [
-      { _id: 'deployment-1', status: 'requested' },
-      { _id: 'deployment-2', status: 'queued' }
-    ]
-    const first = (overrides) => deployment(overrides)
-    const second = (overrides) =>
-      deployment({
-        _id: 'deployment-2',
-        modelSlug: 'gpt-4-1-nano',
-        ...overrides
+        expect(text($, 'h1')).toBe('Setting up gpt-4o')
       })
+    })
 
-    // The request just made, so the session remembers both deployments.
-    async function afterRequest () {
-      cookies = await makeRequest(server, cookies, MODELS, MADE)
-      fetchMock.mockClear()
-    }
+    describe('for several models', () => {
+      test(
+        'says "Setting up your models", with a heading and steps for each ' +
+          'model',
+        async () => {
+          await afterRequest()
+          mockPage({
+            deployments: [
+              first({ status: 'deploying', progressSteps: STEPS }),
+              second({ status: 'queued', progressSteps: STEPS })
+            ]
+          })
 
-    test(
-      'names every model in the heading ' + 'and gives each its own steps',
-      async () => {
-        await afterRequest()
-        mockPage({
-          deployments: [
-            first({ status: 'deploying', progressSteps: STEPS }),
-            second({ status: 'queued', progressSteps: STEPS })
-          ]
-        })
+          const { response, $ } = await open(PROGRESS_URL)
 
-        const { statusCode, result } = await page()
+          expect(response.statusCode).toBe(statusCodes.ok)
+          expect(text($, 'h1')).toBe('Setting up your models')
+          expect(
+            $('main h2')
+              .map((_, h2) => $(h2).text())
+              .get()
+          ).toEqual(['GPT-4o', 'GPT-4.1 nano'])
+          expect($('[data-testid="step-list"]')).toHaveLength(2)
+        }
+      )
 
-        expect(statusCode).toBe(statusCodes.ok)
-        expect(result).toContain(
-          'Setting up GPT-4o and GPT-4.1 nano for your team'
-        )
-        expect(result).toContain('<h2 class="govuk-heading-m">GPT-4o</h2>')
-        expect(result).toContain(
-          '<h2 class="govuk-heading-m">GPT-4.1 nano</h2>'
-        )
-        expect(result).toContain('about 2 minutes for each model')
-      }
-    )
-
-    test(
-      'follows the whole request from a link that names the team by ' +
-        'its id',
-      async () => {
+      test('keeps waiting while any model is still being set up', async () => {
         await afterRequest()
         mockPage({
           deployments: [
@@ -345,398 +410,554 @@ describe('the team request page', () => {
           ]
         })
 
-        const { result } = await page('deployment-1', 'team-1')
+        const { response, $ } = await open(PROGRESS_URL)
 
-        expect(result).toContain(
-          'Setting up GPT-4o and GPT-4.1 nano for your team'
-        )
-        expect(result).toContain('data-progress-refresh')
-      }
-    )
-
-    test('keeps waiting while any model is still being set up', async () => {
-      await afterRequest()
-      mockPage({
-        deployments: [
-          first({ status: 'active', progressSteps: STEPS }),
-          second({ status: 'deploying', progressSteps: STEPS })
-        ]
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect($('[data-progress-refresh]')).toHaveLength(1)
       })
 
-      const { result } = await page()
+      test(
+        'follows the whole request from a link that names the team by ' +
+          'its id',
+        async () => {
+          await afterRequest()
+          mockPage({
+            deployments: [
+              first({ status: 'active', progressSteps: STEPS }),
+              second({ status: 'deploying', progressSteps: STEPS })
+            ]
+          })
 
-      expect(result).toContain('data-progress-refresh')
-      expect(result).not.toContain('http-equiv="refresh"')
-    })
+          const { $ } = await open(
+            '/teams/team-1/environments/development/add-model/progress/' +
+              'deployment-1'
+          )
 
-    test(
-      'follows only the deployment in the address once the session no ' +
-        'longer remembers the request',
-      async () => {
-        mockPage({
-          deployments: [
-            first({ status: 'deploying', progressSteps: STEPS }),
-            second({ status: 'queued', progressSteps: STEPS })
-          ]
-        })
-
-        const { result } = await page()
-
-        expect(result).toContain('Setting up GPT-4o for your team')
-        expect(result).not.toContain('GPT-4.1 nano')
-      }
-    )
-
-    test('says every model is ready, in one panel', async () => {
-      await afterRequest()
-      mockPage({
-        deployments: [first(), second()],
-        credentials: [teamCredential]
-      })
-
-      const { result } = await page()
-
-      expect(result).toContain('GPT-4o and GPT-4.1 nano are ready')
-      expect(result).toContain(
-        'everyone in Flood Risk Team can use GPT-4o and GPT-4.1 nano with it'
+          expect(text($, 'h1')).toBe('Setting up your models')
+        }
       )
-    })
 
-    test(
-      'says what failed, and that the ' + 'model that worked is not affected',
-      async () => {
+      test(
+        'follows only the deployment in the address once the session no ' +
+          'longer remembers the request',
+        async () => {
+          mockPage({
+            deployments: [
+              first({ status: 'deploying', progressSteps: STEPS }),
+              second({ status: 'queued', progressSteps: STEPS })
+            ]
+          })
+
+          const { response, $ } = await open(PROGRESS_URL)
+
+          expect(text($, 'h1')).toBe('Setting up GPT-4o')
+          expect(response.result).not.toContain('GPT-4.1 nano')
+        }
+      )
+
+      test('goes to the ready page when every model is ready', async () => {
+        await afterRequest()
+        mockPage({ deployments: [first(), second()], catalogue: null })
+
+        const { response } = await open(PROGRESS_URL)
+
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(response.headers.location).toBe(READY_URL)
+      })
+
+      test('goes to the failed page when a model failed', async () => {
         await afterRequest()
         mockPage({
-          deployments: [
-            first(),
-            second({ modelSlug: 'gpt-5-mini', status: 'deploy-failed' })
-          ]
+          deployments: [first(), second({ status: 'deploy-failed' })],
+          catalogue: null
         })
 
-        const { result } = await page()
+        const { response } = await open(PROGRESS_URL)
 
-        expect(result).toContain('We could not set up GPT-5 mini')
-        expect(result).toContain('GPT-4o is not affected.')
-        expect(result).not.toContain('which your team already has')
-      }
-    )
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(response.headers.location).toBe(FAILED_URL)
+      })
+    })
 
-    test(
-      'names every model that failed, with a reference and technical ' +
-        'details for each',
-      async () => {
-        await afterRequest()
+    describe('once the request has finished', () => {
+      test.each([
+        ['ready', 'active', READY_URL],
+        ['failed', 'deploy-failed', FAILED_URL],
+        ['checks failed', 'checks-failed', FAILED_URL],
+        ['timed out', 'timed-out', FAILED_URL]
+      ])(
+        'goes to the page that says how it went when it is %s',
+        async (_name, status, location) => {
+          mockPage({ deployments: [deployment({ status })], catalogue: null })
+
+          const { response } = await open(PROGRESS_URL)
+
+          expect(response.statusCode).toBe(statusCodes.seeOther)
+          expect(response.headers.location).toBe(location)
+        }
+      )
+
+      test('does not read the catalogue, or any credential', async () => {
+        mockPage({ deployments: [deployment()], catalogue: null })
+
+        await open(PROGRESS_URL)
+
+        expect(calledWith('/v1/models')).toBe(false)
+        expect(calledWith('/v1/credentials')).toBe(false)
+      })
+    })
+
+    describe('when the request is not what the address says', () => {
+      test('moves to the environment the deployment is in', async () => {
+        mockPage({
+          deployments: [deployment({ environment: 'qa', status: 'deploying' })],
+          catalogue: null
+        })
+
+        const { response } = await open(PROGRESS_URL)
+
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(response.headers.location).toBe(
+          `${TEST_ADD_MODEL_URL}/progress/deployment-1`
+        )
+      })
+
+      test('keeps the query when it moves', async () => {
+        mockPage({
+          deployments: [deployment({ environment: 'qa', status: 'deploying' })],
+          catalogue: null
+        })
+
+        const { response } = await open(FRAGMENT_URL)
+
+        expect(response.headers.location).toBe(
+          `${TEST_ADD_MODEL_URL}/progress/deployment-1?fragment=status`
+        )
+      })
+
+      test.each(['removing', 'removed'])(
+        'sends a %s model to the environment page, where it is shown',
+        async (status) => {
+          mockPage({
+            deployments: [deployment({ status })],
+            catalogue: null
+          })
+
+          const { response } = await open(PROGRESS_URL)
+
+          expect(response.statusCode).toBe(statusCodes.seeOther)
+          expect(response.headers.location).toBe(ENVIRONMENT_URL)
+        }
+      )
+
+      test('shows Request not found for another deployment', async () => {
+        mockPage({
+          deployments: [deployment({ _id: 'another-deployment' })],
+          catalogue: null
+        })
+
+        const { response, $ } = await open(addModelUrl('progress/unknown'))
+
+        expect(response.statusCode).toBe(statusCodes.notFound)
+        expect(text($, 'h1')).toBe('Request not found')
+      })
+
+      test.each([404, 403])(
+        'shows Request not found when the backend refuses the team (%i)',
+        async (status) => {
+          mockResponse(NOT_FOUND, { status })
+
+          const { response, $ } = await open(PROGRESS_URL)
+
+          expect(response.statusCode).toBe(statusCodes.notFound)
+          expect(text($, 'h1')).toBe('Request not found')
+          expect(calledWith('/deployments')).toBe(false)
+        }
+      )
+
+      test('shows Request not found when no deployments exist', async () => {
+        mockResponse(teamWithMembers())
+        mockResponse(NOT_FOUND, { status: 404 })
+
+        const { response } = await open(PROGRESS_URL)
+
+        expect(response.statusCode).toBe(statusCodes.notFound)
+      })
+
+      test('lets a fault in finding the team through', async () => {
+        mockResponse({ message: 'Broken', code: 'error' }, { status: 500 })
+
+        const { response } = await open(PROGRESS_URL)
+
+        expect(response.statusCode).toBe(statusCodes.internalServerError)
+      })
+
+      test.each(['nowhere', 'qa', 'production', 'a%2Fb%3Fc'])(
+        'shows Page not found for the environment address %s, asking nothing',
+        async (slug) => {
+          const calls = fetchMock.mock.calls.length
+
+          const { response, $ } = await open(
+            `/teams/flood-risk-team/environments/${slug}/add-model/` +
+              'progress/deployment-1'
+          )
+
+          expect(response.statusCode).toBe(statusCodes.notFound)
+          expect(text($, 'h1')).toBe('Page not found')
+          expect(fetchMock.mock.calls).toHaveLength(calls)
+        }
+      )
+
+      test('reads the team from whatever the address names', async () => {
+        mockResponse(teamWithMembers())
+        mockResponse({ items: [deployment({ status: 'deploying' })] })
+        mockResponse({ items: [sampleModel] })
+
+        const { response } = await open(
+          '/teams/team-1/environments/development/add-model/progress/' +
+            'deployment-1'
+        )
+
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect(calledWith('/v1/teams/team-1/deployments')).toBe(true)
+      })
+
+      test('sends someone who is signed out to sign in', async () => {
+        const { statusCode, headers } = await get(server, {}, PROGRESS_URL)
+
+        expect(statusCode).toBe(statusCodes.found)
+        expect(headers.location).toContain('/sign-in')
+      })
+    })
+
+    describe('as a fragment (?fragment=status)', () => {
+      function moving () {
         mockPage({
           deployments: [
-            first({
-              status: 'checks-failed',
-              operationId: 'op-aaaaaaa-11111',
-              failureReason: 'First failed'
-            }),
-            second({
-              status: 'deploy-failed',
-              operationId: 'op-bbbbbbb-22222',
-              failureReason: 'Second failed'
+            deployment({ status: 'deploying', progressSteps: STEPS })
+          ]
+        })
+      }
+
+      test(
+        'is only the steps and the Check progress link, with an ETag and ' +
+          'no-store',
+        async () => {
+          moving()
+
+          const { statusCode, result, headers } = await get(
+            server,
+            cookies,
+            FRAGMENT_URL
+          )
+          const $ = load(result)
+
+          expect(statusCode).toBe(statusCodes.ok)
+          expect(headers['content-type']).toContain('text/html')
+          expect(headers['cache-control']).toBe('no-store')
+          expect(headers.etag).toMatch(/^"[^"]+"$/)
+          expect($('[data-in-progress]').attr('data-in-progress')).toBe('true')
+          expect($('[data-testid="step-list-item"]')).toHaveLength(3)
+          expect($('[data-testid="check-progress"]').attr('href')).toBe(
+            PROGRESS_URL
+          )
+          expect(result).not.toContain('<html')
+          expect(result).not.toContain('request-lead')
+          expect(result).not.toContain('Preparing your client secret')
+        }
+      )
+
+      test('has the same ETag whenever nothing has moved', async () => {
+        moving()
+        const one = await get(server, cookies, FRAGMENT_URL)
+
+        moving()
+        const two = await get(server, cookies, FRAGMENT_URL)
+
+        expect(two.headers.etag).toBe(one.headers.etag)
+      })
+
+      test('answers 304, with no-store, to the same version', async () => {
+        moving()
+        const one = await get(server, cookies, FRAGMENT_URL)
+
+        moving()
+        const two = await get(server, cookies, FRAGMENT_URL, {
+          'if-none-match': one.headers.etag
+        })
+
+        expect(two.statusCode).toBe(statusCodes.notModified)
+        expect(two.headers['cache-control']).toBe('no-store')
+      })
+
+      test('answers 200 with a new ETag when a step has moved on', async () => {
+        moving()
+        const one = await get(server, cookies, FRAGMENT_URL)
+
+        mockPage({
+          deployments: [
+            deployment({
+              status: 'deployed',
+              progressSteps: STEPS.map((step) => ({ ...step, state: 'done' }))
             })
           ]
         })
+        const two = await get(server, cookies, FRAGMENT_URL, {
+          'if-none-match': one.headers.etag
+        })
 
-        const { result } = await page()
+        expect(two.statusCode).toBe(statusCodes.ok)
+        expect(two.headers.etag).not.toBe(one.headers.etag)
+        expect(
+          load(two.result)('[data-in-progress]').attr('data-in-progress')
+        ).toBe('true')
+      })
 
-        expect(result).toContain('We could not set up GPT-4o and GPT-4.1 nano')
-        expect(result).toContain('AIP-11111, AIP-22222')
-        expect(result).not.toContain('/remove')
-        expect(result).toContain('<h3 class="govuk-heading-s">GPT-4o</h3>')
-        expect(result).toContain('First failed')
-        expect(result).toContain('Second failed')
-        expect(result).not.toContain('not affected')
-        expect(result).not.toContain('which your team already has')
-      }
-    )
+      test.each([
+        ['ready', 'active'],
+        ['failed', 'deploy-failed'],
+        ['timed out', 'timed-out']
+      ])(
+        'says it has finished, and links to the result, once it is %s',
+        async (_name, status) => {
+          mockPage({ deployments: [deployment({ status })] })
+
+          const { statusCode, result } = await get(
+            server,
+            cookies,
+            FRAGMENT_URL
+          )
+          const $ = load(result)
+
+          expect(statusCode).toBe(statusCodes.ok)
+          expect($('[data-in-progress]').attr('data-in-progress')).toBe(
+            'false'
+          )
+          expect($('[data-testid="check-progress"]').text()).toBe(
+            'See the result'
+          )
+          expect($('[data-testid="check-progress"]').attr('href')).toBe(
+            PROGRESS_URL
+          )
+          expect(result).toContain('This request has finished.')
+          expect(calledWith('/v1/credentials')).toBe(false)
+        }
+      )
+
+      test('sends a removed model to the environment page', async () => {
+        mockResponse(teamWithMembers())
+        mockResponse({ items: [deployment({ status: 'removed' })] })
+
+        const { statusCode, headers } = await get(server, cookies, FRAGMENT_URL)
+
+        expect(statusCode).toBe(statusCodes.seeOther)
+        expect(headers.location).toBe(ENVIRONMENT_URL)
+      })
+
+      test('is not found for a deployment the person cannot see', async () => {
+        mockResponse(NOT_FOUND, { status: 404 })
+
+        const { statusCode } = await get(server, cookies, FRAGMENT_URL)
+
+        expect(statusCode).toBe(statusCodes.notFound)
+      })
+    })
   })
 
-  describe('when a model is ready', () => {
-    const configured = config.get('teamEnvironments')
+  describe('the model is ready (ready)', () => {
+    test(
+      'has a blue panel, what to do next and the way to the environment, ' +
+        'in one half of the page',
+      async () => {
+        mockPage({ deployments: [deployment()] })
 
-    afterEach(() => {
-      config.set('teamEnvironments', configured)
+        const { response, $ } = await open(READY_URL)
+        const panel = '[data-testid="ready-panel"]'
+        const next = '[data-testid="continue-to-connect"]'
+
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expectTeamBar($)
+        expect($('title').text()).toContain(
+          'GPT-4o is ready, Flood Risk Team | AI Platform Portal'
+        )
+        expect(text($, `${panel} h1`)).toBe('GPT-4o is ready')
+        expect($(panel).hasClass('app-panel--blue')).toBe(true)
+        expect(text($, `${panel} .govuk-panel__body`)).toBe('in Development')
+        expect(text($, 'main h2')).toBe('Next, connect your code')
+        expect($('.govuk-grid-column-one-half h2')).toHaveLength(1)
+        expect(text($, next)).toBe('Continue')
+        expect($(next).attr('href')).toBe(`${ENVIRONMENT_URL}/connect`)
+        expect($(next).hasClass('govuk-button')).toBe(true)
+        expect(text($, '[data-testid="go-to-environment"]')).toBe(
+          'Go to Development'
+        )
+        expect($('[data-testid="go-to-environment"]').attr('href')).toBe(
+          ENVIRONMENT_URL
+        )
+        expect($('.govuk-back-link')).toHaveLength(0)
+      }
+    )
+
+    test.each([
+      ['an admin', 'admin'],
+      ['a member', 'user']
+    ])(
+      'shows %s no client secret, and reads no credential',
+      async (_who, role) => {
+        mockPage({ role, deployments: [deployment()] })
+
+        const { response } = await open(READY_URL)
+
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect(response.result).not.toContain('client secret')
+        expect(response.result).not.toContain('Ask an admin')
+        expect(response.result).not.toContain('Show the client secret')
+        expect(calledWith('/v1/credentials')).toBe(false)
+        expect(calledWith('/reveal')).toBe(false)
+      }
+    )
+
+    test('says "are ready" for the remembered request', async () => {
+      await afterRequest()
+      mockPage({ deployments: [first(), second()] })
+
+      const { $ } = await open(addModelUrl('ready'))
+
+      expect(text($, '[data-testid="ready-panel"] h1')).toBe(
+        'GPT-4o and GPT-4.1 nano are ready'
+      )
     })
 
-    test(
-      'an admin gets a panel, the way to show the client secret, and ' +
-        'what happens next',
-      async () => {
-        mockPage({
-          deployments: [deployment()],
-          credentials: [
-            { ...teamCredential, _id: 'cred-other', environment: 'qa' },
-            { ...teamCredential, _id: 'cred-revoked', status: 'revoked' },
-            teamCredential
-          ]
-        })
-
-        const { statusCode, result } = await page()
-
-        expect(statusCode).toBe(statusCodes.ok)
-        expectTeamBar(load(result))
-        expect(result).toContain('GPT-4o is ready')
-        expect(result).toContain('for Flood Risk Team, in Development')
-        expect(result).toContain('Get your client secret')
-        expect(result).toContain(
-          'Your team shares one client secret for Development. Have ' +
-            'somewhere safe ready to paste it'
-        )
-        expect(result).toContain('Show the client secret')
-        expect(result).toContain(
-          'href="/teams/flood-risk-team/client-secrets/cred-1/view"'
-        )
-        expect(result).toContain('What happens next')
-        expect(result).toContain(
-          'everyone in Flood Risk Team can use GPT-4o with it'
-        )
-        expect(result).toContain(
-          'admins can show it again or rotate it from <a ' +
-            'class="govuk-link" ' +
-            'href="/teams/flood-risk-team/environments/development">the ' +
-            'Development ' +
-            'page'
-        )
-        expect(result).not.toContain('Ask an admin')
-        expect(result).not.toContain('http-equiv="refresh"')
-      }
-    )
-
-    test(
-      'recommends federating each CDP service, to every member, ' +
-        'linking to the journey for this environment (choice C, AC26)',
-      async () => {
-        mockPage({
-          role: 'user',
-          deployments: [deployment()],
-          credentials: undefined
-        })
-
-        const { result } = await page()
-        const $ = load(result)
-
-        expect($('[data-testid="federate-recommendation"]').text().trim()).toBe(
-          'Federate each CDP service that will call GPT-4o, so it ' +
-            'needs no stored secret. Connect an application'
-        )
-        expect(
-          $('[data-testid="federate-recommendation"] a').attr('href')
-        ).toBe('/environments/flood-risk-team/federate?environment=infradev')
-      }
-    )
-
-    test(
-      'never shows a client secret, which only a reveal with a reason ' + 'can',
-      async () => {
-        mockPage({
-          deployments: [deployment()],
-          credentials: [{ ...teamCredential, secret: 'must-not-appear' }]
-        })
-
-        const { result } = await page()
-
-        expect(result).not.toContain('must-not-appear')
-        expect(calledWith('/reveal')).toBe(false)
-        expect(
-          fetchMock.mock.calls.some(
-            ([url, init]) =>
-              url.includes('/v1/credentials') && init.method === 'POST'
-          )
-        ).toBe(false)
-      }
-    )
-
-    test(
-      'says the client secret is not ' + 'ready when the team has none yet',
-      async () => {
-        mockPage({ deployments: [deployment()], credentials: [] })
-
-        const { result } = await page()
-
-        expect(result).toContain('The client secret is not ready yet.')
-        expect(result).not.toContain('Show the client secret')
-      }
-    )
-
-    describe(
-      'the client secret an admin can ' + 'show, by the backend\u2019s rules',
-      () => {
-        const revoked = (overrides) => ({
-          ...teamCredential,
-          _id: 'cred-old',
-          status: 'revoked',
-          createdAt: '2026-10-21T09:00:00.000Z',
-          revokedAt: '2026-10-21T11:00:00.000Z',
-          ...overrides
-        })
-        const replacement = (status) => ({
-          ...teamCredential,
-          _id: 'cred-new',
-          status,
-          createdAt: '2026-10-21T12:00:00.000Z'
-        })
-
-        test(
-          'says the client secret was revoked, not that it is coming, ' +
-            'when the latest one was revoked after the models turned active',
-          async () => {
-            mockPage({
-              deployments: [deployment()],
-              credentials: [revoked()]
-            })
-
-            const { result } = await page()
-
-            expect(result).toContain('data-testid="secret-revoked"')
-            expect(result).toContain(
-              'The client secret for Development was revoked, so there ' +
-                'is nothing to show.'
-            )
-            expect(result).toContain(
-              'href="/teams/flood-risk-team/environments/development">' +
-                'Go to Development'
-            )
-            expect(result).not.toContain('not ready yet')
-            expect(result).not.toContain('Show the client secret')
-          }
-        )
-
-        test.each(['pending', 'failed'])(
-          'says it is not ready yet, not revoked, when an old revoked ' +
-            'one has a %s replacement',
-          async (status) => {
-            mockPage({
-              deployments: [deployment()],
-              credentials: [revoked(), replacement(status)]
-            })
-
-            const { result } = await page()
-
-            expect(result).toContain('The client secret is not ready yet.')
-            expect(result).not.toContain('secret-revoked')
-            expect(result).not.toContain('Show the client secret')
-          }
-        )
-
-        test(
-          'says it is not ready yet when the revocation came before the ' +
-            'models turned active',
-          async () => {
-            mockPage({
-              deployments: [deployment()],
-              credentials: [revoked({ revokedAt: '2026-10-21T10:00:00.000Z' })]
-            })
-
-            const { result } = await page()
-
-            expect(result).toContain('The client secret is not ready yet.')
-            expect(result).not.toContain('secret-revoked')
-          }
-        )
-
-        test(
-          'does not offer to show an active one whose secret is not in ' +
-            'the vault yet, even beside an old revoked one',
-          async () => {
-            mockPage({
-              deployments: [deployment()],
-              credentials: [
-                revoked(),
-                { ...replacement('active'), vaultState: 'unwritten' }
-              ]
-            })
-
-            const { result } = await page()
-
-            expect(result).toContain('The client secret is not ready yet.')
-            expect(result).not.toContain('secret-revoked')
-            expect(result).not.toContain('Show the client secret')
-            expect(result).not.toContain('/client-secrets/')
-          }
-        )
-
-        test(
-          'offers the newest credential once it is active and in the ' +
-            'vault',
-          async () => {
-            mockPage({
-              deployments: [deployment()],
-              credentials: [revoked(), replacement('active')]
-            })
-
-            const { result } = await page()
-
-            expect(result).toContain(
-              'href="/teams/flood-risk-team/client-secrets/cred-new/view"'
-            )
-          }
-        )
-      }
-    )
-
-    test(
-      'a member is told to ask an admin, ' + 'and is not offered the reveal',
-      async () => {
-        mockPage({ role: 'user', deployments: [deployment()] })
-
-        const { statusCode, result } = await page()
-
-        expect(statusCode).toBe(statusCodes.ok)
-        expect(result).toContain('GPT-4o is ready')
-        expect(result).toContain(
-          'Ask an admin of Flood Risk Team for the client secret.'
-        )
-        expect(result).not.toContain('Show the client secret')
-        expect(calledWith('/v1/credentials')).toBe(false)
-      }
-    )
-
-    test('points to setting it up in Test once Test is available', async () => {
+    test('says the environment of the address, once it is open', async () => {
       config.set('teamEnvironments', ['infradev', 'qa'])
+      mockPage({ deployments: [deployment({ environment: 'qa' })] })
+
+      const { $ } = await open(
+        `${TEST_ADD_MODEL_URL}/ready?deployment=deployment-1`
+      )
+
+      expect(text($, '[data-testid="ready-panel"] .govuk-panel__body')).toBe(
+        'in Test'
+      )
+      expect($('[data-testid="continue-to-connect"]').attr('href')).toBe(
+        '/teams/flood-risk-team/environments/test/connect'
+      )
+      expect(text($, '[data-testid="go-to-environment"]')).toBe('Go to Test')
+    })
+
+    test('goes to the wait while the request is still on its way', async () => {
       mockPage({
-        deployments: [deployment()],
-        credentials: [teamCredential]
+        deployments: [deployment({ status: 'deploying' })],
+        catalogue: null
       })
 
-      const { result } = await page()
+      const { response } = await open(READY_URL)
 
-      expect(result).toContain(
-        'when it is working, you can <a class="govuk-link" ' +
-          'href="/teams/flood-risk-team/environments/test/set-up">set it ' +
-          'up in Test</a>'
-      )
+      expect(response.statusCode).toBe(statusCodes.seeOther)
+      expect(response.headers.location).toBe(PROGRESS_URL)
     })
 
-    test('does not point to Test while Test is not available', async () => {
-      mockPage({ deployments: [deployment()], credentials: [teamCredential] })
+    test('goes to the failed page when the model failed', async () => {
+      mockPage({
+        deployments: [deployment({ status: 'deploy-failed' })],
+        catalogue: null
+      })
 
-      const { result } = await page()
+      const { response } = await open(READY_URL)
 
-      expect(result).not.toContain('set it up in Test')
-      expect(result).not.toContain(
-        '/teams/flood-risk-team/environments/test/set-up'
-      )
+      expect(response.statusCode).toBe(statusCodes.seeOther)
+      expect(response.headers.location).toBe(FAILED_URL)
     })
 
-    test('does not point to Test from Test itself', async () => {
-      config.set('teamEnvironments', ['qa'])
+    test('goes to the environment page with no request named', async () => {
+      mockResponse(teamWithMembers())
+      mockResponse({ items: [deployment()] })
+
+      const { response } = await open(addModelUrl('ready'))
+
+      expect(response.statusCode).toBe(statusCodes.seeOther)
+      expect(response.headers.location).toBe(ENVIRONMENT_URL)
+    })
+
+    test(
+      'stays in this environment for an ID-less result page, rather than ' +
+        'following a different environment’s remembered request',
+      async () => {
+        config.set('teamEnvironments', ['infradev', 'qa'])
+        // Remembers a request made in Development (the default environment).
+        await afterRequest()
+
+        mockResponse(teamWithMembers())
+        mockResponse({ items: [first(), second()] })
+
+        const { response } = await open(`${TEST_ADD_MODEL_URL}/ready`)
+
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(response.headers.location).toBe(
+          '/teams/flood-risk-team/environments/test'
+        )
+      }
+    )
+
+    test('moves to the environment the deployment is in', async () => {
       mockPage({
         deployments: [deployment({ environment: 'qa' })],
-        credentials: [{ ...teamCredential, environment: 'qa' }]
+        catalogue: null
       })
 
-      const { result } = await page()
+      const { response } = await open(READY_URL)
 
-      expect(result).toContain('for Flood Risk Team, in Test')
-      expect(result).not.toContain('set it up in Test')
+      expect(response.headers.location).toBe(
+        `${TEST_ADD_MODEL_URL}/ready?deployment=deployment-1`
+      )
+    })
+
+    test('sends a removed model to the environment page', async () => {
+      mockPage({
+        deployments: [deployment({ status: 'removed' })],
+        catalogue: null
+      })
+
+      const { response } = await open(READY_URL)
+
+      expect(response.headers.location).toBe(ENVIRONMENT_URL)
+    })
+
+    test('refuses a deployment that is not an id', async () => {
+      const { response } = await open(addModelUrl('ready?deployment=a%20b'))
+
+      expect(response.statusCode).toBe(statusCodes.badRequest)
+    })
+
+    test('shows Request not found to a person outside the team', async () => {
+      mockResponse(NOT_FOUND, { status: 404 })
+
+      const { response, $ } = await open(READY_URL)
+
+      expect(response.statusCode).toBe(statusCodes.notFound)
+      expect(text($, 'h1')).toBe('Request not found')
+    })
+
+    test('shows Page not found for an unusable environment', async () => {
+      const calls = fetchMock.mock.calls.length
+
+      const { response, $ } = await open(
+        '/teams/flood-risk-team/environments/nowhere/add-model/ready'
+      )
+
+      expect(response.statusCode).toBe(statusCodes.notFound)
+      expect(text($, 'h1')).toBe('Page not found')
+      expect(fetchMock.mock.calls).toHaveLength(calls)
+    })
+
+    test('has no page of its own for the old credential address', async () => {
+      const { response } = await open('/connect/team/credential')
+
+      expect(response.statusCode).toBe(statusCodes.notFound)
     })
   })
 
-  describe('when a model could not be set up', () => {
+  describe('the model could not be set up (failed)', () => {
     function failedPage (overrides, options = {}) {
       mockPage({
         deployments: [
@@ -758,61 +979,89 @@ describe('the team request page', () => {
         ...options
       })
 
-      return page('deployment-f')
+      return open(addModelUrl('failed?deployment=deployment-f'))
     }
 
     test(
-      'names the model, says why in plain words and what is not ' + 'affected',
+      'names the model in the heading, with the environment as the ' +
+        'caption, in one half of the page',
       async () => {
-        const { statusCode, result } = await failedPage()
+        const { response, $ } = await failedPage()
 
-        expect(statusCode).toBe(statusCodes.ok)
-        expectTeamBar(load(result))
-        expect(result).toContain('We could not set up GPT-5 mini')
-        expect(result).toContain(
-          'GPT-5 mini is not available to teams in the UK or EU yet, ' +
-            'so it could not be set up. It should not have been offered ' +
-            'to you. GPT-4o is not affected.'
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expectTeamBar($)
+        expect($('title').text()).toContain(
+          'GPT-5 mini could not be set up, Flood Risk Team | ' +
+            'AI Platform Portal'
         )
-        expect(result).not.toContain('http-equiv="refresh"')
+        expect(text($, 'h1')).toBe('GPT-5 mini could not be set up')
+        expect(text($, '[data-testid="app-heading-caption"]')).toBe(
+          'Development'
+        )
+        expect($('.govuk-grid-column-one-half h1')).toHaveLength(1)
       }
     )
 
-    test(
-      'says to contact AI Platform Support quoting the reference, with ' +
-        'no way to remove it',
-      async () => {
-        const { result } = await failedPage()
+    test('says why in plain words, and what is not affected', async () => {
+      const { $ } = await failedPage()
 
-        expect(result).toContain('If it fails again')
-        expect(result).not.toContain('What you can do')
-        expect(result).toContain('AI Platform Support</a>')
-        expect(result).toContain(
-          'quoting reference <strong ' +
-            'data-testid="support-reference">AIP-7F3K2</strong>'
-        )
-        expect(result).not.toContain('/remove')
-        expect(result).not.toContain('which your team already has')
-      }
-    )
+      expect(text($, '[data-testid="failure-reason"]')).toBe(
+        'GPT-5 mini is not available to teams in the UK or EU yet, so it ' +
+          'could not be set up. It should not have been offered to you. ' +
+          'GPT-4o is not affected.'
+      )
+    })
 
-    test('shows members the same, with no way to remove it', async () => {
+    test('tells who to contact, and quotes the reference', async () => {
+      const { $ } = await failedPage()
+      const contact = $('[data-testid="contact-support"]')
+
+      expect(text($, 'main h2')).toBe('If it fails again')
+      expect(contact.find('a').text()).toBe('Contact the AI Platform team')
+      expect(contact.find('a').attr('href')).toMatch(/^mailto:.+@.+/)
+      expect(text($, '[data-testid="contact-support"]')).toBe(
+        'Contact the AI Platform team and quote AIP-7F3K2.'
+      )
+      expect(text($, '[data-testid="support-reference"]')).toBe('AIP-7F3K2')
+    })
+
+    test('leaves out the reference when the deployment has none', async () => {
       mockPage({
-        role: 'user',
+        deployments: [
+          deployment({ status: 'checks-failed', operationId: undefined })
+        ]
+      })
+
+      const { $ } = await open(FAILED_URL)
+
+      expect(text($, '[data-testid="contact-support"]')).toBe(
+        'Contact the AI Platform team.'
+      )
+      expect($('[data-testid="support-reference"]')).toHaveLength(0)
+      expect($('main').text()).not.toContain('AIP-')
+    })
+
+    test.each([
+      ['an admin', 'admin'],
+      ['a member', 'user']
+    ])('offers %s no way to try again or remove it', async (_who, role) => {
+      mockPage({
+        role,
         deployments: [deployment({ status: 'checks-failed' })]
       })
 
-      const { result } = await page()
+      const { response, $ } = await open(FAILED_URL)
 
-      expect(result).toContain('AI Platform Support</a>')
-      expect(result).toContain('quoting reference')
-      expect(result).toContain('AIP-7F3K2')
-      expect(result).not.toContain('/remove')
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect(response.result).not.toContain('Try again')
+      expect(response.result).not.toContain('/remove')
+      expect($('main form')).toHaveLength(0)
+      expect($('main .govuk-button')).toHaveLength(0)
+      expect(text($, '[data-testid="contact-support"]')).toContain('AIP-7F3K2')
     })
 
-    test('shows the reference in the technical details table', async () => {
-      const { result } = await failedPage()
-      const $ = load(result)
+    test('shows the reference in the technical details', async () => {
+      const { $ } = await failedPage()
       const table = $('[data-testid="technical-details"]')
 
       expect(table.find('.govuk-summary-list__key').first().text().trim()).toBe(
@@ -823,453 +1072,249 @@ describe('the team request page', () => {
       ).toBe('AIP-7F3K2')
     })
 
-    test(
-      'logs the support reference with ' + 'the operation and deployment',
-      async () => {
-        const warn = []
-        let watching = true
+    test('keeps the technical details closed, with the failure', async () => {
+      const { response, $ } = await failedPage()
+      const details = $('[data-testid="technical-details"]')
 
-        // A call-through spy on the request's real logger.
-        server.ext('onRequest', (request, h) => {
-          if (watching) {
-            warn.push(vi.spyOn(request.logger, 'warn'))
-          }
-
-          return h.continue
-        })
-        mockPage({
-          deployments: [
-            deployment({ _id: 'deployment-f', status: 'deploy-failed' })
-          ]
-        })
-
-        await page('deployment-f')
-        watching = false
-
-        expect(warn[0]).toHaveBeenCalledWith(
-          expect.objectContaining({
-            supportReference: 'AIP-7F3K2',
-            operationId: 'op-1234567-7f3k2',
-            deploymentId: 'deployment-f',
-            teamId: 'team-1',
-            environment: 'infradev',
-            modelSlug: 'gpt-4o',
-            status: 'deploy-failed'
-          }),
-          'Showed the failed setup page, support reference AIP-7F3K2'
-        )
-
-        warn.forEach((spy) => spy.mockRestore())
-      }
-    )
-    test(
-      'has technical details, closed, with the reference, what failed ' +
-        'and the links',
-      async () => {
-        const { result } = await failedPage()
-
-        expect(result).toContain('Technical details')
-        expect(result).not.toContain('Technical details for the AI Platform')
-        expect(result).toMatch(/<details[^>]*data-testid="technical-details"/)
-        expect(result).not.toMatch(/<details[^>]*\sopen/)
-        expect(result).toContain('Reference')
-        expect(result).toContain('AIP-7F3K2')
-        expect(result).toContain('What failed')
-        expect(result).toContain('Apply: gpt-5-mini is not available in eastus')
-        expect(result).toContain(
-          '<a class="govuk-link" ' +
-            'href="https://github.com/DEFRA/tenants/actions/runs/8">Submit ' +
-            'run</a>'
-        )
-        expect(result).toContain(
-          '<a class="govuk-link" ' +
-            'href="https://github.com/DEFRA/tenants/actions/runs/9">Apply ' +
-            'run</a>'
-        )
-        expect(result).not.toContain('Pull request')
-        expect(result).not.toContain('tenants/pull/214')
-      }
-    )
+      expect(text($, '.govuk-details__summary-text')).toBe('Technical details')
+      expect(details.attr('open')).toBeUndefined()
+      expect(text($, '[data-testid="technical-details"]')).toContain(
+        'Apply: gpt-5-mini is not available in eastus'
+      )
+      expect(
+        details
+          .find('a')
+          .map((_, link) => [[$(link).text(), $(link).attr('href')]])
+          .get()
+      ).toEqual([
+        ['Submit run', 'https://github.com/DEFRA/tenants/actions/runs/8'],
+        ['Apply run', 'https://github.com/DEFRA/tenants/actions/runs/9']
+      ])
+      expect(response.result).not.toContain('tenants/pull/214')
+    })
 
     test('shows only https links', async () => {
-      const { result } = await failedPage({
+      const { response } = await failedPage({
         links: { submitRun: 'javascript:alert(1)' }
       })
 
-      expect(result).not.toContain('javascript:alert')
-      expect(result).not.toContain('Submit run')
+      expect(response.result).not.toContain('javascript:alert')
+      expect(response.result).not.toContain('Submit run')
     })
 
-    test(
-      'a request that timed out is shown as one that could not be set ' + 'up',
-      async () => {
-        mockPage({
-          deployments: [
-            deployment({
-              status: 'timed-out',
-              failureReason: 'The operation timed out.'
-            })
-          ]
-        })
+    test('logs the support reference with the operation', async () => {
+      const warn = []
+      let watching = true
 
-        const { statusCode, result } = await page()
+      // A call-through spy on the request's real logger.
+      server.ext('onRequest', (request, h) => {
+        if (watching) {
+          warn.push(vi.spyOn(request.logger, 'warn'))
+        }
 
-        expect(statusCode).toBe(statusCodes.ok)
-        expect(result).toContain('We could not set up GPT-4o')
-        expect(result).toContain('The operation timed out.')
-        expect(result).not.toContain('data-progress-refresh')
-      }
-    )
-
-    test(
-      'says a model in the UK or EU could not be set up, without ' +
-        'blaming the offer',
-      async () => {
-        mockPage({
-          deployments: [deployment({ status: 'checks-failed' })]
-        })
-
-        const { result } = await page()
-
-        expect(result).toContain(
-          'GPT-4o could not be set up for Flood Risk Team.'
-        )
-        expect(result).not.toContain('should not have been offered')
-        expect(result).not.toContain('not affected')
-        expect(result).not.toContain('which your team already has')
-      }
-    )
-
-    test(
-      'says the resources were created ' + 'when they could not be confirmed',
-      async () => {
-        mockPage({
-          deployments: [
-            deployment({
-              status: 'deploy-failed',
-              verificationFailure: {
-                reason: 'environment-not-configured',
-                attempts: 5
-              }
-            })
-          ]
-        })
-
-        const { result } = await page()
-
-        expect(result).toContain(
-          'GPT-4o was created for Flood Risk Team, but we could not ' +
-            'confirm it is working.'
-        )
-      }
-    )
-
-    test(
-      'asks for help without a reference ' + 'when the deployment has none',
-      async () => {
-        mockPage({
-          deployments: [
-            deployment({ status: 'checks-failed', operationId: undefined })
-          ]
-        })
-
-        const { result } = await page()
-
-        expect(result).toContain('AI Platform Support</a>')
-        expect(result).not.toContain('quoting reference')
-        expect(result).not.toContain('AIP-')
-      }
-    )
-
-    test(
-      'names a model by its slug when ' + 'the catalogue no longer lists it',
-      async () => {
-        mockPage({
-          catalogue: [],
-          deployments: [deployment({ status: 'checks-failed' })]
-        })
-
-        const { result } = await page()
-
-        expect(result).toContain('We could not set up gpt-4o')
-        expect(result).toContain(
-          'gpt-4o could not be set up for Flood Risk Team.'
-        )
-      }
-    )
-  })
-
-  describe('as a fragment', () => {
-    const PAGE_URL = '/connect/team/request/flood-risk-team/deployment-1'
-    const FRAGMENT_URL = `${PAGE_URL}?fragment=status`
-
-    test(
-      'is only the steps and the Check progress link, with an ETag and ' +
-        'no-store',
-      async () => {
-        mockPage({
-          deployments: [
-            deployment({ status: 'deploying', progressSteps: STEPS })
-          ]
-        })
-
-        const { statusCode, result, headers } = await get(
-          server,
-          cookies,
-          FRAGMENT_URL
-        )
-        const $ = load(result)
-
-        expect(statusCode).toBe(statusCodes.ok)
-        expect(headers['content-type']).toContain('text/html')
-        expect(headers['cache-control']).toBe('no-store')
-        expect(headers.etag).toMatch(/^"[^"]+"$/)
-        expect($('[data-in-progress]').attr('data-in-progress')).toBe('true')
-        expect($('[data-testid="step-list-item"]')).toHaveLength(STEPS.length)
-        expect($('[data-testid="check-progress"]').attr('href')).toBe(PAGE_URL)
-        expect(result).not.toContain('<html')
-        expect(result).not.toContain('request-lead')
-      }
-    )
-
-    test(
-      'is the same, with the same ' + 'ETag, whenever nothing has moved',
-      async () => {
-        mockPage({
-          deployments: [
-            deployment({ status: 'deploying', progressSteps: STEPS })
-          ]
-        })
-        const first = await get(server, cookies, FRAGMENT_URL)
-
-        mockPage({
-          deployments: [
-            deployment({ status: 'deploying', progressSteps: STEPS })
-          ]
-        })
-        const second = await get(server, cookies, FRAGMENT_URL)
-
-        expect(second.headers.etag).toBe(first.headers.etag)
-      }
-    )
-
-    test(
-      'answers 304, with no-store, to a person who already has this ' +
-        'version',
-      async () => {
-        mockPage({
-          deployments: [
-            deployment({ status: 'deploying', progressSteps: STEPS })
-          ]
-        })
-        const first = await get(server, cookies, FRAGMENT_URL)
-
-        mockPage({
-          deployments: [
-            deployment({ status: 'deploying', progressSteps: STEPS })
-          ]
-        })
-        const second = await get(server, cookies, FRAGMENT_URL, {
-          'if-none-match': first.headers.etag
-        })
-
-        expect(second.statusCode).toBe(statusCodes.notModified)
-        expect(second.headers['cache-control']).toBe('no-store')
-      }
-    )
-
-    test('answers 200 with a new ETag when a step has moved on', async () => {
-      mockPage({
-        deployments: [deployment({ status: 'deploying', progressSteps: STEPS })]
+        return h.continue
       })
-      const first = await get(server, cookies, FRAGMENT_URL)
+      mockPage({
+        deployments: [
+          deployment({ _id: 'deployment-f', status: 'deploy-failed' })
+        ]
+      })
 
+      await open(addModelUrl('failed?deployment=deployment-f'))
+      watching = false
+
+      expect(warn[0]).toHaveBeenCalledWith(
+        expect.objectContaining({
+          supportReference: 'AIP-7F3K2',
+          operationId: 'op-1234567-7f3k2',
+          deploymentId: 'deployment-f',
+          teamId: 'team-1',
+          environment: 'infradev',
+          modelSlug: 'gpt-4o',
+          status: 'deploy-failed'
+        }),
+        'Showed the failed setup page, support reference AIP-7F3K2'
+      )
+
+      warn.forEach((spy) => spy.mockRestore())
+    })
+
+    test('shows a request that timed out as one that failed', async () => {
       mockPage({
         deployments: [
           deployment({
-            status: 'deployed',
-            progressSteps: STEPS.map((step) => ({ ...step, state: 'done' }))
+            status: 'timed-out',
+            failureReason: 'The operation timed out.'
           })
         ]
       })
-      const second = await get(server, cookies, FRAGMENT_URL, {
-        'if-none-match': first.headers.etag
+
+      const { response, $ } = await open(FAILED_URL)
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect(text($, 'h1')).toBe('GPT-4o could not be set up')
+      expect(text($, '[data-testid="technical-details"]')).toContain(
+        'The operation timed out.'
+      )
+      expect(response.result).not.toContain('data-progress-refresh')
+    })
+
+    test('does not blame the offer for a model in the UK or EU', async () => {
+      mockPage({ deployments: [deployment({ status: 'checks-failed' })] })
+
+      const { $ } = await open(FAILED_URL)
+
+      expect(text($, '[data-testid="failure-reason"]')).toBe(
+        'GPT-4o could not be set up for Flood Risk Team.'
+      )
+    })
+
+    test('says the resources were created when not confirmed', async () => {
+      mockPage({
+        deployments: [
+          deployment({
+            status: 'deploy-failed',
+            verificationFailure: {
+              reason: 'environment-not-configured',
+              attempts: 5
+            }
+          })
+        ]
       })
 
-      expect(second.statusCode).toBe(statusCodes.ok)
-      expect(second.headers.etag).not.toBe(first.headers.etag)
-      expect(
-        load(second.result)('[data-in-progress]').attr('data-in-progress')
-      ).toBe('true')
+      const { $ } = await open(FAILED_URL)
+
+      expect(text($, '[data-testid="failure-reason"]')).toBe(
+        'GPT-4o was created for Flood Risk Team, but we could not confirm ' +
+          'it is working.'
+      )
     })
 
-    test.each([
-      ['ready', 'active'],
-      ['failed', 'deploy-failed'],
-      ['timed out', 'timed-out']
-    ])(
-      'says it has finished, and links to the page for the result, ' +
-        'once the request is %s',
-      async (_name, status) => {
-        mockPage({ deployments: [deployment({ status })] })
+    test('names a model by its slug when the catalogue lacks it', async () => {
+      mockPage({
+        catalogue: [],
+        deployments: [deployment({ status: 'checks-failed' })]
+      })
 
-        const { statusCode, result } = await get(server, cookies, FRAGMENT_URL)
-        const $ = load(result)
+      const { $ } = await open(FAILED_URL)
 
-        expect(statusCode).toBe(statusCodes.ok)
-        expect($('[data-in-progress]').attr('data-in-progress')).toBe('false')
-        expect($('[data-testid="check-progress"]').text()).toBe(
-          'See the result'
-        )
-        expect($('[data-testid="check-progress"]').attr('href')).toBe(PAGE_URL)
-        expect(result).toContain('This request has finished.')
-        // The credential is not read for a fragment, only for the page.
-        expect(calledWith('/v1/credentials')).toBe(false)
-      }
-    )
+      expect(text($, 'h1')).toBe('gpt-4o could not be set up')
+      expect(text($, '[data-testid="failure-reason"]')).toBe(
+        'gpt-4o could not be set up for Flood Risk Team.'
+      )
+    })
 
-    test(
-      'leaves a removed model for the environment page, as the page ' + 'does',
-      async () => {
-        mockResponse(teamWithMembers())
-        mockResponse({ items: [deployment({ status: 'removed' })] })
+    test('names every model that failed, with its reference', async () => {
+      await afterRequest()
+      mockPage({
+        deployments: [
+          first({
+            status: 'checks-failed',
+            operationId: 'op-aaaaaaa-11111',
+            failureReason: 'First failed'
+          }),
+          second({
+            status: 'deploy-failed',
+            operationId: 'op-bbbbbbb-22222',
+            failureReason: 'Second failed'
+          })
+        ]
+      })
 
-        const { statusCode, headers } = await get(server, cookies, FRAGMENT_URL)
+      const { $ } = await open(FAILED_URL)
 
-        expect(statusCode).toBe(statusCodes.seeOther)
-        expect(headers.location).toBe(
-          '/teams/flood-risk-team/environments/development'
-        )
-      }
-    )
+      expect(text($, 'h1')).toBe('GPT-4o and GPT-4.1 nano could not be set up')
+      expect(text($, '[data-testid="support-reference"]')).toBe(
+        'AIP-11111, AIP-22222'
+      )
+      expect(
+        $('main h3')
+          .map((_, h3) => $(h3).text())
+          .get()
+      ).toEqual(['GPT-4o', 'GPT-4.1 nano'])
+      expect(text($, '[data-testid="technical-details"]')).toContain(
+        'First failed'
+      )
+      expect(text($, '[data-testid="technical-details"]')).toContain(
+        'Second failed'
+      )
+      expect(text($, '[data-testid="failure-reason"]')).not.toContain(
+        'not affected'
+      )
+    })
 
-    test('is not found for a deployment the person cannot see', async () => {
+    test('says the model that worked is not affected', async () => {
+      await afterRequest()
+      mockPage({
+        deployments: [
+          first(),
+          second({ modelSlug: 'gpt-5-mini', status: 'deploy-failed' })
+        ]
+      })
+
+      const { $ } = await open(addModelUrl('failed?deployment=deployment-2'))
+
+      expect(text($, 'h1')).toBe('GPT-5 mini could not be set up')
+      expect(text($, '[data-testid="failure-reason"]')).toContain(
+        'GPT-4o is not affected.'
+      )
+    })
+
+    test('goes to the wait while the request is still on its way', async () => {
+      mockPage({
+        deployments: [deployment({ status: 'deploying' })],
+        catalogue: null
+      })
+
+      const { response } = await open(FAILED_URL)
+
+      expect(response.statusCode).toBe(statusCodes.seeOther)
+      expect(response.headers.location).toBe(PROGRESS_URL)
+    })
+
+    test('goes to the ready page when nothing failed', async () => {
+      mockPage({ deployments: [deployment()], catalogue: null })
+
+      const { response } = await open(FAILED_URL)
+
+      expect(response.statusCode).toBe(statusCodes.seeOther)
+      expect(response.headers.location).toBe(READY_URL)
+    })
+
+    test('moves to the environment the deployment is in', async () => {
+      mockPage({
+        deployments: [
+          deployment({ environment: 'qa', status: 'deploy-failed' })
+        ],
+        catalogue: null
+      })
+
+      const { response } = await open(FAILED_URL)
+
+      expect(response.headers.location).toBe(
+        `${TEST_ADD_MODEL_URL}/failed?deployment=deployment-1`
+      )
+    })
+
+    test('shows Request not found to a person outside the team', async () => {
       mockResponse(NOT_FOUND, { status: 404 })
 
-      const { statusCode } = await get(server, cookies, FRAGMENT_URL)
+      const { response, $ } = await open(FAILED_URL)
 
-      expect(statusCode).toBe(statusCodes.notFound)
-    })
-  })
-
-  describe('who can see it', () => {
-    test(
-      'shows a not found page to a person with only their own keys, ' +
-        'who is not in the team',
-      async () => {
-        mockResponse(NOT_FOUND, { status: 404 })
-
-        const { statusCode, result } = await page()
-
-        expect(statusCode).toBe(statusCodes.notFound)
-        expect(result).toContain('Request not found')
-        expect(calledWith('/deployments')).toBe(false)
-      }
-    )
-
-    test(
-      'shows a not found page when ' + 'the backend refuses the team',
-      async () => {
-        mockResponse(
-          { statusCode: 403, error: 'Forbidden', message: 'Forbidden' },
-          { status: 403 }
-        )
-
-        const { statusCode, result } = await page()
-
-        expect(statusCode).toBe(statusCodes.notFound)
-        expect(result).toContain('Request not found')
-      }
-    )
-
-    test(
-      'shows a not found page when the team has no deployments the ' +
-        'person can see',
-      async () => {
-        mockResponse(teamWithMembers())
-        mockResponse(NOT_FOUND, { status: 404 })
-
-        const { statusCode } = await page()
-
-        expect(statusCode).toBe(statusCodes.notFound)
-      }
-    )
-
-    test(
-      'shows a not found page for a ' + 'deployment the team does not have',
-      async () => {
-        mockResponse(teamWithMembers())
-        mockResponse({ items: [deployment({ _id: 'another-deployment' })] })
-
-        const { statusCode, result } = await page('unknown-deployment')
-
-        expect(statusCode).toBe(statusCodes.notFound)
-        expect(result).toContain('Request not found')
-      }
-    )
-
-    test('lets a fault in finding the team through', async () => {
-      mockResponse({ message: 'Broken', code: 'error' }, { status: 500 })
-
-      const { statusCode } = await page()
-
-      expect(statusCode).toBe(statusCodes.internalServerError)
+      expect(response.statusCode).toBe(statusCodes.notFound)
+      expect(text($, 'h1')).toBe('Request not found')
     })
 
-    test('sends someone who is signed out to sign in', async () => {
-      const { statusCode, headers } = await get(
-        server,
-        {},
-        '/connect/team/request/flood-risk-team/deployment-1'
+    test('shows Page not found for an unusable environment', async () => {
+      const calls = fetchMock.mock.calls.length
+
+      const { response, $ } = await open(
+        '/teams/flood-risk-team/environments/qa/add-model/failed'
       )
 
-      expect(statusCode).toBe(302)
-      expect(headers.location).toContain('/sign-in')
+      expect(response.statusCode).toBe(statusCodes.notFound)
+      expect(text($, 'h1')).toBe('Page not found')
+      expect(fetchMock.mock.calls).toHaveLength(calls)
     })
-
-    test.each(['removing', 'removed'])(
-      'sends a %s deployment to its environment page, where the ' +
-        'removal is shown',
-      async (status) => {
-        mockResponse(teamWithMembers())
-        mockResponse({ items: [deployment({ status })] })
-
-        const { statusCode, headers } = await page()
-
-        expect(statusCode).toBe(statusCodes.seeOther)
-        expect(headers.location).toBe(
-          '/teams/flood-risk-team/environments/development'
-        )
-      }
-    )
-
-    test('is a page of its own: the old credential page is gone', async () => {
-      const { statusCode } = await get(
-        server,
-        cookies,
-        '/connect/team/credential'
-      )
-
-      expect(statusCode).toBe(statusCodes.notFound)
-    })
-
-    test(
-      'reads the team from whatever the address names, its id as well ' +
-        'as its slug',
-      async () => {
-        mockResponse(teamWithMembers())
-        mockResponse({ items: [deployment({ status: 'deploying' })] })
-        mockResponse({ items: [sampleModel] })
-
-        const { statusCode } = await get(
-          server,
-          cookies,
-          '/connect/team/request/team-1/deployment-1'
-        )
-
-        expect(statusCode).toBe(statusCodes.ok)
-        expect(calledWith('/v1/teams/team-1/deployments')).toBe(true)
-      }
-    )
   })
 })

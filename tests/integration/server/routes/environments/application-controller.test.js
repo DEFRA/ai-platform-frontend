@@ -9,6 +9,7 @@ import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
   INFRADEV_JOURNEY_URL,
   INFRADEV_URL,
+  OVERVIEW_URL,
   TEAM_PATH,
   applicationsOf,
   detail,
@@ -64,7 +65,7 @@ fetchMock.enableMocks()
 
 const ENVIRONMENT_PATH = `${TEAM_PATH}/environments/infradev`
 const APPLICATION_PATH = `${ENVIRONMENT_PATH}/federations/app-1`
-const CHANGE_URL = `${INFRADEV_JOURNEY_URL}/applications/app-1/change`
+const CHANGE_URL = `${INFRADEV_URL}/applications/app-1/change`
 const REMOVE_URL = `${INFRADEV_JOURNEY_URL}/applications/app-1/remove`
 const SERVICE_URL = `${FEDERATE_URL}/service`
 const PRINCIPAL_URL = `${FEDERATE_URL}/principal-id`
@@ -152,6 +153,7 @@ describe('changing and removing an application', () => {
         expect(start.response.headers.location).toBe(SERVICE_URL)
         expect(response.statusCode).toBe(statusCodes.ok)
         expect(text($, 'h1 label')).toBe('What is your CDP service called?')
+        expectTeamBar($)
         expect($('#service').attr('value')).toBe('flood-api')
         expect(text($, '[data-testid="app-heading-caption"]')).toBe(
           'Flood Risk Team · flood-api in Development'
@@ -183,7 +185,7 @@ describe('changing and removing an application', () => {
           'Environment Development'
         )
         expect(text(check.$, '.govuk-summary-list')).toContain(
-          'CDP service flood-api-v2'
+          'Service flood-api-v2'
         )
         expect(check.$('#change-environments')).toHaveLength(0)
         expect(text(check.$, 'main h2')).toBe('Now change flood-api')
@@ -414,8 +416,7 @@ describe('changing and removing an application', () => {
 
         const offered = await send(
           'GET',
-          `${INFRADEV_JOURNEY_URL.replace('infradev', 'prod')}/applications/` +
-            'app-1/change'
+          `${OVERVIEW_URL}/production/applications/app-1/change`
         )
 
         expect(offered.response.statusCode).toBe(statusCodes.notFound)
@@ -433,6 +434,42 @@ describe('changing and removing an application', () => {
         )
       }
     )
+
+    test.each([
+      ['an unknown slug', 'nowhere'],
+      ['a registry code instead of a slug', 'infradev'],
+      ['a slug with characters that need encoding', 'a%2Fb%3Fc']
+    ])(
+      'is a 404 with no backend call for %s as the environment',
+      async (_name, slug) => {
+        backend()
+
+        const { response, $ } = await send(
+          'GET',
+          `${OVERVIEW_URL}/${slug}/applications/app-1/change`
+        )
+
+        expect(response.statusCode).toBe(statusCodes.notFound)
+        expect(text($, 'h1')).toBe('Page not found')
+        expect(
+          fetchMock.mock.calls.filter(([url]) =>
+            new URL(url).pathname.startsWith(TEAM_PATH)
+          )
+        ).toHaveLength(0)
+      }
+    )
+
+    test('has no Change under the old /environments address', async () => {
+      backend()
+
+      const { response } = await send(
+        'POST',
+        `${INFRADEV_JOURNEY_URL}/applications/app-1/change`,
+        {}
+      )
+
+      expect(response.statusCode).toBe(statusCodes.notFound)
+    })
 
     test(
       'says the environment is not ' + 'available when the backend says so',

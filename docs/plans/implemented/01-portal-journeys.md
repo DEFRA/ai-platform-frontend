@@ -30,7 +30,8 @@ What a person can do in the portal today. Every item is built and merged. The fl
 | `/`                                    | Start page. Signed in, one inset per team with an active client secret, naming the models it covers.  |
 | `/models`, `/models/{slug}`            | Model catalogue (Yes or Not yet for a team and on your own) and model page, with unavailable models shown with their reason. |
 | `/keys/new` to `/keys/new/ready`       | Get a key: model, purpose and terms, check, then the key on a blue panel (copy it, see it again with a reason). |
-| `/connect/team/*`                      | Request one or several models for a team, wait page, client secret.                                   |
+| `/start`, `/start/team`                | Get started: add models to a team or try one on your own; which team, when there are several.         |
+| `/teams/{team}/environments/{env}/add-model/*` | Add models to a team in an environment: which models, what for, check, setting up, ready or failed. No client secret is shown. |
 | `/teams`, `/teams/new`, `/teams/{id}`  | Create or select a team, members and roles, service code, the team's models.                          |
 | `/keys`                                | Your keys: a table of the person's own keys (expires, renewals left, View, Renew, Revoke), and what a key has used in the last 7 days. |
 | `/keys/{id}` and `/view`               | Key detail, renew, revoke on its own confirm page, and an audited re-reveal with a required reason.   |

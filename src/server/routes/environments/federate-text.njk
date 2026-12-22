@@ -12,7 +12,7 @@
 
 {% block content %}
   <div class="govuk-grid-row">
-    <div class="govuk-grid-column-two-thirds">
+    <div class="govuk-grid-column-one-half">
       {% if errorSummary %}
         {{ govukErrorSummary({
           titleText: "There is a problem",
@@ -30,8 +30,9 @@
           name: field,
           label: { text: heading, isPageHeading: true, classes: "govuk-label--xl" },
           hint: { text: hint },
-          classes: "govuk-!-width-two-thirds",
+          classes: inputClass,
           spellcheck: false,
+          autocapitalize: "none",
           autocomplete: "off",
           value: value,
           errorMessage: fieldError

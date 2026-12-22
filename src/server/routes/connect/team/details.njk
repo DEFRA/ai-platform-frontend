@@ -11,9 +11,10 @@
   {{ govukBackLink({ text: "Back", href: backLink }) }}
 {% endblock %}
 
+{# What will your team use it for? Kept in the journey (D16). #}
 {% block content %}
   <div class="govuk-grid-row">
-    <div class="govuk-grid-column-two-thirds">
+    <div class="govuk-grid-column-one-half">
       {% if errorSummary %}
         {{ govukErrorSummary({
           titleText: "There is a problem",
@@ -21,7 +22,7 @@
         }) }}
       {% endif %}
 
-      <span class="govuk-caption-xl" data-testid="app-heading-caption">{{ teamName }}</span>
+      <span class="govuk-caption-xl" data-testid="app-heading-caption">{{ caption }}</span>
 
       <form method="post" novalidate>
         <input type="hidden" name="crumb" value="{{ crumb }}">

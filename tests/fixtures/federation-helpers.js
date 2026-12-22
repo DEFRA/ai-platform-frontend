@@ -1,13 +1,16 @@
 import { reply } from './api-mock.js'
-import { TEAM_PATH, OLD_OVERVIEW_URL } from './environments-helpers.js'
+import { TEAM_PATH, INFRADEV_URL } from './environments-helpers.js'
 
 /**
- * Fixtures for the Federate journey: the backend's federation routes
- * (`POST .../federations/check`, `POST .../federations`) answering from what
- * the page sent.
+ * Fixtures for the journey that connects an application: the backend's
+ * federation routes (`POST .../federations/check`, `POST .../federations`)
+ * answering from what the page sent.
  */
 
-const FEDERATE_URL = `${OLD_OVERVIEW_URL}/federate`
+// The first question, in Development (the one environment the tests offer).
+const CONNECT_URL = `${INFRADEV_URL}/connect`
+// The same address, under the name the tests that began with it still use.
+const FEDERATE_URL = CONNECT_URL
 const FEDERATIONS_PATH = `${TEAM_PATH}/federations`
 const PRINCIPAL_ID = '11111111-1111-4111-8111-111111111111'
 
@@ -48,4 +51,11 @@ function queued (operationIds = {}) {
   }
 }
 
-export { FEDERATE_URL, FEDERATIONS_PATH, PRINCIPAL_ID, dryRun, queued }
+export {
+  CONNECT_URL,
+  FEDERATE_URL,
+  FEDERATIONS_PATH,
+  PRINCIPAL_ID,
+  dryRun,
+  queued
+}

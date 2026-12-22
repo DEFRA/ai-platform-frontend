@@ -136,18 +136,18 @@
   {% endif %}
 
   {% if applications %}
-    {% set federateHtml %}
+    {% set connectHtml %}
       {{ govukButton({
         html: 'Connect an application<span class="govuk-visually-hidden"> in ' + (heading | escape) + '</span>',
-        href: none if applications.federateLocked else applications.federateUrl,
-        disabled: applications.federateLocked,
+        href: none if applications.connectLocked else applications.connectUrl,
+        disabled: applications.connectLocked,
         classes: "govuk-!-margin-bottom-0",
         attributes: { "data-testid": "federate-an-application" }
       }) }}
     {% endset %}
-    {% call appSectionCard({ title: "Connected applications", actionsHtml: federateHtml if (applications.federateUrl or applications.federateLocked), attributes: { id: "applications", "data-testid": "section-applications" } }) %}
+    {% call appSectionCard({ title: "Connected applications", actionsHtml: connectHtml if (applications.connectUrl or applications.connectLocked), attributes: { id: "applications", "data-testid": "section-applications" } }) %}
     <p class="govuk-body" data-testid="applications-count">{{ applications.countText }}. An application here gets your team’s access to every model in {{ heading }}.</p>
-    {% if applications.fullMessage and not applications.federateUrl %}
+    {% if applications.fullMessage and not applications.connectUrl %}
       <p class="govuk-body" data-testid="applications-full">{{ applications.fullMessage }}</p>
     {% endif %}
 

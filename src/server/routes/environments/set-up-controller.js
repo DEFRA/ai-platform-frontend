@@ -20,6 +20,7 @@ import {
   setPendingAccess
 } from '../../common/helpers/session.js'
 import { lockedPage } from '../../common/helpers/team-lock.js'
+import { addModelUrl } from '../connect/add-model-urls.js'
 import { teamJourneyOf } from '../connect/team-journey.js'
 import { loadModelChoices } from '../connect/team-model-choices.js'
 import { selectModelsSchema } from '../connect/team-schemas.js'
@@ -33,8 +34,6 @@ import { deployUrl } from './environment-view.js'
 import { environmentNotFound } from './error-views.js'
 import { loadFederableServices } from './federation-follow-up.js'
 import { setUpApplicationsUrl } from './set-up-applications.js'
-
-const CHECK_URL = '/connect/team/check'
 
 // The team as the person sees it, or null when it is not theirs to see (a
 // team they do not belong to is the same answer as one that does not exist).
@@ -269,6 +268,8 @@ const environmentSetUpController = {
       // place. What the team uses it for is not asked again.
       setPendingAccess(request, {
         accessType: 'team',
+        // Joins the add-a-model journey at its check page, from this page.
+        setUp: true,
         teamSlug: team.slug,
         teamName: team.name,
         modelSlugs,
@@ -287,7 +288,7 @@ const environmentSetUpController = {
         .redirect(
           services.length > 0
             ? setUpApplicationsUrl(team.slug, target.environment)
-            : CHECK_URL
+            : addModelUrl(team.slug, target.environment, 'check')
         )
         .code(statusCodes.seeOther)
     }

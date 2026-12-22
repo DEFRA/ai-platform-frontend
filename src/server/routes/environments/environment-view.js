@@ -24,13 +24,16 @@ import {
   lockContext,
   withDisabledEnvironment
 } from '../../common/helpers/team-lock.js'
+import {
+  addModelProgressUrl,
+  addModelUrl
+} from '../connect/add-model-urls.js'
 import { teamUrl } from '../teams/team-view.js'
 import { buildClientSecrets } from './client-secrets-view.js'
 import { buildApplications, buildConnection } from './federation-view.js'
 import { buildOperationItem } from './operation-view.js'
 
 const ACTIVE_STATUS = 'active'
-const START_URL = '/connect/team/start'
 
 const numberFormat = new Intl.NumberFormat('en-GB')
 
@@ -67,33 +70,25 @@ function statusTag ({ disabled, paused }) {
 }
 
 /**
- * Where a model's set-up is followed: its progress, or what went wrong.
+ * Where a model's set-up is followed: its progress, or what went wrong. The
+ * page sends the person to how it went when it has finished.
  * @param {{slug: string}} team
- * @param {{_id: string}} deployment
+ * @param {{_id: string, environment: string}} deployment
  * @returns {string}
  */
 function requestUrl (team, deployment) {
-  return (
-    `/connect/team/request/${encodeURIComponent(team.slug)}/` +
-    `${encodeURIComponent(deployment._id)}`
-  )
+  return addModelProgressUrl(team.slug, deployment.environment, deployment._id)
 }
 
 /**
- * Where "Add a model" starts the request journey with the team (and the
- * environment, from an environment's own page) already chosen.
+ * Where "Add a model" starts the journey, with the team and the environment
+ * (the first one a team has, when none is given) in its address.
  * @param {{slug: string}} team
- * @param {string} [environment]
+ * @param {string} [environment] - The environment code.
  * @returns {string}
  */
-function deployUrl (team, environment) {
-  const query = new URLSearchParams({ teamId: team.slug })
-
-  if (environment) {
-    query.set('environment', environment)
-  }
-
-  return `${START_URL}?${query}`
+function deployUrl (team, environment = defaultTeamEnvironment()) {
+  return addModelUrl(team.slug, environment)
 }
 
 function lowerFirst (text) {

@@ -142,6 +142,164 @@ describe('the old addresses of a team’s environments (spec 7.2)', () => {
     })
   })
 
+  describe('moves the old connect journey into the environment’s page', () => {
+    const CONNECT = `/teams/${TEAM}/environments/development/connect`
+
+    test.each([
+      ['federate', CONNECT],
+      ['federate/service', `${CONNECT}/service`],
+      ['federate/principal-id', `${CONNECT}/principal-id`],
+      ['federate/name', `${CONNECT}/name`],
+      ['federate/environments', `${CONNECT}/environments`],
+      ['federate/check', `${CONNECT}/check`],
+      ['federate/progress/3f2c1b7e', `${CONNECT}/progress/3f2c1b7e`]
+    ])(
+      '/environments/team/%s goes to the first available environment',
+      async (from, to) => {
+        const { statusCode, headers } = await get(
+          `/environments/${TEAM}/${from}`
+        )
+
+        expect(statusCode).toBe(statusCodes.movedPermanently)
+        expect(headers.location).toBe(to)
+      }
+    )
+
+    test.each([
+      ['federate', 'qa', `/teams/${TEAM}/environments/test/connect`],
+      [
+        'federate/service',
+        'infradev',
+        `/teams/${TEAM}/environments/development/connect/service`
+      ],
+      [
+        'federate/check',
+        'qa',
+        `/teams/${TEAM}/environments/test/connect/check`
+      ],
+      [
+        'federate/progress/3f2c1b7e',
+        'qa',
+        `/teams/${TEAM}/environments/test/connect/progress/3f2c1b7e`
+      ]
+    ])(
+      'makes ?environment= of %s, %s, the environment of the address, ' +
+        'and drops it from the query',
+      async (path, code, to) => {
+        const { statusCode, headers } = await get(
+          `/environments/${TEAM}/${path}?environment=${code}`
+        )
+
+        expect(statusCode).toBe(statusCodes.movedPermanently)
+        expect(headers.location).toBe(to)
+      }
+    )
+
+    test('keeps the rest of the query, and not the environment', async () => {
+      const { headers } = await get(
+        `/environments/${TEAM}/federate/check?environment=qa&change=check&x=1`
+      )
+
+      expect(headers.location).toBe(
+        `/teams/${TEAM}/environments/test/connect/check?change=check&x=1`
+      )
+    })
+
+    test('keeps the query when no environment was named', async () => {
+      const { headers } = await get(
+        `/environments/${TEAM}/federate/name?change=check`
+      )
+
+      expect(headers.location).toBe(`${CONNECT}/name?change=check`)
+    })
+
+    test('keeps a team slug and an id safe in the new address', async () => {
+      const { headers } = await get(
+        '/environments/a%2Fb%3Fc/federate/progress/x%2Fy'
+      )
+
+      expect(headers.location).toBe(
+        '/teams/a%2Fb%3Fc/environments/development/connect/progress/x%2Fy'
+      )
+    })
+
+    test.each([
+      ['prod', 'an environment this instance does not offer'],
+      ['sandbox', 'an environment that has no slot'],
+      ['nowhere', 'an environment it does not know']
+    ])('is Page not found for ?environment=%s, %s', async (code) => {
+      const { statusCode, result } = await get(
+        `/environments/${TEAM}/federate?environment=${code}`
+      )
+
+      expect(statusCode).toBe(statusCodes.notFound)
+      expect(load(result)('h1').text().trim()).toBe('Page not found')
+    })
+
+    test('says nothing about the team: no backend read is made', async () => {
+      await get(`/environments/${TEAM}/federate/service?environment=qa`)
+      await get(`/environments/${TEAM}/federate?environment=prod`)
+
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    test('sends a signed out person to sign in first', async () => {
+      const { statusCode, headers } = await get(
+        `/environments/${TEAM}/federate`,
+        false
+      )
+
+      expect(statusCode).toBe(statusCodes.found)
+      expect(headers.location).toContain('/sign-in')
+    })
+  })
+
+  describe('moves the old Change of an application under the team', () => {
+    test.each([
+      [
+        `/environments/${TEAM}/infradev/applications/app-1/change`,
+        `/teams/${TEAM}/environments/development/applications/app-1/change`
+      ],
+      [
+        `/environments/${TEAM}/qa/applications/app-1/change`,
+        `/teams/${TEAM}/environments/test/applications/app-1/change`
+      ],
+      [
+        `/environments/${TEAM}/qa/applications/a%2Fb/change?x=1`,
+        `/teams/${TEAM}/environments/test/applications/a%2Fb/change?x=1`
+      ]
+    ])('%s goes to %s', async (from, to) => {
+      const { statusCode, headers } = await get(from)
+
+      expect(statusCode).toBe(statusCodes.movedPermanently)
+      expect(headers.location).toBe(to)
+    })
+
+    test.each([
+      `/environments/${TEAM}/nowhere/applications/app-1/change`,
+      `/environments/${TEAM}/sandbox/applications/app-1/change`
+    ])('%s is Page not found', async (url) => {
+      const { statusCode, result } = await get(url)
+
+      expect(statusCode).toBe(statusCodes.notFound)
+      expect(load(result)('h1').text().trim()).toBe('Page not found')
+    })
+
+    test('says nothing about the team: no backend read is made', async () => {
+      await get(`/environments/${TEAM}/qa/applications/app-1/change`)
+
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    test('leaves Remove where it is, under /environments', async () => {
+      const { statusCode } = await get(
+        `/environments/${TEAM}/infradev/applications/app-1/remove`
+      )
+
+      expect(statusCode).not.toBe(statusCodes.movedPermanently)
+    })
+  })
+
   describe('says Page not found for an environment it does not know', () => {
     test.each([
       `/environments/${TEAM}/sandbox`,
@@ -175,7 +333,14 @@ describe('the old addresses of a team’s environments (spec 7.2)', () => {
       `/environments/${TEAM}/infradev/limits`,
       `/environments/${TEAM}/infradev/limits/check`,
       `/environments/${TEAM}/qa/set-up`,
-      `/environments/${TEAM}/qa/set-up/applications`
+      `/environments/${TEAM}/qa/set-up/applications`,
+      `/environments/${TEAM}/federate`,
+      `/environments/${TEAM}/federate/service`,
+      `/environments/${TEAM}/federate/principal-id`,
+      `/environments/${TEAM}/federate/name`,
+      `/environments/${TEAM}/federate/environments`,
+      `/environments/${TEAM}/federate/check`,
+      `/environments/${TEAM}/infradev/applications/app-1/change`
     ])('POST %s is not found', async (url) => {
       const { statusCode } = await server.inject({
         method: 'POST',

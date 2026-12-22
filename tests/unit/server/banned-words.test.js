@@ -3,10 +3,11 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 // Words the portal no longer uses on a team's pages (spec 5 and 13). "federat"
-// joins this list when the federate journey is rebuilt (work package 7).
+// (federate, federated, federation) is "connected application" in words.
 const BANNED_WORDS = [
   'Infradev',
   'passwordless',
+  'federat',
   'Runs out',
   'Request access',
   'Switch team',
@@ -18,8 +19,17 @@ const ADMIN_TEMPLATES = path.join(TEMPLATES, 'routes', 'admin')
 
 // Text a script builds that people never see: the registry name of an
 // environment is shown only on the admin platform pages (`environmentName`
-// is what a team sees).
+// is what a team sees), how this frontend signs in to Entra (a federated
+// identity, not a team's application) and the names of what the session keeps.
 const NOT_TEAM_FACING = [
+  {
+    file: path.join('common', 'helpers', 'oidc-client.js'),
+    text: 'federat'
+  },
+  {
+    file: path.join('common', 'helpers', 'session.js'),
+    text: 'federat'
+  },
   {
     file: path.join('common', 'helpers', 'environment-names.js'),
     text: 'Infradev'
@@ -28,12 +38,17 @@ const NOT_TEAM_FACING = [
 
 /**
  * The banned words a template's text holds, whatever their case. Nunjucks
- * comments are not text anyone sees, so they are dropped first.
+ * comments are not text anyone sees, so they are dropped first, and so are the
+ * values of data-testid hooks: they are not text either, and each is kept
+ * where its element remains (spec 13), whatever it is called.
  * @param {string} source - A template.
  * @returns {string[]}
  */
 function bannedWordsIn (source) {
-  const text = source.replace(/\{#[\s\S]*?#\}/g, '')
+  const text = source
+    .replace(/\{#[\s\S]*?#\}/g, '')
+    .replace(/data-testid="[^"]*"/g, '')
+    .replace(/"data-testid":\s*"[^"]*"/g, '')
 
   return BANNED_WORDS.filter((word) =>
     text.toLowerCase().includes(word.toLowerCase())
@@ -114,6 +129,18 @@ describe('the banned words guard', () => {
     expect(bannedWordsIn(`{{ govukButton({ text: "${word}" }) }}`)).toEqual([
       word
     ])
+  })
+
+  test('ignores a word in a data-testid hook, not in text', () => {
+    expect(
+      bannedWordsIn('<div data-testid="federate-status">Hi</div>')
+    ).toEqual([])
+    expect(
+      bannedWordsIn('{{ x({ attributes: { "data-testid": "federate-x" } }) }}')
+    ).toEqual([])
+    expect(
+      bannedWordsIn('<div data-testid="status">Federate it</div>')
+    ).toEqual(['federat'])
   })
 
   test('ignores a word in a Nunjucks comment', () => {

@@ -8,14 +8,15 @@ import {
   environmentSetUpUrl,
   teamEnvironmentList
 } from '../../common/helpers/environment-names.js'
+import { seeOther } from '../../common/helpers/redirects.js'
 import { setPendingAccess } from '../../common/helpers/session.js'
+import { addModelUrl } from '../connect/add-model-urls.js'
 import { teamJourneyOf } from '../connect/team-journey.js'
 import { environmentNotFound } from './error-views.js'
 import { SERVICE_PATTERN } from './federation-answers.js'
 import { loadTeamContext } from './federation-context.js'
 import { loadFederableServices } from './federation-follow-up.js'
 
-const CHECK_URL = '/connect/team/check'
 const SELECT_FROM_LIST = 'Select CDP services'
 
 const servicesSchema = Joi.object({
@@ -39,10 +40,6 @@ const servicesSchema = Joi.object({
  */
 function setUpApplicationsUrl (teamSlug, environment) {
   return `${environmentSetUpUrl(teamSlug, environment)}/applications`
-}
-
-function redirectTo (h, url) {
-  return h.redirect(url).code(statusCodes.seeOther)
 }
 
 // The journey this person has under way to set this environment up, with the
@@ -83,7 +80,7 @@ async function load (request, h) {
 
   if (!journey) {
     return {
-      page: redirectTo(h, environmentSetUpUrl(team.slug, target.environment))
+      page: seeOther(h, environmentSetUpUrl(team.slug, target.environment))
     }
   }
 
@@ -110,7 +107,7 @@ function applicationsView (
   h,
   { team, target, source, offered, selected, problem }
 ) {
-  const heading = `Which CDP services should be federated in ${target.name}?`
+  const heading = `Which CDP services should be connected in ${target.name}?`
 
   return h.view('environments/set-up-applications', {
     pageTitle: `${problem ? 'Error: ' : ''}${heading}`,
@@ -119,7 +116,7 @@ function applicationsView (
     teamName: team.name,
     backLink: environmentSetUpUrl(team.slug, target.environment),
     hintText:
-      'These are the CDP services your team federated in ' +
+      'These are the CDP services your team connected in ' +
       `${source.name}. Each one is added to ${target.name} once your ` +
       'models are set up.',
     items: offered.map((service) => ({
@@ -170,7 +167,10 @@ const setUpApplicationsController = {
           federateServices: undefined
         })
 
-        return redirectTo(h, CHECK_URL)
+        return seeOther(
+          h,
+          addModelUrl(result.team.slug, result.target.environment, 'check')
+        )
       }
 
       return applicationsView(h, {
@@ -229,7 +229,10 @@ const setUpApplicationsController = {
         federateServices: entriesFor(journey, services)
       })
 
-      return redirectTo(h, CHECK_URL)
+      return seeOther(
+        h,
+        addModelUrl(result.team.slug, result.target.environment, 'check')
+      )
     }
   }
 }

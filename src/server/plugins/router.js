@@ -14,6 +14,7 @@ import { session } from '../routes/session/index.js'
 import { signIn } from '../routes/sign-in/index.js'
 import { signOut } from '../routes/sign-out/index.js'
 import { signedOut } from '../routes/signed-out/index.js'
+import { start } from '../routes/start/index.js'
 import { teams } from '../routes/teams/index.js'
 import { usage } from '../routes/usage/index.js'
 import { serveStaticFiles } from './serve-static-files.js'
@@ -39,6 +40,7 @@ const router = {
         session,
         auth,
         models,
+        start,
         connect,
         keys,
         teams,

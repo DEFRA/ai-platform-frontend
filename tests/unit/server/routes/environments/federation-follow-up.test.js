@@ -90,7 +90,8 @@ describe('an error that is not the backend’s', () => {
 })
 
 describe(
-  'federating after a request when ' + 'the outcome of an add is not known',
+  'connecting services after a request when the outcome of an add is not ' +
+    'known',
   () => {
     const request = { logger: { warn: vi.fn() } }
     const params = {
@@ -232,12 +233,12 @@ describe('the follow-up notification', () => {
     expect(followUpNotification([], 'qa')).toBeNull()
   })
 
-  test('says one service will be federated', () => {
+  test('says one service will be connected', () => {
     expect(
       followUpNotification([{ service: 'flood-api', queued: true }], 'qa')
     ).toEqual({
       type: 'success',
-      heading: 'flood-api will be federated in Test',
+      heading: 'flood-api will be connected in Test',
       message:
         'This follows your models being set up. You can follow it ' +
         'under Changes in progress.'
@@ -253,7 +254,7 @@ describe('the follow-up notification', () => {
         services.map((service) => ({ service, queued: true })),
         'preprod'
       ).heading
-    ).toBe(`${expected} will be federated in Pre-production`)
+    ).toBe(`${expected} will be connected in Pre-production`)
   })
 
   test(
@@ -276,7 +277,7 @@ describe('the follow-up notification', () => {
       expect(notification.message).toBe(
         'Test: your team already has a connected application for ' +
           'flood-worker there. flood-jobs cannot be added until Test is ' +
-          'set up. Federate it from the Test page once your models are ' +
+          'set up. Connect it from the Test page once your models are ' +
           'ready.'
       )
     }

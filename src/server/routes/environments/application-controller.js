@@ -1,8 +1,10 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   environmentFromAddress,
+  environmentFromSlug,
   environmentPageUrl
 } from '../../common/helpers/environment-names.js'
+import { seeOther } from '../../common/helpers/redirects.js'
 import { setAccountNotification } from '../../common/helpers/session.js'
 import {
   credentialsDisabledPage,
@@ -19,15 +21,11 @@ import { environmentNotFound, errorPage, teamNotFound } from './error-views.js'
 import { HOSTS } from './federation-answers.js'
 import { loadTeamContext, unavailablePage } from './federation-context.js'
 import { KIND, STEP, startPending } from './federation-journey.js'
-import { federateUrl } from './federation-urls.js'
+import { connectUrl } from './federation-urls.js'
 
 const READY = 'ready'
 const FAILED = 'failed'
 const ENVIRONMENT_NOT_AVAILABLE = 'environment-not-available'
-
-function redirectTo (h, url) {
-  return h.redirect(url).code(statusCodes.seeOther)
-}
 
 function backTo (team, environment) {
   return {
@@ -102,7 +100,11 @@ function readFailed (request, h, error, { team, slug, environment }) {
  */
 async function load (request, h, { change = false } = {}) {
   const { slug, id } = request.params
-  const environment = environmentFromAddress(request.params.environment)
+  // Change is in the environment's own address (its slug); Remove is still
+  // under /environments (its code) until it moves with its page.
+  const environment = (change ? environmentFromSlug : environmentFromAddress)(
+    request.params.environment
+  )
 
   if (!environment) {
     return { page: environmentNotFound(h) }
@@ -246,7 +248,7 @@ function canRemove ({ status }) {
 
 /**
  * An admin's actions on one environment's application: Change, which asks the
- * Federate questions again from where the application is now, and Remove,
+ * The connect questions again from where the application is now, and Remove,
  * after a warning.
  */
 const applicationController = {
@@ -264,10 +266,11 @@ const applicationController = {
 
       const pending = startChange(request, result)
 
-      return redirectTo(
+      return seeOther(
         h,
-        federateUrl(
+        connectUrl(
           result.team.slug,
+          result.environment.environment,
           pending.host === HOSTS.cdp ? STEP.service : STEP.principalId
         )
       )
@@ -312,7 +315,7 @@ const applicationController = {
 
         setAccountNotification(request, removeNotification(result))
 
-        return redirectTo(h, backTo(team, environment).href)
+        return seeOther(h, backTo(team, environment).href)
       }
     }
   }
