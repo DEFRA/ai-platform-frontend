@@ -60,14 +60,10 @@ function row (slot, summary, { team, modelNames }) {
     return { ...base, models: null, ways: 'Not available just now' }
   }
 
-  if (!summary.setUp) {
-    return { ...base, models: [], ways: 'None yet' }
-  }
-
   return {
     ...base,
     models: summariseModels(summary.models.items, modelNames),
-    ways: waysToConnect(summary)
+    ways: summary.setUp ? waysToConnect(summary) : 'None yet'
   }
 }
 
