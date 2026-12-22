@@ -241,9 +241,9 @@ const teamsController = {
         const { team } = loaded
 
         return h.view('teams/team', {
-          pageTitle: team.name,
+          pageTitle: 'Overview',
           heading: team.name,
-          tabs: teamTabs(team, 'overview'),
+          teamMenu: teamTabs(team, 'overview'),
           notification: takeAccountNotification(request),
           ...lockContext(loaded.lock),
           team,

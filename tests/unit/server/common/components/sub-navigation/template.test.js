@@ -65,6 +65,54 @@ describe('Sub-navigation component', () => {
     expect($nav('[aria-current]')).toHaveLength(0)
   })
 
+  describe('an active item, the section a page sits in', () => {
+    const section = [
+      { text: 'Overview', href: '/teams/flood' },
+      { text: 'Environments', href: '/teams/flood/environments', active: true },
+      { text: 'Members', href: '/teams/flood/members' }
+    ]
+
+    test(
+      'is marked aria-current="true", not "page", with the same look as ' +
+        'the current one',
+      () => {
+        const $nav = renderComponent('sub-navigation', { items: section })
+        const $active = $nav('[aria-current="true"]')
+
+        expect($active).toHaveLength(1)
+        expect($active.text()).toBe('Environments')
+        expect($active.hasClass('app-sub-navigation__link--current')).toBe(
+          true
+        )
+        expect(
+          $active.parent().hasClass('app-sub-navigation__item--current')
+        ).toBe(true)
+        expect($nav('[aria-current="page"]')).toHaveLength(0)
+      }
+    )
+
+    test('leaves the page itself the only "page" when both are given', () => {
+      const $nav = renderComponent('sub-navigation', {
+        items: [
+          { text: 'A', href: '/a', active: true },
+          { text: 'B', href: '/b', current: true }
+        ]
+      })
+
+      expect($nav('[aria-current="page"]').text()).toBe('B')
+      expect($nav('[aria-current="true"]').text()).toBe('A')
+    })
+
+    test('is "page" when an item is both current and active', () => {
+      const $nav = renderComponent('sub-navigation', {
+        items: [{ text: 'A', href: '/a', current: true, active: true }]
+      })
+
+      expect($nav('[aria-current="page"]')).toHaveLength(1)
+      expect($nav('[aria-current="true"]')).toHaveLength(0)
+    })
+  })
+
   test('escapes link text', () => {
     const $nav = renderComponent('sub-navigation', {
       items: [{ text: '<b>x</b>', href: '/x' }]

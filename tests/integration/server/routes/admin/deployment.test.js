@@ -193,9 +193,10 @@ describe('the admin deployment detail', () => {
           'govuk-tag--red'
         )
         expect($('.govuk-breadcrumbs')).toHaveLength(0)
-        expect($('[aria-label="Admin"] [aria-current="page"]').text()).toBe(
+        expect($('[aria-label="Admin"] [aria-current="true"]').text()).toBe(
           'Team deployments'
         )
+        expect($('[aria-label="Admin"] [aria-current="page"]')).toHaveLength(0)
       }
     )
 

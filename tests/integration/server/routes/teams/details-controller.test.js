@@ -185,6 +185,13 @@ describe('team details', () => {
         expect(
           $('[data-testid="sub-navigation"] [aria-current="page"]').text()
         ).toBe('Details')
+        expect($('main [data-testid="sub-navigation"]')).toHaveLength(0)
+        expect($('[data-testid="team-bar-name"]').text()).toBe(
+          'Flood Risk Team'
+        )
+        expect($('title').text()).toContain(
+          'Details, Flood Risk Team | AI Platform Portal'
+        )
         expect(rows($)).toEqual([
           { key: 'Team name', value: 'Flood Risk Team', change: undefined },
           {

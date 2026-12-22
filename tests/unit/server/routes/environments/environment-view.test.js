@@ -99,7 +99,7 @@ describe('environment-view', () => {
             name: 'Development',
             available: true,
             current: true,
-            href: '/environments/flood-risk-team/infradev'
+            href: '/teams/flood-risk-team/environments/development'
           },
           {
             code: 'qa',
@@ -161,7 +161,7 @@ describe('environment-view', () => {
           name: 'Development',
           available: true,
           tag: { text: 'Available', tagClass: 'govuk-tag--green' },
-          href: '/environments/flood-risk-team/infradev',
+          href: '/teams/flood-risk-team/environments/development',
           linkText: 'View Development',
           setUp: true
         })
@@ -240,7 +240,9 @@ describe('environment-view', () => {
         expect(infradev.notSetUp).toBe(
           'Not set up yet. Add a model to set up Development.'
         )
-        expect(qa.setUpUrl).toBe('/environments/flood-risk-team/qa/set-up')
+        expect(qa.setUpUrl).toBe(
+          '/teams/flood-risk-team/environments/test/set-up'
+        )
         expect(qa.notSetUp).toBe('Not set up yet.')
         expect(qa.setUpText).toBe('Set up Test')
       }
@@ -351,7 +353,7 @@ describe('environment-view', () => {
         tokensPerMinute: '1,000',
         requestsPerMinute: '60',
         pending: null,
-        changeUrl: '/environments/flood-risk-team/infradev/limits',
+        changeUrl: '/teams/flood-risk-team/environments/development/limits',
         changeLocked: false
       })
       expect(page({ isAdmin: false }).limits.changeUrl).toBeNull()
@@ -735,7 +737,7 @@ describe('environment-view', () => {
           view.clientSecrets.items[0].actions.every(({ href }) => href)
         ).toBe(true)
         expect(view.limits.changeUrl).toBe(
-          '/environments/flood-risk-team/infradev/limits'
+          '/teams/flood-risk-team/environments/development/limits'
         )
         expect(view.applications.items[0].changeUrl).toContain('/change')
         expect(view.deployLocked).toBe(false)
@@ -798,7 +800,9 @@ describe('environment-view', () => {
         })
 
         expect(view.deployLocked).toBe(false)
-        expect(view.setUpUrl).toBe('/environments/flood-risk-team/qa/set-up')
+        expect(view.setUpUrl).toBe(
+          '/teams/flood-risk-team/environments/test/set-up'
+        )
         expect(view).not.toHaveProperty('setUpLocked')
       }
     )
@@ -851,7 +855,7 @@ describe('environment-view', () => {
 
         expect(infradev).not.toHaveProperty('setUpLocked')
         expect(qa).toMatchObject({
-          setUpUrl: '/environments/flood-risk-team/qa/set-up',
+          setUpUrl: '/teams/flood-risk-team/environments/test/set-up',
           setUpText: 'Set up Test'
         })
         expect(qa).not.toHaveProperty('setUpLocked')
@@ -900,7 +904,7 @@ describe('environment-view', () => {
           })
 
         expect(notSetUp('qa').setUpUrl).toBe(
-          '/environments/flood-risk-team/qa/set-up'
+          '/teams/flood-risk-team/environments/test/set-up'
         )
         expect(notSetUp('infradev').setUpUrl).toBeNull()
       }

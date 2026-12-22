@@ -10,6 +10,7 @@ import {
   signInViaOidc,
   cookieHeader
 } from '../../../../fixtures/oidc-session-helpers.js'
+import { expectTeamBar } from '../../../../fixtures/team-bar-helpers.js'
 import { teamWithMembers } from '../../../../fixtures/team-connect-helpers.js'
 
 vi.mock('../../../../../src/server/common/helpers/oidc-client.js', () => ({
@@ -351,6 +352,10 @@ describe('the usage section', () => {
 
         expect(response.statusCode).toBe(statusCodes.ok)
         expect($('h1').text().trim()).toBe('Usage')
+        expectTeamBar($)
+        expect($('title').text().trim()).toBe(
+          'Usage, Flood Risk Team | AI Platform Portal'
+        )
         expect(text($, '[data-testid="usage-period"]')).toBe(
           '1 to 23 November 2026. Costs are estimates.'
         )
@@ -516,7 +521,7 @@ describe('the usage section', () => {
           'Test had 37 calls refused in the last 7 days'
         )
         expect($('[data-testid="usage-attention"] a').attr('href')).toBe(
-          `/environments/${SLUG}/qa`
+          `/teams/${SLUG}/environments/test`
         )
       }
     )
@@ -957,7 +962,7 @@ describe('the usage section', () => {
         const response = await get(`/usage/${SLUG}`)
 
         expect(response.statusCode).toBe(statusCodes.notFound)
-        expect(load(response.result)('h1').text()).toContain('Team not found')
+        expect(load(response.result)('h1').text()).toContain('Page not found')
       }
     )
 
@@ -1004,6 +1009,66 @@ describe('the usage section', () => {
       })
 
       expect(response.statusCode).toBe(statusCodes.found)
+    })
+
+    test(
+      'says usage is not available just now, from the Usage menu, when ' +
+        'the person’s teams cannot be read',
+      async () => {
+        backend({
+          'GET /v1/teams': reply(502, { code: 'upstream-unavailable' })
+        })
+
+        const response = await get('/usage')
+        const $ = load(response.result)
+
+        expect(response.statusCode).toBe(statusCodes.serviceUnavailable)
+        expect($('h1').text()).toContain('not available just now')
+        expect($('a.govuk-button').attr('href')).toBe('/usage')
+      }
+    )
+
+    test(
+      'is a fault, not a page, when the backend refuses the Usage menu ' +
+        'or an overview for a reason the page cannot explain',
+      async () => {
+        backend({
+          'GET /v1/teams': reply(403, { code: 'forbidden' }),
+          [`GET ${OVERVIEW_PATH}`]: reply(403, { code: 'forbidden' })
+        })
+
+        expect((await get('/usage')).statusCode).toBe(
+          statusCodes.internalServerError
+        )
+        expect((await get(`/usage/${SLUG}`)).statusCode).toBe(
+          statusCodes.internalServerError
+        )
+      }
+    )
+
+    test.each([
+      [
+        'is the same 404 for a team that is not the person’s',
+        reply(404, { code: 'not-a-member' }),
+        statusCodes.notFound
+      ],
+      [
+        'says usage is not available just now when the backend fails',
+        reply(502, { code: 'upstream-unavailable' }),
+        statusCodes.serviceUnavailable
+      ]
+    ])('the costs export %s', async (_name, answer, status) => {
+      backend({ [`GET ${OVERVIEW_PATH}`]: answer }, 'admin')
+
+      expect((await get(`/usage/${SLUG}/costs.csv`)).statusCode).toBe(status)
+    })
+
+    test('the costs export is a fault when the backend refuses', async () => {
+      backend({ [`GET ${OVERVIEW_PATH}`]: reply(403, {}) }, 'admin')
+
+      expect((await get(`/usage/${SLUG}/costs.csv`)).statusCode).toBe(
+        statusCodes.internalServerError
+      )
     })
   })
 })

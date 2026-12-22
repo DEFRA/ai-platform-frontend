@@ -1,5 +1,6 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient, ApiError } from '../../common/helpers/api-client.js'
+import { teamEnvironmentsUrl } from '../../common/helpers/environment-names.js'
 import { notFoundPage } from '../../common/helpers/not-found-page.js'
 import { getSessionUser } from '../../common/helpers/session.js'
 import { teamLockOf } from '../../common/helpers/team-lock.js'
@@ -14,20 +15,35 @@ function teamUrl (team) {
 }
 
 /**
- * The team's tabs, with the current one marked. Everyone sees all three;
- * only admins see change actions on them.
+ * The team menu (spec 6.4), with the item for the page marked. Everyone sees
+ * all four; only admins see change actions on their pages. Usage joins it with
+ * its page. A page inside an item's section, such as one environment under
+ * Environments, passes `within`: the item is then `active` (aria-current
+ * "true"), not `current` (aria-current "page", the page itself).
  * @param {{slug: string}} team
- * @param {'overview' | 'members' | 'details'} current
- * @returns {Array<{text: string, href: string, current: boolean}>}
+ * @param {'overview' | 'environments' | 'members' | 'details'} current
+ * @param {{within?: boolean}} [options]
+ * @returns {Array<{text: string, href: string, current: boolean, active:
+ *   boolean}>}
  */
-function teamTabs (team, current) {
+function teamTabs (team, current, { within = false } = {}) {
   const base = teamUrl(team)
 
   return [
     { key: 'overview', text: 'Overview', href: base },
+    {
+      key: 'environments',
+      text: 'Environments',
+      href: teamEnvironmentsUrl(team.slug)
+    },
     { key: 'members', text: 'Members', href: `${base}/members` },
     { key: 'details', text: 'Details', href: `${base}/details` }
-  ].map(({ key, text, href }) => ({ text, href, current: key === current }))
+  ].map(({ key, text, href }) => ({
+    text,
+    href,
+    current: key === current && !within,
+    active: key === current && within
+  }))
 }
 
 /**

@@ -131,7 +131,7 @@ function deploymentView (
     heading: team.name,
     caption: environmentLabel,
     breadcrumbs: deploymentBreadcrumbs(deployment),
-    tabs: adminTabs('deployments'),
+    tabs: adminTabs('deployments', { within: true }),
     notification,
     errorSummary,
     environmentLabel,

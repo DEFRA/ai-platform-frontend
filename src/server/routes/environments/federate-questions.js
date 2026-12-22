@@ -111,6 +111,7 @@ function whereView (h, { request, team, pending, problem }) {
   return h.view('environments/federate-where', {
     pageTitle: `${problem ? 'Error: ' : ''}${WHERE_HEADING}`,
     heading: WHERE_HEADING,
+    team,
     caption: team.name,
     backLink: backLinkOf(request, team, journey, STEP.where),
     host: problem ? undefined : pending?.host,
@@ -127,6 +128,7 @@ function textView (h, { request, team, pending, step, problem }) {
     heading,
     hint,
     field,
+    team,
     caption: captionOf(team, pending),
     backLink: backLinkOf(request, team, pending, step),
     value: problem?.values?.[field] ?? pending[field] ?? '',

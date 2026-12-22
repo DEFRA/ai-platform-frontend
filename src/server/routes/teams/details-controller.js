@@ -179,10 +179,10 @@ const detailsController = {
       const { team, isAdmin, lock } = loaded
 
       return h.view('teams/details', {
-        pageTitle: `${team.name} details`,
+        pageTitle: 'Details',
         heading: team.name,
         team,
-        tabs: teamTabs(team, 'details'),
+        teamMenu: teamTabs(team, 'details'),
         notification: takeAccountNotification(request),
         ...lockContext(lock),
         isAdmin,

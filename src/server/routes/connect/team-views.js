@@ -113,6 +113,11 @@ function backHref (step, pendingAccess, change) {
     : BACK_LINKS[step](pendingAccess)
 }
 
+// The team the journey is for, as the layout shows it (its team bar).
+function teamOf (pendingAccess) {
+  return { slug: pendingAccess.teamSlug, name: pendingAccess.teamName }
+}
+
 // A form of a step posts back to its own address, `?change=check` included.
 function selectView (h, { teams, pendingAccess, change, problem = {} }) {
   return h.view('connect/team/select', {
@@ -132,6 +137,7 @@ function modelStepView (
   return h.view('connect/team/model', {
     pageTitle: `${problem.errorSummary ? 'Error: ' : ''}${MODEL_HEADING}`,
     heading: MODEL_HEADING,
+    team: teamOf(pendingAccess),
     teamName: pendingAccess.teamName,
     backLink: backHref('model', pendingAccess, change),
     modelItems: buildModelCheckboxes(choices, selected),
@@ -145,6 +151,7 @@ function detailsView (h, { pendingAccess, change, values, problem = {} }) {
   return h.view('connect/team/details', {
     pageTitle: `${problem.errorSummary ? 'Error: ' : ''}${DETAILS_HEADING}`,
     heading: DETAILS_HEADING,
+    team: teamOf(pendingAccess),
     teamName: pendingAccess.teamName,
     backLink: backHref('details', pendingAccess, change),
     values,
@@ -166,6 +173,7 @@ async function checkAnswersView (request, h, pendingAccess, problem = {}) {
   return h.view('connect/team/check', {
     pageTitle: CHECK_ANSWERS_TITLE,
     heading: CHECK_ANSWERS_TITLE,
+    team: teamOf(pendingAccess),
     teamName: pendingAccess.teamName,
     backLink: checkBackLink(pendingAccess),
     teamChangeUrl: pendingAccess.origin ? null : stepUrl(SELECT_URL, true),

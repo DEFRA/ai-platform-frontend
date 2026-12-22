@@ -1,6 +1,6 @@
 import { statusCodes } from '../constants/status-codes.js'
 import { ApiError } from './api-error.js'
-import { teamEnvironmentsUrl } from './environment-names.js'
+import { isEnvironmentsPath, teamEnvironmentsUrl } from './environment-names.js'
 
 // The view-only locks a Platform Admin can put on a team's pages. Disable team
 // is about the team alone: while its status is `disabled` its people can read
@@ -248,7 +248,7 @@ function teamDisabledBack (request) {
     return { href: '/teams', text: 'Go to your teams' }
   }
 
-  return request.path.startsWith('/environments')
+  return isEnvironmentsPath(request.path)
     ? { href: teamEnvironmentsUrl(slug), text: 'Back to all environments' }
     : { href: `/teams/${encodeURIComponent(slug)}`, text: 'Back to the team' }
 }

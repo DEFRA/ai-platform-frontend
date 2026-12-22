@@ -44,19 +44,22 @@ describe('the team URL', () => {
   })
 })
 
-describe('the team tabs', () => {
-  test.each(['overview', 'members', 'details'])(
-    'lists Overview, Members and Details, with only %s current',
+describe('the team menu', () => {
+  test.each(['overview', 'environments', 'members', 'details'])(
+    'lists Overview, Environments, Members and Details, with only %s ' +
+      'current',
     (current) => {
       const tabs = teamTabs(team, current)
 
       expect(tabs.map(({ text }) => text)).toEqual([
         'Overview',
+        'Environments',
         'Members',
         'Details'
       ])
       expect(tabs.map(({ href }) => href)).toEqual([
         '/teams/flood-risk-team',
+        '/teams/flood-risk-team/environments',
         '/teams/flood-risk-team/members',
         '/teams/flood-risk-team/details'
       ])
@@ -65,6 +68,28 @@ describe('the team tabs', () => {
       )
     }
   )
+
+  test('keeps a slug that is not safe in an address safe', () => {
+    expect(teamTabs({ slug: 'a/b?c' }, 'overview')[1].href).toBe(
+      '/teams/a%2Fb%3Fc/environments'
+    )
+  })
+
+  test.each(['overview', 'environments', 'members', 'details'])(
+    'marks %s active, not current, for a page inside it',
+    (key) => {
+      const tabs = teamTabs(team, key, { within: true })
+
+      expect(tabs.filter((tab) => tab.current)).toEqual([])
+      expect(
+        tabs.filter((tab) => tab.active).map(({ text }) => text)
+      ).toEqual([key[0].toUpperCase() + key.slice(1)])
+    }
+  )
+
+  test('marks nothing active for the page itself', () => {
+    expect(teamTabs(team, 'members').filter((tab) => tab.active)).toEqual([])
+  })
 })
 
 describe('the team not found view', () => {

@@ -146,6 +146,7 @@ function checkView (h, { team, pending, errorMessage }) {
   return h.view('environments/federate-check', {
     pageTitle: `${errorMessage ? 'Error: ' : ''}${CHECK_HEADING}`,
     heading: CHECK_HEADING,
+    team,
     caption: team.name,
     backLink: backUrl(team, pending, STEP.check),
     rows,
@@ -286,7 +287,7 @@ const CHANGE_REFUSALS = new Set([
 async function failed (request, h, error, { team, pending }) {
   if (isNotFound(error)) {
     return error.code === ENVIRONMENT_NOT_AVAILABLE
-      ? environmentNotFound(h, team.slug)
+      ? environmentNotFound(h)
       : teamNotFound(h)
   }
 

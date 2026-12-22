@@ -6,14 +6,19 @@ import { federateEnvironments } from './federate-environments.js'
 import { federateProgress } from './federate-progress.js'
 import { federateQuestions } from './federate-questions.js'
 import { limitsController } from './limits-controller.js'
+import { movedAddresses } from './moved-addresses.js'
 import { setUpApplicationsController } from './set-up-applications.js'
 import { environmentSetUpController } from './set-up-controller.js'
 import { usageController } from './usage-controller.js'
 
-const limits = '/environments/{slug}/{environment}/limits'
+const teamEnvironments = '/teams/{slug}/environments'
+const environment = `${teamEnvironments}/{environment}`
+const limits = `${environment}/limits`
+const setUp = `${environment}/set-up`
 const clientSecrets = '/environments/{slug}/{environment}/client-secrets'
 const federate = '/environments/{slug}/federate'
 const application = '/environments/{slug}/{environment}/applications/{id}'
+const oldEnvironment = '/environments/{slug}/{environment}'
 
 // A step of the Federate journey: the page, and the form it posts.
 function stepRoutes (path, step) {
@@ -33,20 +38,27 @@ function stepRoutes (path, step) {
   ]
 }
 
+// Where each of these used to be: GETs only, which move permanently.
+const movedRoutes = [
+  ['/environments', movedAddresses.list],
+  ['/environments/{slug}', movedAddresses.teamEnvironments],
+  [oldEnvironment, movedAddresses.environment],
+  [`${oldEnvironment}/limits`, movedAddresses.limits],
+  [`${oldEnvironment}/limits/check`, movedAddresses.limitsCheck],
+  [`${oldEnvironment}/set-up`, movedAddresses.setUp],
+  [`${oldEnvironment}/set-up/applications`, movedAddresses.setUpApplications]
+].map(([path, { handler }]) => ({ method: 'GET', path, handler }))
+
 const routes = [
+  ...movedRoutes,
   {
     method: 'GET',
-    path: '/environments',
-    handler: environmentsController.list.handler
-  },
-  {
-    method: 'GET',
-    path: '/environments/{slug}',
+    path: teamEnvironments,
     handler: environmentsController.overview.handler
   },
   {
     method: 'GET',
-    path: '/environments/{slug}/{environment}',
+    path: environment,
     handler: environmentsController.environment.handler
   },
   {
@@ -78,23 +90,23 @@ const routes = [
   },
   {
     method: 'GET',
-    path: '/environments/{slug}/{environment}/set-up',
+    path: setUp,
     handler: environmentSetUpController.get.handler
   },
   {
     method: 'POST',
-    path: '/environments/{slug}/{environment}/set-up',
+    path: setUp,
     options: environmentSetUpController.post.options,
     handler: environmentSetUpController.post.handler
   },
   {
     method: 'GET',
-    path: '/environments/{slug}/{environment}/set-up/applications',
+    path: `${setUp}/applications`,
     handler: setUpApplicationsController.get.handler
   },
   {
     method: 'POST',
-    path: '/environments/{slug}/{environment}/set-up/applications',
+    path: `${setUp}/applications`,
     options: setUpApplicationsController.post.options,
     handler: setUpApplicationsController.post.handler
   },
@@ -153,12 +165,13 @@ const routes = [
 ]
 
 /**
- * Sets up the routes of the Environments and deployments section (B30): the
- * person's teams, one team's overview, one of its environments, setting up
- * another environment from its models in the first, and its applications
- * (B18): federating one, changing or removing it. One team at a time: each
- * address carries its team. Protected by the global sign-in gate
- * (src/server/plugins/require-sign-in-globally.js). Registered in
+ * Sets up the routes of a team's environments (B30): its list, one of its
+ * environments (by slug), its limits, and setting up another environment from
+ * its models in the first; and still under `/environments`, until each moves
+ * with its page, the applications (B18) it federates, changes or removes,
+ * its client secrets and its usage. The old addresses of what moved redirect.
+ * One team at a time: each address carries its team. Protected by the global
+ * sign-in gate (src/server/plugins/require-sign-in-globally.js). Registered in
  * src/server/plugins/router.js.
  */
 const environments = {

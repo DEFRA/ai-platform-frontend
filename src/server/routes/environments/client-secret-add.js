@@ -130,7 +130,7 @@ function unavailable (h, { slug, environment, retryUrl }) {
 function readFailed (request, h, error, { slug, environment, retryUrl }) {
   if (isNotFound(error)) {
     return error.code === ENVIRONMENT_NOT_AVAILABLE
-      ? environmentNotFound(h, slug)
+      ? environmentNotFound(h)
       : teamNotFound(h)
   }
 
@@ -180,7 +180,7 @@ async function loadAdmin (request, h, { withDetail, retryUrl }) {
   const environment = environmentFromAddress(request.params.environment)
 
   if (!environment) {
-    return { page: environmentNotFound(h, slug) }
+    return { page: environmentNotFound(h) }
   }
 
   let detail
@@ -218,6 +218,7 @@ function addView (
   return h.view('environments/client-secret-add', {
     pageTitle: `${errorMessage || nameError ? 'Error: ' : ''}${heading}`,
     heading,
+    team,
     caption: team.name,
     backLink: back.href,
     cancelUrl: back.href,
@@ -412,7 +413,7 @@ const clientSecretAddController = {
         const environment = environmentFromAddress(request.params.environment)
 
         if (!environment) {
-          return environmentNotFound(h, slug)
+          return environmentNotFound(h)
         }
 
         const { key, name } = request.payload

@@ -67,7 +67,7 @@ describe('what needs attention', () => {
       text:
         'Test had 1 call refused in the last 7 days, because it went ' +
         'over the limit.',
-      href: '/environments/a-team/qa',
+      href: '/teams/a-team/environments/test',
       linkText: 'View Test'
     })
   })

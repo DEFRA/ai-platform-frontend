@@ -6,6 +6,7 @@ import { statusCodes } from
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi } from '../../../../fixtures/api-mock.js'
 import {
+  INFRADEV_JOURNEY_URL,
   INFRADEV_URL,
   TEAM_PATH,
   applicationsOf,
@@ -233,13 +234,13 @@ describe('an environment’s applications and connection details', () => {
         const remove = $('a[data-testid="application-remove"]')
 
         expect(change.attr('href')).toBe(
-          `${INFRADEV_URL}/applications/app-1/change`
+          `${INFRADEV_JOURNEY_URL}/applications/app-1/change`
         )
         expect(change.text().replace(/\s+/g, ' ').trim()).toBe(
           'Change flood-api in Development'
         )
         expect(remove.attr('href')).toBe(
-          `${INFRADEV_URL}/applications/app-1/remove`
+          `${INFRADEV_JOURNEY_URL}/applications/app-1/remove`
         )
         expect(remove.text().replace(/\s+/g, ' ').trim()).toBe(
           'Remove flood-api from Development'

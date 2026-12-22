@@ -241,7 +241,7 @@ const adminController = {
           { text: 'Teams', href: ADMIN_TEAMS_URL },
           { text: team.name }
         ],
-        tabs: adminTabs('teams'),
+        tabs: adminTabs('teams', { within: true }),
         notification: takeAccountNotification(request),
         team,
         status: teamStatusTag(team.status),

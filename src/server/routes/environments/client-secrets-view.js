@@ -4,7 +4,10 @@
 // person can do about it. Nothing here reads the backend or the request. The
 // backend never returns a value: a secret is shown once, when it is added.
 import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
-import { environmentPageUrl } from '../../common/helpers/environment-names.js'
+import {
+  environmentJourneyUrl,
+  environmentPageUrl
+} from '../../common/helpers/environment-names.js'
 import { teamUrl } from '../teams/team-view.js'
 
 const ACTIVE = 'active'
@@ -29,7 +32,7 @@ const SECRET_STATE = {
  * @returns {string}
  */
 function clientSecretAddUrl (teamSlug, environment) {
-  return `${environmentPageUrl(teamSlug, environment)}/client-secrets/add`
+  return `${environmentJourneyUrl(teamSlug, environment)}/client-secrets/add`
 }
 
 /**
@@ -39,7 +42,7 @@ function clientSecretAddUrl (teamSlug, environment) {
  * @returns {string}
  */
 function clientSecretAddedUrl (teamSlug, environment) {
-  return `${environmentPageUrl(teamSlug, environment)}/client-secrets/added`
+  return `${environmentJourneyUrl(teamSlug, environment)}/client-secrets/added`
 }
 
 function expiryText (secret) {
@@ -258,6 +261,7 @@ function buildAddedSecret ({
 
   return {
     heading: 'Client secret added',
+    team,
     caption: team.name,
     secret,
     placeholderCredential,

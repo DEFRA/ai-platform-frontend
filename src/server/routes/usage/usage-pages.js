@@ -1,4 +1,5 @@
 import {
+  environmentJourneyUrl,
   environmentName,
   environmentPageUrl
 } from '../../common/helpers/environment-names.js'
@@ -79,6 +80,7 @@ function tabsOf (slug, current, carbonEnabled) {
 // figures need.
 function frameOf (overview, current) {
   return {
+    team: { name: overview.teamName, slug: overview.teamSlug },
     teamName: overview.teamName,
     slug: overview.teamSlug,
     tabs: tabsOf(overview.teamSlug, current, overview.carbonBasis.enabled),
@@ -94,10 +96,7 @@ function frameOf (overview, current) {
 }
 
 function environmentLink (slug, environment) {
-  return (
-    `/environments/${encodeURIComponent(slug)}/` +
-    `${encodeURIComponent(environment)}/usage`
-  )
+  return `${environmentJourneyUrl(slug, environment)}/usage`
 }
 
 function overviewCardsOf (overview) {

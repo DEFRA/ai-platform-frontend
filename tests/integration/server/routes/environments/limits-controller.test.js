@@ -8,6 +8,8 @@ import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
   INFRADEV_URL,
+  OVERVIEW_URL,
+  QA_URL,
   TEAM_PATH,
   detail,
   openOperation,
@@ -18,9 +20,9 @@ import {
   mergeCookies,
   cookieHeader
 } from '../../../../fixtures/oidc-session-helpers.js'
+import { expectTeamBar } from '../../../../fixtures/team-bar-helpers.js'
 import {
   sampleModel,
-  sampleTeam,
   teamWithMembers
 } from '../../../../fixtures/team-connect-helpers.js'
 
@@ -164,6 +166,7 @@ describe('the limits page', () => {
         )
         expect(text($, 'h1')).toBe('Change the limits in Development')
         expect($('title').text()).toContain('Change the limits in Development')
+        expectTeamBar($)
         expect($('label[for="tokensPerMinute"]').text().trim()).toBe(
           'Tokens a minute'
         )
@@ -230,9 +233,7 @@ describe('the limits page', () => {
           'Only a team admin can change the limits in Development.'
         )
         expect($('main form')).toHaveLength(0)
-        expect(
-          $('a[href="/environments/flood-risk-team/infradev"]')
-        ).not.toHaveLength(0)
+        expect($(`a[href="${INFRADEV_URL}"]`)).not.toHaveLength(0)
       }
     )
 
@@ -243,20 +244,23 @@ describe('the limits page', () => {
         backend({ [`GET ${TEAM_PATH}/environments/infradev`]: NOT_MEMBER })
 
         const { statusCode, result } = await get(LIMITS_URL)
+        const $ = load(result)
 
         expect(statusCode).toBe(statusCodes.notFound)
-        expect(text(load(result), 'main')).not.toContain('Flood Risk Team')
+        expect(text($, 'h1')).toBe('Page not found')
+        expect($('[data-testid="error-contact"] a').attr('href')).toMatch(
+          /^mailto:/
+        )
+        expect(text($, 'main')).not.toContain('Flood Risk Team')
       }
     )
 
-    test.each(['qa', 'nowhere'])(
-      'is 404 for %s, which is not an available environment',
-      async (code) => {
+    test.each(['test', 'nowhere', 'qa', 'infradev'])(
+      'is 404 for %s, which is not an available environment, or a slug',
+      async (slug) => {
         backend()
 
-        const { statusCode } = await get(
-          `/environments/${sampleTeam.slug}/${code}/limits`
-        )
+        const { statusCode } = await get(`${OVERVIEW_URL}/${slug}/limits`)
 
         expect(statusCode).toBe(statusCodes.notFound)
       }
@@ -482,6 +486,7 @@ describe('the limits page', () => {
 
         expect(statusCode).toBe(statusCodes.ok)
         expect(text($, 'h1')).toBe('Check your answers')
+        expectTeamBar($)
         expect(text($, '[data-testid="app-heading-caption"]')).toBe(
           'Flood Risk Team'
         )
@@ -530,17 +535,12 @@ describe('the limits page', () => {
         backend({
           [`GET ${TEAM_PATH}/environments/qa`]: detail({ environment: 'qa' })
         })
-        const response = await get(
-          `${INFRADEV_URL.replace('infradev', 'qa')}/limits/check`,
-          jar
-        )
+        const response = await get(`${QA_URL}/limits/check`, jar)
 
         config.set('teamEnvironments', configured)
 
         expect(response.statusCode).toBe(statusCodes.seeOther)
-        expect(response.headers.location).toBe(
-          `${INFRADEV_URL.replace('infradev', 'qa')}/limits`
-        )
+        expect(response.headers.location).toBe(`${QA_URL}/limits`)
       }
     )
   })
@@ -919,7 +919,7 @@ describe('the limits page', () => {
         const response = await post(CHECK_URL, {}, jar)
 
         expect(response.statusCode).toBe(statusCodes.notFound)
-        expect(text(load(response.result), 'h1')).toBe('Environment not found')
+        expect(text(load(response.result), 'h1')).toBe('Page not found')
       }
     )
 
@@ -1069,7 +1069,7 @@ describe('the limits page', () => {
         const missing = await get(LIMITS_URL)
 
         expect(missing.statusCode).toBe(statusCodes.notFound)
-        expect(text(load(missing.result), 'h1')).toBe('Environment not found')
+        expect(text(load(missing.result), 'h1')).toBe('Page not found')
 
         backend({
           [`GET ${TEAM_PATH}`]: reply(502, { code: 'upstream-unavailable' })

@@ -1,5 +1,5 @@
 import { reply } from './api-mock.js'
-import { TEAM_PATH, INFRADEV_URL } from './environments-helpers.js'
+import { TEAM_PATH, OLD_OVERVIEW_URL } from './environments-helpers.js'
 
 /**
  * Fixtures for the Federate journey: the backend's federation routes
@@ -7,7 +7,7 @@ import { TEAM_PATH, INFRADEV_URL } from './environments-helpers.js'
  * the page sent.
  */
 
-const FEDERATE_URL = `${INFRADEV_URL.replace('/infradev', '')}/federate`
+const FEDERATE_URL = `${OLD_OVERVIEW_URL}/federate`
 const FEDERATIONS_PATH = `${TEAM_PATH}/federations`
 const PRINCIPAL_ID = '11111111-1111-4111-8111-111111111111'
 

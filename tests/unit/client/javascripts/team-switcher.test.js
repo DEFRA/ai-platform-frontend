@@ -13,7 +13,8 @@ const { document } = window
 
 function page () {
   document.body.innerHTML = `
-    <form data-team-switcher method="get" action="/environments">
+    <form data-auto-submit data-switch-hint="Choosing a team shows its usage."
+      method="get" action="/usage">
       <label for="team">Team</label>
       <select id="team" name="team">
         <option value="flood-risk-team" selected>Flood Risk Team</option>
@@ -132,7 +133,8 @@ describe('the team switcher', () => {
       'describes the select',
     () => {
       document.body.innerHTML = `
-      <form data-team-switcher><select id="team" aria-describedby="existing">
+      <form data-auto-submit data-switch-hint="Press Enter after choosing.">
+        <select id="team" aria-describedby="existing">
         <option value="a" selected>A</option></select></form>`
       initTeamSwitcher(document)
 
@@ -143,14 +145,32 @@ describe('the team switcher', () => {
         'existing team-switch-hint'
       )
       expect(hint.className).toBe('govuk-visually-hidden')
-      expect(hint.textContent).toContain('press Enter')
+      expect(hint.textContent).toBe('Press Enter after choosing.')
     }
   )
 
   test('leaves a form with no select alone', () => {
-    document.body.innerHTML = '<form data-team-switcher></form>'
+    document.body.innerHTML = '<form data-auto-submit></form>'
 
     expect(() => initTeamSwitcher(document)).not.toThrow()
+  })
+
+  test('leaves a form that is not marked data-auto-submit alone', () => {
+    document.body.innerHTML = `
+      <form>
+        <select id="team"><option value="a" selected>A</option>
+          <option value="b">B</option></select>
+      </form>`
+
+    const form = document.querySelector('form')
+    const submitted = vi.fn((event) => event.preventDefault())
+
+    form.addEventListener('submit', submitted)
+    initTeamSwitcher(document)
+    choose(document.getElementById('team'), 'b')
+
+    expect(submitted).not.toHaveBeenCalled()
+    expect(document.getElementById('team-switch-hint')).toBeNull()
   })
 
   test(

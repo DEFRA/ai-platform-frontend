@@ -360,6 +360,7 @@ describe('the client secrets view', () => {
           })
         ).toEqual({
           heading: 'Client secret added',
+          team,
           caption: 'Flood Risk Team',
           secret: 'the-secret-value',
           placeholderCredential: false,
@@ -369,10 +370,11 @@ describe('the client secrets view', () => {
           expiresText: '14 February 2027',
           expires: true,
           guidanceHref:
-            '/environments/flood-risk-team/infradev#client-secret-token',
+            '/teams/flood-risk-team/environments/development' +
+            '#client-secret-token',
           applicationsHref:
-            '/environments/flood-risk-team/infradev#applications',
-          returnHref: '/environments/flood-risk-team/infradev',
+            '/teams/flood-risk-team/environments/development#applications',
+          returnHref: '/teams/flood-risk-team/environments/development',
           returnText: 'Back to Development'
         })
       }

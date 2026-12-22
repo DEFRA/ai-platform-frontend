@@ -6,6 +6,7 @@ import { statusCodes } from
   '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { signInViaOidc } from '../../../../fixtures/oidc-session-helpers.js'
+import { expectTeamBar } from '../../../../fixtures/team-bar-helpers.js'
 import {
   abroadModel,
   nanoModel,
@@ -213,8 +214,9 @@ describe('the team request page', () => {
 
         const { result } = await page()
 
+        expectTeamBar(load(result))
         expect(result).toContain(
-          'href="/environments/flood-risk-team/infradev">' +
+          'href="/teams/flood-risk-team/environments/development">' +
             'Back to Development</a>'
         )
         expect(result).not.toContain('Stop checking')
@@ -476,6 +478,7 @@ describe('the team request page', () => {
         const { statusCode, result } = await page()
 
         expect(statusCode).toBe(statusCodes.ok)
+        expectTeamBar(load(result))
         expect(result).toContain('GPT-4o is ready')
         expect(result).toContain('for Flood Risk Team, in Development')
         expect(result).toContain('Get your client secret')
@@ -494,7 +497,8 @@ describe('the team request page', () => {
         expect(result).toContain(
           'admins can show it again or rotate it from <a ' +
             'class="govuk-link" ' +
-            'href="/environments/flood-risk-team/infradev">the Development ' +
+            'href="/teams/flood-risk-team/environments/development">the ' +
+            'Development ' +
             'page'
         )
         expect(result).not.toContain('Ask an admin')
@@ -593,7 +597,8 @@ describe('the team request page', () => {
                 'is nothing to show.'
             )
             expect(result).toContain(
-              'href="/environments/flood-risk-team/infradev">Go to Development'
+              'href="/teams/flood-risk-team/environments/development">' +
+                'Go to Development'
             )
             expect(result).not.toContain('not ready yet')
             expect(result).not.toContain('Show the client secret')
@@ -701,8 +706,8 @@ describe('the team request page', () => {
 
       expect(result).toContain(
         'when it is working, you can <a class="govuk-link" ' +
-          'href="/environments/flood-risk-team/qa/set-up">set it up in ' +
-          'Test</a>'
+          'href="/teams/flood-risk-team/environments/test/set-up">set it ' +
+          'up in Test</a>'
       )
     })
 
@@ -712,7 +717,9 @@ describe('the team request page', () => {
       const { result } = await page()
 
       expect(result).not.toContain('set it up in Test')
-      expect(result).not.toContain('/environments/flood-risk-team/qa/set-up')
+      expect(result).not.toContain(
+        '/teams/flood-risk-team/environments/test/set-up'
+      )
     })
 
     test('does not point to Test from Test itself', async () => {
@@ -760,6 +767,7 @@ describe('the team request page', () => {
         const { statusCode, result } = await failedPage()
 
         expect(statusCode).toBe(statusCodes.ok)
+        expectTeamBar(load(result))
         expect(result).toContain('We could not set up GPT-5 mini')
         expect(result).toContain(
           'GPT-5 mini is not available to teams in the UK or EU yet, ' +
@@ -1129,7 +1137,9 @@ describe('the team request page', () => {
         const { statusCode, headers } = await get(server, cookies, FRAGMENT_URL)
 
         expect(statusCode).toBe(statusCodes.seeOther)
-        expect(headers.location).toBe('/environments/flood-risk-team/infradev')
+        expect(headers.location).toBe(
+          '/teams/flood-risk-team/environments/development'
+        )
       }
     )
 
@@ -1227,7 +1237,9 @@ describe('the team request page', () => {
         const { statusCode, headers } = await page()
 
         expect(statusCode).toBe(statusCodes.seeOther)
-        expect(headers.location).toBe('/environments/flood-risk-team/infradev')
+        expect(headers.location).toBe(
+          '/teams/flood-risk-team/environments/development'
+        )
       }
     )
 
