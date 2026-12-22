@@ -242,9 +242,8 @@ describe('the auth routes', () => {
       async () => {
         const links = await navigationAfterSignIn(true)
 
-        expect(links.slice(0, 6)).toEqual([
+        expect(links.slice(0, 5)).toEqual([
           'Teams',
-          'Usage',
           'Model catalogue',
           'Your keys',
           'Help',
