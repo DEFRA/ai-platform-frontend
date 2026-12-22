@@ -60,6 +60,9 @@
                       {% if model.failed %}
                         <strong class="govuk-tag govuk-tag--red">{{ model.statusText }}</strong>
                         <a class="govuk-link govuk-!-margin-left-2" href="{{ model.whatHappenedUrl }}">See what happened<span class="govuk-visually-hidden"> for {{ model.name }}</span></a>
+                      {% elif model.progressUrl %}
+                        {{ model.statusText }}
+                        <a class="govuk-link govuk-!-margin-left-2" href="{{ model.progressUrl }}">See progress<span class="govuk-visually-hidden"> for {{ model.name }}</span></a>
                       {% else %}
                         {{ model.statusText }}
                       {% endif %}

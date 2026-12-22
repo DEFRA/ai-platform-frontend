@@ -71,17 +71,21 @@ function buildAttention (teamReads, keyRows, modelNames, refused = []) {
  * read is null, so the page says so rather than claiming none.
  * @param {{team: object, deployments: object[] | null}} teamRead
  * @param {Record<string, string>} modelNames - Display names by slug.
- * @param {string | null} tokens - Tokens this month, as text.
- * @returns {{name: string, href: string, role: string, models: object[] |
- *   null, tokens: string | null}}
+ * @param {{value: string, isMock: boolean} | null} tokenInfo - Tokens this
+ *   month, as text, and whether that usage is made-up test data.
+ * @returns {{name: string, slug: string, href: string, role: string, models:
+ *   object[] | null, tokens: string | null, tokensAreMock: boolean}}
  */
-function buildTeamRow ({ team, deployments }, modelNames, tokens) {
+function buildTeamRow ({ team, deployments }, modelNames, tokenInfo) {
   return {
     name: team.name,
+    // Kept only to break a tie in `sortTeamsByName`; the page does not show it.
+    slug: team.slug,
     href: teamUrl(team),
     role: team.role === 'admin' ? 'Admin' : 'Member',
     models: deployments ? summariseModels(deployments, modelNames) : null,
-    tokens
+    tokens: tokenInfo?.value ?? null,
+    tokensAreMock: tokenInfo?.isMock ?? false
   }
 }
 

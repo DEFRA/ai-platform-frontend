@@ -188,6 +188,22 @@ describe('environment-view', () => {
         ])
       })
 
+      test(
+        'offers its own "See progress" link for a model still being set ' +
+          'up (queued or deploying) when the banner above has no matching ' +
+          'open operation, but not for a ready or a failed model',
+        () => {
+          const { models } = page({ detail })
+
+          expect(models.map(({ progressUrl }) => progressUrl)).toEqual([
+            null,
+            '/teams/flood-risk-team/environments/development/' +
+              'add-model/progress/deployment-2',
+            null
+          ])
+        }
+      )
+
       test('lets only an admin remove a ready model', () => {
         const admin = page({ detail }).models
         const member = page({ detail, isAdmin: false }).models
@@ -253,15 +269,32 @@ describe('environment-view', () => {
       )
 
       test(
-        'says Not set for a limit the team file does not hold, not 0',
+        'says each limit the team file holds, and names the one it does ' +
+          'not, rather than treating the pair as unset',
         () => {
-          const view = page({
+          const onlyRequests = page({
             detail: fullDetail({
               limits: { tokensPerMinute: null, requestsPerMinute: 60 }
             })
           })
+          const onlyTokens = page({
+            detail: fullDetail({
+              limits: { tokensPerMinute: 1000, requestsPerMinute: null }
+            })
+          })
+          const neither = page({
+            detail: fullDetail({
+              limits: { tokensPerMinute: null, requestsPerMinute: null }
+            })
+          })
 
-          expect(view.limits.eachMinute).toBe('Not set')
+          expect(onlyRequests.limits.eachMinute).toBe(
+            '60 requests; token limit not set'
+          )
+          expect(onlyTokens.limits.eachMinute).toBe(
+            '1,000 tokens; request limit not set'
+          )
+          expect(neither.limits.eachMinute).toBe('Not set')
         }
       )
     })
@@ -313,6 +346,27 @@ describe('environment-view', () => {
             'add-model/progress/deployment-2'
         )
       })
+
+      test(
+        'does not repeat a model’s progress link on its row when the ' +
+          'banner above already links to the same request',
+        () => {
+          const view = page({
+            detail: fullDetail({
+              models: [
+                deployment({
+                  _id: 'deployment-2',
+                  status: 'deploying',
+                  operationId: 'op-2'
+                })
+              ]
+            }),
+            operations: { open: [operation({ id: 'op-2', open: true })] }
+          })
+
+          expect(view.models[0].progressUrl).toBeNull()
+        }
+      )
 
       test('has none when no change is open', () => {
         expect(page().progress).toEqual([])

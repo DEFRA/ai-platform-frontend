@@ -15,6 +15,7 @@ import {
   readTeamStatusChanges
 } from '../environments/environments-api.js'
 import { buildEnvironmentsTable } from '../environments/environments-table.js'
+import { buildOperationItem } from '../environments/operation-view.js'
 import {
   RECENT_CHANGES,
   buildStatusChangeRows
@@ -72,25 +73,25 @@ function changeTitle (operation, modelNames) {
   return phrases.length > 0 ? joinNames(phrases) : 'Environment changed'
 }
 
-function stateWords (operation) {
-  if (operation.steps?.some(({ status }) => status === 'failed')) {
-    return '. Failed'
-  }
-
-  return operation.open ? '. In progress' : ''
-}
-
 function operationItem (team, operation, modelNames, now) {
+  const item = buildOperationItem(operation, { modelNames })
   const by = maskIfAddress(operation.requestedBy?.name)
+  // Completed-tense wording ("GPT-4o added") only for a change that actually
+  // took effect; otherwise say what was requested ("Deploy GPT-4o") and its
+  // real status, so a failed, in-progress or never-applied change is never
+  // read as done.
+  const text = item.completed
+    ? changeTitle(operation, modelNames)
+    : item.change
+  const state = item.completed ? '' : `. ${item.result.text}`
+  const environmentLabel = environmentName(operation.environment)
 
   return {
     at: operation.createdAt,
     date: datedListDate(operation.createdAt, now),
-    text: changeTitle(operation, modelNames),
+    text,
     href: environmentPageUrl(team.slug, operation.environment),
-    context:
-      `${environmentName(operation.environment)}` +
-      `${by ? `, by ${by}` : ''}${stateWords(operation)}`
+    context: `${environmentLabel}${by ? `, by ${by}` : ''}${state}`
   }
 }
 

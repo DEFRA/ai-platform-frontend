@@ -104,12 +104,19 @@ function modelStatus (status) {
 }
 
 // One model in the environment: its state, the way to see what happened to
-// one that failed and, for an admin, the way to remove it, which only a ready
-// model has. In a disabled environment the way to remove it is plain text.
-function modelRow (deployment, { team, isAdmin, modelNames, locked }) {
+// one that failed, the way to follow one still being set up when the banner
+// above does not already link to it, and, for an admin, the way to remove it,
+// which only a ready model has. In a disabled environment the way to remove
+// it is plain text.
+function modelRow (
+  deployment,
+  { team, isAdmin, modelNames, locked, linkedRequestUrls }
+) {
   const { status } = deployment
   const state = modelStatus(status)
   const removable = isAdmin && status === ACTIVE_STATUS
+  const settingUp = !state.failed && status !== ACTIVE_STATUS
+  const ownRequestUrl = requestUrl(team, deployment)
 
   return {
     name: modelNames[deployment.modelSlug] ?? deployment.modelSlug,
@@ -118,7 +125,11 @@ function modelRow (deployment, { team, isAdmin, modelNames, locked }) {
     // A removal that failed returns the model as ready, with the reason.
     reason:
       status === ACTIVE_STATUS ? (deployment.failureReason ?? null) : null,
-    whatHappenedUrl: state.failed ? requestUrl(team, deployment) : null,
+    whatHappenedUrl: state.failed ? ownRequestUrl : null,
+    progressUrl:
+      settingUp && !linkedRequestUrls.has(ownRequestUrl)
+        ? ownRequestUrl
+        : null,
     removeUrl:
       removable && !locked
         ? `${teamUrl(team)}/models/${encodeURIComponent(deployment._id)}/remove`
@@ -231,8 +242,23 @@ function buildEnvironmentPage ({
   // The page's lock, with this environment in it when the backend says so on
   // the environment itself.
   const pageLock = locked ? withDisabledEnvironment(lock, environment) : lock
+  const progress = operations.open.map((operation) =>
+    progressItem(operation, { team, detail, modelNames })
+  )
+  // A model row only offers its own "See progress" link when the banner above
+  // does not already link to that request (no matching open operation yet, or
+  // the operations read failed).
+  const linkedRequestUrls = new Set(
+    progress.map(({ href }) => href).filter(Boolean)
+  )
   const models = detail.models.map((deployment) =>
-    modelRow(deployment, { team, isAdmin, modelNames, locked })
+    modelRow(deployment, {
+      team,
+      isAdmin,
+      modelNames,
+      locked,
+      linkedRequestUrls
+    })
   )
 
   const credentials = credentialsBanner(detail.credentialsDisabled, { locked })
@@ -257,9 +283,7 @@ function buildEnvironmentPage ({
       !detail.setUp && environment !== defaultTeamEnvironment()
         ? environmentSetUpUrl(team.slug, environment)
         : null,
-    progress: operations.open.map((operation) =>
-      progressItem(operation, { team, detail, modelNames })
-    ),
+    progress,
     models,
     limits: limitsView({ team, environment, detail, isAdmin, locked }),
     clientSecrets: buildClientSecrets({
