@@ -85,13 +85,14 @@ function operationItem (team, operation, modelNames, now) {
     : item.change
   const state = item.completed ? '' : `. ${item.result.text}`
   const environmentLabel = environmentName(operation.environment)
+  const byPhrase = by ? `, by ${by}` : ''
 
   return {
     at: operation.createdAt,
     date: datedListDate(operation.createdAt, now),
     text,
     href: environmentPageUrl(team.slug, operation.environment),
-    context: `${environmentLabel}${by ? `, by ${by}` : ''}${state}`
+    context: `${environmentLabel}${byPhrase}${state}`
   }
 }
 
@@ -179,7 +180,7 @@ function buildOverviewTab ({
       team,
       deployments ?? [],
       modelNames,
-      (environment) => environment
+      (environmentLabel) => environmentLabel
     ),
     recent: buildRecentItems({
       team,
@@ -191,7 +192,7 @@ function buildOverviewTab ({
   }
 }
 
-function valueOf (outcome) {
+function fulfilledValue (outcome) {
   return outcome.status === 'fulfilled' ? outcome.value : null
 }
 
@@ -249,14 +250,14 @@ async function loadOverviewTab (request, team, lock) {
       team,
       summaries: environments.value.environments,
       modelNames: Object.fromEntries(
-        (valueOf(catalogue)?.items ?? []).map((model) => [
+        (fulfilledValue(catalogue)?.items ?? []).map((model) => [
           model.slug,
           model.displayName
         ])
       ),
-      deployments: valueOf(deployments)?.items ?? null,
-      operations: valueOf(operations)?.items ?? null,
-      statusChanges: valueOf(statusChanges)?.items ?? null,
+      deployments: fulfilledValue(deployments)?.items ?? null,
+      operations: fulfilledValue(operations)?.items ?? null,
+      statusChanges: fulfilledValue(statusChanges)?.items ?? null,
       lock
     })
   }

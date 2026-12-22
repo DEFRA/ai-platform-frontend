@@ -70,7 +70,7 @@ function notNow (h, { team, environment, application }) {
 
 // The page to show instead of the application, when the backend refused or
 // failed reading the environment.
-function readFailed (request, h, error, { team, slug, environment }) {
+function readFailed (request, h, error, { team, environment }) {
   if (isNotFound(error)) {
     return error.code === ENVIRONMENT_NOT_AVAILABLE
       ? environmentNotFound(h)

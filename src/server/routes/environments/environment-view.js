@@ -103,6 +103,21 @@ function modelStatus (status) {
   }
 }
 
+// A removal that failed returns the model as ready, with the reason.
+function modelReason (status, deployment) {
+  return status === ACTIVE_STATUS ? (deployment.failureReason ?? null) : null
+}
+
+// Where a ready model is removed from: an admin only, and not in a disabled
+// environment, where removing is plain text instead.
+function modelRemoveUrl (removable, locked, team, deployment) {
+  if (!removable || locked) {
+    return null
+  }
+
+  return `${teamUrl(team)}/models/${encodeURIComponent(deployment._id)}/remove`
+}
+
 // One model in the environment: its state, the way to see what happened to
 // one that failed, the way to follow one still being set up when the banner
 // above does not already link to it, and, for an admin, the way to remove it,
@@ -117,23 +132,16 @@ function modelRow (
   const removable = isAdmin && status === ACTIVE_STATUS
   const settingUp = !state.failed && status !== ACTIVE_STATUS
   const ownRequestUrl = requestUrl(team, deployment)
+  const alreadyLinked = linkedRequestUrls.has(ownRequestUrl)
 
   return {
     name: modelNames[deployment.modelSlug] ?? deployment.modelSlug,
     statusText: state.text,
     failed: state.failed,
-    // A removal that failed returns the model as ready, with the reason.
-    reason:
-      status === ACTIVE_STATUS ? (deployment.failureReason ?? null) : null,
+    reason: modelReason(status, deployment),
     whatHappenedUrl: state.failed ? ownRequestUrl : null,
-    progressUrl:
-      settingUp && !linkedRequestUrls.has(ownRequestUrl)
-        ? ownRequestUrl
-        : null,
-    removeUrl:
-      removable && !locked
-        ? `${teamUrl(team)}/models/${encodeURIComponent(deployment._id)}/remove`
-        : null,
+    progressUrl: settingUp && !alreadyLinked ? ownRequestUrl : null,
+    removeUrl: modelRemoveUrl(removable, locked, team, deployment),
     removeLocked: removable && locked
   }
 }

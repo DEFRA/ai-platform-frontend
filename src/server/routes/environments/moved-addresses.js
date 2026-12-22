@@ -59,16 +59,13 @@ function connectMovedTo (step) {
       const environment = code
         ? environmentFromAddress(code)?.environment
         : defaultTeamEnvironment()
+      const path = id ? `${step}/${encodeURIComponent(id)}` : step
 
       return environment
         ? movedPermanently(
           h,
           request,
-          connectUrl(
-            slug,
-            environment,
-            id ? `${step}/${encodeURIComponent(id)}` : step
-          ),
+          connectUrl(slug, environment, path),
           { drop: ['environment'] }
         )
         : environmentNotFound(h)
