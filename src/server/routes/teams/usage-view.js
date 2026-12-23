@@ -9,22 +9,36 @@ import {
 import { teamUsageUrl } from './team-view.js'
 
 /**
- * What the team Usage page shows (sheet 06), from what the backend answered
- * for the team's one environment over the chosen period: the period in
- * words, a bar chart of the tokens of each day with the same numbers in a
- * table, a table of each model, and the cost. There is no "so far"/forecast
- * split and no month name: the period is a complete, already-elapsed window
- * (the last 7, 30 or 90 days), not a calendar month, so a projection forward
- * would not mean anything. Carbon is left out: the figures this page reads
- * from (`GET .../environments/{environment}/usage`) do not compute it, only
- * the team-wide overview does (which this page does not use, see the C2
- * build notes). The period select posts to its own form (6.9): no
- * auto-submit, a grey "Show" button always shown, not the shared
- * `filterBar` partial, which still auto-submits.
- * @param {{source: string, period: {from: string, to: string, days: number},
- *   costBasis: {currency: string}, totals: object, byDay: object[], byModel:
- *   object[], unpricedModels: string[]}} usage
- * @param {{teamSlug: string, modelNames: Record<string, string>}} context
+ * @typedef {object} TeamUsage
+ * @property {string} source - "mock" when the figures are examples.
+ * @property {{from: string, to: string, days: number}} period
+ * @property {{currency: string}} costBasis
+ * @property {UsageTotals} totals
+ * @property {Array<{day: string, totalTokens: number}>} byDay
+ * @property {Array<UsageTotals & {modelSlug: string}>} byModel
+ * @property {string[]} unpricedModels - The slugs of models with no price.
+ */
+
+/**
+ * @typedef {object} UsageTotals
+ * @property {number} requests
+ * @property {number} totalTokens
+ * @property {number | null} estimatedCost - `null` when a model has no price.
+ */
+
+/**
+ * @typedef {object} UsageViewContext
+ * @property {string} teamSlug
+ * @property {Record<string, string>} modelNames - Display names by slug.
+ */
+
+/**
+ * The view model for a team's Usage page. There is no forecast, as the period
+ * is a rolling window, and no carbon, as the backend endpoint does not return
+ * it.
+ * @param {TeamUsage} usage
+ * @param {UsageViewContext} context
+ * @returns {object}
  */
 function usageViewOf (usage, { teamSlug, modelNames }) {
   const { currency } = usage.costBasis

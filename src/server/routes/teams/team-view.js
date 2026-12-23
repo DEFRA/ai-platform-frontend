@@ -15,8 +15,7 @@ function teamUrl (team) {
 }
 
 /**
- * Where a team's Usage page is (spec 06): one page for every environment,
- * under the team itself, not under one environment.
+ * The address of a team's Usage page, which covers every environment.
  * @param {string} teamSlug
  * @returns {string}
  */
@@ -25,11 +24,10 @@ function teamUsageUrl (teamSlug) {
 }
 
 /**
- * The team menu (spec 6.4), with the item for the page marked. Everyone sees
- * all five; only admins see change actions on their pages. A page inside an
- * item's section, such as one environment under Environments, passes
- * `within`: the item is then `active` (aria-current "true"), not `current`
- * (aria-current "page", the page itself).
+ * The team menu, with the item for the page marked. A page inside an item's
+ * section, such as one environment under Environments, passes `within`: the
+ * item is then `active` (aria-current "true"), not `current` (aria-current
+ * "page").
  * @param {{slug: string}} team
  * @param {'overview' | 'environments' | 'usage' | 'members' | 'details'}
  *   current

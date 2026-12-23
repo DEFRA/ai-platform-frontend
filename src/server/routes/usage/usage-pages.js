@@ -1,8 +1,5 @@
-// What is left of the old Overview/Costs/Carbon tabs (usage/controller.js):
-// their pages moved to the team's one Usage page (sheet 06,
-// src/server/routes/teams/usage-view.js). The costs CSV export is not yet
-// part of it (an open item: see the C2 build notes), so it still reads the
-// team-wide overview this file's shape was built for.
+// The costs CSV export. It is not on the new Usage page yet, so it still reads
+// the team-wide overview.
 
 /**
  * The costs as a CSV, one row for each environment and model, for the month so

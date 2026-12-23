@@ -8,7 +8,7 @@ const ENTITIES = {
 
 /**
  * Escapes text for use in HTML or SVG content, or in a quoted attribute.
- * @param {unknown} text
+ * @param {string | number} text
  * @returns {string}
  */
 function escapeHtml (text) {

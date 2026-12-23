@@ -25,12 +25,8 @@ const HUNDRED = 100
 const TEN = 10
 // Tidy multiples of a power of ten, as a fraction of it.
 const NICE_STEPS = '1 2 2.5 5 10'.split(' ').map(Number)
-// A value bar prints its figure above itself (bold, 11px): roughly this many
-// SVG units per character, plus this much clear space either side, keeps a
-// 30- or 90-day chart's values from overlapping. Below this many bars the
-// chart keeps its usual width; above it, it grows and scrolls horizontally
-// (it is wrapped in a scrolling region) rather than letting the figures
-// collide.
+// The width of a value bar's slot, so the figures above the bars do not
+// overlap: SVG units per character, clear space around it, and the minimum.
 const VALUE_CHAR_WIDTH = 7
 const VALUE_PADDING = 16
 const MIN_VALUE_SLOT = 48
@@ -176,6 +172,21 @@ const VALUE_RISE = 4
  * @property {(value: number) => string} format
  */
 
+/**
+ * @typedef {object} ValueBarLayout
+ * @property {number} x - The left edge of the bar.
+ * @property {number} barWidth
+ * @property {number} top - The value at the top of the chart.
+ * @property {(value: number) => string} format
+ */
+
+/**
+ * The width of each bar's slot: an even share of the chart, or wider when the
+ * longest value needs it.
+ * @param {ValueBar[]} categories
+ * @param {(value: number) => string} format
+ * @returns {number}
+ */
 function valueSlotOf (categories, format) {
   const longestValue = Math.max(
     0,
@@ -190,6 +201,14 @@ function valueSlotOf (categories, format) {
   )
 }
 
+/**
+ * Text centred on a point of the chart.
+ * @param {string} className
+ * @param {number} x
+ * @param {number} y
+ * @param {string} text
+ * @returns {string} Markup, with the text escaped.
+ */
 function chartText (className, x, y, text) {
   return (
     `<text class="${className}" x="${x}" y="${y}" text-anchor="middle">` +
@@ -197,6 +216,12 @@ function chartText (className, x, y, text) {
   )
 }
 
+/**
+ * One bar, with its value above it and its label under it.
+ * @param {ValueBar} category
+ * @param {ValueBarLayout} layout
+ * @returns {string} Markup, safe to put in a page.
+ */
 function valueBarOf ({ label, value }, { x, barWidth, top, format }) {
   const baseline = HEIGHT - BOTTOM
   const barY = round(baseline - (value / top) * (baseline - TOP))

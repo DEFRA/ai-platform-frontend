@@ -33,11 +33,8 @@ function refusalPage (request, h, error, address) {
 }
 
 /**
- * The Usage section's old addresses: Overview, Costs and Carbon were a tab
- * each, under `/usage/{team}`; each is now a section of the one Usage page,
- * under the team itself (sheet 06, D8). Every old GET redirects permanently,
- * the query kept (spec 7.2). `/usage` (no team) is the old chooser, kept so a
- * bookmark or a link from Home still opens the right team.
+ * The old Usage addresses, which redirect permanently to the team's one Usage
+ * page, and the costs CSV export. `/usage` opens the team last looked at.
  */
 const usageController = {
   // The team chosen (`?team=`), else the one last looked at, else the
@@ -84,9 +81,7 @@ const usageController = {
       movedPermanently(h, request, teamUsageUrl(request.params.slug))
   },
 
-  // Costs as a CSV is not yet part of the new Usage page (an open item: see
-  // the C2 build notes); it keeps reading the team-wide overview it always
-  // has.
+  // Not on the new Usage page yet, so it still reads the team-wide overview.
   async costsCsv (request, h) {
     const { slug } = request.params
 

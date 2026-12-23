@@ -20,9 +20,12 @@ import { usageViewOf } from './usage-view.js'
 
 const USAGE_NOT_AVAILABLE = 'usage-not-available'
 
-// A model's display name, from the catalogue; a model the catalogue no
-// longer lists (retired, or never eligible) keeps its slug rather than fail
-// the whole page.
+/**
+ * Model display names by slug. Empty when the catalogue cannot be read, so the
+ * page shows slugs rather than failing.
+ * @param {import('@hapi/hapi').Request} request
+ * @returns {Promise<Record<string, string>>}
+ */
 async function modelNamesOf (request) {
   try {
     const { items } = await apiClient(request).get(
@@ -37,10 +40,20 @@ async function modelNamesOf (request) {
   }
 }
 
-// The page for a read the backend refused or could not do, or `undefined`
-// for a fault, which is thrown. A 404 escapes to the team page (reloading
-// the Usage page would hit the same error); a transient failure retries the
-// Usage page itself, with the period the person chose kept in the link.
+/**
+ * @typedef {object} UsageAddresses
+ * @property {string} teamAddress - Where to go when there is no usage to show.
+ * @property {string} retryAddress - The Usage page, with the chosen period.
+ */
+
+/**
+ * The page to show when the backend refuses a read or is unavailable.
+ * @param {import('@hapi/hapi').ResponseToolkit} h
+ * @param {Error} error
+ * @param {UsageAddresses} addresses
+ * @returns {import('@hapi/hapi').ResponseObject | undefined} `undefined` for
+ *   any other error, which the caller throws.
+ */
 function refusalPage (h, error, { teamAddress, retryAddress }) {
   if (isNotFound(error)) {
     if (error.code === USAGE_NOT_AVAILABLE) {
@@ -68,10 +81,8 @@ function refusalPage (h, error, { teamAddress, retryAddress }) {
 }
 
 /**
- * The team's Usage page (sheet 06): tokens and cost for the whole team in its
- * one environment, over the last 7, 30 or 90 days. Carbon is left out (an
- * open item, see usage-view.js). Any member of the team; the backend answers
- * for the person's own team only.
+ * A team's Usage page: its tokens and cost over the last 7, 30 or 90 days, for
+ * any member of the team.
  */
 const usageController = {
   async handler (request, h) {
@@ -119,9 +130,7 @@ const usageController = {
 
     const { team } = loaded
 
-    // The team this person is looking at is the one the old `/usage`
-    // chooser, and Environments, open next time (environments/controller.js
-    // does the same for its own page).
+    // `/usage` and Environments open this team next time.
     setEnvironmentsTeam(request, team.slug)
 
     return h.view('teams/usage', {
