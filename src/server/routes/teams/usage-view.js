@@ -39,8 +39,11 @@ function usageViewOf (usage, { teamSlug, modelNames }) {
       `${formatCount(usage.totals.totalTokens)} tokens from ` +
       `${periodText(usage.period)}.`,
     costSentence:
-      `About ${formatCost(usage.totals.estimatedCost, currency)} in the ` +
-      `last ${usage.period.days} days.`,
+      typeof usage.totals.estimatedCost === 'number'
+        ? `About ${formatCost(usage.totals.estimatedCost, currency)} in the ` +
+          `last ${usage.period.days} days.`
+        : `The estimated cost for the last ${usage.period.days} days is not ` +
+          'available.',
     noUsageText: `No usage in the last ${usage.period.days} days.`,
     unpricedModels: usage.unpricedModels.map(
       (slug) => modelNames[slug] ?? slug
