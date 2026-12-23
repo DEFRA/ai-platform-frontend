@@ -2,13 +2,18 @@ import Joi from 'joi'
 
 import { statusCodes } from '../../common/constants/status-codes.js'
 import {
-  defaultTeamEnvironment
+  defaultTeamEnvironment,
+  teamEnvironmentList
 } from '../../common/helpers/environment-names.js'
 import {
   buildErrorSummary,
   buildFieldErrors
 } from '../../common/helpers/govuk-errors.js'
 import { getResearchDays } from '../../common/helpers/limits.js'
+import {
+  isEnvironmentLocked,
+  teamLockOf
+} from '../../common/helpers/team-lock.js'
 import { addModelUrl } from '../connect/add-model-urls.js'
 import { CREATE_TEAM_VALUE, buildTeamItems, loadTeamChoices } from
   '../connect/team-choices.js'
@@ -78,9 +83,23 @@ function teamView (h, { teams, model, problem = {} }) {
   })
 }
 
-// The first environment a team has is where a model is added to start with.
+// The first environment this team can use: the platform's first configured
+// one that is not locked for this team (team-lock.js) specifically, since the
+// platform-wide default may be disabled for just this team while another is
+// open to it.
+function firstOpenEnvironmentFor (team) {
+  const lock = teamLockOf(team)
+
+  return teamEnvironmentList().find(
+    ({ available, environment }) =>
+      available && !isEnvironmentLocked(lock, environment)
+  )?.environment
+}
+
+// The first environment a team can deploy to is where a model is added to
+// start with.
 function addModelFor (h, team, model) {
-  const environment = defaultTeamEnvironment()
+  const environment = firstOpenEnvironmentFor(team)
 
   return environment
     ? h
@@ -133,9 +152,17 @@ const startController = {
           return h.redirect(newTeamUrl(model)).code(statusCodes.seeOther)
         }
 
-        return teams.length === 1
-          ? addModelFor(h, teams[0], model)
-          : teamView(h, { teams, model })
+        if (teams.length === 1) {
+          // `loadTeamChoices` does not carry a team's locks; `addModelFor`
+          // needs the full team to tell which of its environments are open.
+          const team = await findChosenTeam(request, teams[0].slug)
+
+          return team
+            ? addModelFor(h, team, model)
+            : teamView(h, { teams, model })
+        }
+
+        return teamView(h, { teams, model })
       }
     },
     post: {

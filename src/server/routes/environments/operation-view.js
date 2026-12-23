@@ -236,6 +236,10 @@ function buildOperationItem (operation, { modelNames }) {
     result: resultOf(operation, { failed, finished }),
     failed,
     open: Boolean(operation.open),
+    // Whether the change actually took effect, so a caller that names what
+    // happened (rather than showing the result tag) only uses completed
+    // wording for a completed change.
+    completed: !failed && !operation.open && finished,
     failure: failed
       ? {
           reason: operation.failureReason ?? null,

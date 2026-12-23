@@ -7,6 +7,7 @@ import {
 import { movedPermanently } from '../../common/helpers/redirects.js'
 import { environmentNotFound } from '../environments/error-views.js'
 import { addModelProgressUrl, addModelUrl } from './add-model-urls.js'
+import { teamJourneyOf } from './team-journey.js'
 
 const SLUG = /^[a-z0-9-]+$/
 const TEAM_STEP_URL = '/start/team'
@@ -25,10 +26,24 @@ const startQuerySchema = Joi.object({
   .with('environment', 'teamId')
   .unknown(true)
 
-// A person's team is chosen in `/start/team` now: the old pages that held it in
-// the session lead there.
+// A person's team is chosen in `/start/team` now.
 const teamStep = {
   handler: (request, h) => movedPermanently(h, request, TEAM_STEP_URL)
+}
+
+function movedTeamQuestion (step) {
+  return {
+    handler (request, h) {
+      const journey = teamJourneyOf(request)
+      const address = journey?.accessType === 'team' &&
+        journey.teamSlug &&
+        environmentFromAddress(journey.environment)
+        ? addModelUrl(journey.teamSlug, journey.environment, step)
+        : TEAM_STEP_URL
+
+      return movedPermanently(h, request, address)
+    }
+  }
 }
 
 /**
@@ -36,9 +51,9 @@ const teamStep = {
  * GET answers with a permanent redirect that keeps its query (spec 7.2), kept
  * for at least one release; the old POSTs are gone, as the forms post to the
  * new addresses. The old addresses held the team and the environment in the
- * session, so the ones that cannot name them lead to the team question; the
- * start, which could, and a request's page (in the first environment, which
- * names its own if it is another) keep their place.
+ * session, so their questions use the person's draft where available and
+ * otherwise lead to the team question; the start and a request's page can
+ * name their own team.
  */
 const connectMovedAddresses = {
   start: {
@@ -69,9 +84,9 @@ const connectMovedAddresses = {
     }
   },
   select: teamStep,
-  model: teamStep,
-  details: teamStep,
-  check: teamStep,
+  model: movedTeamQuestion(''),
+  details: movedTeamQuestion('details'),
+  check: movedTeamQuestion('check'),
   request: {
     handler (request, h) {
       const environment = defaultTeamEnvironment()

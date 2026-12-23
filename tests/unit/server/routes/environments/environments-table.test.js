@@ -106,16 +106,32 @@ describe('building the Environments table', () => {
     expect(row.models).toEqual([])
   })
 
-  test('says None yet in both cells for an environment not set up', () => {
-    const [row] = buildEnvironmentsTable({
-      team,
-      summaries: [summary({ setUp: false })],
-      modelNames
-    }).rows
+  test(
+    'keeps a model’s state, even one that failed, when the team file is ' +
+      'not set up yet, but still says None yet to connect',
+    () => {
+      const [row] = buildEnvironmentsTable({
+        team,
+        summaries: [
+          summary({
+            setUp: false,
+            models: {
+              count: 1,
+              items: [
+                { id: 'd-1', modelSlug: 'gpt-4o', status: 'deploy-failed' }
+              ]
+            }
+          })
+        ],
+        modelNames
+      }).rows
 
-    expect(row.models).toEqual([])
-    expect(row.ways).toBe('None yet')
-  })
+      expect(row.models).toEqual([
+        { name: 'GPT-4o', suffix: 'could not be set up', failed: true }
+      ])
+      expect(row.ways).toBe('None yet')
+    }
+  )
 
   test(
     'says an available environment the backend sent nothing for is not ' +

@@ -355,6 +355,13 @@ describe('the team’s Usage page (sheet 06)', () => {
     const response = await get(`${USAGE_URL}${query}`)
 
     expect(response.statusCode).toBe(statusCodes.ok)
+    expect(
+      fetchMock.mock.calls.some(([request]) =>
+        String(request.url ?? request).endsWith(
+          `/environments/infradev/usage?days=${days}`
+        )
+      )
+    ).toBe(true)
   })
 
   test('asks for 30 days when the address asks for anything else', async () => {
@@ -423,29 +430,46 @@ describe('the team’s Usage page (sheet 06)', () => {
     })
 
     const response = await get()
+    const $ = load(response.result)
 
     expect(response.statusCode).toBe(statusCodes.notFound)
-    expect(load(response.result)('h1').text()).toContain(
-      'Usage is not available yet'
-    )
+    expect($('h1').text()).toContain('Usage is not available yet')
+    expect($('a.govuk-button').attr('href')).toBe(`/teams/${sampleTeam.slug}`)
   })
 
   test(
     'says usage is not available just now when the backend fails, with ' +
-      'a way to try again',
+      'a way to try again, keeping the period chosen',
     async () => {
       backend({
-        [`GET ${USAGE_PATH}?days=30`]: reply(502, {
+        [`GET ${USAGE_PATH}?days=90`]: reply(502, {
           code: 'upstream-unavailable'
         })
       })
 
-      const response = await get()
+      const response = await get(`${USAGE_URL}?days=90`)
       const $ = load(response.result)
 
       expect(response.statusCode).toBe(statusCodes.serviceUnavailable)
       expect($('h1').text()).toContain('not available right now')
-      expect($('a.govuk-button').attr('href')).toBe(USAGE_URL)
+      expect($('a.govuk-button').attr('href')).toBe(`${USAGE_URL}?days=90`)
+    }
+  )
+
+  test(
+    'is a fault the page explains, not the generic error page, when the ' +
+      'team itself cannot be read just now',
+    async () => {
+      backend({
+        [`GET ${TEAM_PATH}`]: reply(502, { code: 'upstream-unavailable' })
+      })
+
+      const response = await get(`${USAGE_URL}?days=7`)
+      const $ = load(response.result)
+
+      expect(response.statusCode).toBe(statusCodes.serviceUnavailable)
+      expect($('h1').text()).toContain('not available right now')
+      expect($('a.govuk-button').attr('href')).toBe(`${USAGE_URL}?days=7`)
     }
   )
 
@@ -455,6 +479,24 @@ describe('the team’s Usage page (sheet 06)', () => {
     async () => {
       backend({
         [`GET ${USAGE_PATH}?days=30`]: reply(400, { code: 'bad-request' })
+      })
+
+      const response = await get()
+      const $ = load(response.result)
+
+      expect(response.statusCode).toBe(statusCodes.internalServerError)
+      expect($('h1').text()).toContain(
+        'Sorry, there is a problem with the service'
+      )
+    }
+  )
+
+  test(
+    'is also the generic error page, not a refusal, when the team ' +
+      'itself cannot be read for a reason the page cannot explain',
+    async () => {
+      backend({
+        [`GET ${TEAM_PATH}`]: reply(403, { code: 'forbidden' })
       })
 
       const response = await get()

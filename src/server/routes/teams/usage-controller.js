@@ -38,15 +38,17 @@ async function modelNamesOf (request) {
 }
 
 // The page for a read the backend refused or could not do, or `undefined`
-// for a fault, which is thrown.
-function refusalPage (h, error, address) {
+// for a fault, which is thrown. A 404 escapes to the team page (reloading
+// the Usage page would hit the same error); a transient failure retries the
+// Usage page itself, with the period the person chose kept in the link.
+function refusalPage (h, error, { teamAddress, retryAddress }) {
   if (isNotFound(error)) {
     return error.code === USAGE_NOT_AVAILABLE
       ? errorPage(h, {
         status: statusCodes.notFound,
         heading: 'Usage is not available yet',
         message: 'We cannot show usage for this team yet.',
-        back: { href: address, text: 'Go to the team page' }
+        back: { href: teamAddress, text: 'Go to the team page' }
       })
       : undefined
   }
@@ -56,7 +58,7 @@ function refusalPage (h, error, address) {
       status: statusCodes.serviceUnavailable,
       heading: 'Usage is not available right now',
       message: 'Try again in a few minutes.',
-      back: { href: address, text: 'Try again' }
+      back: { href: retryAddress, text: 'Try again' }
     })
   }
 
@@ -74,7 +76,8 @@ const usageController = {
     const { slug } = request.params
     const environment = defaultTeamEnvironment()
     const days = usageDaysOf(request.query.days)
-    const address = `/teams/${encodeURIComponent(slug)}/usage`
+    const teamAddress = `/teams/${encodeURIComponent(slug)}`
+    const retryAddress = `${teamAddress}/usage?days=${days}`
 
     let loaded
 
@@ -83,6 +86,12 @@ const usageController = {
     } catch (error) {
       if (isNotFound(error)) {
         return teamNotFoundView(h)
+      }
+
+      const page = refusalPage(h, error, { teamAddress, retryAddress })
+
+      if (page) {
+        return page
       }
 
       throw error
@@ -97,7 +106,7 @@ const usageController = {
         modelNamesOf(request)
       ])
     } catch (error) {
-      const page = refusalPage(h, error, address)
+      const page = refusalPage(h, error, { teamAddress, retryAddress })
 
       if (page) {
         return page

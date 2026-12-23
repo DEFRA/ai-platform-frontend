@@ -23,6 +23,15 @@ const HUNDRED = 100
 const TEN = 10
 // Tidy multiples of a power of ten, as a fraction of it.
 const NICE_STEPS = '1 2 2.5 5 10'.split(' ').map(Number)
+// A value bar prints its figure above itself (bold, 11px): roughly this many
+// SVG units per character, plus this much clear space either side, keeps a
+// 30- or 90-day chart's values from overlapping. Below this many bars the
+// chart keeps its usual width; above it, it grows and scrolls horizontally
+// (it is wrapped in a scrolling region) rather than letting the figures
+// collide.
+const VALUE_CHAR_WIDTH = 7
+const VALUE_PADDING = 16
+const MIN_VALUE_SLOT = 48
 
 function escapeHtml (text) {
   return String(text)
@@ -57,7 +66,7 @@ function niceMax (value) {
   return step * magnitude
 }
 
-function gridOf ({ top, y, format }) {
+function gridOf ({ top, y, format, width = WIDTH }) {
   return Array.from(
     { length: GRID_INTERVALS + 1 },
     (_, index) => index / GRID_INTERVALS
@@ -67,7 +76,7 @@ function gridOf ({ top, y, format }) {
       const lineY = round(y(value))
 
       return (
-        `<line class="app-chart__grid" x1="${LEFT}" x2="${WIDTH - RIGHT}" ` +
+        `<line class="app-chart__grid" x1="${LEFT}" x2="${width - RIGHT}" ` +
         `y1="${lineY}" y2="${lineY}"/><text class="app-chart__tick" ` +
         `x="${LEFT - TICK_GAP}" y="${lineY + TICK_DROP}" ` +
         `text-anchor="end">${escapeHtml(format(value))}</text>`
@@ -171,9 +180,18 @@ const VALUE_RISE = 4
  */
 function valueBars ({ categories, format }) {
   const top = niceMax(Math.max(0, ...categories.map(({ value }) => value)))
-  const plotWidth = WIDTH - LEFT - RIGHT
+  const count = Math.max(categories.length, 1)
+  const longestValue = categories.reduce(
+    (max, { value }) => Math.max(max, escapeHtml(format(value)).length),
+    0
+  )
+  const minSlot = Math.max(
+    MIN_VALUE_SLOT,
+    longestValue * VALUE_CHAR_WIDTH + VALUE_PADDING
+  )
+  const slot = Math.max((WIDTH - LEFT - RIGHT) / count, minSlot)
+  const width = round(LEFT + RIGHT + slot * count)
   const plotHeight = HEIGHT - TOP - BOTTOM
-  const slot = plotWidth / Math.max(categories.length, 1)
   const barWidth = slot * (1 - GAP_RATIO)
   const y = (value) => TOP + plotHeight - (value / top) * plotHeight
   const labelEvery = Math.max(1, Math.ceil(categories.length / MAX_LABELS))
@@ -203,8 +221,9 @@ function valueBars ({ categories, format }) {
     .join('')
 
   return (
-    `<svg class="app-chart" viewBox="0 0 ${WIDTH} ${HEIGHT}" ` +
-    `aria-hidden="true">${gridOf({ top, y, format })}${bars}</svg>`
+    '<svg class="app-chart app-chart--scroll" ' +
+    `viewBox="0 0 ${width} ${HEIGHT}" width="${width}" height="${HEIGHT}" ` +
+    `aria-hidden="true">${gridOf({ top, y, format, width })}${bars}</svg>`
   )
 }
 

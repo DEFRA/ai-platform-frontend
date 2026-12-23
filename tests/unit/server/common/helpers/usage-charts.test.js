@@ -5,6 +5,8 @@ import {
   stackedBars,
   valueBars
 } from '../../../../../src/server/common/helpers/usage-charts.js'
+import { formatCount } from
+  '../../../../../src/server/common/helpers/usage-format.js'
 
 const format = (value) => String(value)
 
@@ -171,6 +173,30 @@ describe('value bars', () => {
 
       expect(svg.match(/app-chart__label/g).length).toBeLessThan(30)
       expect(svg.match(/app-chart__value/g)).toHaveLength(30)
+    }
+  )
+
+  test(
+    'spaces values enough apart that a realistic 90-day report does not ' +
+      'overlap them',
+    () => {
+      const days = Array.from({ length: 90 }, (_, index) => ({
+        label: String(index + 1),
+        value: 100_000
+      }))
+      const svg = valueBars({ categories: days, format: formatCount })
+      const xPositions = [
+        ...svg.matchAll(/class="app-chart__value"[^>]*x="([\d.]+)"/g)
+      ].map((match) => Number(match[1]))
+
+      expect(xPositions).toHaveLength(90)
+
+      const gaps = xPositions.slice(1).map((x, index) => x - xPositions[index])
+
+      // "100,000" is 7 characters; the old fixed-width chart gave every bar
+      // about 7.73 units regardless of how many there were, so this would
+      // fail without enough width allocated per value.
+      expect(Math.min(...gaps)).toBeGreaterThan(40)
     }
   )
 

@@ -3,6 +3,12 @@ import { statusCodes } from
 import { startServer } from
   '../../../../src/server/common/helpers/start-server.js'
 
+// The configuration reads the port when it is first imported, so this is set
+// before the imports above, which are loaded with the file. A dedicated port
+// stops this suite clashing with a developer's own server or other test
+// files started on the default port.
+vi.hoisted(() => vi.stubEnv('PORT', '3098'))
+
 describe('serving static files', () => {
   let server
 

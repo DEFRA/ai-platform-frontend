@@ -69,11 +69,17 @@ async function loadTeamContext (request, h) {
  * Page not found.
  * @param {import('@hapi/hapi').Request} request
  * @param {import('@hapi/hapi').ResponseToolkit} h
+ * @param {{checkDraft?: boolean}} [options] - `checkDraft` (default `true`)
+ *   drops a draft under way for another environment than this one. The
+ *   progress and result pages poll this repeatedly while the person may have
+ *   started a different environment's draft elsewhere, so they read with it
+ *   `false`; only the question flow, answering for the environment of its own
+ *   address, is a draft entering this one.
  * @returns {Promise<{team: object, isAdmin: boolean, lock: object,
  *   environment: string, environmentName: string} | {page:
  *   import('@hapi/hapi').ResponseObject}>}
  */
-async function loadConnectContext (request, h) {
+async function loadConnectContext (request, h, { checkDraft = true } = {}) {
   const found = environmentFromSlug(request.params.environment)
 
   if (!found) {
@@ -86,8 +92,10 @@ async function loadConnectContext (request, h) {
     return context
   }
 
-  // Answers given for another environment are not answers for this one.
-  forgetOtherEnvironment(request, context.team.slug, found.environment)
+  if (checkDraft) {
+    // Answers given for another environment are not answers for this one.
+    forgetOtherEnvironment(request, context.team.slug, found.environment)
+  }
 
   return {
     ...context,

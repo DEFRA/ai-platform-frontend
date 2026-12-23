@@ -385,6 +385,40 @@ describe('the home page', () => {
     )
 
     test(
+      'marks a team’s tokens as an example when its usage is made up ' +
+        '(mock) test data, and does not mark a real team’s',
+      async () => {
+        const { $ } = await signedInHome({
+          'GET /v1/teams': { items: [adminTeam, memberTeam] },
+          'GET /v1/users/me/usage': {
+            items: [
+              teamUsage({ source: 'mock' }),
+              teamUsage({
+                slug: memberTeam.slug,
+                name: memberTeam.name,
+                totals: { tokens: 12, cost: 1, carbonKg: null }
+              })
+            ]
+          },
+          [`GET /v1/teams/${adminTeam.slug}/deployments`]: { items: [] },
+          [`GET /v1/teams/${memberTeam.slug}/deployments`]: { items: [] }
+        })
+        const tokensCells = $('[data-testid="home-team"]')
+          .map((_, row) =>
+            $(row)
+              .find('td')
+              .last()
+              .text()
+              .replace(/\s+/g, ' ')
+              .trim()
+          )
+          .get()
+
+        expect(tokensCells).toEqual(['515,000 (example)', '12'])
+      }
+    )
+
+    test(
       'keeps the table in a named, focusable scrolling region, so it ' +
         'reflows at 320px',
       async () => {
@@ -524,6 +558,56 @@ describe('the home page', () => {
         expect(names($)).toHaveLength(10)
         expect($('.govuk-pagination')).toHaveLength(0)
       })
+
+      test(
+        'keeps two same-named teams in a fixed order by slug, even when ' +
+          'that splits them across a page boundary',
+        async () => {
+          const nineDistinct = Array.from({ length: 9 }, (_, index) => ({
+            _id: `distinct-${index + 1}`,
+            slug: `distinct-${index + 1}`,
+            name: `Team ${String(index + 1).padStart(2, '0')}`,
+            role: 'user'
+          }))
+          // Submitted with the later slug first, so a sort with no tie-break
+          // would put it on page 1 instead.
+          const tied = [
+            {
+              _id: 'team-tied-b',
+              slug: 'tied-b',
+              name: 'Tied Team',
+              role: 'user'
+            },
+            {
+              _id: 'team-tied-a',
+              slug: 'tied-a',
+              name: 'Tied Team',
+              role: 'user'
+            }
+          ]
+          const tieBreakRoutes = {
+            'GET /v1/teams': { items: [...nineDistinct, ...tied] },
+            ...Object.fromEntries(
+              [...nineDistinct, ...tied].map(({ slug }) => [
+                `GET /v1/teams/${slug}/deployments`,
+                { items: [] }
+              ])
+            )
+          }
+
+          const first = await signedInHome(tieBreakRoutes)
+          const second = await signedInHome(tieBreakRoutes, '/?page=2')
+
+          expect(names(first.$).at(-1)).toBe('Tied Team')
+          expect(
+            first.$('[data-testid="home-team"] a').last().attr('href')
+          ).toBe('/teams/tied-a')
+          expect(names(second.$)).toEqual(['Tied Team'])
+          expect(
+            second.$('[data-testid="home-team"] a').first().attr('href')
+          ).toBe('/teams/tied-b')
+        }
+      )
     })
   })
 

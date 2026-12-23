@@ -74,8 +74,17 @@ describe('building Recent changes', () => {
 
   test('says limits changed, and falls back for a change with no words', () => {
     expect(
-      build([operation({ changes: [{ kind: 'limits', change: 'set' }] })])[0]
-        .text
+      build([
+        operation({
+          changes: [
+            {
+              kind: 'limits',
+              change: 'set',
+              limits: { tokensPerMinute: 1000, requestsPerMinute: 60 }
+            }
+          ]
+        })
+      ])[0].text
     ).toBe('Limits changed')
     expect(build([operation({ changes: [] })])[0].text).toBe(
       'Environment changed'
@@ -107,12 +116,28 @@ describe('building Recent changes', () => {
     const failed = build([
       operation({ steps: [{ status: 'done' }, { status: 'failed' }] })
     ])
+    const inProgress = build([operation({ open: true })])
 
+    expect(failed[0].text).toBe('Deploy GPT-4o')
     expect(failed[0].context).toBe('Development, by Team Admin. Failed')
-    expect(build([operation({ open: true })])[0].context).toBe(
+    expect(inProgress[0].text).toBe('Deploy GPT-4o')
+    expect(inProgress[0].context).toBe(
       'Development, by Team Admin. In progress'
     )
   })
+
+  test(
+    'says what was requested and "Not applied" for a closed request whose ' +
+      'final step did not finish',
+    () => {
+      const items = build([
+        operation({ steps: [{ status: 'done' }, { status: 'waiting' }] })
+      ])
+
+      expect(items[0].text).toBe('Deploy GPT-4o')
+      expect(items[0].context).toBe('Development, by Team Admin. Not applied')
+    }
+  )
 
   test('adds the platform team’s status changes, as text with no link', () => {
     const items = build([], [
