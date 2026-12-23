@@ -43,14 +43,16 @@ async function modelNamesOf (request) {
 // Usage page itself, with the period the person chose kept in the link.
 function refusalPage (h, error, { teamAddress, retryAddress }) {
   if (isNotFound(error)) {
-    return error.code === USAGE_NOT_AVAILABLE
-      ? errorPage(h, {
+    if (error.code === USAGE_NOT_AVAILABLE) {
+      return errorPage(h, {
         status: statusCodes.notFound,
         heading: 'Usage is not available yet',
         message: 'We cannot show usage for this team yet.',
         back: { href: teamAddress, text: 'Go to the team page' }
       })
-      : undefined
+    }
+
+    return teamNotFoundView(h)
   }
 
   if (isUnavailable(error)) {

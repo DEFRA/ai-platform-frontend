@@ -438,6 +438,23 @@ describe('the team’s Usage page (sheet 06)', () => {
   })
 
   test(
+    'shows the shared not-found page when the usage read returns another 404',
+    async () => {
+      backend({
+        [`GET ${USAGE_PATH}?days=30`]: reply(404, {
+          code: 'environment-not-available'
+        })
+      })
+
+      const response = await get()
+      const $ = load(response.result)
+
+      expect(response.statusCode).toBe(statusCodes.notFound)
+      expect($('h1').text()).toContain('Page not found')
+    }
+  )
+
+  test(
     'says usage is not available just now when the backend fails, with ' +
       'a way to try again, keeping the period chosen',
     async () => {

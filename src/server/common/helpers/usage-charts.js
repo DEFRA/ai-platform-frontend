@@ -194,6 +194,7 @@ function valueBars ({ categories, format }) {
   const plotHeight = HEIGHT - TOP - BOTTOM
   const barWidth = slot * (1 - GAP_RATIO)
   const y = (value) => TOP + plotHeight - (value / top) * plotHeight
+  const baselineY = round(y(0))
   const labelEvery = Math.max(1, Math.ceil(categories.length / MAX_LABELS))
   const bars = categories
     .map((category, index) => {
@@ -223,7 +224,9 @@ function valueBars ({ categories, format }) {
   return (
     '<svg class="app-chart app-chart--scroll" ' +
     `viewBox="0 0 ${width} ${HEIGHT}" width="${width}" height="${HEIGHT}" ` +
-    `aria-hidden="true">${gridOf({ top, y, format, width })}${bars}</svg>`
+    'aria-hidden="true"><line class="app-chart__baseline" ' +
+    `x1="${LEFT}" x2="${width - RIGHT}" y1="${baselineY}" ` +
+    `y2="${baselineY}"/>${bars}</svg>`
   )
 }
 

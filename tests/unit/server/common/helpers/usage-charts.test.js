@@ -141,6 +141,14 @@ describe('value bars', () => {
     expect(svg.match(/app-chart__label/g)).toHaveLength(2)
   })
 
+  test('draws a baseline without gridlines or axis ticks', () => {
+    const svg = valueBars({ categories, format })
+
+    expect(svg.match(/class="app-chart__baseline"/g)).toHaveLength(1)
+    expect(svg).not.toContain('app-chart__grid')
+    expect(svg).not.toContain('app-chart__tick')
+  })
+
   test(
     'is hidden from assistive technology, as its table says the figures',
     () => {

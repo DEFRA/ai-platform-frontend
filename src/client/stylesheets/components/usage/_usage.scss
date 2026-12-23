@@ -58,6 +58,11 @@ $app-series: (
   stroke-width: 0.5;
 }
 
+.app-chart__baseline {
+  stroke: govuk-colour('mid-grey');
+  stroke-width: 1;
+}
+
 .app-chart__tick,
 .app-chart__label,
 .app-chart__marker-label,
