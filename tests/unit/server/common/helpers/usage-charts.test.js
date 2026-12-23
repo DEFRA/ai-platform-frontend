@@ -170,19 +170,18 @@ describe('value bars', () => {
     expect(svg).not.toContain('NaN')
   })
 
-  test(
-    'labels a long axis every few bars, so the labels do not collide',
-    () => {
-      const days = Array.from({ length: 30 }, (_, index) => ({
-        label: String(index + 1),
-        value: index
-      }))
-      const svg = valueBars({ categories: days, format })
+  test('labels every bar of a 90-day axis', () => {
+    const days = Array.from({ length: 90 }, (_, index) => ({
+      label: `day ${index + 1}`,
+      value: index
+    }))
+    const svg = valueBars({ categories: days, format })
+    const labels = [
+      ...svg.matchAll(/class="app-chart__label"[^>]*>([^<]*)<\/text>/g)
+    ].map((match) => match[1])
 
-      expect(svg.match(/app-chart__label/g).length).toBeLessThan(30)
-      expect(svg.match(/app-chart__value/g)).toHaveLength(30)
-    }
-  )
+    expect(labels).toEqual(days.map(({ label }) => label))
+  })
 
   test(
     'spaces values enough apart that a realistic 90-day report does not ' +

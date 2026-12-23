@@ -5,6 +5,8 @@
 // attributes. Every chart is paired with a table in the page, which is what a
 // screen reader gets.
 
+import { escapeHtml } from './escape-html.js'
+
 const WIDTH = 760
 const HEIGHT = 300
 const LEFT = 56
@@ -32,14 +34,6 @@ const NICE_STEPS = '1 2 2.5 5 10'.split(' ').map(Number)
 const VALUE_CHAR_WIDTH = 7
 const VALUE_PADDING = 16
 const MIN_VALUE_SLOT = 48
-
-function escapeHtml (text) {
-  return String(text)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-}
 
 function seriesClass (index) {
   return `app-chart__s${index % SERIES_CLASSES}`
@@ -203,7 +197,7 @@ function chartText (className, x, y, text) {
   )
 }
 
-function valueBarOf ({ label, value }, { x, barWidth, top, format, hasLabel }) {
+function valueBarOf ({ label, value }, { x, barWidth, top, format }) {
   const baseline = HEIGHT - BOTTOM
   const barY = round(baseline - (value / top) * (baseline - TOP))
   const centre = round(x + barWidth / 2)
@@ -221,9 +215,8 @@ function valueBarOf ({ label, value }, { x, barWidth, top, format, hasLabel }) {
     format(value)
   )
 
-  const labelText = hasLabel
-    ? chartText('app-chart__label', centre, HEIGHT - LABEL_RISE, label)
-    : ''
+  const labelText =
+    chartText('app-chart__label', centre, HEIGHT - LABEL_RISE, label)
 
   return bar + valueText + labelText
 }
@@ -240,15 +233,13 @@ function valueBars ({ categories, format }) {
   const barWidth = slot * (1 - GAP_RATIO)
   const width = round(LEFT + RIGHT + slot * Math.max(categories.length, 1))
   const baseline = HEIGHT - BOTTOM
-  const labelEvery = Math.max(1, Math.ceil(categories.length / MAX_LABELS))
 
   const bars = categories.map((category, index) =>
     valueBarOf(category, {
       x: LEFT + slot * index + (slot - barWidth) / 2,
       barWidth,
       top,
-      format,
-      hasLabel: index % labelEvery === 0
+      format
     })
   )
 

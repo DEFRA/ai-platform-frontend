@@ -235,7 +235,7 @@ describe('the team’s Usage page (sheet 06)', () => {
   })
 
   test(
-    'says "Not available" for a cost with no price, never 0, and names ' +
+    'says a cost with no price is not available, never 0, and names ' +
       'the model',
     async () => {
       backend({
@@ -248,8 +248,8 @@ describe('the team’s Usage page (sheet 06)', () => {
 
       const $ = load((await get()).result)
 
-      expect(text($, '[data-testid="usage-cost-sentence"]')).toContain(
-        'Not available'
+      expect(text($, '[data-testid="usage-cost-sentence"]')).toBe(
+        'The estimated cost for the last 30 days is not available.'
       )
       expect(text($, '[data-testid="usage-unpriced"]')).toContain('GPT-4o')
       expect(text($, '[data-testid="usage-unpriced"]')).toContain(

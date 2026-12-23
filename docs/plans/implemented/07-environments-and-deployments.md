@@ -107,7 +107,7 @@ deployed to Infradev: G3 is not approved.
   environment, replacing the Overview, Costs and Carbon tabs under `/usage/{team}` and the per-environment page under
   `/environments/{team}/{env}/usage`; every old address 301s there, the query kept. It reads the team's one
   environment over a chosen period (`?days=7|30|90`, a titled select and an always-shown grey Show button, no
-  auto-submit): tokens (a sentence, a bar chart with a value on every bar and the same numbers behind "Show tokens
+  auto-submit): tokens (a sentence, a bar chart with a value and a date on every bar and the same numbers behind "Show tokens
   each day as a table", and a table by model with Model, Tokens, Calls and Estimated cost) and cost (a sentence,
   "Estimates from list prices. Your team is not charged."). Open, because `GET .../environments/{environment}/usage`
   does not compute them: an Environment select (this instance offers a team only one environment, so none is needed
