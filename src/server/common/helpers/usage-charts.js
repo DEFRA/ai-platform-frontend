@@ -171,63 +171,96 @@ function stackedBars ({ label, categories, format, marker }) {
 const VALUE_RISE = 4
 
 /**
- * Bars for a few categories, one colour, each with its value printed above
- * it and a label under it (sheet 06, D14): no stacking, no forecast cap.
- * `aria-hidden`, as its numbers are always shown in a table beside it (11).
- * @param {{categories: Array<{label: string, value: number}>, format:
- *   (value: number) => string}} options
+ * @typedef {object} ValueBar
+ * @property {string} label - The text under the bar.
+ * @property {number} value
+ */
+
+/**
+ * @typedef {object} ValueBarsOptions
+ * @property {ValueBar[]} categories
+ * @property {(value: number) => string} format
+ */
+
+function valueSlotOf (categories, format) {
+  const longestValue = Math.max(
+    0,
+    ...categories.map(({ value }) => escapeHtml(format(value)).length)
+  )
+  const evenSlot = (WIDTH - LEFT - RIGHT) / Math.max(categories.length, 1)
+
+  return Math.max(
+    evenSlot,
+    MIN_VALUE_SLOT,
+    longestValue * VALUE_CHAR_WIDTH + VALUE_PADDING
+  )
+}
+
+function chartText (className, x, y, text) {
+  return (
+    `<text class="${className}" x="${x}" y="${y}" text-anchor="middle">` +
+    `${escapeHtml(text)}</text>`
+  )
+}
+
+function valueBarOf ({ label, value }, { x, barWidth, top, format, hasLabel }) {
+  const baseline = HEIGHT - BOTTOM
+  const barY = round(baseline - (value / top) * (baseline - TOP))
+  const centre = round(x + barWidth / 2)
+
+  const bar =
+    value > 0
+      ? `<rect class="${seriesClass(0)}" x="${round(x)}" y="${barY}" ` +
+        `width="${round(barWidth)}" height="${round(baseline - barY)}"/>`
+      : ''
+
+  const valueText = chartText(
+    'app-chart__value',
+    centre,
+    round(barY - VALUE_RISE),
+    format(value)
+  )
+
+  const labelText = hasLabel
+    ? chartText('app-chart__label', centre, HEIGHT - LABEL_RISE, label)
+    : ''
+
+  return bar + valueText + labelText
+}
+
+/**
+ * Single-colour bars, each with its value above it and a label under it.
+ * Hidden from assistive technology, so show the same numbers in a table.
+ * @param {ValueBarsOptions} options
  * @returns {string} Markup, safe to put in a page.
  */
 function valueBars ({ categories, format }) {
   const top = niceMax(Math.max(0, ...categories.map(({ value }) => value)))
-  const count = Math.max(categories.length, 1)
-  const longestValue = categories.reduce(
-    (max, { value }) => Math.max(max, escapeHtml(format(value)).length),
-    0
-  )
-  const minSlot = Math.max(
-    MIN_VALUE_SLOT,
-    longestValue * VALUE_CHAR_WIDTH + VALUE_PADDING
-  )
-  const slot = Math.max((WIDTH - LEFT - RIGHT) / count, minSlot)
-  const width = round(LEFT + RIGHT + slot * count)
-  const plotHeight = HEIGHT - TOP - BOTTOM
+  const slot = valueSlotOf(categories, format)
   const barWidth = slot * (1 - GAP_RATIO)
-  const y = (value) => TOP + plotHeight - (value / top) * plotHeight
-  const baselineY = round(y(0))
+  const width = round(LEFT + RIGHT + slot * Math.max(categories.length, 1))
+  const baseline = HEIGHT - BOTTOM
   const labelEvery = Math.max(1, Math.ceil(categories.length / MAX_LABELS))
-  const bars = categories
-    .map((category, index) => {
-      const x = LEFT + slot * index + (slot - barWidth) / 2
-      const barY = round(y(category.value))
-      const rect =
-        category.value > 0
-          ? `<rect class="${seriesClass(0)}" x="${round(x)}" y="${barY}" ` +
-            `width="${round(barWidth)}" height="` +
-            `${round(y(0) - barY)}"/>`
-          : ''
-      const valueText =
-        `<text class="app-chart__value" x="${round(x + barWidth / 2)}" ` +
-        `y="${round(barY - VALUE_RISE)}" ` +
-        `text-anchor="middle">${escapeHtml(format(category.value))}</text>`
-      const axisText =
-        index % labelEvery === 0
-          ? `<text class="app-chart__label" x="${round(x + barWidth / 2)}" ` +
-            `y="${HEIGHT - LABEL_RISE}" ` +
-            `text-anchor="middle">${escapeHtml(category.label)}</text>`
-          : ''
 
-      return rect + valueText + axisText
+  const bars = categories.map((category, index) =>
+    valueBarOf(category, {
+      x: LEFT + slot * index + (slot - barWidth) / 2,
+      barWidth,
+      top,
+      format,
+      hasLabel: index % labelEvery === 0
     })
-    .join('')
-
-  return (
-    '<svg class="app-chart app-chart--scroll" ' +
-    `viewBox="0 0 ${width} ${HEIGHT}" width="${width}" height="${HEIGHT}" ` +
-    'aria-hidden="true"><line class="app-chart__baseline" ' +
-    `x1="${LEFT}" x2="${width - RIGHT}" y1="${baselineY}" ` +
-    `y2="${baselineY}"/>${bars}</svg>`
   )
+
+  return [
+    '<svg class="app-chart app-chart--scroll" ',
+    `viewBox="0 0 ${width} ${HEIGHT}" width="${width}" height="${HEIGHT}" `,
+    'aria-hidden="true">',
+    `<line class="app-chart__baseline" x1="${LEFT}" x2="${width - RIGHT}" `,
+    `y1="${baseline}" y2="${baseline}"/>`,
+    ...bars,
+    '</svg>'
+  ].join('')
 }
 
 const RADIUS = 40
