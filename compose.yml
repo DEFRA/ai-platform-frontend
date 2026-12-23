@@ -21,7 +21,7 @@ services:
       - cdp-tenant
 
   mongodb:
-    image: mongo:9.0.8
+    image: mongo:9.0.9
     networks:
       - cdp-tenant
     ports:
