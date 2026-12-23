@@ -74,10 +74,11 @@ function connectMovedTo (step) {
   }
 }
 
-// A team's usage in one environment is now the one Usage page for every
-// environment (06, D8): the environment the old address named joins the
-// query, for whenever the page offers an Environment select (an open item -
-// it does not yet, because this instance offers a team only one).
+/**
+ * Redirects a team's old environment usage address to its one Usage page. The
+ * old environment is kept in the query, but the page does not read it yet.
+ * @returns {{handler: Function}}
+ */
 function usageMovedTo () {
   return {
     handler (request, h) {
