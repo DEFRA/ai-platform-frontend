@@ -227,7 +227,7 @@
           {% if not limits %}
             <p class="govuk-body" data-testid="no-limits">None yet.</p>
           {% else %}
-          <dl class="govuk-summary-list">
+          <dl class="govuk-summary-list app-summary-list--aligned">
             <div class="govuk-summary-list__row{{ ' govuk-summary-list__row--no-actions' if not (limits.changeUrl or limits.changeLocked) }}" data-testid="limits-row">
               <dt class="govuk-summary-list__key">Each minute</dt>
               <dd class="govuk-summary-list__value">{{ limits.eachMinute }}</dd>

@@ -15,7 +15,6 @@ const QA_URL = `${OVERVIEW_URL}/test`
 // The journeys that have not moved under the team yet, by the registry code.
 const OLD_OVERVIEW_URL = `/environments/${sampleTeam.slug}`
 const INFRADEV_JOURNEY_URL = `${OLD_OVERVIEW_URL}/infradev`
-const QA_JOURNEY_URL = `${OLD_OVERVIEW_URL}/qa`
 
 const STEP_LABELS = [
   'Request received',
@@ -248,7 +247,6 @@ export {
   QA_URL,
   OLD_OVERVIEW_URL,
   INFRADEV_JOURNEY_URL,
-  QA_JOURNEY_URL,
   steps,
   openOperation,
   doneOperation,

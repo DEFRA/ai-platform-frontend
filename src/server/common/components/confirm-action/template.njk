@@ -14,14 +14,24 @@
   params.line: what happens next (optional)
   params.action: where the form posts (default: this page's address)
   params.hiddenFields: [{ name, value }] posted with the form (optional)
+  params.errorSummary: [{ text }] when the action was refused and the page is
+    shown again (optional); no link, as there is no field to go to
 #}
 {% from "govuk/components/back-link/macro.njk" import govukBackLink %}
 {% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
 {% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
 
 <div class="govuk-grid-row" data-testid="confirm-action">
   <div class="govuk-grid-column-one-half">
     {{ govukBackLink({ text: "Back", href: params.backHref or params.cancelHref }) }}
+
+    {% if params.errorSummary %}
+      {{ govukErrorSummary({
+        titleText: "There is a problem",
+        errorList: params.errorSummary
+      }) }}
+    {% endif %}
 
     {% if params.caption %}
       <span class="govuk-caption-l" data-testid="confirm-action-caption">{{ params.caption }}</span>

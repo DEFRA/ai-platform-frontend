@@ -131,13 +131,13 @@ describe('building the navigation', () => {
     ],
     ['/start', 'Teams', 'section'],
     ['/start/anything', 'Teams', 'section'],
-    // The team journeys that have not moved under the team yet.
-    ['/environments/flood-risk-mapping/federate', 'Teams', 'section'],
     [
-      '/environments/flood-risk-mapping/infradev/client-secrets/add',
+      '/teams/flood-risk-mapping/environments/development/client-secrets/new',
       'Teams',
       'section'
     ],
+    // The team journeys that have not moved under the team yet.
+    ['/environments/flood-risk-mapping/federate', 'Teams', 'section'],
     ['/usage', 'Usage', 'page'],
     ['/usage/flood-risk-mapping/costs', 'Usage', 'section'],
     ['/help', 'Help', 'page']

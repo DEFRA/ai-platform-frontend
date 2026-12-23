@@ -254,7 +254,7 @@ describe('the old addresses of a team’s environments (spec 7.2)', () => {
     })
   })
 
-  describe('moves the old Change of an application under the team', () => {
+  describe('moves the old Change and Remove of an application', () => {
     test.each([
       [
         `/environments/${TEAM}/infradev/applications/app-1/change`,
@@ -267,6 +267,14 @@ describe('the old addresses of a team’s environments (spec 7.2)', () => {
       [
         `/environments/${TEAM}/qa/applications/a%2Fb/change?x=1`,
         `/teams/${TEAM}/environments/test/applications/a%2Fb/change?x=1`
+      ],
+      [
+        `/environments/${TEAM}/infradev/applications/app-1/remove`,
+        `/teams/${TEAM}/environments/development/applications/app-1/remove`
+      ],
+      [
+        `/environments/${TEAM}/qa/applications/a%2Fb/remove?x=1`,
+        `/teams/${TEAM}/environments/test/applications/a%2Fb/remove?x=1`
       ]
     ])('%s goes to %s', async (from, to) => {
       const { statusCode, headers } = await get(from)
@@ -277,7 +285,9 @@ describe('the old addresses of a team’s environments (spec 7.2)', () => {
 
     test.each([
       `/environments/${TEAM}/nowhere/applications/app-1/change`,
-      `/environments/${TEAM}/sandbox/applications/app-1/change`
+      `/environments/${TEAM}/sandbox/applications/app-1/change`,
+      `/environments/${TEAM}/nowhere/applications/app-1/remove`,
+      `/environments/${TEAM}/sandbox/applications/app-1/remove`
     ])('%s is Page not found', async (url) => {
       const { statusCode, result } = await get(url)
 
@@ -287,16 +297,47 @@ describe('the old addresses of a team’s environments (spec 7.2)', () => {
 
     test('says nothing about the team: no backend read is made', async () => {
       await get(`/environments/${TEAM}/qa/applications/app-1/change`)
+      await get(`/environments/${TEAM}/qa/applications/app-1/remove`)
 
       expect(fetchMock).not.toHaveBeenCalled()
     })
+  })
 
-    test('leaves Remove where it is, under /environments', async () => {
-      const { statusCode } = await get(
-        `/environments/${TEAM}/infradev/applications/app-1/remove`
-      )
+  describe('moves the old pages that create a client secret', () => {
+    test.each([
+      [
+        `/environments/${TEAM}/infradev/client-secrets/add`,
+        `/teams/${TEAM}/environments/development/client-secrets/new`
+      ],
+      [
+        `/environments/${TEAM}/qa/client-secrets/added`,
+        `/teams/${TEAM}/environments/test/client-secrets/new`
+      ],
+      [
+        `/environments/${TEAM}/qa/client-secrets/add?x=1`,
+        `/teams/${TEAM}/environments/test/client-secrets/new?x=1`
+      ]
+    ])('%s goes to %s', async (from, to) => {
+      const { statusCode, headers } = await get(from)
 
-      expect(statusCode).not.toBe(statusCodes.movedPermanently)
+      expect(statusCode).toBe(statusCodes.movedPermanently)
+      expect(headers.location).toBe(to)
+    })
+
+    test.each([
+      `/environments/${TEAM}/nowhere/client-secrets/add`,
+      `/environments/${TEAM}/sandbox/client-secrets/added`
+    ])('%s is Page not found', async (url) => {
+      const { statusCode, result } = await get(url)
+
+      expect(statusCode).toBe(statusCodes.notFound)
+      expect(load(result)('h1').text().trim()).toBe('Page not found')
+    })
+
+    test('says nothing about the team: no backend read is made', async () => {
+      await get(`/environments/${TEAM}/qa/client-secrets/add`)
+
+      expect(fetchMock).not.toHaveBeenCalled()
     })
   })
 
@@ -340,7 +381,10 @@ describe('the old addresses of a team’s environments (spec 7.2)', () => {
       `/environments/${TEAM}/federate/name`,
       `/environments/${TEAM}/federate/environments`,
       `/environments/${TEAM}/federate/check`,
-      `/environments/${TEAM}/infradev/applications/app-1/change`
+      `/environments/${TEAM}/infradev/applications/app-1/change`,
+      `/environments/${TEAM}/infradev/applications/app-1/remove`,
+      `/environments/${TEAM}/infradev/client-secrets/add`,
+      `/environments/${TEAM}/infradev/client-secrets/added`
     ])('POST %s is not found', async (url) => {
       const { statusCode } = await server.inject({
         method: 'POST',

@@ -47,6 +47,52 @@ describe('Application stylesheet', () => {
     css = compileApplication()
   }, 60000)
 
+  test('sets a dated list out as rows with a rule, the date beside', () => {
+    const item = declarationsOf(css, '.app-dated-list__item')
+    const date = declarationsOf(css, '.app-dated-list__date')
+    const context = declarationsOf(css, '.app-dated-list__context')
+
+    expect(item).toMatch(/border-bottom:\s*1px solid/)
+    expect(item).toMatch(/display:\s*grid/)
+    expect(item).toMatch(/grid-template-columns:\s*8rem 1fr/)
+    expect(date).toMatch(/font-weight:\s*700/)
+    expect(context).toMatch(/color:\s*var\(--govuk-secondary-text-colour/)
+    expect(declarationsOf(css, '.app-dated-list__body:first-child')).toMatch(
+      /grid-column:\s*1\s*\/\s*-1/
+    )
+  })
+
+  test('lines a summary list up with the tables of rows above it', () => {
+    const key = declarationsOf(
+      css,
+      '.app-summary-list--aligned .govuk-summary-list__key'
+    )
+
+    // 30% of the width, padding included, as the first column of a table of
+    // rows is, so the second columns of every section start in one place.
+    expect(key).toMatch(/box-sizing:\s*border-box/)
+  })
+
+  test('keeps the actions of a table of rows at its right edge', () => {
+    const actions = declarationsOf(
+      css,
+      '.app-table--rows .govuk-table__cell:last-child'
+    )
+    const tag = declarationsOf(css, '.app-table--rows .govuk-tag')
+
+    // The actions take only the room they need, so an empty middle cell
+    // (a client secret with no expiry) cannot push them away from the edge.
+    expect(actions).toMatch(/width:\s*1%/)
+    expect(actions).toMatch(/white-space:\s*nowrap/)
+    expect(actions).toMatch(/padding-right:\s*2px/)
+    // A status tag stays on one line, however narrow its column is.
+    expect(tag).toMatch(/white-space:\s*nowrap/)
+    // The links of a row stay in one line.
+    const group = declarationsOf(css, '.app-table--rows .app-button-group')
+
+    expect(group).toMatch(/flex-wrap:\s*nowrap/)
+  })
+
   test('gives secondary text the GOV.UK secondary colour and 1rem', () => {
     const rule = declarationsOf(css, '.app-secondary-text')
 
@@ -164,21 +210,33 @@ describe('Application stylesheet', () => {
   )
 
   test(
-    'runs the steps of a progress list across the page from tablet ' +
-      'width, and stacks them below it',
+    'stacks the steps of a progress list, a line joining the circles ' +
+      'down the page, at every width',
     () => {
-      const stacked = css.match(/\n\.app-step-list\s*\{([^}]*)\}/)[1]
-
-      expect(stacked).not.toMatch(/display:\s*grid/)
-      expect(css).toMatch(
-        new RegExp(
-          /@media \(min-width: 40\.0625em\)\s*\{[^@]*?\.app-step-list\s*/
-            .source +
-            /\{[^}]*display:\s*grid[^}]*grid-auto-flow:\s*column/.source
-        )
+      const list = declarationsOf(css, '.app-step-list')
+      const item = declarationsOf(css, '.app-step-list__item')
+      const line = declarationsOf(
+        css,
+        '.app-step-list__item:not(:last-child)::before'
       )
+
+      expect(list).not.toMatch(/display:\s*grid|grid-auto-flow/)
+      expect(item).not.toMatch(/display:\s*grid/)
+      expect(line).toMatch(/top:\s*28px/)
+      expect(line).toMatch(/width:\s*2px/)
+      expect(css).not.toMatch(/\.app-step-list[^{]*\{[^}]*grid-auto-flow/)
     }
   )
+
+  test('lets the spinner of the current step stand still when asked', () => {
+    const reduced = new RegExp(
+      /@media \(prefers-reduced-motion:\s*reduce\)\s*\{\s*/.source +
+        /\.app-step-list__item--current \.app-step-list__marker\s*\{/.source +
+        /[^}]*animation:\s*none/.source
+    )
+
+    expect(css).toMatch(reduced)
+  })
 
   test('draws the line between done steps in green', () => {
     expect(
@@ -328,8 +386,7 @@ describe('Application stylesheet', () => {
     // `hidden`; an app class must put it back, or the button shows with no
     // script and does nothing.
     const hiddenRules = {
-      '.app-show-secret__copy[hidden]': 'the secret\'s Copy secret button',
-      '.app-copy-button[hidden]': 'the Copy key button of a credential page'
+      '.app-show-secret__copy[hidden]': 'the secret\'s Copy secret button'
     }
 
     test.each(Object.entries(hiddenRules))(
@@ -346,18 +403,31 @@ describe('Application stylesheet', () => {
       })
         .filter((entry) => entry.isFile() && entry.name.endsWith('.njk'))
         .map((entry) => join(entry.parentPath, entry.name))
-      const buttons = templates.flatMap((file) =>
-        [...readFileSync(file, 'utf8').matchAll(/<button\b[^>]*>/g)]
+      // A button a template writes out, and one it makes with the govukButton
+      // macro (its `classes` are the macro's, and `"hidden"` one of its
+      // attributes).
+      const buttons = templates.flatMap((file) => {
+        const source = readFileSync(file, 'utf8')
+        const written = [...source.matchAll(/<button\b[^>]*>/g)]
           .map(([tag]) => tag)
           .filter((tag) => /\sgovuk-button|"govuk-button/.test(tag))
           .filter((tag) => /\shidden[\s>]/.test(tag))
-      )
+          .map((tag) => ({ tag, classes: tag.match(/class="([^"]*)"/)[1] }))
+        const made = [...source.matchAll(/govukButton\(\{[\s\S]*?\n\s*\}\)/g)]
+          .map(([call]) => call)
+          .filter((call) => /"hidden":/.test(call))
+          .map((call) => ({
+            tag: call,
+            classes: call.match(/classes:\s*"([^"]*)"/)[1]
+          }))
+
+        return [...written, ...made]
+      })
 
       expect(buttons.length).toBeGreaterThan(0)
 
-      for (const tag of buttons) {
-        const appClass = tag
-          .match(/class="([^"]*)"/)[1]
+      for (const { tag, classes } of buttons) {
+        const appClass = classes
           .split(/\s+/)
           .find((name) => name.startsWith('app-'))
 

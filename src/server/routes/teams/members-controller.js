@@ -14,8 +14,7 @@ import {
   membersUrl,
   noErrors,
   refusalView,
-  REMOVE_CHANGE,
-  removeMemberView
+  REMOVE_CHANGE
 } from './member-pages.js'
 import { memberRoleSchema } from './members-schemas.js'
 import {
@@ -31,9 +30,6 @@ function roleText (role) {
 
 const CHANGE_ROLES = 'change roles'
 const REMOVE_PEOPLE = 'remove people'
-const TEAM_REMOVE_WARNING =
-  'Removing someone does not change the client secret. Rotate it if ' +
-  'they had a copy.'
 
 // The member a page is about: `me` is the signed-in person.
 async function loadAdminMember (request, h, action) {
@@ -87,14 +83,40 @@ function roleView (h, request, { team, member, role, errors = noErrors() }) {
   })
 }
 
-function removeView (h, request, { team, member, errors }) {
-  return removeMemberView(h, {
+// The team's own page (spec 6.11, sheet 25); a Platform Admin's has its own. A
+// removal the backend refused for leaving no admin is said in an error summary.
+// A person removing themselves is asked in the second person, to leave.
+const REMOVE_OTHER = {
+  warningText: 'They can no longer use the team’s models.',
+  line:
+    'Removing someone does not change the client secret. Rotate it if they ' +
+    'had a copy.',
+  buttonText: 'Remove member'
+}
+const REMOVE_YOU = {
+  warningText: 'You can no longer use the team’s models.',
+  line:
+    'Leaving does not change the client secret. Ask a team admin to rotate ' +
+    'it if you had a copy.',
+  buttonText: 'Leave team'
+}
+
+function removeView (h, request, { team, member, errorMessage }) {
+  const heading = member.isYou
+    ? `Leave ${team.name}?`
+    : `Remove ${member.displayName} from the team?`
+
+  return h.view('pages/confirm-action', {
+    pageTitle: `${errorMessage ? 'Error: ' : ''}${heading}`,
     team,
-    member,
-    backUrl: memberUrl(request, 'role'),
-    cancelUrl: membersUrl(team),
-    warningText: TEAM_REMOVE_WARNING,
-    errors
+    confirmAction: {
+      caption: team.name,
+      heading,
+      ...(member.isYou ? REMOVE_YOU : REMOVE_OTHER),
+      backHref: memberUrl(request, 'role'),
+      cancelHref: membersUrl(team),
+      errorSummary: errorMessage ? [{ text: errorMessage }] : null
+    }
   })
 }
 
@@ -114,7 +136,7 @@ function memberRow (member, { team, isAdmin, locked }) {
     actionUrl:
       isAdmin && !locked ? `${membersUrl(team)}/${memberSegment}/role` : null,
     actionLocked: isAdmin && locked,
-    actionText: 'Change',
+    actionText: 'Change member',
     actionHidden: `role of ${name}`
   }
 }
@@ -285,10 +307,7 @@ const removeMemberController = {
           return removeView(h, request, {
             team,
             member,
-            errors: errorOn(
-              'remove-member',
-              lastAdminMessage(member, REMOVE_CHANGE)
-            )
+            errorMessage: lastAdminMessage(member, REMOVE_CHANGE)
           }).code(statusCodes.conflict)
         }
 

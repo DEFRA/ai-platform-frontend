@@ -4,7 +4,9 @@ import {
 import {
   alreadyHasSentence,
   buildModelCheckboxes,
-  loadModelChoices
+  couldNotBeSetUpSentence,
+  loadModelChoices,
+  nothingOnOfferSentence
 } from '../../../../../src/server/routes/connect/team-model-choices.js'
 import {
   abroadModel,
@@ -37,6 +39,35 @@ describe('team-model-choices', () => {
     test('joins more with commas and a last and', () => {
       expect(alreadyHasSentence('Test', ['A', 'B', 'C'])).toBe(
         'Test already has A, B and C.'
+      )
+    })
+  })
+
+  describe('the line naming what could not be set up', () => {
+    test('is none when nothing failed', () => {
+      expect(couldNotBeSetUpSentence([])).toBeNull()
+    })
+
+    test('names one model, or joins several', () => {
+      expect(couldNotBeSetUpSentence(['GPT-4o'])).toBe(
+        'GPT-4o could not be set up.'
+      )
+      expect(couldNotBeSetUpSentence(['A', 'B', 'C'])).toBe(
+        'A, B and C could not be set up.'
+      )
+    })
+  })
+
+  describe('the line saying why nothing can be added', () => {
+    test('says no models when the environment has none', () => {
+      expect(nothingOnOfferSentence('Development', false)).toBe(
+        'No models can be added in Development yet.'
+      )
+    })
+
+    test('says no other models when it has some', () => {
+      expect(nothingOnOfferSentence('Test', true)).toBe(
+        'No other models can be added in Test yet.'
       )
     })
   })
@@ -191,6 +222,40 @@ describe('team-model-choices', () => {
 
       expect(heldNames).toEqual([])
       expect(slugs.size).toBe(0)
+    })
+
+    test('name what could not be set up, apart from the rest', async () => {
+      backendSays({
+        offered: [sampleModel, nanoModel],
+        deployments: [
+          held('gpt-4o'),
+          held('gpt-4-1-nano', { status: 'deploy-failed' }),
+          held('retired-model', { status: 'timed-out' }),
+          held('gpt-5-nano', { status: 'checks-failed', environment: 'qa' })
+        ]
+      })
+
+      const { failedNames, heldNames } = await loadModelChoices({}, {
+        teamSlug: 'flood-risk-team',
+        environment: 'infradev'
+      })
+
+      expect(failedNames).toEqual(['GPT-4.1 nano', 'retired-model'])
+      expect(heldNames).toEqual(['GPT-4o'])
+    })
+
+    test('have no failed names when none failed or was removed', async () => {
+      backendSays({
+        offered: [sampleModel],
+        deployments: [held('gpt-4o', { status: 'removed' })]
+      })
+
+      const { failedNames } = await loadModelChoices({}, {
+        teamSlug: 'flood-risk-team',
+        environment: 'infradev'
+      })
+
+      expect(failedNames).toEqual([])
     })
 
     test('count a model still being set up as held', async () => {

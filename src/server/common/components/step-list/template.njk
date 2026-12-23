@@ -1,6 +1,8 @@
 {#
   params.items: [{ text, state: "done" | "current" | "failed" | "waiting", hint? }]
-  A state that is not one of the four is shown as waiting.
+  A state that is not one of the four is shown as waiting. The current step
+  always says "In progress" under its label (its own hint is not shown); the
+  words are hidden from a screen reader, which hears them before the label.
 #}
 {% set stateText = { done: "Done", current: "In progress", failed: "Failed", waiting: "Not started" } %}
 <ol role="list" class="app-step-list{{ ' ' + params.classes if params.classes }}" data-testid="step-list">
@@ -10,7 +12,9 @@
       <span class="app-step-list__marker" aria-hidden="true"></span>
       <div class="app-step-list__content">
         <p class="app-step-list__label"><span class="govuk-visually-hidden">{{ stateText[state] }}: </span>{{ item.text }}</p>
-        {% if item.hint %}
+        {% if state == "current" %}
+          <p class="app-step-list__hint" aria-hidden="true">In progress</p>
+        {% elif item.hint %}
           <p class="app-step-list__hint">{{ item.hint }}</p>
         {% endif %}
       </div>

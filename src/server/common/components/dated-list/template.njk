@@ -2,61 +2,38 @@
   A plain dated list, as the "What's changed" list in the Defra AI toolkit
   (spec 6.7): used for "Needs your attention" and "Recent changes". No tags, no
   icons. It sits in the two-thirds column, and the whole section, heading
-  included, is left out when there are no items. The first 6 rows show; the
-  rest (if any) sit behind a "See more" disclosure, so a long list does not
-  push the rest of the page down.
+  included, is left out when there are no items. Each item is a date on the
+  left and, beside it, the link with its context in grey under it.
   params.heading: the h2 text (optional)
-  params.id: the id of the section (visible and "See more" rows alike), to
-    name it for a test or a link (optional)
+  params.id: the id of the list, to name it for a test or a link (optional)
   params.items: [{ date?, text, href?, context? }]; `date` is already in words
     ("Today", "This week", "10 Dec"); an item with no `href` is plain text
 #}
-{% macro row(item) %}
-  <li class="app-dated-list__item">
-    {% if item.date %}
-      <span class="app-dated-list__date">{{ item.date }}</span>
-    {% endif %}
-    <div class="app-dated-list__content">
-      {% if item.href %}
-        <a class="govuk-link app-dated-list__link" href="{{ item.href }}">{{ item.text }}</a>
-      {% else %}
-        <span class="app-dated-list__link">{{ item.text }}</span>
-      {% endif %}
-      {% if item.context %}
-        <span class="app-dated-list__context">{{ item.context }}</span>
-      {% endif %}
-    </div>
-  </li>
-{% endmacro %}
-
-{% set visibleRows = 6 %}
 {% if params.items and params.items.length %}
-  {% set visibleItems = params.items.slice(0, visibleRows) %}
-  {% set hiddenItems = params.items.slice(visibleRows) %}
   <div class="govuk-grid-row app-dated-list-section" data-testid="dated-list">
-    <div class="govuk-grid-column-two-thirds"{% if params.id %} id="{{ params.id }}"{% endif %}>
+    <div class="govuk-grid-column-two-thirds">
       {% if params.heading %}
         <h2 class="govuk-heading-m">{{ params.heading }}</h2>
       {% endif %}
-      <ul class="app-dated-list">
-        {% for item in visibleItems %}
-          {{ row(item) }}
+      <ul class="app-dated-list"{% if params.id %} id="{{ params.id }}"{% endif %}>
+        {% for item in params.items %}
+          <li class="app-dated-list__item">
+            {% if item.date %}
+              <span class="app-dated-list__date">{{ item.date }}</span>
+            {% endif %}
+            <div class="app-dated-list__body">
+              {% if item.href %}
+                <a class="govuk-link app-dated-list__link" href="{{ item.href }}">{{ item.text }}</a>
+              {% else %}
+                <span class="app-dated-list__link">{{ item.text }}</span>
+              {% endif %}
+              {% if item.context %}
+                <span class="app-dated-list__context">{{ item.context }}</span>
+              {% endif %}
+            </div>
+          </li>
         {% endfor %}
       </ul>
-      {% if hiddenItems.length %}
-        <details class="govuk-details">
-          <summary class="govuk-details__summary">
-            <span class="govuk-details__summary-text">See more</span>
-          </summary>
-          <div class="govuk-details__text">
-            <ul class="app-dated-list">
-              {% for item in hiddenItems %}
-                {{ row(item) }}
-              {% endfor %}
-            </ul>
-          </div>
-        </details>
-      {% endif %}
     </div>
   </div>
 {% endif %}

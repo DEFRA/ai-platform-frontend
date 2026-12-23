@@ -18,6 +18,15 @@
 > `/environments/{team}/federate` is `/teams/{team}/environments/{slug}/connect` (its `/service`, `/principal-id`,
 > `/name` and `/check` follow it, then `/progress/{id}` and `/done`). The environments question is asked only when the platform
 > offers teams more than one environment. The old addresses redirect, keeping the query.
+>
+> Chunk C1d (21 Dec 2026) moved the client secret pages and the remove pages into the environment's own address:
+> `/environments/{team}/{code}/client-secrets/add` and `/added` are `/teams/{team}/environments/{slug}/client-secrets/new`;
+> `/teams/{team}/client-secrets/{id}/{view,revealed,rotate,revoke}` are `.../{slug}/client-secrets/{id}/{view,revealed,
+> rotate,revoke}` (the environment is the secret's; `/rotated` goes: rotating shows "Your client secret" at `/revealed`);
+> `/teams/{team}/models/{id}/remove` is `.../{slug}/models/{id}/remove`; and
+> `/environments/{team}/{code}/applications/{id}/remove` is `.../{slug}/applications/{id}/remove`. Every old GET
+> redirects, keeping the query; the old POSTs are gone. Rotate, revoke, remove a model, remove an application and remove a
+> member are the one confirm page, and a new, rotated or viewed secret is the one "Your client secret" page.
 
 How to rebuild the portal to the v2 screens ([../v2/](../v2/)) as amended by v3 ([what changed](./what%20changed%20in%20V3.png)).
 v3 wins wherever the two differ. v1 is superseded: do not read it or build from it. Every screen is written out below, so
@@ -162,7 +171,7 @@ One pull request per step, each green and merged before the next. Steps 1 to 3 (
   "Not in the UK or EU yet" (team SKUs, none usable) or "Not for teams yet" (no team SKU). `canTry` is eligible and the
   backend's `researchAvailable` (research availability comes from the backend, deployed models only; no research SKU
   logic in the frontend); hide slugs ending `-2` (capacity duplicates); ineligible models (for example
-  embeddings) go under "Not available yet" with their `eligibilityReason`.
+  embeddings) are not listed (G-chunk-1d: the "Not available yet" section was removed).
 - **Step list** component (`common/components/step-list`): vertical circles joined by a line; done is a green circle with
   a white tick, current a blue ring spinner with a bold label, waiting a grey ring with a grey label; an optional hint
   under each label; a visually hidden "Done", "In progress" or "Not started" before each label.
@@ -176,8 +185,7 @@ One pull request per step, each green and merged before the next. Steps 1 to 3 (
 "Show" with "All models", "Models you can add to a team", "Models you can try on your own", a secondary "Apply" button and
 a "Clear" link, bottom-aligned on one row; no provider filter. Table: Model (link) | Good for (use cases) | Try on your own
 ("Try it" to `/connect/shared/start?modelSlug=`) | Add to a team ("Add to a team" to `/connect/team/start?modelSlug=` with
-hint "Runs in the UK or EU", or plain "Not for teams yet" or "Not in the UK or EU yet"). No tags. H2 "Not available yet": name in bold
-and reason.
+hint "Runs in the UK or EU", or plain "Not for teams yet" or "Not in the UK or EU yet"). No tags. No "Not available yet" section.
 
 **`/models/{slug}`**: back link "Back to models". Caption provider, H1 name. Lead "Good for {use cases}." Button "Add to a
 team" (when "Runs in the UK or EU") and link "Try it on your own" (when `canTry`). H2 "How you can use it", summary list: "For a

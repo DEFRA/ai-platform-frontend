@@ -36,6 +36,25 @@ const NOT_TEAM_FACING = [
   }
 ]
 
+// The one team-facing place that says "passwordless", by the user's decision of
+// 18 Dec 2026 (C1d, F7), kept on 21 Dec: where client secrets are not
+// available, "Applications there use a passwordless credential." It is said by
+// these two files, exactly `times` times in each, and the guard fails for a
+// second use or for none; spec D22 says "connected application", so the design
+// lead is asked to confirm the wording, and these two lines go when they do.
+const DECIDED_WORDING = [
+  {
+    file: path.join('routes', 'environments', 'client-secret-add.js'),
+    text: 'passwordless',
+    times: 1
+  },
+  {
+    file: path.join('routes', 'environments', 'client-secrets-view.js'),
+    text: 'passwordless',
+    times: 1
+  }
+]
+
 /**
  * The banned words a template's text holds, whatever their case. Nunjucks
  * comments are not text anyone sees, so they are dropped first, and so are the
@@ -110,15 +129,38 @@ function teamFacingScripts () {
     )
 }
 
-// The words a script holds, less those that are not team-facing.
+// How many times a script's text says a word, whatever its case.
+function occurrencesIn (source, word) {
+  const text = stringsIn(
+    parse(source, { ecmaVersion: 'latest', sourceType: 'module' })
+  )
+    .filter(isVisibleText)
+    .join('\n')
+    .toLowerCase()
+
+  return text.split(word.toLowerCase()).length - 1
+}
+
+// The words a script holds, less those an exemption allows: a word that is not
+// team-facing, and a decided word only as many times as was decided.
+function wordsLeft (source, exemptions) {
+  return bannedWordsInScript(source).filter((word) => {
+    const item = exemptions.find((candidate) => candidate.text === word)
+
+    return (
+      !item ||
+      (item.times !== undefined && occurrencesIn(source, word) !== item.times)
+    )
+  })
+}
+
 function teamFacingWordsIn (file) {
   const relative = path.relative(TEMPLATES, file)
-  const exempt = NOT_TEAM_FACING.filter((item) => item.file === relative)
-  const source = readFileSync(file, 'utf8')
-
-  return bannedWordsInScript(source).filter(
-    (word) => !exempt.some((item) => item.text === word)
+  const exemptions = [...NOT_TEAM_FACING, ...DECIDED_WORDING].filter(
+    (item) => item.file === relative
   )
+
+  return wordsLeft(readFileSync(file, 'utf8'), exemptions)
 }
 
 describe('the banned words guard', () => {
@@ -223,5 +265,27 @@ describe('the text team-facing scripts build', () => {
 
   test.each(scripts)('%s has no banned word', (_, file) => {
     expect(teamFacingWordsIn(file)).toEqual([])
+  })
+
+  test.each(DECIDED_WORDING.map((item) => [item.file, item]))(
+    '%s says the decided word exactly as often as was decided',
+    (_, item) => {
+      const source = readFileSync(path.join(TEMPLATES, item.file), 'utf8')
+
+      expect(occurrencesIn(source, item.text)).toBe(item.times)
+    }
+  )
+
+  test('allows a decided word only as many times as was decided', () => {
+    const exemptions = [{ text: 'passwordless', times: 1 }]
+    const once = 'const a = "Applications use a passwordless credential."'
+    const twice = `${once}\nconst b = "Passwordless sign in"`
+
+    expect(wordsLeft(once, exemptions)).toEqual([])
+    expect(wordsLeft(twice, exemptions)).toEqual([
+      'passwordless',
+      'passwordless'
+    ])
+    expect(wordsLeft(twice, [{ text: 'passwordless' }])).toEqual([])
   })
 })

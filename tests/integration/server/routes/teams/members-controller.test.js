@@ -199,8 +199,14 @@ describe('team members', () => {
           `${MEMBERS_URL}/member-3/role`
         ])
         expect($('[data-testid="member-change"]').first().text()).toContain(
-          'Change role of Test User'
+          'Change member role of Test User'
         )
+        // G-chunk-1d user check (Gx.5): the visible text is "Change member".
+        expect(
+          $('[data-testid="member-change"]')
+            .map((_, link) => $(link).clone().children().remove().end().text())
+            .get()
+        ).toEqual(['Change member', 'Change member', 'Change member'])
         // The table is full width, and the Change column sits at the right.
         expect(
           $('.govuk-grid-column-full [data-testid="members-table"]')
@@ -249,7 +255,7 @@ describe('team members', () => {
       const { result } = await get(MEMBERS_URL)
 
       expect(result).toContain(
-        'Change<span class="govuk-visually-hidden"> role of Tom Ellis'
+        'Change member<span class="govuk-visually-hidden"> role of Tom Ellis'
       )
     })
 
@@ -581,8 +587,8 @@ describe('team members', () => {
     )
 
     test(
-      'for an admin: warns that the client secret is not changed, and ' +
-        'offers to remove or cancel',
+      'for an admin: is the shared confirm page, with a warning, one red ' +
+        'button and a Cancel to the Members tab',
       async () => {
         backend('admin')
 
@@ -590,39 +596,75 @@ describe('team members', () => {
         const $ = load(result)
 
         expect(statusCode).toBe(statusCodes.ok)
-        expect($('h1').text()).toBe('Remove Priya Raman from Flood Risk Team?')
+        expect($('h1').text()).toBe('Remove Priya Raman from the team?')
+        expect($('title').text()).toContain('Remove Priya Raman from the team?')
         expectTeamBar($)
+        expect($('[data-testid="confirm-action-caption"]').text()).toBe(
+          'Flood Risk Team'
+        )
         expect($('.govuk-back-link').attr('href')).toBe(roleUrl('member-2'))
         expect($('.govuk-warning-text__text').text()).toContain(
-          'Removing someone does not change the client secret. Rotate ' +
-            'it if they had a copy.'
+          'They can no longer use the team’s models.'
         )
-        expect($('[data-testid="remove-member-confirm"]').text().trim()).toBe(
-          'Remove Priya Raman'
+        expect($('[data-testid="confirm-action-line"]').text()).toBe(
+          'Removing someone does not change the client secret. Rotate it ' +
+            'if they had a copy.'
+        )
+        expect($('main button')).toHaveLength(1)
+        expect($('[data-testid="confirm-action-button"]').text().trim()).toBe(
+          'Remove member'
         )
         expect(
-          $('[data-testid="remove-member-confirm"]').hasClass(
+          $('[data-testid="confirm-action-button"]').hasClass(
             'govuk-button--warning'
           )
         ).toBe(true)
-        expect($('[data-testid="remove-member-cancel"]').attr('href')).toBe(
+        expect($('[data-testid="confirm-action-cancel"]').attr('href')).toBe(
           MEMBERS_URL
         )
+        expect($('input[type="radio"], .govuk-summary-list')).toHaveLength(0)
+        expect($('main form input[name="crumb"]')).toHaveLength(1)
+        expect($('.govuk-error-summary')).toHaveLength(0)
       }
     )
 
     test(
-      'names yourself the same way, and ' + 'keeps "me" in the address back',
+      'for yourself: asks to leave the team, in the second person, and ' +
+        'keeps "me" in the address back',
       async () => {
         backend('admin')
 
         const { result } = await get(`${MEMBERS_URL}/me/remove`)
         const $ = load(result)
 
-        expect($('h1').text()).toBe('Remove Test User from Flood Risk Team?')
+        expect($('h1').text()).toBe('Leave Flood Risk Team?')
+        expect($('title').text()).toContain('Leave Flood Risk Team?')
+        expect($('.govuk-warning-text__text').text()).toContain(
+          'You can no longer use the team’s models.'
+        )
+        expect($('.govuk-warning-text__text').text()).not.toContain('They')
+        expect($('[data-testid="confirm-action-line"]').text()).toBe(
+          'Leaving does not change the client secret. Ask a team admin to ' +
+            'rotate it if you had a copy.'
+        )
+        expect($('[data-testid="confirm-action-button"]').text().trim()).toBe(
+          'Leave team'
+        )
+        expect($('main').text()).not.toContain('Remove member')
+        expect($('[data-testid="confirm-action-cancel"]').attr('href')).toBe(
+          MEMBERS_URL
+        )
         expect($('.govuk-back-link').attr('href')).toBe(roleUrl('me'))
       }
     )
+
+    test('asks the same by the address of your own id', async () => {
+      backend('admin')
+
+      const { result } = await get(`${MEMBERS_URL}/member-1/remove`)
+
+      expect(load(result)('h1').text()).toBe('Leave Flood Risk Team?')
+    })
 
     test(
       'removes the person and goes back to the Members tab with a ' + 'banner',
@@ -677,12 +719,14 @@ describe('team members', () => {
         'yourself from this team.'
 
       expect(statusCode).toBe(statusCodes.conflict)
-      expect($('.govuk-error-summary__list a').text()).toBe(message)
-      expect($('.govuk-error-summary__list a').attr('href')).toBe(
-        '#remove-member'
+      expect($('title').text()).toContain('Error: Leave Flood Risk Team?')
+      expect($('.govuk-error-summary__list').text().trim()).toBe(message)
+      // There is no field to go to, so the message is not a link.
+      expect($('.govuk-error-summary__list a')).toHaveLength(0)
+      expect($('h1').text()).toBe('Leave Flood Risk Team?')
+      expect($('[data-testid="confirm-action-button"]').text().trim()).toBe(
+        'Leave team'
       )
-      expect($('#remove-member')).toHaveLength(1)
-      expect($('h1').text()).toBe('Remove Test User from Flood Risk Team?')
     })
 
     test(
@@ -695,7 +739,7 @@ describe('team members', () => {
 
         const { result } = await post(REMOVE_URL)
 
-        expect(load(result)('.govuk-error-summary__list a').text()).toBe(
+        expect(load(result)('.govuk-error-summary__list').text().trim()).toBe(
           'A team must keep at least one admin. Add another admin ' +
             'before you remove Priya Raman from this team.'
         )

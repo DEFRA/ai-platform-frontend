@@ -4,7 +4,6 @@ import createFetchMock from 'vitest-fetch-mock'
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi } from '../../../../fixtures/api-mock.js'
 import {
-  INFRADEV_JOURNEY_URL,
   INFRADEV_URL,
   TEAM_PATH,
   applicationsOf,
@@ -238,7 +237,7 @@ describe('an environment’s applications and connection details', () => {
           'Change flood-api in Development'
         )
         expect(remove.attr('href')).toBe(
-          `${INFRADEV_JOURNEY_URL}/applications/app-1/remove`
+          `${INFRADEV_URL}/applications/app-1/remove`
         )
         expect(remove.text().replace(/\s+/g, ' ').trim()).toBe(
           'Remove flood-api from Development'

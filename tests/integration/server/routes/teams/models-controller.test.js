@@ -1,11 +1,14 @@
+import { load } from 'cheerio'
 import createFetchMock from 'vitest-fetch-mock'
 
+import { config } from '../../../../../src/config/config.js'
 import { statusCodes } from
   '../../../../../src/server/common/constants/status-codes.js'
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
   INFRADEV_URL,
+  OVERVIEW_URL,
   detail,
   operationsAnswer
 } from '../../../../fixtures/environments-helpers.js'
@@ -53,7 +56,8 @@ fetchMock.enableMocks()
 const TEAM_PATH = `/v1/teams/${sampleTeam.slug}`
 const TEAM_URL = `/teams/${sampleTeam.slug}`
 const ENVIRONMENT_URL = INFRADEV_URL
-const REMOVE_URL = `${TEAM_URL}/models/deployment-1/remove`
+const REMOVE_URL = `${ENVIRONMENT_URL}/models/deployment-1/remove`
+const OLD_REMOVE_URL = `${TEAM_URL}/models/deployment-1/remove`
 const DEPLOYMENT_PATH = `${TEAM_PATH}/deployments/deployment-1`
 const NOT_FOUND = reply(404, { code: 'not-found', message: 'Not Found' })
 
@@ -68,7 +72,12 @@ function deployment (overrides = {}) {
   }
 }
 
+function text ($, selector) {
+  return $(selector).text().replace(/\s+/g, ' ').trim()
+}
+
 describe('removing a model from a team', () => {
+  const configured = config.get('teamEnvironments')
   let server
   let cookies
 
@@ -78,12 +87,17 @@ describe('removing a model from a team', () => {
   })
 
   afterAll(async () => {
+    config.set('teamEnvironments', configured)
     await server.stop({ timeout: 0 })
   })
 
   beforeEach(async () => {
     fetchMock.resetMocks()
     cookies = await signInViaOidc(server, fetchMock)
+  })
+
+  afterEach(() => {
+    config.set('teamEnvironments', configured)
   })
 
   function backend ({
@@ -131,40 +145,40 @@ describe('removing a model from a team', () => {
 
   describe('asking an admin to confirm', () => {
     test(
-      'names the model and the environment, says what stops and what ' +
-        'stays, and has a Cancel link',
+      'is the shared confirm page: the model and environment in the ' +
+        'question, what stops working, one red button and Cancel',
       async () => {
         backend()
 
         const { statusCode, result } = await get(REMOVE_URL)
+        const $ = load(result)
 
         expect(statusCode).toBe(statusCodes.ok)
         expect(result).toContain(
           'data-testid="team-bar-name">Flood Risk Team</strong>'
         )
-        expect(result).toMatch(
-          new RegExp(
-            /govuk-caption-xl[^>]*>Flood Risk Team<\/span>\s*<h1[^>]*>/
-              .source + /Remove GPT-4o from Development\?<\/h1>/.source
-          )
+        expect(text($, 'h1')).toBe('Remove GPT-4o from Development?')
+        expect($('title').text()).toContain('Remove GPT-4o from Development?')
+        expect(text($, '[data-testid="confirm-action-caption"]')).toBe(
+          'Flood Risk Team'
         )
-        expect(result).toContain(
-          'Anything using GPT-4o through your team’s address will stop ' +
-            'working as soon as it has been removed. Your team’s other ' +
-            'models and its client secret are not affected.'
+        expect(text($, '[data-testid="confirm-action-line"]')).toBe(
+          'Your team’s other models and its client secret are not affected.'
         )
-        expect(result).toContain(
-          'Removing takes a few minutes. You can add the model again later.'
+        expect(text($, '.govuk-warning-text')).toContain(
+          'Anything calling GPT-4o in Development stops working once it has ' +
+            'gone. This takes a few minutes.'
         )
-        expect(result).toMatch(
-          /govuk-button--warning[^>]*>\s*Remove GPT-4o\s*<\/button>/
+        expect(text($, '.govuk-warning-text')).not.toContain('straight away')
+        expect($('main button')).toHaveLength(1)
+        expect(text($, 'main button')).toBe('Remove model')
+        expect($('main button').hasClass('govuk-button--warning')).toBe(true)
+        expect($('[data-testid="confirm-action-cancel"]').attr('href')).toBe(
+          ENVIRONMENT_URL
         )
-        expect(result).toContain(
-          `href="${ENVIRONMENT_URL}" data-testid="remove-model-cancel">Cancel`
-        )
-        expect(result).toContain(
-          `<a href="${ENVIRONMENT_URL}" class="govuk-back-link">Back</a>`
-        )
+        expect($('.govuk-back-link').attr('href')).toBe(ENVIRONMENT_URL)
+        expect($('input[type="radio"], .govuk-summary-list')).toHaveLength(0)
+        expect($('main form input[name="crumb"]')).toHaveLength(1)
       }
     )
 
@@ -222,6 +236,42 @@ describe('removing a model from a team', () => {
       expect(result).not.toContain('Remove GPT-4o')
     })
 
+    test(
+      'is not found at the address of another environment, for the page ' +
+        'and the removal, and removes nothing',
+      async () => {
+        config.set('teamEnvironments', ['infradev', 'qa'])
+        backend()
+
+        const other = `${OVERVIEW_URL}/test/models/deployment-1/remove`
+
+        expect((await get(other)).statusCode).toBe(statusCodes.notFound)
+        expect((await post(other)).statusCode).toBe(statusCodes.notFound)
+        expect(
+          fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')
+        ).toBe(false)
+      }
+    )
+
+    test.each(['test', 'nowhere'])(
+      'is Page not found for %s, which is not an available environment, ' +
+        'before the backend is asked',
+      async (slug) => {
+        backend()
+
+        const url = `${OVERVIEW_URL}/${slug}/models/deployment-1/remove`
+
+        for (const response of [await get(url), await post(url)]) {
+          expect(response.statusCode).toBe(statusCodes.notFound)
+          expect(text(load(response.result), 'h1')).toBe('Page not found')
+        }
+
+        expect(
+          fetchMock.mock.calls.some(([url]) => url.includes(DEPLOYMENT_PATH))
+        ).toBe(false)
+      }
+    )
+
     test('fails rather than hiding a team lookup that broke', async () => {
       backend({
         [`GET ${TEAM_PATH}`]: reply(502, { code: 'upstream-unavailable' })
@@ -230,6 +280,48 @@ describe('removing a model from a team', () => {
       const { statusCode } = await get(REMOVE_URL)
 
       expect(statusCode).toBe(statusCodes.internalServerError)
+    })
+  })
+
+  describe('the old address, which had no environment', () => {
+    test('moves permanently to the environment the model is in', async () => {
+      backend()
+
+      const { statusCode, headers } = await get(`${OLD_REMOVE_URL}?x=1`)
+
+      expect(statusCode).toBe(statusCodes.movedPermanently)
+      expect(headers.location).toBe(`${REMOVE_URL}?x=1`)
+    })
+
+    test('names the model’s own environment, not the first one', async () => {
+      config.set('teamEnvironments', ['infradev', 'qa'])
+      backend({ current: deployment({ environment: 'qa' }) })
+
+      const { headers } = await get(OLD_REMOVE_URL)
+
+      expect(headers.location).toBe(
+        `${OVERVIEW_URL}/test/models/deployment-1/remove`
+      )
+    })
+
+    test('is not found for a model that is not the team’s', async () => {
+      backend({ [`GET ${DEPLOYMENT_PATH}`]: NOT_FOUND })
+
+      const { statusCode, result } = await get(OLD_REMOVE_URL)
+
+      expect(statusCode).toBe(statusCodes.notFound)
+      expect(result).toContain('Model not found')
+    })
+
+    test('has no old POST', async () => {
+      backend()
+
+      const { statusCode } = await post(OLD_REMOVE_URL)
+
+      expect(statusCode).toBe(statusCodes.notFound)
+      expect(
+        fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')
+      ).toBe(false)
     })
   })
 

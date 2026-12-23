@@ -36,6 +36,7 @@ Last updated: 17 Dec 2026.
 | Portal to-be design, chunk C1a: a team's environments under `/teams/{team}/environments`, team bar and team menu  | Built (17 Dec 2026); on a branch, not yet merged                                                                                                          | [07 Environments and deployments](07-environments-and-deployments.md#pages-and-addresses) |
 | Portal to-be design, chunk C1b: Get started, add a model and connect an application as question journeys      | Built (17 Dec 2026); on a branch, not yet merged                                                                                                          | [07 Environments and deployments](07-environments-and-deployments.md#pages-and-addresses) |
 | Portal to-be design, chunk C1c: Home, Your teams, Overview, Environments, an environment's page, Members and Details | Built (18 Dec 2026); on a branch, not yet merged                                                                                                       | [03 Team tier](03-team-tier.md#teams-and-roles)                                    |
+| Portal to-be design, chunk C1d: client secrets, rotate, revoke and every remove page in the environment's address, on one confirm page and one "Your client secret" page | Built (21 Dec 2026); on a branch, not yet merged | [07 Environments and deployments](07-environments-and-deployments.md#pages-and-addresses) |
 
 ## What it runs on
 

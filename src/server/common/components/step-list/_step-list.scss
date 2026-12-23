@@ -4,9 +4,10 @@
 $app-step-marker-size: 28px;
 $app-step-line-width: 2px;
 
-// Steps: a circle per step joined by a line. Done is a green circle with a
-// white tick, current a blue ring spinner, waiting a grey ring. They run
-// across the page from tablet width and stack below it.
+// Steps, one under another: a circle per step joined to the next by a vertical
+// line. Done is a green circle with a white tick, current a blue ring spinner
+// with its label in bold and "In progress" under it, waiting a grey ring.
+// The same at every width, so nothing is squeezed at 320 px (WCAG 1.4.10).
 .app-step-list {
   @include govuk-font($size: 19);
 
@@ -20,6 +21,7 @@ $app-step-line-width: 2px;
   min-height: $app-step-marker-size;
   margin: 0;
   padding: 0 0 govuk-spacing(5) ($app-step-marker-size + govuk-spacing(3));
+  overflow-wrap: anywhere;
 }
 
 .app-step-list__item:last-child {
@@ -134,54 +136,6 @@ $app-step-line-width: 2px;
 
   margin: govuk-spacing(1) 0 0;
   color: govuk-colour('dark-grey');
-}
-
-// From tablet width the steps run across the page: the circles and the line
-// between them on top, each label and hint under its circle. This saves
-// scrolling and uses the page's width. Narrower than that they stay stacked,
-// so nothing is squeezed at 320 px (WCAG 1.4.10).
-@include govuk-media-query($from: tablet) {
-  .app-step-list {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-  }
-
-  .app-step-list__item {
-    min-height: 0;
-    padding: 0 govuk-spacing(2) 0 0;
-    overflow-wrap: anywhere;
-  }
-
-  .app-step-list__item:last-child {
-    padding-right: 0;
-  }
-
-  .app-step-list__marker {
-    position: relative;
-    top: auto;
-    left: auto;
-    display: block;
-  }
-
-  // The line now runs along the circles' middle, to the next circle.
-  .app-step-list__item:not(:last-child)::before {
-    top: ($app-step-marker-size - $app-step-line-width) * 0.5;
-    right: govuk-spacing(1);
-    bottom: auto;
-    left: $app-step-marker-size + govuk-spacing(1);
-    width: auto;
-    height: $app-step-line-width;
-  }
-
-  .app-step-list__content {
-    min-height: 0;
-    margin-top: govuk-spacing(2);
-  }
-
-  .app-step-list__label {
-    padding-top: 0;
-  }
 }
 
 @keyframes app-step-spin {

@@ -22,8 +22,8 @@ Where models come from, how they are described, and how every one is reached thr
   sync rather than retiring everything.
 - Each model's `apiProfile` (`chat-completions` or `responses`) drives the portal's gateway URL shape and the backend's
   `apiVersion` default (`responses` is pinned to `2025-03-01-preview`).
-- The catalogue pages show ineligible and retired models greyed out with their reason
-  (`GET /v1/models?includeIneligible=true`, browse page only).
+- The catalogue list shows only eligible models (`GET /v1/models`); a retired or ineligible model has no row, and its
+  own page still says why it is not available.
 
 ## Gateway
 

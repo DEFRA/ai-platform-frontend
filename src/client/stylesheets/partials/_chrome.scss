@@ -177,24 +177,6 @@
   padding: 0;
 }
 
-// Readonly key field + progressive-enhancement copy button (page 09).
-.app-copy-field {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 20px;
-}
-
-.app-copy-field__input {
-  flex: 1;
-}
-
-// The copy button is `hidden` until script reveals it. `.govuk-button` sets
-// `display`, which beats the browser's own rule for `hidden`, so without
-// script the button would show and do nothing.
-.app-copy-button[hidden] {
-  display: none;
-}
-
 // A form submit that must look like a govuk-link (e.g. "Renew", "Remove" on
 // the team members table), not a button, but still needs to be a real
 // <button> for a state-changing POST. `.govuk-link`'s own colour rules key

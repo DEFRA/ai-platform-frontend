@@ -1,43 +1,37 @@
 @use 'govuk-frontend' as *;
 
-// A plain list: a date against a link and its one line of context, as a row
-// (matching .app-allowance-row's grid), with a rule between rows.
+// A plain list: each item is a date, a link and one line of context. From
+// tablet width the date sits to the left and the link, with its context in
+// grey under it, to the right, each item set off by a rule (the "What's
+// changed" list of the Defra AI toolkit). Narrower, the date is above.
 .app-dated-list {
   @include govuk-font($size: 19);
 
   margin: 0 0 govuk-spacing(6);
   padding: 0;
   list-style: none;
+  border-top: 1px solid $govuk-border-colour;
 }
 
 .app-dated-list__item {
   display: grid;
-  grid-template-columns: minmax(150px, 1fr) minmax(0, 3fr);
-  gap: govuk-spacing(1) govuk-spacing(4);
+  margin: 0;
   padding: govuk-spacing(3) 0;
   border-bottom: 1px solid $govuk-border-colour;
 
-  &:last-child {
-    border-bottom: 0;
-  }
-
-  @include govuk-media-query($until: tablet) {
-    grid-template-columns: 1fr;
+  @include govuk-media-query($from: tablet) {
+    grid-template-columns: 8rem 1fr;
+    column-gap: govuk-spacing(4);
   }
 }
 
 .app-dated-list__date {
   @include govuk-font($size: 19, $weight: bold);
-
-  grid-column: 1;
 }
 
-.app-dated-list__content {
-  grid-column: 2;
-
-  @include govuk-media-query($until: tablet) {
-    grid-column: 1;
-  }
+// An item with no date has only its body, which takes the whole row.
+.app-dated-list__body:first-child {
+  grid-column: 1 / -1;
 }
 
 .app-dated-list__link {

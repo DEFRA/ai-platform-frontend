@@ -123,7 +123,8 @@ describe('building the applications', () => {
         'applications/app-1/change'
     )
     expect(item.removeUrl).toBe(
-      '/environments/flood-risk-team/infradev/applications/app-1/remove'
+      '/teams/flood-risk-team/environments/development/' +
+        'applications/app-1/remove'
     )
   })
 

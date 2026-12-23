@@ -25,9 +25,9 @@ import {
   addModelProgressUrl,
   addModelUrl
 } from '../connect/add-model-urls.js'
-import { teamUrl } from '../teams/team-view.js'
 import { buildClientSecrets } from './client-secrets-view.js'
 import { buildApplications, buildConnection } from './federation-view.js'
+import { modelRemoveUrl } from './model-urls.js'
 import { buildOperationItem } from './operation-view.js'
 
 const ACTIVE_STATUS = 'active'
@@ -108,16 +108,6 @@ function modelReason (status, deployment) {
   return status === ACTIVE_STATUS ? (deployment.failureReason ?? null) : null
 }
 
-// Where a ready model is removed from: an admin only, and not in a disabled
-// environment, where removing is plain text instead.
-function modelRemoveUrl (removable, locked, team, deployment) {
-  if (!removable || locked) {
-    return null
-  }
-
-  return `${teamUrl(team)}/models/${encodeURIComponent(deployment._id)}/remove`
-}
-
 // One model in the environment: its state, the way to see what happened to
 // one that failed, the way to follow one still being set up when the banner
 // above does not already link to it, and, for an admin, the way to remove it,
@@ -141,7 +131,10 @@ function modelRow (
     reason: modelReason(status, deployment),
     whatHappenedUrl: state.failed ? ownRequestUrl : null,
     progressUrl: settingUp && !alreadyLinked ? ownRequestUrl : null,
-    removeUrl: modelRemoveUrl(removable, locked, team, deployment),
+    removeUrl:
+      removable && !locked
+        ? modelRemoveUrl(team.slug, deployment.environment, deployment._id)
+        : null,
     removeLocked: removable && locked
   }
 }

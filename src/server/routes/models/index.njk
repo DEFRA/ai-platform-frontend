@@ -1,6 +1,5 @@
 {% extends 'layouts/page.njk' %}
 
-{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
 {% from "model-table/macro.njk" import appModelTable %}
 
 {% block content %}
@@ -24,14 +23,6 @@
       {% include "partials/table-pagination.njk" %}
 
       <p class="govuk-body app-secondary-text" data-testid="models-region-note">Every model runs in the UK or the EU.</p>
-
-      {% if notAvailableRows.length > 0 %}
-        <h2 class="govuk-heading-l" id="models-not-available-heading" data-testid="models-not-available-heading">Not available yet</h2>
-        {{ govukSummaryList({ rows: notAvailableRows, attributes: { "data-testid": "models-not-available" } }) }}
-        {% set tablePage = notAvailablePage %}
-        {% set tableNoun = "models that are not available yet" %}
-        {% include "partials/table-pagination.njk" %}
-      {% endif %}
     </div>
   </div>
 {% endblock %}

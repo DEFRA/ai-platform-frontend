@@ -209,7 +209,8 @@ describe('environment-view', () => {
         const member = page({ detail, isAdmin: false }).models
 
         expect(admin[0].removeUrl).toBe(
-          '/teams/flood-risk-team/models/deployment-1/remove'
+          '/teams/flood-risk-team/environments/development/models/' +
+            'deployment-1/remove'
         )
         expect(admin[1].removeUrl).toBeNull()
         expect(admin[2].removeUrl).toBeNull()
@@ -498,7 +499,9 @@ describe('environment-view', () => {
           { text: 'Rotate', href: null },
           {
             text: 'Revoke',
-            href: '/teams/flood-risk-team/client-secrets/cred-1/revoke'
+            href:
+              '/teams/flood-risk-team/environments/development/' +
+              'client-secrets/cred-1/revoke'
           }
         ])
         expect(view.applications).toMatchObject({
@@ -599,7 +602,9 @@ describe('environment-view', () => {
           { text: 'Rotate', href: null },
           {
             text: 'Revoke',
-            href: '/teams/flood-risk-team/client-secrets/cred-1/revoke'
+            href:
+              '/teams/flood-risk-team/environments/development/' +
+              'client-secrets/cred-1/revoke'
           }
         ])
         expect(
@@ -626,7 +631,8 @@ describe('environment-view', () => {
 
         expect(view.tag).toBeNull()
         expect(view.models[0].removeUrl).toBe(
-          '/teams/flood-risk-team/models/deployment-1/remove'
+          '/teams/flood-risk-team/environments/development/models/' +
+            'deployment-1/remove'
         )
         expect(view.models[0].removeLocked).toBe(false)
         expect(view.clientSecrets.addLocked).toBe(false)

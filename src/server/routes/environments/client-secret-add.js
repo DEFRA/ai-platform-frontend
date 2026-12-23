@@ -2,27 +2,23 @@ import Joi from 'joi'
 import { randomUUID } from 'node:crypto'
 
 import { statusCodes } from '../../common/constants/status-codes.js'
-import { apiClient } from '../../common/helpers/api-client.js'
 import {
-  environmentFromAddress,
+  environmentFromSlug,
   environmentPageUrl
 } from '../../common/helpers/environment-names.js'
-import { isPlaceholderCredential } from
-  '../../common/helpers/placeholder-credential.js'
+import { seeOther } from '../../common/helpers/redirects.js'
 import {
   clearPendingClientSecret,
   getPendingClientSecret,
   setAccountNotification,
-  setAddedClientSecret,
-  setPendingClientSecret,
-  takeAddedClientSecretIf
+  setPendingClientSecret
 } from '../../common/helpers/session.js'
+import { issueClientSecret } from '../teams/client-secret-access.js'
 import { isNotFound, loadTeamForView } from '../teams/team-view.js'
 import {
   addableSecret,
-  buildAddedSecret,
-  clientSecretAddUrl,
-  clientSecretAddedUrl
+  clientSecretNewUrl,
+  clientSecretUrl
 } from './client-secrets-view.js'
 import {
   isUnavailable,
@@ -31,7 +27,6 @@ import {
 } from './environments-api.js'
 import { environmentNotFound, errorPage, teamNotFound } from './error-views.js'
 
-const SECRET_NAME = 'client secret'
 const ENVIRONMENT_NOT_AVAILABLE = 'environment-not-available'
 const LIMIT_REACHED = 'credential-limit-reached'
 const MAX_NAME_LENGTH = 30
@@ -42,11 +37,12 @@ const NAME_CHARACTERS_MESSAGE =
 
 // The form carries the key its page was shown with, so submitting it again
 // (a double click, a retry after a timeout) is the same request to the
-// backend, which adds one secret. It is the shape the backend takes. The name
-// is optional: trimmed, a blank one is no name, else 1 to 30 characters of
-// letters, numbers, spaces, hyphens, underscores and full stops (the backend
-// holds it to the same, and gives it to Entra as the secret's description).
-const addSchema = Joi.object({
+// backend, which creates one secret. It is the shape the backend takes. The
+// name is optional: trimmed, a blank one is no name, else 1 to 30 characters
+// of letters, numbers, spaces, hyphens, underscores and full stops (the
+// backend holds it to the same, and gives it to Entra as the secret's
+// description).
+const createSchema = Joi.object({
   key: Joi.string().guid({ version: 'uuidv4' }).required(),
   [NAME_FIELD]: Joi.string()
     .trim()
@@ -60,42 +56,43 @@ const addSchema = Joi.object({
     })
 })
 
-// What each refusal of an add says, by the backend's code: on the page that
-// confirms it and, after a post, as a banner on the environment's page.
+// What each refusal of a create says, by the backend's code: on the page that
+// says it cannot be done and, after a post, as a banner on the environment's
+// page.
 const REFUSALS = {
   'client-secrets-not-allowed': (name) => ({
-    heading: `You cannot add a client secret in ${name}`,
+    heading: `You cannot create a client secret in ${name}`,
     message:
       `Client secrets are not available in ${name}. Applications there ` +
-      'use a connected application.'
+      'use a passwordless credential.'
   }),
   'environment-not-set-up': (name) => ({
     heading: `${name} is not set up yet`,
     message:
-      `Add a model in ${name} first. You can add a client secret ` +
+      `Add a model in ${name} first. You can create a client secret ` +
       'once it is set up.'
   }),
   'credential-limit-reached': (name) => ({
     heading: `${name} has the most client secrets it can`,
     message:
       'Your team already has the most client secrets it can in ' +
-      `${name}. Revoke one, or wait for one to expire, to add another.`
+      `${name}. Revoke one, or wait for one to expire, to create another.`
   }),
   'admin-required': (name) => ({
-    heading: 'You cannot add a client secret',
-    message: `Only a team admin can add a client secret in ${name}.`
+    heading: 'You cannot create a client secret',
+    message: `Only a team admin can create a client secret in ${name}.`
   }),
   'credentials-disabled': (name) => ({
     heading: `Credentials are disabled in ${name}`,
     message:
-      `You cannot add a client secret in ${name} while your team’s ` +
+      `You cannot create a client secret in ${name} while your team’s ` +
       'credentials are disabled there.'
   }),
   'idempotency-key-reused': (name) => ({
-    heading: 'Try adding the client secret again',
+    heading: 'Try creating the client secret again',
     message:
-      'That request could not be used to add a client secret in ' +
-      `${name}. Try adding it again.`
+      'That request could not be used to create a client secret in ' +
+      `${name}. Try creating it again.`
   })
 }
 
@@ -104,10 +101,6 @@ function backTo (slug, environment) {
     href: environmentPageUrl(slug, environment.environment),
     text: `Back to ${environment.name}`
   }
-}
-
-function redirectTo (h, url) {
-  return h.redirect(url).code(statusCodes.seeOther)
 }
 
 function unavailable (h, { slug, environment, retryUrl }) {
@@ -144,9 +137,7 @@ function readFailed (request, h, error, { slug, environment, retryUrl }) {
 }
 
 function adminRequired (h, { slug, environment }) {
-  const { heading, message } = REFUSALS['admin-required'](
-    environment.name
-  )
+  const { heading, message } = REFUSALS['admin-required'](environment.name)
 
   return errorPage(h, {
     status: statusCodes.forbidden,
@@ -156,7 +147,7 @@ function adminRequired (h, { slug, environment }) {
   })
 }
 
-// An add that cannot be made now, as a page (the confirmation is not shown).
+// A create that cannot be made now, as a page.
 function refusedPage (h, code, { team, environment }) {
   const { heading, message } = REFUSALS[code](environment.name)
 
@@ -172,12 +163,12 @@ function refusedPage (h, code, { team, environment }) {
  * What the pages need before they show: the environment of the address and
  * the team with whether the person is an admin, or the `page` to show instead
  * (404 for an environment or team that is not theirs, 403 for a member, 503
- * when the backend failed). Only an admin adds a client secret; the backend
+ * when the backend failed). Only an admin creates a client secret; the backend
  * refuses everyone else too.
  */
-async function loadAdmin (request, h, { withDetail, retryUrl }) {
+async function loadAdmin (request, h, { retryUrl } = {}) {
   const { slug } = request.params
-  const environment = environmentFromAddress(request.params.environment)
+  const environment = environmentFromSlug(request.params.environment)
 
   if (!environment) {
     return { page: environmentNotFound(h) }
@@ -187,9 +178,7 @@ async function loadAdmin (request, h, { withDetail, retryUrl }) {
   let loaded
 
   try {
-    detail = withDetail
-      ? await readTeamEnvironment(request, slug, environment.environment)
-      : undefined
+    detail = await readTeamEnvironment(request, slug, environment.environment)
     loaded = await loadTeamForView(request, slug)
   } catch (error) {
     return {
@@ -204,40 +193,34 @@ async function loadAdmin (request, h, { withDetail, retryUrl }) {
   return { team: loaded.team, environment, detail }
 }
 
-function addView (
+function newView (
   h,
-  { team, environment, detail, key, name, errorMessage, nameError }
+  { team, environment, key, name, errorMessage, nameError }
 ) {
-  const heading = `Add a client secret in ${environment.name}`
-  const { count } = addableSecret(detail)
+  const heading = `Create a client secret in ${environment.name}`
   const back = backTo(team.slug, environment)
-  const errorSummary = errorMessage
-    ? [{ text: errorMessage, href: '#add-client-secret' }]
-    : null
+  const errorSummary = nameError
+    ? [{ text: nameError, href: `#${NAME_FIELD}` }]
+    : errorMessage && [{ text: errorMessage, href: '#create-client-secret' }]
 
-  return h.view('environments/client-secret-add', {
+  return h.view('environments/client-secret-new', {
     pageTitle: `${errorMessage || nameError ? 'Error: ' : ''}${heading}`,
     heading,
     team,
     caption: team.name,
     backLink: back.href,
     cancelUrl: back.href,
-    formAction: clientSecretAddUrl(team.slug, environment.environment),
     key,
     name,
-    countText: count.countText,
-    environmentName: environment.name,
-    errorSummary: nameError
-      ? [{ text: nameError, href: `#${NAME_FIELD}` }]
-      : errorSummary,
+    errorSummary: errorSummary || null,
     nameError: nameError ? { text: nameError } : null
   })
 }
 
-// The add of this team's environment that was asked for and not answered, if
-// there is one: the same key and name are used again, so the backend adds one
-// secret whether or not the first request was made.
-function pendingAddFor (request, slug, environment) {
+// The create of this team's environment that was asked for and not answered,
+// if there is one: the same key and name are used again, so the backend
+// creates one secret whether or not the first request was made.
+function pendingCreateFor (request, slug, environment) {
   const pending = getPendingClientSecret(request)
 
   return pending?.slug === slug &&
@@ -246,22 +229,21 @@ function pendingAddFor (request, slug, environment) {
     : undefined
 }
 
-// The code that stops an add being offered. A full team does not stop one that
-// is waiting to be answered: it may be the add that filled the last place, and
-// asking again with its key only says what it did.
+// The code that stops a create being offered. A full team does not stop one
+// that is waiting to be answered: it may be the create that filled the last
+// place, and asking again with its key only says what it did.
 function blockingCode (detail, pending) {
   const { code } = addableSecret(detail)
 
   return pending && code === LIMIT_REACHED ? null : code
 }
 
-// The backend failed, and the add may or may not have been made: the key and
+// The backend failed, and the create may or may not have been made: the key and
 // name are kept in the session, so trying again (here, or from the page again
 // if this one cannot be read) is the same request.
-async function addAgain (request, h, { slug, environment, key, name }) {
+async function createAgain (request, h, { slug, environment, key, name }) {
   const result = await loadAdmin(request, h, {
-    withDetail: true,
-    retryUrl: clientSecretAddUrl(slug, environment.environment)
+    retryUrl: clientSecretNewUrl(slug, environment.environment)
   })
 
   if (result.page) {
@@ -274,17 +256,17 @@ async function addAgain (request, h, { slug, environment, key, name }) {
     return refusedPage(h, code, result)
   }
 
-  return addView(h, {
+  return newView(h, {
     ...result,
     key,
     name,
     errorMessage:
-      'We could not add a client secret just now. Try again in a moment.'
+      'We could not create a client secret just now. Try again in a moment.'
   }).code(statusCodes.serviceUnavailable)
 }
 
 // A refusal the person can read becomes a banner on the environment's page;
-// anything else is a fault. An add that is answered, or refused for good, is
+// anything else is a fault. A create that is answered, or refused for good, is
 // no longer waiting.
 async function failed (request, h, error, { slug, environment, key, name }) {
   if (isNotFound(error)) {
@@ -294,9 +276,9 @@ async function failed (request, h, error, { slug, environment, key, name }) {
   }
 
   if (isUnavailable(error)) {
-    request.logger.warn({ err: error }, 'Could not add a client secret')
+    request.logger.warn({ err: error }, 'Could not create a client secret')
 
-    return addAgain(request, h, { slug, environment, key, name })
+    return createAgain(request, h, { slug, environment, key, name })
   }
 
   const refusal = REFUSALS[error.code]
@@ -311,40 +293,29 @@ async function failed (request, h, error, { slug, environment, key, name }) {
     message: refusal(environment.name).message
   })
 
-  return redirectTo(h, backTo(slug, environment).href)
-}
-
-// Whether the one-time result in the session is the secret this page is for.
-function isAddedHere (slug, environment) {
-  return (issued) =>
-    issued.teamSlug === slug &&
-    issued.credential?.environment === environment.environment
-}
-
-// Whether the mock issuer made the secret, which is shown but does not work
-// with the gateway. The add does not say; the credential does.
-async function readPlaceholder (request, credentialId) {
-  const credential = await apiClient(request).get(
-    `/v1/credentials/${encodeURIComponent(credentialId)}`
-  )
-
-  return isPlaceholderCredential(credential)
+  return seeOther(h, backTo(slug, environment).href)
 }
 
 // A form without its key (forged, or an old page) is shown again, with a key of
 // its own. One with a name that cannot be used is shown again as it was, with
-// the error, unless the person may not add a secret here after all.
-async function invalidAdd (request, h, error) {
+// the error, unless the person may not create a secret here after all.
+async function invalidCreate (request, h, error) {
+  const environment = environmentFromSlug(request.params.environment)
+
+  if (!environment) {
+    return environmentNotFound(h).takeover()
+  }
+
   const [{ path, message }] = error.details
 
   if (path[0] !== NAME_FIELD) {
-    return redirectTo(
+    return seeOther(
       h,
-      clientSecretAddUrl(request.params.slug, request.params.environment)
+      clientSecretNewUrl(request.params.slug, environment.environment)
     ).takeover()
   }
 
-  const result = await loadAdmin(request, h, { withDetail: true })
+  const result = await loadAdmin(request, h)
 
   if (result.page) {
     return result.page.takeover()
@@ -358,7 +329,7 @@ async function invalidAdd (request, h, error) {
 
   const { key, name } = request.payload
 
-  return addView(h, {
+  return newView(h, {
     ...result,
     key,
     name: typeof name === 'string' ? name : undefined,
@@ -369,160 +340,97 @@ async function invalidAdd (request, h, error) {
 }
 
 /**
- * An admin adds a client secret in one environment: a page that says what
- * will happen, the add with a key that makes asking again the same request,
- * and the page that shows the secret once. The backend decides everything
- * else (where client secrets are allowed, the limit, who may) and its
- * refusals are said in words on the environment's page.
+ * An admin creates a client secret in one environment: a short page that
+ * names it, the create with a key that makes asking again the same request,
+ * and then "Your client secret", which shows it once. The backend decides
+ * everything else (where client secrets are allowed, the limit, who may) and
+ * its refusals are said in words on the environment's page.
  */
 const clientSecretAddController = {
-  add: {
-    get: {
-      async handler (request, h) {
-        const result = await loadAdmin(request, h, { withDetail: true })
+  get: {
+    async handler (request, h) {
+      const result = await loadAdmin(request, h)
 
-        if (result.page) {
-          return result.page
-        }
-
-        const pending = pendingAddFor(
-          request,
-          request.params.slug,
-          result.environment
-        )
-        const code = blockingCode(result.detail, pending)
-
-        return code
-          ? refusedPage(h, code, result)
-          : addView(h, {
-            ...result,
-            key: pending?.key ?? randomUUID(),
-            name: pending?.name
-          })
+      if (result.page) {
+        return result.page
       }
-    },
-    post: {
-      options: {
-        validate: {
-          payload: addSchema,
-          failAction: invalidAdd
-        }
-      },
-      async handler (request, h) {
-        const { slug } = request.params
-        const environment = environmentFromAddress(request.params.environment)
 
-        if (!environment) {
-          return environmentNotFound(h)
-        }
+      const pending = pendingCreateFor(
+        request,
+        request.params.slug,
+        result.environment
+      )
+      const code = blockingCode(result.detail, pending)
 
-        const { key, name } = request.payload
-
-        setPendingClientSecret(request, {
-          slug,
-          environment: environment.environment,
-          key,
-          name
+      return code
+        ? refusedPage(h, code, result)
+        : newView(h, {
+          ...result,
+          key: pending?.key ?? randomUUID(),
+          name: pending?.name
         })
-
-        try {
-          const { credential, secret } = await postTeamClientSecret(
-            request,
-            slug,
-            environment.environment,
-            key,
-            name
-          )
-
-          clearPendingClientSecret(request)
-
-          // A replay (the key was used for this add already) has no value:
-          // the first answer's is shown, if it is still to be shown.
-          if (secret) {
-            setAddedClientSecret(request, {
-              secret,
-              credential,
-              secretName: SECRET_NAME,
-              teamSlug: slug
-            })
-          }
-        } catch (error) {
-          return failed(request, h, error, { slug, environment, key, name })
-        }
-
-        return redirectTo(
-          h,
-          clientSecretAddedUrl(slug, environment.environment)
-        )
-      }
     }
   },
-
-  added: {
-    get: {
-      async handler (request, h) {
-        const { slug } = request.params
-
-        // Who may see it is decided again here, before the one-time result is
-        // taken: the person may have lost admin since they asked.
-        const result = await loadAdmin(request, h, { withDetail: false })
-
-        if (result.page) {
-          return result.page
-        }
-
-        const { team, environment } = result
-        const issued = takeAddedClientSecretIf(
-          request,
-          isAddedHere(slug, environment)
-        )
-        const addedUrl = clientSecretAddedUrl(slug, environment.environment)
-
-        if (!issued) {
-          setAccountNotification(request, {
-            type: 'info',
-            message:
-              'A client secret is shown once, when it is added. If ' +
-              'you did not copy it, use View on its row to see it ' +
-              'again.'
-          })
-
-          return redirectTo(h, backTo(slug, environment).href)
-        }
-
-        let placeholderCredential
-
-        try {
-          placeholderCredential = await readPlaceholder(
-            request,
-            issued.credential.id
-          )
-        } catch (error) {
-          // Nothing has been shown yet: it stays to be shown when the page is
-          // loaded again.
-          setAddedClientSecret(request, issued)
-
-          if (isUnavailable(error)) {
-            request.logger.warn({ err: error }, 'Could not read a credential')
-
-            return unavailable(h, { slug, environment, retryUrl: addedUrl })
-          }
-
-          throw error
-        }
-
-        return h
-          .view('environments/client-secret-added', {
-            pageTitle: 'Client secret added',
-            ...buildAddedSecret({
-              team,
-              environment,
-              issued,
-              placeholderCredential
-            })
-          })
-          .header('cache-control', 'no-store')
+  post: {
+    options: {
+      validate: {
+        payload: createSchema,
+        failAction: invalidCreate
       }
+    },
+    async handler (request, h) {
+      const { slug } = request.params
+      const environment = environmentFromSlug(request.params.environment)
+
+      if (!environment) {
+        return environmentNotFound(h)
+      }
+
+      const { key, name } = request.payload
+      let created
+
+      setPendingClientSecret(request, {
+        slug,
+        environment: environment.environment,
+        key,
+        name
+      })
+
+      try {
+        created = await postTeamClientSecret(
+          request,
+          slug,
+          environment.environment,
+          key,
+          name
+        )
+      } catch (error) {
+        return failed(request, h, error, { slug, environment, key, name })
+      }
+
+      clearPendingClientSecret(request)
+
+      const { credential, secret } = created
+
+      // A replay (the key was used for this create already) has no value: the
+      // first answer's is shown, if it is still to be shown.
+      if (secret) {
+        issueClientSecret(request, {
+          credentialId: credential.id,
+          secret,
+          expiresAt: credential.expiresAt
+        })
+      }
+
+      return seeOther(
+        h,
+        clientSecretUrl(
+          slug,
+          environment.environment,
+          credential.id,
+          'revealed'
+        )
+      )
     }
   }
 }

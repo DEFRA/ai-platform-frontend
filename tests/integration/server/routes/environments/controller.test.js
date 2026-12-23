@@ -7,7 +7,6 @@ import { statusCodes } from
 import { createServer } from '../../../../../src/server/server.js'
 import { mockApi, reply } from '../../../../fixtures/api-mock.js'
 import {
-  INFRADEV_JOURNEY_URL,
   INFRADEV_URL,
   OVERVIEW_URL,
   QA_URL,
@@ -618,7 +617,8 @@ describe('the environments page', () => {
           expect(
             rows.first().find('[data-testid="model-remove"]').attr('href')
           ).toBe(
-            '/teams/flood-risk-team/models/deployment-1/remove'
+            '/teams/flood-risk-team/environments/development/models/' +
+              'deployment-1/remove'
           )
         }
       )
@@ -966,9 +966,7 @@ describe('the environments page', () => {
           expect(add.text().replace(/\s+/g, ' ').trim()).toBe(
             'Create a client secret in Development'
           )
-          expect(add.attr('href')).toBe(
-            `${INFRADEV_JOURNEY_URL}/client-secrets/add`
-          )
+          expect(add.attr('href')).toBe(`${INFRADEV_URL}/client-secrets/new`)
           expect(add.hasClass('govuk-button--secondary')).toBe(true)
         }
       )
@@ -1272,6 +1270,31 @@ describe('the environments page', () => {
         expect($('[data-testid="limits-row"]')).toHaveLength(1)
         expect($('[data-testid="change-limits"]')).toHaveLength(0)
       })
+
+      test(
+        'lines its key column up with the tables of rows above it, as the ' +
+          'connection details do',
+        async () => {
+          backend({
+            [`GET ${TEAM_PATH}/environments/infradev`]: detail({
+              connection: connectionDetails
+            })
+          })
+
+          const $ = pageOf((await get(INFRADEV_URL)).result)
+
+          expect(
+            $('[data-testid="limits-row"]').parent().hasClass(
+              'app-summary-list--aligned'
+            )
+          ).toBe(true)
+          expect(
+            $('[data-testid="connection-details"] dl').hasClass(
+              'app-summary-list--aligned'
+            )
+          ).toBe(true)
+        }
+      )
     })
 
     describe('Connection details', () => {

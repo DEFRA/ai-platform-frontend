@@ -62,11 +62,31 @@ describe('Step list component', () => {
     const $steps = renderComponent('step-list', { items })
     const $hints = $steps('.app-step-list__hint')
 
+    // The step in progress always says so, under its label.
     expect($hints.map((_, hint) => $steps(hint).text()).get()).toEqual([
       '10:01',
+      'In progress',
       'Next'
     ])
   })
+
+  test(
+    'says In progress under the current step, in place of its hint, and ' +
+      'hides that line from a screen reader that already hears it',
+    () => {
+      const $steps = renderComponent('step-list', {
+        items: [{ text: 'Setting up', state: 'current', hint: 'Started 10:42' }]
+      })
+      const $hint = $steps('.app-step-list__hint')
+
+      expect($hint).toHaveLength(1)
+      expect($hint.text()).toBe('In progress')
+      expect($hint.attr('aria-hidden')).toBe('true')
+      expect($steps('.app-step-list__label').text()).toBe(
+        'In progress: Setting up'
+      )
+    }
+  )
 
   test('shows a step with an unknown state as not started', () => {
     const $steps = renderComponent('step-list', {

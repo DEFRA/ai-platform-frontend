@@ -47,13 +47,21 @@ Infradev and in CDP dev.
   refused for going over the limit, a key expiring within 7 days), Your teams (Team, Your role, Models, Tokens this
   month, A to Z) and a "Need help?" box; the usage tiles and the "Your own keys" section are gone. Signed out, Home is
   the band alone (spec 01). Your teams on `/teams` is A to Z by name too, sorted before it is paged.
+- **21 Dec 2026 (branch `feat/ui-c1d-secrets-confirm`, to-be chunk C1d)**: removing someone from a team is the shared
+  confirm page ("Remove {name} from the team?", "They can no longer use the team’s models.", a red "Remove member",
+  Cancel), with the line "Removing someone does not change the client secret. Rotate it if they had a copy."; for
+  yourself it reads "Leave {team}?", "You can no longer use the team’s models.", "Leave team" and "Leaving does not
+  change the client secret. Ask a team admin to rotate it if you had a copy." (user decision, 21 Dec). Removing the last
+  admin shows an error summary above the question. A Platform Admin's remove-member page is unchanged.
 
 ## Requesting models
 
 - Adding a model (`/teams/{team}/environments/{env}/add-model/*`) takes **several models at once**: one deployment per
   model, the first in flight and the rest queued, idempotent by a key made when the answers are given. One change per
   team file at a time, so a later request waits as `queued`.
-- The wait page follows every model in three steps (Request received, Setting up the model, Checking it works), then the
+- The wait page follows every model in the backend's five steps, as before the redesign (Request recorded, Change
+  committed, Setting up {model}, Checking your resources, Preparing your client secret; G-chunk-1d, user decision 21
+  Dec), stacked with a line between: a green tick, a blue spinner with "In progress" under it, a grey ring. Then the
   ready page says the model is ready and goes on to connecting code. It shows no client secret (D15), though the backend
   still makes the team's secret when a model turns active where client secrets are allowed, and the environment's page
   lists it (decision 17 Dec 2026: keep for now).
