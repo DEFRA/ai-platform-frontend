@@ -1,6 +1,6 @@
 ARG PORT=3000
 
-FROM defradigital/node-development:3.0.5-node24.14.1 AS development
+FROM defradigital/node-development:3.2.13-node24.24.0 AS development
 
 ENV TZ="Europe/London"
 
@@ -21,7 +21,7 @@ ENV NODE_ENV=production
 
 RUN npm run build:frontend
 
-FROM defradigital/node:3.0.5-node24.14.1 AS production
+FROM defradigital/node:3.2.13-node24.24.0 AS production
 
 ENV TZ="Europe/London"
 

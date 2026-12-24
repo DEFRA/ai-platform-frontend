@@ -67,8 +67,8 @@ updates:
         patterns:
           - '*'
 
-    # Schedule run every Monday, local time
+    # Schedule run every weekday morning, local time
     schedule:
-      interval: weekly
+      interval: daily
       time: '10:00'
       timezone: 'Europe/London'
