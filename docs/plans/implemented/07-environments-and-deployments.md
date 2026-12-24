@@ -18,6 +18,7 @@ deployed to Infradev: G3 is not approved.
 | Add a model and connect an application as question journeys in the environment's address, with Get started (C1b)     | 17 Dec 2026 (on a branch) |
 | Home, Your teams, Overview, Environments list, an environment's page, Members and Details redesigned (C1c)           | 18 Dec 2026 (on a branch) |
 | Client secrets, rotate, revoke and every remove page in the environment's address; one confirm page and one "Your client secret" page (C1d) | 21 Dec 2026 (on a branch) |
+| Usage as one page, under the team itself, replacing the Overview/Costs/Carbon tabs and the per-environment page (C2) | 21 Dec 2026 (on a branch) |
 | `/environments` opens the team's overview; a team selector that switches on choosing (`?team=`)                      | 16 Nov 2026 |
 | Progress runs across the page from tablet width; each operation in its own panel                                     | 16 Nov 2026 |
 | Section and environment cards collapse (native details); state kept across refreshes                                 | 16 Nov 2026 |
@@ -99,9 +100,22 @@ deployed to Infradev: G3 is not approved.
   affected (user decision, 21 Dec). A rotation's list of models is gone with the sheet's wording. If the secret cannot be
   read just after a create or rotate, the page says so (503) with a Try again to the same address, and keeps the secret.
 - The Teams page shows Overview (Environments table, Needs your attention, Recent changes), Members and Details, as the
-  team menu (Overview, Environments, Members, Details) under the team bar,
+  team menu (Overview, Environments, Usage, Members, Details) under the team bar,
   not tabs in the page. `/teams/{slug}/models` redirects to `/teams/{team}/environments`. Remove a model and the
   client secret pages (view, rotate, revoke) go back and return to the environment's page.
+- **21 Dec 2026 (branch `feat/ui-c2-usage`, to-be chunk C2)**: `/teams/{team}/usage` is one page for every
+  environment, replacing the Overview, Costs and Carbon tabs under `/usage/{team}` and the per-environment page under
+  `/environments/{team}/{env}/usage`; every old address 301s there, the query kept. It reads the team's one
+  environment over a chosen period (`?days=7|30|90`, a titled select and an always-shown grey Show button, no
+  auto-submit): tokens (a sentence, a bar chart with a value and a date on every bar and the same numbers behind "Show tokens
+  each day as a table", and a table by model with Model, Tokens, Calls and Estimated cost) and cost (a sentence,
+  "Estimates from list prices. Your team is not charged."). Open, because `GET .../environments/{environment}/usage`
+  does not compute them: an Environment select (this instance offers a team only one environment, so none is needed
+  yet), the "{n} calls were refused" sentence and a "Calls refused" column (no endpoint gives a per-model refusal
+  count, and the per-environment endpoint does not read refusals at all), Carbon (not computed on this endpoint), and
+  the month-based period and "so far"/forecast wording the sheet describes (the chosen period is a complete, already
+  elapsed window, not a calendar month to project forward). The Costs CSV export (admin only) is not yet part of this
+  page; it still reads the team-wide overview and its own `usage-pages.js` helpers, which were trimmed to only that.
 
 ## How it works
 

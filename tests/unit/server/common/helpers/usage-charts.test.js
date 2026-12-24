@@ -2,8 +2,11 @@ import {
   donut,
   niceMax,
   progressBar,
-  stackedBars
+  stackedBars,
+  valueBars
 } from '../../../../../src/server/common/helpers/usage-charts.js'
+import { formatCount } from
+  '../../../../../src/server/common/helpers/usage-format.js'
 
 const format = (value) => String(value)
 
@@ -112,6 +115,110 @@ describe('stacked bars', () => {
       expect(stackedBars({ label: 'x', categories, format })).not.toContain(
         'style='
       )
+    }
+  )
+})
+
+describe('value bars', () => {
+  const categories = [
+    { label: '1', value: 10 },
+    { label: '2', value: 25 }
+  ]
+
+  test('draws one bar a category, with its value above it', () => {
+    const svg = valueBars({ categories, format })
+
+    expect(svg.match(/<rect /g)).toHaveLength(2)
+    expect(svg).toContain('class="app-chart__s0"')
+    expect(svg).toMatch(/class="app-chart__value"[^>]*>10<\/text>/)
+    expect(svg).toMatch(/class="app-chart__value"[^>]*>25<\/text>/)
+  })
+
+  test('labels every bar under it, even a short axis', () => {
+    const svg = valueBars({ categories, format })
+
+    expect(svg).toContain('class="app-chart__label"')
+    expect(svg.match(/app-chart__label/g)).toHaveLength(2)
+  })
+
+  test('draws a baseline without gridlines or axis ticks', () => {
+    const svg = valueBars({ categories, format })
+
+    expect(svg.match(/class="app-chart__baseline"/g)).toHaveLength(1)
+    expect(svg).not.toContain('app-chart__grid')
+    expect(svg).not.toContain('app-chart__tick')
+  })
+
+  test(
+    'is hidden from assistive technology, as its table says the figures',
+    () => {
+      const svg = valueBars({ categories, format })
+
+      expect(svg).toContain('aria-hidden="true"')
+      expect(svg).not.toContain('role="img"')
+    }
+  )
+
+  test('still prints a value of 0 above an empty bar', () => {
+    const svg = valueBars({
+      categories: [{ label: 'a', value: 0 }],
+      format
+    })
+
+    expect(svg).not.toContain('<rect')
+    expect(svg).toMatch(/class="app-chart__value"[^>]*>0<\/text>/)
+    expect(svg).not.toContain('NaN')
+  })
+
+  test('labels every bar of a 90-day axis', () => {
+    const days = Array.from({ length: 90 }, (_, index) => ({
+      label: `day ${index + 1}`,
+      value: index
+    }))
+    const svg = valueBars({ categories: days, format })
+    const labels = [
+      ...svg.matchAll(/class="app-chart__label"[^>]*>([^<]*)<\/text>/g)
+    ].map((match) => match[1])
+
+    expect(labels).toEqual(days.map(({ label }) => label))
+  })
+
+  test(
+    'spaces values enough apart that a realistic 90-day report does not ' +
+      'overlap them',
+    () => {
+      const days = Array.from({ length: 90 }, (_, index) => ({
+        label: String(index + 1),
+        value: 100_000
+      }))
+      const svg = valueBars({ categories: days, format: formatCount })
+      const xPositions = [
+        ...svg.matchAll(/class="app-chart__value"[^>]*x="([\d.]+)"/g)
+      ].map((match) => Number(match[1]))
+
+      expect(xPositions).toHaveLength(90)
+
+      const gaps = xPositions.slice(1).map((x, index) => x - xPositions[index])
+
+      // "100,000" is 7 characters, so each bar needs room for them.
+      expect(Math.min(...gaps)).toBeGreaterThan(40)
+    }
+  )
+
+  test('escapes every label so a name cannot add markup', () => {
+    const svg = valueBars({
+      categories: [{ label: '<b>', value: 1 }],
+      format
+    })
+
+    expect(svg).not.toContain('<b>')
+    expect(svg).toContain('&lt;b&gt;')
+  })
+
+  test(
+    'uses no inline style, which the content security policy refuses',
+    () => {
+      expect(valueBars({ categories, format })).not.toContain('style=')
     }
   )
 })

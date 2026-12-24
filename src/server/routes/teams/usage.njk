@@ -1,0 +1,104 @@
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/select/macro.njk" import govukSelect %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {{ appHeading({ text: heading }) }}
+
+      {% if isMock %}
+        {{ govukInsetText({
+          html: "<strong>These figures are examples.</strong> They are made up for testing and are not what your team used.",
+          attributes: { "data-testid": "usage-mock-notice" }
+        }) }}
+      {% endif %}
+
+      <form class="app-filter-row" method="get" action="{{ formAction }}" data-testid="usage-period-form">
+        {{ govukSelect({
+          id: periodSelect.id,
+          name: periodSelect.name,
+          label: { text: periodSelect.label },
+          items: periodSelect.items
+        }) }}
+        {{ govukButton({
+          text: "Show",
+          classes: "govuk-button--secondary",
+          attributes: { "data-testid": "usage-period-show" }
+        }) }}
+      </form>
+
+      {% if not hasUsage %}
+        <p class="govuk-body" data-testid="usage-empty">{{ noUsageText }}</p>
+      {% else %}
+        <h2 class="govuk-heading-l">Tokens</h2>
+        <p class="govuk-body" data-testid="usage-tokens-sentence">{{ tokensSentence }}</p>
+
+        <h3 class="govuk-heading-m">Tokens each day</h3>
+        <div class="app-table-scroll" role="region" tabindex="0" aria-label="Tokens each day chart. The same figures are in the table below." data-testid="usage-day-chart">{{ dayChart | safe }}</div>
+
+        <details class="govuk-details" data-testid="usage-day-table-details">
+          <summary class="govuk-details__summary"><span class="govuk-details__summary-text">Show tokens each day as a table</span></summary>
+          <div class="govuk-details__text">
+            <div class="app-table-scroll" role="region" tabindex="0" aria-label="Tokens each day">
+              <table class="govuk-table" data-testid="usage-day-table">
+                <caption class="govuk-table__caption govuk-visually-hidden">Tokens each day</caption>
+                <thead class="govuk-table__head">
+                  <tr class="govuk-table__row">
+                    <th scope="col" class="govuk-table__header">Day</th>
+                    <th scope="col" class="govuk-table__header govuk-table__header--numeric">Tokens</th>
+                  </tr>
+                </thead>
+                <tbody class="govuk-table__body">
+                  {% for row in dayTable %}
+                    <tr class="govuk-table__row">
+                      <th scope="row" class="govuk-table__header">{{ row.label }}</th>
+                      <td class="govuk-table__cell govuk-table__cell--numeric">{{ row.tokens }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+
+        <h3 class="govuk-heading-m">Usage by model</h3>
+        <div class="app-table-scroll" role="region" tabindex="0" aria-label="Usage by model">
+          <table class="govuk-table" data-testid="usage-by-model">
+            <caption class="govuk-table__caption govuk-visually-hidden">Usage by model</caption>
+            <thead class="govuk-table__head">
+              <tr class="govuk-table__row">
+                <th scope="col" class="govuk-table__header">Model</th>
+                <th scope="col" class="govuk-table__header govuk-table__header--numeric">Tokens</th>
+                <th scope="col" class="govuk-table__header govuk-table__header--numeric">Calls</th>
+                <th scope="col" class="govuk-table__header govuk-table__header--numeric">Estimated cost</th>
+              </tr>
+            </thead>
+            <tbody class="govuk-table__body">
+              {% for row in byModel %}
+                <tr class="govuk-table__row">
+                  <th scope="row" class="govuk-table__header">{{ row.model }}</th>
+                  <td class="govuk-table__cell govuk-table__cell--numeric">{{ row.tokens }}</td>
+                  <td class="govuk-table__cell govuk-table__cell--numeric">{{ row.calls }}</td>
+                  <td class="govuk-table__cell govuk-table__cell--numeric">{{ row.cost }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="govuk-heading-l">Cost</h2>
+        <p class="govuk-body" data-testid="usage-cost-sentence">{{ costSentence }}</p>
+        <p class="govuk-hint" data-testid="usage-cost-note">Estimates from list prices. Your team is not charged.</p>
+
+        {% if unpricedModels.length %}
+          <p class="govuk-body" data-testid="usage-unpriced">
+            There is no price for {{ unpricedModels | join(", ") }}, so the total estimated cost is not available.
+          </p>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

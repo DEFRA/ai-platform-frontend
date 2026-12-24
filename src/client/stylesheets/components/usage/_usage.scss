@@ -44,16 +44,31 @@ $app-series: (
   }
 }
 
+.app-chart--scroll {
+  width: auto;
+  max-width: none;
+}
+
 .app-chart__grid {
   stroke: govuk-colour('mid-grey');
   stroke-width: 0.5;
 }
 
+.app-chart__baseline {
+  stroke: govuk-colour('mid-grey');
+  stroke-width: 1;
+}
+
 .app-chart__tick,
 .app-chart__label,
-.app-chart__marker-label {
+.app-chart__marker-label,
+.app-chart__value {
   fill: $govuk-text-colour;
   font-size: 11px;
+}
+
+.app-chart__value {
+  font-weight: bold;
 }
 
 .app-chart__marker {

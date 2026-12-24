@@ -15,13 +15,22 @@ function teamUrl (team) {
 }
 
 /**
- * The team menu (spec 6.4), with the item for the page marked. Everyone sees
- * all four; only admins see change actions on their pages. Usage joins it with
- * its page. A page inside an item's section, such as one environment under
- * Environments, passes `within`: the item is then `active` (aria-current
- * "true"), not `current` (aria-current "page", the page itself).
+ * The address of a team's Usage page, which covers every environment.
+ * @param {string} teamSlug
+ * @returns {string}
+ */
+function teamUsageUrl (teamSlug) {
+  return `/teams/${encodeURIComponent(teamSlug)}/usage`
+}
+
+/**
+ * The team menu, with the item for the page marked. A page inside an item's
+ * section, such as one environment under Environments, passes `within`: the
+ * item is then `active` (aria-current "true"), not `current` (aria-current
+ * "page").
  * @param {{slug: string}} team
- * @param {'overview' | 'environments' | 'members' | 'details'} current
+ * @param {'overview' | 'environments' | 'usage' | 'members' | 'details'}
+ *   current
  * @param {{within?: boolean}} [options]
  * @returns {Array<{text: string, href: string, current: boolean, active:
  *   boolean}>}
@@ -36,6 +45,7 @@ function teamTabs (team, current, { within = false } = {}) {
       text: 'Environments',
       href: teamEnvironmentsUrl(team.slug)
     },
+    { key: 'usage', text: 'Usage', href: teamUsageUrl(team.slug) },
     { key: 'members', text: 'Members', href: `${base}/members` },
     { key: 'details', text: 'Details', href: `${base}/details` }
   ].map(({ key, text, href }) => ({
@@ -155,6 +165,7 @@ async function loadTeamForView (request, teamRef) {
 
 export {
   teamUrl,
+  teamUsageUrl,
   teamTabs,
   teamNotFoundView,
   isForbidden,

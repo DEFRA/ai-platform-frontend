@@ -39,8 +39,8 @@ describe('building the navigation', () => {
   })
 
   test(
-    'shows Teams, Usage, Model catalogue, Your keys and Help in order when ' +
-      'signed in: no Environments, which is in the team menu',
+    'shows Teams, Model catalogue, Your keys and Help in order when signed ' +
+      'in: no Environments or Usage, which are in the team menu',
     () => {
       expect(
         buildNavigation(
@@ -48,7 +48,6 @@ describe('building the navigation', () => {
         )
       ).toEqual([
         item('Teams', '/teams'),
-        item('Usage', '/usage'),
         item('Model catalogue', '/models'),
         item('Your keys', '/keys'),
         item('Help', '/help')
@@ -56,7 +55,7 @@ describe('building the navigation', () => {
     }
   )
 
-  test('has no Home or Environments item, signed in or out', () => {
+  test('has no Home, Environments or Usage item, signed in or out', () => {
     for (const signedIn of [true, false]) {
       const texts = buildNavigation(
         mockRequest({ path: '/' }, { signedIn })
@@ -64,6 +63,7 @@ describe('building the navigation', () => {
 
       expect(texts).not.toContain('Home')
       expect(texts).not.toContain('Environments')
+      expect(texts).not.toContain('Usage')
     }
   })
 
@@ -79,7 +79,6 @@ describe('building the navigation', () => {
         )
       ).toEqual([
         item('Teams', '/teams'),
-        item('Usage', '/usage'),
         item('Model catalogue', '/models'),
         item('Your keys', '/keys'),
         item('Help', '/help'),
@@ -138,8 +137,6 @@ describe('building the navigation', () => {
     ],
     // The team journeys that have not moved under the team yet.
     ['/environments/flood-risk-mapping/federate', 'Teams', 'section'],
-    ['/usage', 'Usage', 'page'],
-    ['/usage/flood-risk-mapping/costs', 'Usage', 'section'],
     ['/help', 'Help', 'page']
   ])('marks only the item for %s when signed in', (path, text, kind) => {
     const navigation = buildNavigation(
@@ -149,6 +146,21 @@ describe('building the navigation', () => {
     expect(currentItems(navigation)).toEqual(kind === 'page' ? [text] : [])
     expect(activeItems(navigation)).toEqual(kind === 'section' ? [text] : [])
   })
+
+  test(
+    'marks nothing for the old Usage addresses, which are redirects now, ' +
+      'not a menu item',
+    () => {
+      for (const path of ['/usage', '/usage/flood-risk-mapping/costs']) {
+        const navigation = buildNavigation(
+          mockRequest({ path }, { signedIn: true })
+        )
+
+        expect(currentItems(navigation)).toEqual([])
+        expect(activeItems(navigation)).toEqual([])
+      }
+    }
+  )
 
   test('marks nothing on the home page', () => {
     const navigation = buildNavigation(
@@ -160,8 +172,8 @@ describe('building the navigation', () => {
   })
 
   test(
-    'does not show Your keys, Teams or Usage to a signed ' +
-      'out person on a teams address',
+    'does not show Your keys or Teams to a signed out person on a teams ' +
+      'address',
     () => {
       const navigation = buildNavigation(mockRequest({ path: '/teams' }))
 

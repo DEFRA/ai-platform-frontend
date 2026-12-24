@@ -5,6 +5,8 @@
 // attributes. Every chart is paired with a table in the page, which is what a
 // screen reader gets.
 
+import { escapeHtml } from './escape-html.js'
+
 const WIDTH = 760
 const HEIGHT = 300
 const LEFT = 56
@@ -23,14 +25,11 @@ const HUNDRED = 100
 const TEN = 10
 // Tidy multiples of a power of ten, as a fraction of it.
 const NICE_STEPS = '1 2 2.5 5 10'.split(' ').map(Number)
-
-function escapeHtml (text) {
-  return String(text)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-}
+// The width of a value bar's slot, so the figures above the bars do not
+// overlap: SVG units per character, clear space around it, and the minimum.
+const VALUE_CHAR_WIDTH = 7
+const VALUE_PADDING = 16
+const MIN_VALUE_SLOT = 48
 
 function seriesClass (index) {
   return `app-chart__s${index % SERIES_CLASSES}`
@@ -57,7 +56,7 @@ function niceMax (value) {
   return step * magnitude
 }
 
-function gridOf ({ top, y, format }) {
+function gridOf ({ top, y, format, width = WIDTH }) {
   return Array.from(
     { length: GRID_INTERVALS + 1 },
     (_, index) => index / GRID_INTERVALS
@@ -67,7 +66,7 @@ function gridOf ({ top, y, format }) {
       const lineY = round(y(value))
 
       return (
-        `<line class="app-chart__grid" x1="${LEFT}" x2="${WIDTH - RIGHT}" ` +
+        `<line class="app-chart__grid" x1="${LEFT}" x2="${width - RIGHT}" ` +
         `y1="${lineY}" y2="${lineY}"/><text class="app-chart__tick" ` +
         `x="${LEFT - TICK_GAP}" y="${lineY + TICK_DROP}" ` +
         `text-anchor="end">${escapeHtml(format(value))}</text>`
@@ -159,6 +158,127 @@ function stackedBars ({ label, categories, format, marker }) {
   )
 }
 
+const VALUE_RISE = 4
+
+/**
+ * @typedef {object} ValueBar
+ * @property {string} label - The text under the bar.
+ * @property {number} value
+ */
+
+/**
+ * @typedef {object} ValueBarsOptions
+ * @property {ValueBar[]} categories
+ * @property {(value: number) => string} format
+ */
+
+/**
+ * @typedef {object} ValueBarLayout
+ * @property {number} x - The left edge of the bar.
+ * @property {number} barWidth
+ * @property {number} top - The value at the top of the chart.
+ * @property {(value: number) => string} format
+ */
+
+/**
+ * The width of each bar's slot: an even share of the chart, or wider when the
+ * longest value needs it.
+ * @param {ValueBar[]} categories
+ * @param {(value: number) => string} format
+ * @returns {number}
+ */
+function valueSlotOf (categories, format) {
+  const longestValue = Math.max(
+    0,
+    ...categories.map(({ value }) => escapeHtml(format(value)).length)
+  )
+  const evenSlot = (WIDTH - LEFT - RIGHT) / Math.max(categories.length, 1)
+
+  return Math.max(
+    evenSlot,
+    MIN_VALUE_SLOT,
+    longestValue * VALUE_CHAR_WIDTH + VALUE_PADDING
+  )
+}
+
+/**
+ * Text centred on a point of the chart.
+ * @param {string} className
+ * @param {number} x
+ * @param {number} y
+ * @param {string} text
+ * @returns {string} Markup, with the text escaped.
+ */
+function chartText (className, x, y, text) {
+  return (
+    `<text class="${className}" x="${x}" y="${y}" text-anchor="middle">` +
+    `${escapeHtml(text)}</text>`
+  )
+}
+
+/**
+ * One bar, with its value above it and its label under it.
+ * @param {ValueBar} category
+ * @param {ValueBarLayout} layout
+ * @returns {string} Markup, safe to put in a page.
+ */
+function valueBarOf ({ label, value }, { x, barWidth, top, format }) {
+  const baseline = HEIGHT - BOTTOM
+  const barY = round(baseline - (value / top) * (baseline - TOP))
+  const centre = round(x + barWidth / 2)
+
+  const bar =
+    value > 0
+      ? `<rect class="${seriesClass(0)}" x="${round(x)}" y="${barY}" ` +
+        `width="${round(barWidth)}" height="${round(baseline - barY)}"/>`
+      : ''
+
+  const valueText = chartText(
+    'app-chart__value',
+    centre,
+    round(barY - VALUE_RISE),
+    format(value)
+  )
+
+  const labelText =
+    chartText('app-chart__label', centre, HEIGHT - LABEL_RISE, label)
+
+  return bar + valueText + labelText
+}
+
+/**
+ * Single-colour bars, each with its value above it and a label under it.
+ * Hidden from assistive technology, so show the same numbers in a table.
+ * @param {ValueBarsOptions} options
+ * @returns {string} Markup, safe to put in a page.
+ */
+function valueBars ({ categories, format }) {
+  const top = niceMax(Math.max(0, ...categories.map(({ value }) => value)))
+  const slot = valueSlotOf(categories, format)
+  const barWidth = slot * (1 - GAP_RATIO)
+  const width = round(LEFT + RIGHT + slot * Math.max(categories.length, 1))
+  const baseline = HEIGHT - BOTTOM
+
+  const bars = categories.map((category, index) =>
+    valueBarOf(category, {
+      x: LEFT + slot * index + (slot - barWidth) / 2,
+      barWidth,
+      top,
+      format
+    })
+  )
+
+  return [
+    '<svg class="app-chart app-chart--scroll" ',
+    `viewBox="0 0 ${width} ${HEIGHT}" width="${width}" height="${HEIGHT}" `,
+    'aria-hidden="true">',
+    `<line class="app-chart__baseline" x1="${LEFT}" x2="${width - RIGHT}" `,
+    `y1="${baseline}" y2="${baseline}"/>`,
+    ...bars,
+    '</svg>'
+  ].join('')
+}
+
 const RADIUS = 40
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 const CENTRE = 50
@@ -238,6 +358,7 @@ function donut ({ label, parts, centre, caption = '' }) {
 export {
   niceMax,
   stackedBars,
+  valueBars,
   progressBar,
   donut
 }

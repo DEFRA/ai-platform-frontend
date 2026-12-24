@@ -8,7 +8,7 @@ const MOCK_SOURCE = 'mock'
 const THIS_WEEK = 'This week'
 
 function usageUrl (slug) {
-  return `/usage/${encodeURIComponent(slug)}`
+  return `/teams/${encodeURIComponent(slug)}/usage`
 }
 
 function refusedItem (item, attention) {

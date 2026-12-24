@@ -22,16 +22,11 @@ function startsWithAny (request, prefixes) {
 }
 
 /**
- * The service navigation. Signed in people see "Teams", "Usage", "Model
- * catalogue", "Your keys" and "Help"; a Platform admin (as the backend said at
- * sign-in) also sees "Admin" after them. A visitor sees "Model catalogue" and
- * "Help" only. There is no Home item: the service name links to `/`. There is
- * no Environments item either: it is in a team's menu. An item is `current`
- * on its own page and `active` on any page inside its section: "Teams" is
- * active below `/teams` and `/start`, and on the team journeys still under
- * `/environments` (client secrets, applications), which belong to a team.
- * "Signed in as", "Sign out" and "Sign in" are added by the page layout. The
- * Admin link only shows the area: every `/admin` page asks the backend.
+ * The service navigation. A visitor sees "Model catalogue" and "Help"; signed
+ * in people also see "Teams" and "Your keys", and a Platform admin sees
+ * "Admin". Environments and Usage are in a team's menu instead. An item is
+ * `current` on its own page and `active` on any page in its section. "Teams"
+ * also covers the team journeys under `/start` and `/environments`.
  * @param {object} request the Hapi request
  * @returns {Array<{text: string, href: string, current: boolean, active:
  *   boolean}>}
@@ -50,7 +45,6 @@ function buildNavigation (request) {
       '/start',
       '/environments'
     ]),
-    navigationItem(request, 'Usage', '/usage'),
     catalogue,
     navigationItem(request, 'Your keys', '/keys'),
     help

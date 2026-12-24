@@ -209,7 +209,7 @@ describe('the home page', () => {
             .map((_, link) => $(link).text().trim())
             .get()
             .filter((linkText) => linkText && linkText !== 'Sign out')
-        ).toEqual(['Teams', 'Usage', 'Model catalogue', 'Your keys', 'Help'])
+        ).toEqual(['Teams', 'Model catalogue', 'Your keys', 'Help'])
         expect($('a[href="/environments"]')).toHaveLength(0)
         expect($('a.defra-header__svc').attr('href')).toBe('/')
         expect(result).not.toMatch(/your access/i)
@@ -733,7 +733,7 @@ describe('the home page', () => {
           {
             date: 'This week',
             link: '1,200 calls refused for going over the limit',
-            href: '/usage/flood-risk-team',
+            href: '/teams/flood-risk-team/usage',
             context: 'Flood Risk Team, Development'
           }
         ])

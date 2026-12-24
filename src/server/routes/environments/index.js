@@ -10,7 +10,6 @@ import { limitsController } from './limits-controller.js'
 import { movedAddresses } from './moved-addresses.js'
 import { setUpApplicationsController } from './set-up-applications.js'
 import { environmentSetUpController } from './set-up-controller.js'
-import { usageController } from './usage-controller.js'
 
 const teamEnvironments = '/teams/{slug}/environments'
 const environment = `${teamEnvironments}/{environment}`
@@ -36,6 +35,7 @@ const movedRoutes = [
   [`${oldApplication}/remove`, movedAddresses.applicationRemove],
   [`${oldEnvironment}/client-secrets/add`, movedAddresses.clientSecretNew],
   [`${oldEnvironment}/client-secrets/added`, movedAddresses.clientSecretNew],
+  [`${oldEnvironment}/usage`, movedAddresses.usage],
   [oldConnect, movedAddresses.connect],
   [`${oldConnect}/service`, movedAddresses.connectService],
   [`${oldConnect}/principal-id`, movedAddresses.connectPrincipalId],
@@ -78,11 +78,6 @@ const routes = [
     path: `${limits}/check`,
     options: limitsController.check.post.options,
     handler: limitsController.check.post.handler
-  },
-  {
-    method: 'GET',
-    path: '/environments/{slug}/{environment}/usage',
-    handler: usageController.handler
   },
   {
     method: 'GET',
@@ -165,10 +160,11 @@ const routes = [
  * Sets up the routes of a team's environments (B30): its list, one of its
  * environments (by slug), its limits, setting up another environment from its
  * models in the first, connecting an application (B18) to it, changing or
- * removing one, and creating a client secret; and still under `/environments`,
- * until it moves with its page, its usage. The old addresses of what moved
- * redirect. One team at a time: each address carries its team. Protected by
- * the global sign-in gate (src/server/plugins/require-sign-in-globally.js).
+ * removing one, and creating a client secret. The old addresses of what
+ * moved redirect, including its usage, now the team's one Usage page
+ * (`src/server/routes/teams/usage-controller.js`). One team at a time: each
+ * address carries its team. Protected by the global sign-in gate
+ * (src/server/plugins/require-sign-in-globally.js).
  * Registered in src/server/plugins/router.js.
  */
 const environments = {
