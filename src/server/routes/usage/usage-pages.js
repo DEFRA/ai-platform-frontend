@@ -1,6 +1,3 @@
-// The costs CSV export. It is not on the new Usage page yet, so it still reads
-// the team-wide overview.
-
 /**
  * The costs as a CSV, one row for each environment and model, for the month so
  * far.

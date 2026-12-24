@@ -44,10 +44,6 @@ $app-series: (
   }
 }
 
-// A chart wide enough that its bars would otherwise collide (30/90-day
-// Tokens each day) keeps its own pixel width and scrolls inside its wrapping
-// `.app-table-scroll` region, rather than shrinking to the page and
-// squeezing every value back together.
 .app-chart--scroll {
   width: auto;
   max-width: none;

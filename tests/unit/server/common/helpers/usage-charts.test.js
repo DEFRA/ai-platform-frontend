@@ -200,9 +200,7 @@ describe('value bars', () => {
 
       const gaps = xPositions.slice(1).map((x, index) => x - xPositions[index])
 
-      // "100,000" is 7 characters; the old fixed-width chart gave every bar
-      // about 7.73 units regardless of how many there were, so this would
-      // fail without enough width allocated per value.
+      // "100,000" is 7 characters, so each bar needs room for them.
       expect(Math.min(...gaps)).toBeGreaterThan(40)
     }
   )

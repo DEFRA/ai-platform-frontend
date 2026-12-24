@@ -45,8 +45,7 @@ fetchMock.enableMocks()
 const SLUG = 'flood-risk-team'
 const OVERVIEW_PATH = `${TEAM_PATH}/usage`
 
-// The team-wide overview the costs export still reads (an open item: it is
-// not yet part of the team's one Usage page, see the C2 build notes).
+// The team-wide overview, which the costs export reads.
 function overview (overrides = {}) {
   return {
     teamId: 'team-1',

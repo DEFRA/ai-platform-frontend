@@ -37,8 +37,10 @@ function refusalPage (request, h, error, address) {
  * page, and the costs CSV export. `/usage` opens the team last looked at.
  */
 const usageController = {
-  // The team chosen (`?team=`), else the one last looked at, else the
-  // person's first.
+  /**
+   * Redirects to the Usage page of the team in `?team=`, the last one viewed,
+   * or the person's first.
+   */
   async chooser (request, h) {
     try {
       const { items } = await readTeams(request)
@@ -81,7 +83,10 @@ const usageController = {
       movedPermanently(h, request, teamUsageUrl(request.params.slug))
   },
 
-  // Not on the new Usage page yet, so it still reads the team-wide overview.
+  /**
+   * The costs as a CSV, for team admins. It is not on the new Usage page yet,
+   * so it still reads the team-wide overview.
+   */
   async costsCsv (request, h) {
     const { slug } = request.params
 

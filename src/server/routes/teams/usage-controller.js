@@ -130,7 +130,7 @@ const usageController = {
 
     const { team } = loaded
 
-    // `/usage` and Environments open this team next time.
+    // Remember this team, so the old `/usage` address redirects back to it.
     setEnvironmentsTeam(request, team.slug)
 
     return h.view('teams/usage', {
